@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@1,6..96,700;1,6..96,800&display=swap" rel="stylesheet">
 <meta name="theme-color" content="#f7eadb">
 <meta name="description" content="Jupiter Astro — Astrological Research & Analysis Platform">
 <title>Jupiter Astro | Sign in</title>
@@ -305,11 +308,12 @@ body{font-family:var(--sans);background:#f8f4ed}
 .brand-lockup{display:flex;flex-direction:column;align-items:flex-start}
 .brand-wordmark{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap}
 .brand-name{
-  font-family:Georgia,"Times New Roman",serif;
-  font-style:italic;font-weight:600;
-  font-size:clamp(52px,5.4vw,78px);
-  line-height:1.05;letter-spacing:-3.4px;
+  font-family:"Bodoni Moda",Didot,"Bodoni MT",serif;
+  font-style:italic;font-weight:800;
+  font-size:clamp(58px,6.4vw,94px);
+  line-height:.98;letter-spacing:-.065em;
   color:#171a2b;text-shadow:none;
+  font-optical-sizing:auto;font-kerning:normal;
 }
 .brand-research{
   font:600 clamp(12px,1.35vw,18px)/1 var(--sans);
@@ -325,13 +329,13 @@ body{font-family:var(--sans);background:#f8f4ed}
   .brand-panel{align-items:center;text-align:center}
   .brand-lockup{align-items:center}
   .brand-wordmark{justify-content:center;gap:10px}
-  .brand-name{font-size:clamp(43px,8vw,58px);letter-spacing:-2.5px}
+  .brand-name{font-size:clamp(48px,8vw,68px);letter-spacing:-.06em}
   .brand-research{font-size:12px;letter-spacing:.16em}
   .tagline{font-size:22px}
 }
 @media(max-width:560px){
   .brand-wordmark{gap:8px}
-  .brand-name{font-size:39px;letter-spacing:-2px}
+  .brand-name{font-size:clamp(40px,10vw,54px);letter-spacing:-.06em}
   .brand-research{font-size:10px}
   .tagline{font-size:19px;max-width:340px}
 }
