@@ -433,9 +433,22 @@ form.addEventListener("submit", async event => {
 });
 
 onAuthStateChanged(auth, user => {
-  // The welcome page is an authentication gateway, not an account dashboard.
-  // Keep the Firebase auth observer active without rendering account details.
-  if (!user) clearMessage();
+  // Keep the full-page loading animation visible for authenticated sessions.
+  // This covers both a fresh successful login and an already-persisted session.
+  const loadingOverlay = $("jaPageLoadingOverlay");
+  if (user) {
+    if (loadingOverlay) {
+      loadingOverlay.classList.remove("is-hidden");
+      loadingOverlay.setAttribute("aria-hidden", "false");
+    }
+  } else {
+    if (loadingOverlay) {
+      loadingOverlay.classList.add("is-hidden");
+      loadingOverlay.setAttribute("aria-hidden", "true");
+      window.setTimeout(() => loadingOverlay.remove(), 300);
+    }
+    clearMessage();
+  }
 });
 
 setMode("login");
