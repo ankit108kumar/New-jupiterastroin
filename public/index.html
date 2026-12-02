@@ -97,6 +97,44 @@ body{background:#ead2bd}
   .auth-card{padding:32px 23px 28px}
 }
 
+
+/* Compact footer: lotus identity on the first row, copyright and links on the second */
+.site-footer{
+  position:absolute;left:0;right:0;bottom:0;z-index:4;
+  padding:12px clamp(20px,3vw,48px) 13px;
+  color:#68482f;
+  background:linear-gradient(180deg,rgba(255,247,235,.70),rgba(255,247,235,.90));
+  border-top:1px solid rgba(151,103,52,.18);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+}
+.footer-brand{display:flex;align-items:center;gap:8px;min-height:24px;color:#4a2a13}
+.footer-lotus{width:25px;height:20px;flex:none;display:block}
+.footer-brand-name{font:600 14px/1.2 var(--serif);letter-spacing:.1px}
+.footer-brand-divider{color:#b28a5e;font-size:13px}
+.footer-tagline{font:12px/1.2 var(--sans);color:#826b55}
+.footer-meta{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:8px;min-width:0}
+.footer-copy{font:11px/1.4 var(--sans);color:#8a7867;white-space:nowrap}
+.footer-links{display:flex;align-items:center;justify-content:flex-end;gap:clamp(12px,2vw,25px);flex-wrap:wrap}
+.footer-links a{font:11px/1.4 var(--sans);color:#76563a;text-decoration:none;white-space:nowrap;transition:color .15s ease}
+.footer-links a:hover,.footer-links a:focus-visible{color:#a65f12;text-decoration:underline;text-underline-offset:3px}
+.brand-panel{padding-bottom:100px}
+.auth-side{padding-bottom:100px}
+@media(max-width:900px){
+  .brand-panel{padding-bottom:100px}
+  .auth-side{padding-bottom:105px}
+}
+@media(max-width:560px){
+  .site-footer{padding:10px 15px 11px}
+  .footer-brand{gap:6px}
+  .footer-lotus{width:23px;height:18px}
+  .footer-brand-name{font-size:13px}
+  .footer-tagline{font-size:11px}
+  .footer-meta{align-items:flex-start;gap:7px;flex-direction:column;margin-top:6px}
+  .footer-copy{font-size:10px}
+  .footer-links{justify-content:flex-start;gap:13px}
+  .footer-links a{font-size:10px}
+}
+
 </style>
 </head>
 <body>
@@ -136,6 +174,35 @@ body{background:#ead2bd}
     <div class="small-print">Secure access · Jupiter Astro</div>
   </div>
 </section>
+
+<footer class="site-footer" aria-label="Jupiter Astro footer">
+  <div class="footer-brand">
+    <svg class="footer-lotus" viewBox="0 0 254 152" role="img" aria-label="Lotus logo" xmlns="http://www.w3.org/2000/svg">
+      <g fill="none" stroke="#A47732" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M127 126C99 112 63 116 32 78c37-7 71 7 95 48Z"/>
+        <path d="M127 126c28-14 64-10 95-48-37-7-71 7-95 48Z"/>
+        <path d="M127 126C98 105 61 76 67 31c32 13 54 45 60 95Z"/>
+        <path d="M127 126c29-21 66-50 60-95-32 13-54 45-60 95Z"/>
+        <path d="M127 126C97 91 105 39 127 3c22 36 30 88 0 123Z"/>
+        <path d="M127 126v24"/>
+      </g>
+    </svg>
+    <span class="footer-brand-name">Jupiter Astro</span>
+    <span class="footer-brand-divider" aria-hidden="true">|</span>
+    <span class="footer-tagline">Aligned with Wisdom</span>
+  </div>
+  <div class="footer-meta">
+    <span class="footer-copy">© 2026 Jupiter Astro. All rights reserved.</span>
+    <nav class="footer-links" aria-label="Footer navigation">
+      <a href="#about">About</a>
+      <a href="/terms">Terms</a>
+      <a href="/privacy">Privacy</a>
+      <a href="/disclaimer">Disclaimer</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </div>
+</footer>
+
 </main>
 <script type="module" src="/firebase-auth.js"></script>
 </body>
