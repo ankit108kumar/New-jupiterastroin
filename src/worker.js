@@ -75,7 +75,7 @@ const BLOG_SCHEMA="CREATE TABLE IF NOT EXISTS blog_articles (id INTEGER PRIMARY 
 async function ensureBlogSchema(db){await db.prepare(BLOG_SCHEMA).run();}
 function decode64(s){return atob(s.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-s.length%4)%4));}
 function derPart(b,o){let p=o+1,n=b[p++];if(n&128){let c=n&127;n=0;while(c--)n=(n<<8)|b[p++];}return {start:p,end:p+n};}
-function certSpki(b){const root=derPart(b,0),tbs=derPart(b,root.start);let p=tbs.start;if(b[p]===160)p=derPart(b,p).end;p=derPart(b,p).end;p=derPart(b,p).end;p=derPart(b,p).end;p=derPart(b,p).end;p=derPart(b,p).end;p=derPart(b,p).end;const sp=derPart(b,p);return b.slice(p-1,sp.end);}
+function certSpki(b){const root=derPart(b,0),tbs=derPart(b,root.start);let p=tbs.start;if(b[p]===160)p=derPart(b,p).end;for(let i=0;i<5;i++)p=derPart(b,p).end;const sp=derPart(b,p);return b.slice(p-1,sp.end);}
 async function firebaseIdentity(request){
  const h=request.headers.get("Authorization")||"";if(!h.startsWith("Bearer "))return null;
  const parts=h.slice(7).split(".");if(parts.length!==3)return null;
