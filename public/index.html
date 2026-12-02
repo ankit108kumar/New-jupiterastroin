@@ -398,6 +398,29 @@ body{font-family:var(--sans);background:#f8f4ed}
 .status{margin-top:18px}
 @media(max-width:560px){.auth-card{padding-top:32px}}
 
+
+/* Focused welcome-page authentication card */
+.card-heading,.notice,.separator,#signoutButton{display:none!important}
+.auth-card{padding-top:42px}
+.create-account-link{
+  display:block;width:max-content;max-width:100%;margin:19px auto 0;
+  font:500 14px "Bricolage Grotesque",sans-serif;
+  color:#985014;text-decoration:underline;text-decoration-color:rgba(152,80,20,.35);
+  text-underline-offset:4px;
+}
+.create-account-link:hover{color:#713908;text-decoration-color:currentColor}
+.back-link{
+  display:block;width:max-content;max-width:100%;margin:19px auto 0;
+  font:500 14px "Bricolage Grotesque",sans-serif;color:#985014;
+  text-decoration:underline;text-underline-offset:4px;
+}
+.auth-card.signup .signup-only{display:block}
+.auth-card.signup .login-only{display:none}
+.auth-card.forgot .login-only{display:none}
+.auth-card.forgot .signup-only{display:none}
+.status{margin-top:18px}
+@media(max-width:560px){.auth-card{padding-top:32px}}
+
 </style>
 </head>
 <body>
