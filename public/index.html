@@ -431,7 +431,7 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-ser
 .page{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(390px,.96fr);min-height:100svh;background:#e5e6e8;overflow:hidden}
 .ambient{display:block;z-index:0;background:radial-gradient(ellipse at 15% 20%,rgba(236,151,73,.13),transparent 36%),radial-gradient(ellipse at 78% 88%,rgba(216,107,27,.09),transparent 40%),linear-gradient(135deg,#f0f1f3 0%,#e8e9eb 55%,#e2e4e7 100%)}
 .ambient:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.22;background-image:linear-gradient(rgba(105,115,132,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(105,115,132,.055) 1px,transparent 1px);background-size:48px 48px}
-.brand-panel{display:flex;z-index:1;min-height:100svh;justify-content:center;align-items:flex-start;text-align:left;padding:76px clamp(34px,6vw,90px) 100px;background:linear-gradient(90deg,rgba(255,255,255,.16),rgba(255,255,255,.04))}
+.brand-panel{display:flex;z-index:1;min-height:100svh;justify-content:center;align-items:flex-start;text-align:left;padding:42px clamp(34px,6vw,90px) 100px;background:linear-gradient(90deg,rgba(255,255,255,.16),rgba(255,255,255,.04))}
 .brand-lockup{margin:0;max-width:650px}.lotus{color:var(--ja-dialog-accent);filter:none}
 .brand-name{color:#171d30;text-shadow:none}.brand-rule{background:var(--ja-dialog-accent)}
 .tagline{color:#657188}.brand-positioning h2{color:#30394c}.brand-positioning p{color:#6d7890}
@@ -528,24 +528,23 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-ser
 <section class="brand-panel" aria-label="Jupiter Astro introduction">
   <div class="brand-lockup">
     <svg class="lotus" viewBox="0 0 120 82" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"><path d="M60 69C34 69 23 49 24 22c17 7 29 20 36 39C67 42 79 29 96 22c1 27-10 47-36 47Z"/><path d="M60 69C43 53 44 30 60 5c16 25 17 48 0 64Z"/><path d="M60 69C35 78 15 68 4 49c21-3 41 3 56 20Zm0 0c25 9 45-1 56-20-21-3-41 3-56 20Z"/><path d="M60 69v9"/></g></svg>
-    <div class="brand-wordmark"><span class="brand-name">Jupiter Astro</span><span class="brand-research">RESEARCH</span></div>
+    <div class="brand-wordmark"><span class="brand-name">Jupiter Astro</span></div>
     <div class="brand-rule"></div>
-    <div class="tagline">Welcome to your space for astrological research.</div>
+    <div class="tagline">Welcome to an integrated space for astrological analysis</div>
     <div class="brand-positioning">
       <h2>Ancient wisdom. Deeper insight. A clearer perspective.</h2>
       <p>For those who approach Jyotish as a discipline of observation, interpretation and understanding.</p>
     </div>
   </div>
-  <div class="brand-foot">A dedicated workspace for astrological research</div>
+  <div class="brand-foot">A dedicated space for astrological analysis</div>
 </section>
 <section class="auth-side" aria-label="Account access">
   <div class="auth-card" id="authCard">
     <header class="account-dialog-header">
       <div class="account-dialog-brand">
-        <a class="account-logo" href="/" aria-label="Jupiter Astro home"><span class="logo-main">Jupiter Astro</span><span class="logo-sub">RESEARCH</span></a>
+        <a class="account-logo" href="/" aria-label="Jupiter Astro home"><span class="logo-main">Jupiter Astro</span></a>
         
       </div>
-      <button class="account-dialog-close" type="button" aria-label="Close" onclick="window.location.href='/'">&times;</button>
     </header>
     <div class="account-tabs" role="tablist" aria-label="Account access mode">
       <button class="account-tab active" type="button" id="backButton" role="tab" aria-selected="true">Sign In</button>
