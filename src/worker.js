@@ -68,19 +68,88 @@ async function admin(request,env,url) {
   }
   return json({ok:false,error:"Not found"},404);
 }
+
+const BLOG_EDITORS=new Set(["consult@jupiterastrology108.com","ankit.onlinemeetings@gmail.com","rosstriebbiani@gmail.com"]);
+let firebaseCertCache={expires:0,keys:null};
+const BLOG_SCHEMA="CREATE TABLE IF NOT EXISTS blog_articles (id INTEGER PRIMARY KEY AUTOINCREMENT,slug TEXT NOT NULL UNIQUE,title TEXT NOT NULL,excerpt TEXT NOT NULL DEFAULT '',category TEXT NOT NULL DEFAULT 'General',author TEXT NOT NULL,body TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','published','rejected')),pinned INTEGER NOT NULL DEFAULT 0,created_by_email TEXT NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,published_at TEXT)";
+async function ensureBlogSchema(db){await db.prepare(BLOG_SCHEMA).run();}
+function decode64(s){return atob(s.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-s.length%4)%4));}
+function derPart(b,o){let p=o+1,n=b[p++];if(n&128){let c=n&127;n=0;while(c--)n=(n<<8)|b[p++];}return {start:p,end:p+n};}
+function certSpki(b){const root=derPart(b,0),tbs=derPart(b,root.start);let p=tbs.start;if(b[p]===160)p=derPart(b,p).end;p=derPart(b,p).end;p=derPart(b,p).end;p=derPart(b,p).end;p=derPart(b,p).end;p=derPart(b,p).end;p=derPart(b,p).end;const sp=derPart(b,p);return b.slice(p-1,sp.end);}
+async function firebaseIdentity(request){
+ const h=request.headers.get("Authorization")||"";if(!h.startsWith("Bearer "))return null;
+ const parts=h.slice(7).split(".");if(parts.length!==3)return null;
+ try{
+  const head=JSON.parse(decode64(parts[0])),c=JSON.parse(decode64(parts[1])),now=Math.floor(Date.now()/1000);
+  if(head.alg!=="RS256"||!head.kid||c.iss!=="https://securetoken.google.com/jupiter-astro"||c.aud!=="jupiter-astro"||!c.sub||c.exp<=now||c.iat>now+60||c.auth_time>now+60||!c.email)return null;
+  if(!firebaseCertCache.keys||firebaseCertCache.expires<Date.now()){
+   const r=await fetch("https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com");if(!r.ok)return null;
+   firebaseCertCache.keys=await r.json();const m=(r.headers.get("Cache-Control")||"").match(/max-age=(\d+)/);firebaseCertCache.expires=Date.now()+(m?Math.min(3600,+m[1]):1800)*1000;
+  }
+  const pem=firebaseCertCache.keys[head.kid];if(!pem)return null;
+  const der=Uint8Array.from(atob(pem.replace(/-----[^-]+-----|\s/g,"")),x=>x.charCodeAt(0));
+  const key=await crypto.subtle.importKey("spki",certSpki(der),{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["verify"]);
+  const sig=Uint8Array.from(decode64(parts[2]),x=>x.charCodeAt(0));
+  if(!await crypto.subtle.verify("RSASSA-PKCS1-v1_5",key,sig,new TextEncoder().encode(parts[0]+"."+parts[1])))return null;
+  return {uid:c.sub,email:String(c.email).toLowerCase(),name:String(c.name||c.email).slice(0,120)};
+ }catch(e){console.error("Firebase token verification failed",e);return null;}
+}
+const cleanBlog=(v,n)=>String(v??"").trim().slice(0,n);
+const slugBlog=s=>String(s||"article").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,90)||"article";
+const escBlog=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function inlineBlog(s){return s.replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>").replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" rel="noopener noreferrer">$1</a>');}
+function renderBlogMarkdown(md){return escBlog(md).split(/\n{2,}/).map(b=>{const ls=b.split("\n"),first=ls[0];if(ls.every(x=>/^[-*]\s+/.test(x)))return "<ul>"+ls.map(x=>"<li>"+inlineBlog(x.replace(/^[-*]\s+/,""))+"</li>").join("")+"</ul>";if(ls.every(x=>/^\d+\.\s+/.test(x)))return "<ol>"+ls.map(x=>"<li>"+inlineBlog(x.replace(/^\d+\.\s+/,""))+"</li>").join("")+"</ol>";if(/^###\s/.test(first))return "<h3>"+inlineBlog(first.slice(4))+"</h3>";if(/^##\s/.test(first))return "<h2>"+inlineBlog(first.slice(3))+"</h2>";if(/^#\s/.test(first))return "<h2>"+inlineBlog(first.slice(2))+"</h2>";if(/^>\s/.test(first))return "<blockquote>"+inlineBlog(ls.join(" "))+"</blockquote>";return "<p>"+inlineBlog(ls.join("<br>"))+"</p>";}).join("");}
+function renderBlogPage(a){
+ const title=escBlog(a.title),author=escBlog(a.author),cat=escBlog(a.category),excerpt=escBlog(a.excerpt),date=escBlog((a.published_at||a.created_at||"").slice(0,10));
+ return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="'+excerpt+'"><title>'+title+' | Jupiter Astro</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/blogs/article.css"></head><body><header class="site-header"><a class="brand" href="/">Jupiter Astro</a><a class="back" href="/blogs.html">← Back to Blogs</a></header><main class="article-shell"><article class="article-card"><header class="article-head"><p class="eyebrow">Jupiter Astro Journal · '+cat+'</p><h1>'+title+'</h1><p class="dek">'+excerpt+'</p><div class="byline"><span class="author">'+author+'</span><span>'+date+'</span></div></header><div class="article-content">'+renderBlogMarkdown(a.body)+'<div class="article-bottom"><a href="/blogs.html">← Back to all articles</a><a href="/blogs.html#explore">Explore more articles →</a></div></div></article></main><footer class="site-footer"><span>© 2026 Jupiter Astro. All rights reserved.</span><nav><a href="/about">About</a><a href="/privacy">Privacy</a><a href="/contact">Contact</a></nav></footer></body></html>';
+}
+async function blogApi(request,env,url){
+ const db=env.VISITOR_DB;if(!db)return json({ok:false,error:"Blog database is unavailable."},503);await ensureBlogSchema(db);
+ const p=url.pathname,m=request.method;
+ if(p==="/api/blogs"&&m==="GET"){const r=await db.prepare("SELECT id,slug,title,excerpt,category,author,status,pinned,created_at,updated_at,published_at FROM blog_articles WHERE status='published' ORDER BY pinned DESC,COALESCE(published_at,created_at) DESC").all();return json({ok:true,articles:r.results||[]});}
+ if(p.startsWith("/api/blogs/")&&m==="GET"){const slug=decodeURIComponent(p.slice(11));const a=await db.prepare("SELECT * FROM blog_articles WHERE slug=? AND status='published'").bind(slug).first();return a?json({ok:true,article:a}):json({ok:false,error:"Article not found."},404);}
+ if(!p.startsWith("/api/cms/"))return json({ok:false,error:"Not found."},404);
+ const user=await firebaseIdentity(request);if(!user)return json({ok:false,error:"Please sign in again."},401);
+ const editor=BLOG_EDITORS.has(user.email);
+ if(p==="/api/cms/blogs"&&m==="GET"){const r=editor?await db.prepare("SELECT * FROM blog_articles ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'published' THEN 1 ELSE 2 END,updated_at DESC").all():await db.prepare("SELECT * FROM blog_articles WHERE created_by_email=? ORDER BY updated_at DESC").bind(user.email).all();return json({ok:true,role:editor?"editor":"contributor",articles:r.results||[]});}
+ if(p==="/api/cms/blogs"&&m==="POST"){
+  const d=await request.json().catch(()=>null);if(!d)return json({ok:false,error:"Invalid request."},400);
+  const title=cleanBlog(d.title,180),body=cleanBlog(d.body,50000),author=cleanBlog(d.author||user.name,120),excerpt=cleanBlog(d.excerpt,420),category=cleanBlog(d.category||"General",60);
+  if(!title||!body||!author)return json({ok:false,error:"Title, author and content are required."},400);
+  let slug=slugBlog(d.slug||title),base=slug,n=1;while(await db.prepare("SELECT id FROM blog_articles WHERE slug=?").bind(slug).first())slug=base+"-"+(++n);
+  const now=new Date().toISOString(),status=editor&&d.publish===true?"published":"pending";
+  await db.prepare("INSERT INTO blog_articles(slug,title,excerpt,category,author,body,status,pinned,created_by_email,created_at,updated_at,published_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)").bind(slug,title,excerpt,category,author,body,status,editor&&d.pinned?1:0,user.email,now,now,status==="published"?now:null).run();
+  return json({ok:true,slug,status,message:status==="published"?"Article published.":"Article submitted for approval."},201);
+ }
+ const mt=p.match(/^\/api\/cms\/blogs\/(\d+)$/);
+ if(mt&&m==="PUT"){
+  if(!editor)return json({ok:false,error:"Only authorised editors can modify existing articles."},403);
+  const id=+mt[1],d=await request.json().catch(()=>null),a=await db.prepare("SELECT * FROM blog_articles WHERE id=?").bind(id).first();if(!d||!a)return json({ok:false,error:"Article not found."},404);
+  const title=cleanBlog(d.title,180),body=cleanBlog(d.body,50000),author=cleanBlog(d.author,120),excerpt=cleanBlog(d.excerpt,420),category=cleanBlog(d.category,60),status=["pending","published","rejected"].includes(d.status)?d.status:a.status,slug=slugBlog(d.slug||a.slug),now=new Date().toISOString();
+  if(!title||!body||!author)return json({ok:false,error:"Title, author and content are required."},400);
+  if(await db.prepare("SELECT id FROM blog_articles WHERE slug=? AND id<>?").bind(slug,id).first())return json({ok:false,error:"Article URL already exists."},409);
+  await db.prepare("UPDATE blog_articles SET slug=?,title=?,excerpt=?,category=?,author=?,body=?,status=?,pinned=?,updated_at=?,published_at=? WHERE id=?").bind(slug,title,excerpt,category,author,body,status,d.pinned?1:0,now,status==="published"?(a.published_at||now):null,id).run();return json({ok:true,message:"Article updated."});
+ }
+ if(mt&&m==="DELETE"){if(!editor)return json({ok:false,error:"Only authorised editors can delete articles."},403);await db.prepare("DELETE FROM blog_articles WHERE id=?").bind(+mt[1]).run();return json({ok:true});}
+ return json({ok:false,error:"Not found."},404);
+}
+async function cmsPublishedPage(request,env,url){
+ const slug=decodeURIComponent(url.pathname.slice(7).replace(/\.html$/,""));const db=env.VISITOR_DB;if(!db)return null;await ensureBlogSchema(db);
+ const a=await db.prepare("SELECT * FROM blog_articles WHERE slug=? AND status='published'").bind(slug).first();
+ return a?new Response(renderBlogPage(a),{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"public, max-age=60"}}):null;
+}
+
 export default {
  async fetch(request,env,ctx){
   const url=new URL(request.url);
   if(url.pathname==="/api/health")return json({ok:true,service:"jupiterastro",environment:env.ENVIRONMENT||"production",visitorLogging:Boolean(env.VISITOR_DB)});
+  if(url.pathname.startsWith("/api/blogs")||url.pathname.startsWith("/api/cms/"))return blogApi(request,env,url);
   if(url.pathname.startsWith("/api/admin/"))return admin(request,env,url);
+  if(request.method==="GET"&&/^\/blogs\/[a-z0-9-]+\.html$/.test(url.pathname)){const dynamic=await cmsPublishedPage(request,env,url).catch(e=>{console.error("CMS page render failed",e);return null;});if(dynamic)return dynamic;}
   const track=navigation(request,url),id=track?visitorId(request):null;
   const response=await env.ASSETS.fetch(request);
   if(track&&response.ok&&env.VISITOR_DB)ctx.waitUntil(log(request,env,url,id).catch(e=>console.error("Visitor log failed",e)));
-  if(track&&!hasCookie(request)){
-    const headers=new Headers(response.headers);
-    headers.append("Set-Cookie",`ja_vid=${id}; Path=/; Max-Age=7776000; Secure; HttpOnly; SameSite=Lax`);
-    return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
-  }
+  if(track&&!hasCookie(request)){const headers=new Headers(response.headers);headers.append("Set-Cookie",`ja_vid=${id}; Path=/; Max-Age=7776000; Secure; HttpOnly; SameSite=Lax`);return new Response(response.body,{status:response.status,statusText:response.statusText,headers});}
   return response;
  },
  async scheduled(_event,env,ctx){
