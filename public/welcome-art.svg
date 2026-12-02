@@ -1,27 +1,70 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1000">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1648 928" preserveAspectRatio="xMidYMid slice">
 <defs>
- <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#d8b99e"/><stop offset=".55" stop-color="#fff0d9"/><stop offset="1" stop-color="#f4c99f"/></linearGradient>
- <radialGradient id="glow"><stop stop-color="#fffde8"/><stop offset=".35" stop-color="#ffe9b5"/><stop offset="1" stop-color="#ffe4b000"/></radialGradient>
- <linearGradient id="hill" x2="0" y2="1"><stop stop-color="#e7b994"/><stop offset="1" stop-color="#b98770"/></linearGradient>
- <linearGradient id="planet" x2="1" y2="1"><stop stop-color="#f4d4a9"/><stop offset=".5" stop-color="#b77e58"/><stop offset="1" stop-color="#684331"/></linearGradient>
- <filter id="blur"><feGaussianBlur stdDeviation="24"/></filter>
- <clipPath id="clip"><circle cx="180" cy="160" r="205"/></clipPath>
+ <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#8d8290"/><stop offset=".32" stop-color="#d7b9aa"/><stop offset=".62" stop-color="#ffe1bd"/><stop offset="1" stop-color="#f5bd8c"/></linearGradient>
+ <radialGradient id="sunGlow"><stop stop-color="#fffbe6" stop-opacity="1"/><stop offset=".2" stop-color="#fff1c9" stop-opacity=".82"/><stop offset=".58" stop-color="#ffd49e" stop-opacity=".28"/><stop offset="1" stop-color="#ffd49e" stop-opacity="0"/></radialGradient>
+ <linearGradient id="jupiterBase" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f6d7b2"/><stop offset=".38" stop-color="#bd896b"/><stop offset=".75" stop-color="#9c6a53"/><stop offset="1" stop-color="#573d3c"/></linearGradient>
+ <linearGradient id="mountain1" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#d6a98d"/><stop offset="1" stop-color="#a77f78"/></linearGradient>
+ <linearGradient id="mountain2" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#e7b99a"/><stop offset="1" stop-color="#b68b7c"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8d38a"/><stop offset=".5" stop-color="#a96b20"/><stop offset="1" stop-color="#6d421c"/></linearGradient>
+ <radialGradient id="vignette"><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#49343c" stop-opacity=".23"/></radialGradient>
+ <clipPath id="planetClip"><circle cx="176" cy="150" r="220"/></clipPath>
+ <filter id="soft"><feGaussianBlur stdDeviation="35"/></filter>
+ <filter id="starGlow"><feGaussianBlur stdDeviation="2.2"/></filter>
 </defs>
-<rect width="1200" height="1000" fill="url(#sky)"/>
-<circle cx="820" cy="770" r="260" fill="url(#glow)" filter="url(#blur)"/>
-<circle cx="180" cy="160" r="205" fill="url(#planet)"/>
-<g clip-path="url(#clip)" opacity=".65" fill="none" stroke-linecap="round">
- <path d="M-50 40Q80 5 260 60T450 45M-30 95Q100 55 260 110T430 100M-40 160Q100 130 280 170T430 165M-20 225Q120 200 290 235T440 220M-40 285Q120 255 300 295T440 280" stroke="#f4d6b4" stroke-width="22"/>
- <path d="M-40 75Q100 40 270 90T430 75M-30 190Q100 155 290 205T440 190" stroke="#8e5d45" stroke-width="12"/>
+<rect width="1648" height="928" fill="url(#sky)"/>
+<circle cx="570" cy="740" r="390" fill="url(#sunGlow)"/>
+<circle cx="580" cy="746" r="34" fill="#fff9df" opacity=".95"/>
+<circle cx="580" cy="746" r="74" fill="#fff2cb" opacity=".25" filter="url(#soft)"/>
+<!-- Jupiter -->
+<circle cx="176" cy="150" r="224" fill="url(#jupiterBase)"/>
+<g clip-path="url(#planetClip)" opacity=".88">
+ <path d="M-90 8Q20-35 150 8T420 12" fill="none" stroke="#f4d8b7" stroke-width="28"/>
+ <path d="M-80 55Q50 18 180 58T430 60" fill="none" stroke="#9d6b53" stroke-width="20"/>
+ <path d="M-85 98Q50 66 180 102T430 108" fill="none" stroke="#f0cba7" stroke-width="35"/>
+ <path d="M-90 145Q40 118 180 151T430 153" fill="none" stroke="#875c4e" stroke-width="22"/>
+ <path d="M-80 190Q50 165 180 197T430 200" fill="none" stroke="#e8c09b" stroke-width="30"/>
+ <path d="M-90 236Q40 210 180 243T430 245" fill="none" stroke="#a87358" stroke-width="24"/>
+ <path d="M-90 278Q50 250 180 285T430 285" fill="none" stroke="#f2d4b1" stroke-width="30"/>
+ <path d="M-80 40Q50 12 150 40M-80 125Q30 105 150 128M-80 215Q30 190 150 220" fill="none" stroke="#fff0d6" stroke-width="7" opacity=".55"/>
+ <ellipse cx="270" cy="175" rx="45" ry="21" fill="#a85e4d" opacity=".65"/>
 </g>
-<g fill="#fff8e8" opacity=".8"><circle cx="480" cy="110" r="3"/><circle cx="640" cy="80" r="2"/><circle cx="920" cy="150" r="3"/><circle cx="1060" cy="75" r="2"/><circle cx="740" cy="230" r="2"/><circle cx="350" cy="300" r="2"/></g>
-<g fill="none" stroke="#fff5dc" opacity=".65"><circle cx="880" cy="190" r="370"/><circle cx="880" cy="190" r="325"/><circle cx="880" cy="190" r="275"/><path d="M510 190h740M880-180v740M620-70l520 520M1140-70 620 450"/></g>
-<circle cx="820" cy="770" r="48" fill="#fff9d8"/><circle cx="820" cy="770" r="105" fill="#fff2c2" opacity=".22"/>
-<path d="M0 720Q160 650 320 720T650 700T960 690T1200 670V1000H0Z" fill="#d9ae91"/>
-<path d="M0 800Q180 700 370 790T720 760T1030 740T1200 770V1000H0Z" fill="url(#hill)"/>
-<path d="M0 880Q220 780 420 850T800 830T1200 820V1000H0Z" fill="#b98d78" opacity=".72"/>
-<path d="M0 940Q250 860 480 920T900 900T1200 900V1000H0Z" fill="#8f6d60" opacity=".34"/>
-<g transform="translate(95 820)" fill="none" stroke="#a66a24" stroke-width="8" opacity=".9">
- <circle cx="0" cy="0" r="72"/><circle cx="0" cy="0" r="49"/><ellipse cx="0" cy="0" rx="95" ry="28" transform="rotate(-38)"/><path d="M0-100V100M-85 0H85M-42-42 42 42M42-42-42 42M-20 76h40l18 70h-76Z"/>
+<circle cx="176" cy="150" r="224" fill="none" stroke="#fff0d7" stroke-opacity=".28" stroke-width="3"/>
+<!-- Zodiac rings and radial divisions -->
+<g fill="none" stroke="#fff4df" stroke-opacity=".62">
+ <circle cx="1200" cy="8" r="440" stroke-width="2"/>
+ <circle cx="1200" cy="8" r="382" stroke-width="1.5"/>
+ <circle cx="1200" cy="8" r="320" stroke-width="1.2"/>
+ <circle cx="1200" cy="8" r="275" stroke-width="1"/>
+ <path d="M760 8H1640M1200-432V448M888-304 1512 320M1512-304 888 320M1030-418 1370 434M780-162 1620 178M1370-418 1030 434M780 178 1620-162"/>
 </g>
+<g fill="#fff4df" fill-opacity=".8" font-family="Georgia,serif" font-size="52" text-anchor="middle">
+ <text x="855" y="45" transform="rotate(-40 855 45)">♈</text><text x="955" y="-60">♉</text><text x="1100" y="-95">♊</text><text x="1270" y="-92">♋</text><text x="1430" y="-35">♌</text><text x="1540" y="92">♍</text><text x="1550" y="245">♎</text><text x="1440" y="360">♏</text><text x="1270" y="410">♐</text>
+</g>
+<!-- Stars -->
+<g fill="#fff9e9">
+ <circle cx="480" cy="78" r="2.5"/><circle cx="575" cy="140" r="2"/><circle cx="680" cy="62" r="2.5"/><circle cx="790" cy="195" r="2"/><circle cx="980" cy="82" r="2.5"/><circle cx="1110" cy="170" r="2"/><circle cx="1390" cy="120" r="2.5"/><circle cx="1510" cy="38" r="2"/><circle cx="1600" cy="300" r="2"/><circle cx="420" cy="300" r="2"/><circle cx="720" cy="330" r="2"/><circle cx="1050" cy="285" r="2"/><circle cx="1320" cy="255" r="2"/>
+</g>
+<g fill="#fff9e9" opacity=".7" filter="url(#starGlow)"><circle cx="540" cy="240" r="4"/><circle cx="890" cy="115" r="3"/><circle cx="1460" cy="205" r="4"/><circle cx="760" cy="25" r="3"/></g>
+<!-- distant cloud banks -->
+<path d="M0 470Q90 400 190 450T390 450Q460 400 540 460T710 470Q800 400 890 455T1060 460Q1160 405 1260 455T1450 455Q1550 405 1648 455V650H0Z" fill="#fff0db" opacity=".34"/>
+<path d="M0 560Q110 505 210 550T420 555Q510 500 610 550T820 560Q920 500 1030 550T1250 550Q1370 495 1480 545T1648 550V690H0Z" fill="#ffe8cf" opacity=".34"/>
+<!-- layered mountain horizon -->
+<path d="M0 710Q140 640 270 690T520 680Q700 625 860 680T1130 670Q1310 610 1460 660T1648 645V928H0Z" fill="#e8c1a6"/>
+<path d="M0 770Q150 680 320 730T620 720Q800 670 960 730T1260 710Q1440 670 1648 720V928H0Z" fill="url(#mountain1)"/>
+<path d="M0 820Q170 735 340 790T670 780Q850 730 1030 785T1350 770Q1510 735 1648 770V928H0Z" fill="url(#mountain2)"/>
+<path d="M0 870Q200 795 390 845T750 830Q940 790 1120 840T1450 825Q1550 800 1648 830V928H0Z" fill="#b88d7c" opacity=".62"/>
+<path d="M0 908Q240 840 440 885T820 880Q1050 835 1240 885T1648 875V928H0Z" fill="#896d68" opacity=".25"/>
+<!-- brass armillary at lower left -->
+<g transform="translate(56 790)" fill="none" stroke="url(#gold)" stroke-linecap="round" stroke-linejoin="round">
+ <ellipse cx="0" cy="0" rx="76" ry="28" stroke-width="10" transform="rotate(-36)"/>
+ <ellipse cx="0" cy="0" rx="60" ry="83" stroke-width="8" transform="rotate(28)"/>
+ <ellipse cx="0" cy="0" rx="34" ry="88" stroke-width="7" transform="rotate(-22)"/>
+ <circle cx="0" cy="0" r="58" stroke-width="7"/>
+ <circle cx="0" cy="0" r="39" stroke-width="5"/>
+ <path d="M0-105V108M-92 0H92M-42-42 42 42M42-42-42 42" stroke-width="6"/>
+ <path d="M-25 70H25L39 128H-39Z" stroke-width="7"/>
+ <path d="M-58 132H58L77 145H-77Z" stroke-width="8"/>
+ <path d="M0-117v-15m-10 15h20" stroke-width="7"/>
+</g>
+<rect width="1648" height="928" fill="url(#vignette)"/>
 </svg>
