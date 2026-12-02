@@ -135,6 +135,7 @@ function setMode(next) {
     : mode === "forgot" ? "Send Reset Link" : "Sign In";
   password.autocomplete = mode === "signup" ? "new-password" : "current-password";
   password.value = "";
+  syncPasswordVisibilityControl();
   confirmPassword.value = "";
   clearMessage();
   formControlsLocked(true);
