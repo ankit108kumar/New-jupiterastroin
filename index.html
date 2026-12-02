@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f7eadb">
+<meta name="description" content="Jupiter Astro — Astrological Research & Analysis Platform">
+<title>Jupiter Astro | Sign in</title>
+<style>
+:root{color-scheme:light;--ink:#43240f;--muted:#75665b;--gold:#b77722;--gold-dark:#874508;--line:rgba(132,83,35,.22);--paper:#fffaf4;--serif:Georgia,"Times New Roman",serif;--sans:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:var(--sans);color:var(--ink)}body{min-height:100vh;background:#f5e4d2}
+.page{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(440px,.92fr);position:relative;overflow:hidden;background:radial-gradient(ellipse at 23% 70%,#ffe4b8 0,transparent 34%),linear-gradient(118deg,#f7e5d2 0%,#fff6e9 48%,#f0d5bd 100%)}
+.ambient{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.stars{position:absolute;inset:0;opacity:.55;background-image:radial-gradient(2px 2px at 12% 13%,#fff 50%,transparent 70%),radial-gradient(1.5px 1.5px at 30% 22%,#fff 50%,transparent 70%),radial-gradient(2px 2px at 47% 9%,#fff 50%,transparent 70%),radial-gradient(1px 1px at 67% 16%,#fff 50%,transparent 70%),radial-gradient(2px 2px at 83% 7%,#fff 50%,transparent 70%),radial-gradient(1px 1px at 9% 48%,#fff 50%,transparent 70%)}
+.jupiter{position:absolute;width:clamp(190px,24vw,390px);aspect-ratio:1;left:-5%;top:-12%;border-radius:50%;background:repeating-linear-gradient(7deg,#bd875e 0 12px,#e8c29a 13px 24px,#9e6949 25px 31px,#f0d0aa 32px 45px);box-shadow:inset -28px -12px 45px #633d2e66,0 20px 70px #9d673344;opacity:.8}
+.jupiter:after{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(110deg,transparent 48%,#573a2e55 100%)}
+.zodiac{position:absolute;width:clamp(440px,55vw,800px);aspect-ratio:1;border:1px solid #fff5dfaa;border-radius:50%;right:4%;top:-32%;box-shadow:0 0 0 24px #fff4df20,0 0 0 25px #fff5df66}
+.zodiac:before,.zodiac:after{content:"";position:absolute;inset:9%;border:1px solid #fff4df88;border-radius:50%}.zodiac:after{inset:19%}
+.horizon{position:absolute;left:0;right:0;bottom:0;height:32%;background:linear-gradient(0deg,#c99c7c 0%,#e9b995 36%,transparent 100%);clip-path:polygon(0 46%,12% 35%,25% 49%,39% 26%,52% 43%,67% 23%,81% 40%,100% 19%,100% 100%,0 100%)}
+.sun{position:absolute;width:76px;height:76px;border-radius:50%;left:34%;bottom:23%;background:#fff8d9;box-shadow:0 0 35px 16px #fff1bcaa}
+.brand-panel{position:relative;z-index:1;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:62px clamp(30px,5vw,90px) 72px;text-align:center;min-height:100vh}
+.brand-lockup{position:relative;z-index:1;margin-top:5vh}
+.lotus{width:116px;height:82px;color:#a96b18;margin-bottom:6px;filter:drop-shadow(0 2px 1px #fff8)}
+.brand-name{font:clamp(48px,5.1vw,78px)/.98 var(--serif);letter-spacing:-2.8px;color:#4a260e;text-shadow:0 2px 0 #fff8}
+.brand-rule{height:3px;width:210px;margin:20px auto 23px;background:linear-gradient(90deg,transparent,#c88b32,transparent);border-radius:100%}
+.tagline{font:600 clamp(18px,1.8vw,25px)/1.35 var(--serif);color:#4b2c18}
+.features{display:grid;grid-template-columns:repeat(4,1fr);width:min(100%,700px);margin-top:55px;border-top:1px solid #b77d3d66;padding-top:25px;position:relative;z-index:1}
+.feature{padding:0 12px;border-right:1px solid #b77d3d55;display:flex;flex-direction:column;align-items:center;gap:10px;font:17px var(--serif);white-space:nowrap}.feature:last-child{border:0}
+.feature svg{width:36px;height:36px;stroke:#a96b18;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.brand-foot{position:absolute;bottom:22px;left:20px;right:20px;color:#795b45;font-size:11px;letter-spacing:1.4px;text-transform:uppercase}
+.auth-side{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;padding:48px clamp(24px,5vw,84px) 48px 20px}
+.auth-card{width:min(100%,540px);padding:42px 46px 36px;border:1px solid #fff;border-radius:25px;background:linear-gradient(145deg,rgba(255,252,247,.92),rgba(255,247,237,.83));box-shadow:0 24px 70px #71451e26,inset 0 1px 0 #fff;backdrop-filter:blur(18px)}
+.card-heading{text-align:center;margin-bottom:30px}.card-heading h1{font:600 37px/1.1 var(--serif);letter-spacing:-.8px;margin:0 0 10px;color:#43240f}.card-heading p{margin:0;color:#6f6258;font-size:16px}
+.field{height:58px;border:1px solid #d6c8bb;border-radius:13px;background:#fffdfb;display:flex;align-items:center;gap:13px;padding:0 17px;margin-bottom:15px;box-shadow:0 1px 2px #45270d08}
+.field:focus-within{border-color:#bd812e;box-shadow:0 0 0 3px #bd812e1c}.field svg{width:21px;height:21px;stroke:#75431d;fill:none;stroke-width:1.8;flex:none}
+.field input{border:0;outline:0;background:transparent;width:100%;min-width:0;font:16px var(--sans);color:#402614}.field input::placeholder{color:#93877d}
+.eye{border:0;background:transparent;color:#75431d;padding:5px;cursor:pointer;display:grid;place-items:center}.eye svg{width:21px;height:21px}
+.meta-row{display:flex;justify-content:flex-end;align-items:center;margin:5px 0 26px}
+.text-link{border:0;background:none;padding:4px 0;color:#91490d;font:600 14px var(--sans);cursor:pointer}.text-link:hover{text-decoration:underline}
+.primary{width:100%;height:58px;border:0;border-radius:13px;background:linear-gradient(110deg,#c58a32,#98520b 70%,#794006);color:#fff;font:600 18px var(--serif);box-shadow:0 7px 17px #a05c142e;cursor:pointer;transition:transform .18s,box-shadow .18s}
+.primary:hover{transform:translateY(-1px);box-shadow:0 10px 22px #a05c143d}.primary:active{transform:translateY(0)}
+.separator{display:flex;align-items:center;gap:16px;color:#8c7b6b;margin:23px 0}.separator:before,.separator:after{content:"";height:1px;background:#d9c9b9;flex:1}
+.secondary{width:100%;height:54px;border:1.5px solid #b87320;border-radius:13px;background:#fffaf4;color:#783d0e;font:600 16px var(--serif);cursor:pointer;transition:background .18s}.secondary:hover{background:#fff1dc}
+.notice{display:flex;align-items:flex-start;gap:12px;margin:25px auto 0;max-width:360px;color:#6b5b4d;font-size:13px;line-height:1.5}.notice svg{width:24px;height:24px;stroke:#b47725;fill:none;stroke-width:1.7;flex:none}
+.status{display:none;margin:16px 0 0;padding:11px 13px;border-radius:10px;background:#f8ead6;color:#70420f;font-size:13px;line-height:1.45}.status.show{display:block}
+.auth-card.signup .login-only{display:none}.signup-only{display:none}.auth-card.signup .signup-only{display:block}
+.back-link{display:block;text-align:center;margin-top:18px}
+.small-print{text-align:center;color:#98887a;font-size:11px;margin-top:24px}
+@media(max-width:900px){.page{grid-template-columns:1fr}.brand-panel{min-height:auto;padding:52px 24px 25px}.brand-lockup{margin-top:0}.lotus{width:78px;height:58px}.brand-name{font-size:54px}.tagline{font-size:20px}.features{margin-top:30px;max-width:620px}.brand-foot{display:none}.auth-side{padding:24px 20px 48px}.auth-card{max-width:510px}.jupiter{left:-7%;top:-8%;width:230px}.zodiac{right:-25%;top:-8%;width:520px}}
+@media(max-width:520px){.brand-panel{padding:36px 15px 18px}.brand-name{font-size:46px}.tagline{font-size:17px}.features{margin-top:25px;padding-top:18px}.feature{font-size:12px;padding:0 4px;white-space:normal;gap:7px}.feature svg{width:29px;height:29px}.auth-side{padding:15px 13px 34px}.auth-card{padding:32px 23px 28px;border-radius:20px}.card-heading h1{font-size:31px}.card-heading p{font-size:14px}.field{height:54px}.primary{height:54px}.secondary{height:51px}.notice{font-size:12px}.sun{left:68%;bottom:41%;width:45px;height:45px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="page">
+<div class="ambient" aria-hidden="true"><div class="stars"></div><div class="jupiter"></div><div class="zodiac"></div><div class="sun"></div><div class="horizon"></div></div>
+<section class="brand-panel" aria-label="Jupiter Astro introduction">
+  <div class="brand-lockup">
+    <svg class="lotus" viewBox="0 0 120 82" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"><path d="M60 69C34 69 23 49 24 22c17 7 29 20 36 39C67 42 79 29 96 22c1 27-10 47-36 47Z"/><path d="M60 69C43 53 44 30 60 5c16 25 17 48 0 64Z"/><path d="M60 69C35 78 15 68 4 49c21-3 41 3 56 20Zm0 0c25 9 45-1 56-20-21-3-41 3-56 20Z"/><path d="M60 69v9"/></g></svg>
+    <div class="brand-name">Jupiter Astro</div><div class="brand-rule"></div>
+    <div class="tagline">Astrological Research &amp; Analysis Platform</div>
+  </div>
+  <div class="features" aria-label="Platform capabilities">
+    <div class="feature"><svg viewBox="0 0 36 36"><rect x="3" y="4" width="30" height="28" rx="1"/><path d="m3 4 30 28M33 4 3 32M18 4v28M3 18h30"/></svg><span>Chart Analysis</span></div>
+    <div class="feature"><svg viewBox="0 0 36 36"><ellipse cx="18" cy="18" rx="15" ry="8" transform="rotate(-28 18 18)"/><circle cx="18" cy="18" r="4"/><path d="M5 27 31 9"/></svg><span>Dasha &amp; Transit</span></div>
+    <div class="feature"><svg viewBox="0 0 36 36"><path d="M3 6h12c2 0 3 2 3 4v22c0-3-2-5-5-5H3Zm30 0H21c-2 0-3 2-3 4v22c0-3 2-5 5-5h10Z"/></svg><span>Lal Kitab</span></div>
+    <div class="feature"><svg viewBox="0 0 36 36"><path d="M4 31h29M8 28V19h5v9m4 0V12h5v16m4 0V5h5v23"/></svg><span>Research Tools</span></div>
+  </div>
+  <div class="brand-foot">A dedicated workspace for astrological research</div>
+</section>
+<section class="auth-side" aria-label="Account access">
+  <div class="auth-card" id="authCard">
+    <div class="card-heading"><h1 id="heading">Sign in to continue</h1><p id="subheading">Access your Jupiter Astro account</p></div>
+    <form id="authForm" novalidate>
+      <div class="field"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2"/><path d="m3 6 9 7 9-7"/></svg><input id="email" type="email" autocomplete="username" placeholder="Email address" aria-label="Email address" required></div>
+      <div class="field"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="10" width="17" height="11" rx="2"/><path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3m-4.5 5v2"/></svg><input id="password" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password" required><button class="eye" type="button" id="togglePassword" aria-label="Show password"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path d="m3 21 18-18"/></svg></button></div>
+      <div class="signup-only field"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="10" width="17" height="11" rx="2"/><path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3"/></svg><input id="confirmPassword" type="password" autocomplete="new-password" placeholder="Confirm password" aria-label="Confirm password"></div>
+      <div class="meta-row login-only"><button class="text-link" type="button" id="forgot">Forgot password?</button></div>
+      <button class="primary" type="submit" id="submitButton">Sign In</button>
+      <div class="separator"><span>or</span></div>
+      <button class="secondary login-only" type="button" id="signupButton">Request Access / Sign Up</button>
+      <button class="secondary signup-only" type="button" id="backButton">Back to Sign In</button>
+      <div class="notice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 21 6v6c0 5-3.8 8.5-9 10-5.2-1.5-9-5-9-10V6Z"/><path d="m8 12 2.5 2.5L16 9"/></svg><span>Account creation is available only for administrator-authorized users.</span></div>
+      <div class="status" id="status" role="status" aria-live="polite"></div>
+    </form>
+    <div class="small-print">Secure access · Jupiter Astro</div>
+  </div>
+</section>
+</main>
+<script>
+const card=document.getElementById('authCard'),form=document.getElementById('authForm'),heading=document.getElementById('heading'),subheading=document.getElementById('subheading'),submit=document.getElementById('submitButton'),statusBox=document.getElementById('status'),password=document.getElementById('password');
+function message(text){statusBox.textContent=text;statusBox.classList.add('show')}
+function setMode(signup){card.classList.toggle('signup',signup);heading.textContent=signup?'Request account access':'Sign in to continue';subheading.textContent=signup?'Create an account request for Jupiter Astro':'Access your Jupiter Astro account';submit.textContent=signup?'Continue':'Sign In';password.autocomplete=signup?'new-password':'current-password';statusBox.classList.remove('show')}
+document.getElementById('signupButton').addEventListener('click',()=>setMode(true));
+document.getElementById('backButton').addEventListener('click',()=>setMode(false));
+document.getElementById('togglePassword').addEventListener('click',()=>{const show=password.type==='password';password.type=show?'text':'password';document.getElementById('togglePassword').setAttribute('aria-label',show?'Hide password':'Show password')});
+document.getElementById('forgot').addEventListener('click',()=>message('Password recovery will be connected to the Jupiter Astro authentication service in the next implementation stage.'));
+form.addEventListener('submit',e=>{e.preventDefault();if(!document.getElementById('email').value.trim()){message('Please enter your email address.');return}if(!password.value){message('Please enter your password.');return}if(card.classList.contains('signup')){const confirm=document.getElementById('confirmPassword').value;if(password.value!==confirm){message('The passwords do not match.');return}message('Account registration will be connected to the administrator-authorized registration process in the next stage.')}else{message('Authentication will be connected before this page is deployed for live access. No credentials have been submitted.')}});
+</script>
+</body>
+</html>
