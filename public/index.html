@@ -81,21 +81,12 @@
       <button class="secondary login-only" type="button" id="signupButton">Request Access / Sign Up</button>
       <button class="secondary signup-only" type="button" id="backButton">Back to Sign In</button>
       <div class="notice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 21 6v6c0 5-3.8 8.5-9 10-5.2-1.5-9-5-9-10V6Z"/><path d="m8 12 2.5 2.5L16 9"/></svg><span>Account creation is available only for administrator-authorized users.</span></div>
-      <div class="status" id="status" role="status" aria-live="polite"></div>
+      <div class="status" id="status" role="status" aria-live="polite"></div>\n      <button class="secondary" id="signoutButton" type="button" hidden style="margin-top:14px">Sign Out</button>
     </form>
     <div class="small-print">Secure access · Jupiter Astro</div>
   </div>
 </section>
 </main>
-<script>
-const card=document.getElementById('authCard'),form=document.getElementById('authForm'),heading=document.getElementById('heading'),subheading=document.getElementById('subheading'),submit=document.getElementById('submitButton'),statusBox=document.getElementById('status'),password=document.getElementById('password');
-function message(text){statusBox.textContent=text;statusBox.classList.add('show')}
-function setMode(signup){card.classList.toggle('signup',signup);heading.textContent=signup?'Request account access':'Sign in to continue';subheading.textContent=signup?'Create an account request for Jupiter Astro':'Access your Jupiter Astro account';submit.textContent=signup?'Continue':'Sign In';password.autocomplete=signup?'new-password':'current-password';statusBox.classList.remove('show')}
-document.getElementById('signupButton').addEventListener('click',()=>setMode(true));
-document.getElementById('backButton').addEventListener('click',()=>setMode(false));
-document.getElementById('togglePassword').addEventListener('click',()=>{const show=password.type==='password';password.type=show?'text':'password';document.getElementById('togglePassword').setAttribute('aria-label',show?'Hide password':'Show password')});
-document.getElementById('forgot').addEventListener('click',()=>message('Password recovery will be connected to the Jupiter Astro authentication service in the next implementation stage.'));
-form.addEventListener('submit',e=>{e.preventDefault();if(!document.getElementById('email').value.trim()){message('Please enter your email address.');return}if(!password.value){message('Please enter your password.');return}if(card.classList.contains('signup')){const confirm=document.getElementById('confirmPassword').value;if(password.value!==confirm){message('The passwords do not match.');return}message('Account registration will be connected to the administrator-authorized registration process in the next stage.')}else{message('Authentication will be connected before this page is deployed for live access. No credentials have been submitted.')}});
-</script>
+<script type="module" src="/firebase-auth.js"></script>
 </body>
 </html>
