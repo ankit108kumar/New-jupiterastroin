@@ -632,6 +632,28 @@ body.ja-page-loading {
   .brand-panel,.auth-side{padding-bottom:92px}
 }
 
+
+/* Top-right blog discovery action */
+.blogs-cta{
+  position:absolute;top:clamp(18px,2.8vw,34px);right:clamp(20px,3.2vw,48px);z-index:12;
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:48px;padding:0 25px;border:1px solid rgba(255,255,255,.34);
+  border-radius:999px;background:#d95700;color:#fff;
+  font:700 14px/1 var(--sans);letter-spacing:-.1px;text-decoration:none;
+  box-shadow:0 7px 20px rgba(176,73,8,.20),inset 0 1px 0 rgba(255,255,255,.18);
+  transition:background .18s ease,transform .18s ease,box-shadow .18s ease;
+}
+.blogs-cta:hover{background:#c94e00;color:#fff;transform:translateY(-1px);box-shadow:0 10px 24px rgba(176,73,8,.25)}
+.blogs-cta:focus-visible{outline:3px solid rgba(217,87,0,.28);outline-offset:3px}
+@media(max-width:900px){
+  .blogs-cta{top:14px;right:15px;min-height:40px;padding:0 17px;font-size:12px}
+  .brand-panel{padding-top:76px}
+}
+@media(max-width:560px){
+  .blogs-cta{top:11px;right:12px;min-height:36px;padding:0 14px;font-size:11px}
+  .brand-panel{padding-top:65px}
+}
+
 </style>
 </head>
 <body>
@@ -643,6 +665,7 @@ body.ja-page-loading {
 </div>
 <main class="page">
 <div class="ambient" aria-hidden="true"><div class="stars"></div><div class="jupiter"></div><div class="zodiac"></div><div class="sun"></div><div class="horizon"></div></div>
+<a class="blogs-cta" href="/blogs.html">Explore our blogs</a>
 <section class="brand-panel" aria-label="Jupiter Astro introduction">
   <div class="brand-lockup">
     <svg class="lotus" viewBox="0 0 120 82" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"><path d="M60 69C34 69 23 49 24 22c17 7 29 20 36 39C67 42 79 29 96 22c1 27-10 47-36 47Z"/><path d="M60 69C43 53 44 30 60 5c16 25 17 48 0 64Z"/><path d="M60 69C35 78 15 68 4 49c21-3 41 3 56 20Zm0 0c25 9 45-1 56-20-21-3-41 3-56 20Z"/><path d="M60 69v9"/></g></svg>
