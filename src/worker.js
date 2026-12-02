@@ -138,7 +138,8 @@ async function blogApi(request,env,url){
   if(!title||!body||!author)return json({ok:false,error:"Title, author and content are required."},400);
   let slug=slugBlog(d.slug||title),base=slug,n=1;while(await db.prepare("SELECT id FROM blog_articles WHERE slug=?").bind(slug).first())slug=base+"-"+(++n);
   const now=new Date().toISOString(),status=editor&&d.publish===true?"published":"pending";
-  await db.prepare("INSERT INTO blog_articles(slug,title,excerpt,category,author,body,status,pinned,created_by_email,created_at,updated_at,published_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)").bind(slug,title,excerpt,category,author,body,status,editor&&d.pinned?1:0,user.email,now,now,status==="published"?now:null).run();
+  if(editor&&d.pinned&&status==="published")await db.prepare("UPDATE blog_articles SET pinned=0").run();
+  await db.prepare("INSERT INTO blog_articles(slug,title,excerpt,category,author,body,status,pinned,created_by_email,created_at,updated_at,published_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)").bind(slug,title,excerpt,category,author,body,status,editor&&d.pinned&&status==="published"?1:0,user.email,now,now,status==="published"?now:null).run();
   return json({ok:true,slug,status,message:status==="published"?"Article published.":"Article submitted for approval."},201);
  }
  const mt=p.match(/^\/api\/cms\/blogs\/(\d+)$/);
@@ -148,7 +149,8 @@ async function blogApi(request,env,url){
   const title=cleanBlog(d.title,180),body=cleanBlog(d.body,50000),author=cleanBlog(d.author,120),excerpt=cleanBlog(d.excerpt,420),category=cleanBlog(d.category,60),status=["pending","published","rejected"].includes(d.status)?d.status:a.status,slug=slugBlog(d.slug||a.slug),now=new Date().toISOString();
   if(!title||!body||!author)return json({ok:false,error:"Title, author and content are required."},400);
   if(await db.prepare("SELECT id FROM blog_articles WHERE slug=? AND id<>?").bind(slug,id).first())return json({ok:false,error:"Article URL already exists."},409);
-  await db.prepare("UPDATE blog_articles SET slug=?,title=?,excerpt=?,category=?,author=?,body=?,status=?,pinned=?,updated_at=?,published_at=? WHERE id=?").bind(slug,title,excerpt,category,author,body,status,d.pinned?1:0,now,status==="published"?(a.published_at||now):null,id).run();return json({ok:true,message:"Article updated."});
+  if(d.pinned&&status==="published")await db.prepare("UPDATE blog_articles SET pinned=0 WHERE id<>?").bind(id).run();
+  await db.prepare("UPDATE blog_articles SET slug=?,title=?,excerpt=?,category=?,author=?,body=?,status=?,pinned=?,updated_at=?,published_at=? WHERE id=?").bind(slug,title,excerpt,category,author,body,status,d.pinned&&status==="published"?1:0,now,status==="published"?(a.published_at||now):null,id).run();return json({ok:true,message:"Article updated."});
  }
  if(mt&&m==="DELETE"){if(!editor)return json({ok:false,error:"Only authorised editors can delete articles."},403);await db.prepare("DELETE FROM blog_articles WHERE id=?").bind(+mt[1]).run();return json({ok:true});}
  return json({ok:false,error:"Not found."},404);
