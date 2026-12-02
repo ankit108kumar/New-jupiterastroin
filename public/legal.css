@@ -1,7 +1,7 @@
 /* Jupiter Astro public information pages — welcome-page theme */
 :root{color-scheme:light;--ink:#43240f;--muted:#75665b;--gold:#b77722;--gold-dark:#874508;--line:rgba(132,83,35,.22);--paper:#fffaf4;--serif:Georgia,"Times New Roman",serif;--sans:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
-*{box-sizing:border-box}html{min-height:100%;scroll-behavior:smooth}body{margin:0;min-height:100vh;font-family:var(--sans);color:var(--ink);background:#f5e4d2 url('/welcome-art.svg') center center/cover fixed no-repeat}
-body:before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:linear-gradient(110deg,rgba(244,246,249,.86),rgba(245,242,240,.78) 52%,rgba(239,241,245,.84))}
+*{box-sizing:border-box}html{min-height:100%;scroll-behavior:smooth}body{margin:0;min-height:100vh;font-family:var(--sans);color:var(--ink);background:#ead2bd}
+body:before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background-image:url("/welcome-background.webp"),url("/welcome-art.svg");background-position:center center;background-size:cover;background-repeat:no-repeat;opacity:1}body:after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:linear-gradient(90deg,rgba(255,244,225,.18) 0%,rgba(255,242,220,.08) 48%,rgba(255,239,218,.12) 100%)}
 a{color:#965719;text-underline-offset:3px}a:hover{color:#6f3d0d}
 .legal-shell{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;padding:28px clamp(16px,4vw,64px) 22px}
 .legal-top{width:min(1080px,100%);margin:0 auto 22px;display:flex;align-items:center;justify-content:space-between;gap:18px}
