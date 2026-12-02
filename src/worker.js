@@ -104,13 +104,13 @@ function renderBlogPage(a){
  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="'+excerpt+'"><title>'+title+' | Jupiter Astro</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/blogs/article.css"></head><body><header class="site-header"><a class="brand" href="/">Jupiter Astro</a><a class="back" href="/blogs.html">← Back to Blogs</a></header><main class="article-shell"><article class="article-card"><header class="article-head"><p class="eyebrow">Jupiter Astro Journal · '+cat+'</p><h1>'+title+'</h1><p class="dek">'+excerpt+'</p><div class="byline"><span class="author">'+author+'</span><span>'+date+'</span></div></header><div class="article-content">'+renderBlogMarkdown(a.body)+'<div class="article-bottom"><a href="/blogs.html">← Back to all articles</a><a href="/blogs.html#explore">Explore more articles →</a></div></div></article></main><footer class="site-footer"><span>© 2026 Jupiter Astro. All rights reserved.</span><nav><a href="/about">About</a><a href="/privacy">Privacy</a><a href="/contact">Contact</a></nav></footer></body></html>';
 }
 
-async function seedLegacyBlogs(db,request){
+async function seedLegacyBlogs(db,request,env){
  const count=await db.prepare("SELECT COUNT(*) AS n FROM blog_articles").first();
  if(count&&count.n>0)return;
  const slugs=["understanding-planetary-transits","reading-a-birth-chart","shadbala-planetary-strength","systematic-transit-analysis","nakshatras-and-padas","technology-in-astrological-practice","introduction-to-divisional-charts"];
  for(const slug of slugs){
   try{
-   const u=new URL("/blogs/"+slug+".html",request.url),res=await fetch(u.toString());if(!res.ok)continue;
+   const u=new URL("/blogs/"+slug+".html",request.url),res=await env.ASSETS.fetch(new Request(u.toString()));if(!res.ok)continue;
    const html=await res.text(),get=(re)=>{const m=html.match(re);return m?m[1].replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/\s+/g," ").trim():"";};
    const title=get(/<h1>([\s\S]*?)<\/h1>/i),excerpt=get(/<p class="dek">([\s\S]*?)<\/p>/i),category=get(/<p class="eyebrow">[\s\S]*?·\s*([\s\S]*?)<\/p>/i),author=get(/<span class="author">([\s\S]*?)<\/span>/i)||"Author Name";
    const content=(html.match(/<div class="article-content">([\s\S]*?)<div class="article-note">/i)||[])[1]||"";
@@ -124,7 +124,7 @@ async function seedLegacyBlogs(db,request){
 }
 
 async function blogApi(request,env,url){
- const db=env.VISITOR_DB;if(!db)return json({ok:false,error:"Blog database is unavailable."},503);await ensureBlogSchema(db);await seedLegacyBlogs(db,request);
+ const db=env.VISITOR_DB;if(!db)return json({ok:false,error:"Blog database is unavailable."},503);await ensureBlogSchema(db);await seedLegacyBlogs(db,request,env);
  const p=url.pathname,m=request.method;
  if(p==="/api/blogs"&&m==="GET"){const r=await db.prepare("SELECT id,slug,title,excerpt,category,author,status,pinned,created_at,updated_at,published_at FROM blog_articles WHERE status='published' ORDER BY pinned DESC,COALESCE(published_at,created_at) DESC").all();return json({ok:true,articles:r.results||[]});}
  if(p.startsWith("/api/blogs/")&&m==="GET"){const slug=decodeURIComponent(p.slice(11));const a=await db.prepare("SELECT * FROM blog_articles WHERE slug=? AND status='published'").bind(slug).first();return a?json({ok:true,article:a}):json({ok:false,error:"Article not found."},404);}
