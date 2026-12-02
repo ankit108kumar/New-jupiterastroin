@@ -414,8 +414,13 @@ form.addEventListener("submit", async event => {
       logAuthEvent("LOGIN", "SUCCESS", credential.user.email,
         "Firebase sign-in succeeded");
       password.value = "";
-      showMessage("You have been logged in successfully as " +
-        (credential.user.email || value) + ".", "success");
+      // Cover the page immediately after Firebase confirms successful sign-in.
+      const loadingOverlay = $("jaPageLoadingOverlay");
+      if (loadingOverlay) {
+        loadingOverlay.classList.remove("is-hidden");
+        loadingOverlay.setAttribute("aria-hidden", "false");
+      }
+      statusBox.hidden = true;
     }
   } catch (err) {
     const reason = err && err.code ? err.code : "validation_failed";
@@ -445,7 +450,8 @@ onAuthStateChanged(auth, user => {
     if (loadingOverlay) {
       loadingOverlay.classList.add("is-hidden");
       loadingOverlay.setAttribute("aria-hidden", "true");
-      window.setTimeout(() => loadingOverlay.remove(), 300);
+      // Keep the overlay element in the DOM so a later successful login
+      // can display it without reloading the page.
     }
     clearMessage();
   }
