@@ -114,13 +114,23 @@ function setMode(next) {
   mode = next;
   card.classList.toggle("signup", mode === "signup");
   card.classList.toggle("forgot", mode === "forgot");
-  heading.textContent = mode === "signup" ? "Create your account"
+  if (heading) heading.textContent = mode === "signup" ? "Create your account"
     : mode === "forgot" ? "Reset your password" : "Sign in to continue";
-  subheading.textContent = mode === "signup"
+  if (subheading) subheading.textContent = mode === "signup"
     ? "Set a password for your authorized Jupiter Astro account"
     : mode === "forgot"
       ? "Receive a secure password reset link by email"
       : "Access your Jupiter Astro account";
+  const signInTab = $("backButton");
+  const setPasswordTab = $("signupButton");
+  if (signInTab) {
+    signInTab.classList.toggle("active", mode === "login");
+    signInTab.setAttribute("aria-selected", String(mode === "login"));
+  }
+  if (setPasswordTab) {
+    setPasswordTab.classList.toggle("active", mode === "signup");
+    setPasswordTab.setAttribute("aria-selected", String(mode === "signup"));
+  }
   submit.textContent = mode === "signup" ? "Set Password & Create Account"
     : mode === "forgot" ? "Send Reset Link" : "Sign In";
   password.autocomplete = mode === "signup" ? "new-password" : "current-password";
@@ -295,6 +305,10 @@ function validPassword(value) {
 
 $("signupButton").addEventListener("click", () => setMode("signup"));
 $("backButton").addEventListener("click", () => setMode("login"));
+const signupTextLink = $("signupTextLink");
+if (signupTextLink) signupTextLink.addEventListener("click", () => setMode("signup"));
+const backToSignInText = $("backToSignInText");
+if (backToSignInText) backToSignInText.addEventListener("click", () => setMode("login"));
 $("forgot").addEventListener("click", () => setMode("forgot"));
 passwordToggle.addEventListener("click", () => {
   const show = password.type === "password";
