@@ -340,6 +340,40 @@ body{font-family:var(--sans);background:#f8f4ed}
   .tagline{font-size:19px;max-width:340px}
 }
 
+
+
+/* Brand positioning copy — secondary to the welcome line, beneath it */
+.brand-positioning{
+  width:min(100%,560px);
+  margin-top:25px;
+  padding-top:20px;
+  border-top:1px solid rgba(166,112,65,.20);
+}
+.brand-positioning h2{
+  margin:0 0 9px;
+  max-width:560px;
+  font:700 clamp(25px,2.55vw,34px)/1.2 "Cormorant Garamond",serif;
+  letter-spacing:-.025em;
+  color:#30271f;
+}
+.brand-positioning p{
+  margin:0;
+  max-width:510px;
+  font:400 clamp(14px,1.15vw,16px)/1.65 "Bricolage Grotesque",sans-serif;
+  letter-spacing:.005em;
+  color:#77695c;
+}
+@media(max-width:900px){
+  .brand-positioning{margin-top:20px;padding-top:17px;width:min(100%,520px)}
+  .brand-positioning h2{font-size:clamp(25px,4vw,31px)}
+  .brand-positioning p{font-size:14px}
+}
+@media(max-width:560px){
+  .brand-positioning{margin-top:17px;padding-top:15px}
+  .brand-positioning h2{font-size:25px;line-height:1.18}
+  .brand-positioning p{font-size:13px;line-height:1.55}
+}
+
 </style>
 </head>
 <body>
@@ -351,6 +385,10 @@ body{font-family:var(--sans);background:#f8f4ed}
     <div class="brand-wordmark"><span class="brand-name">Jupiter Astro</span><span class="brand-research">RESEARCH</span></div>
     <div class="brand-rule"></div>
     <div class="tagline">Welcome to your space for astrological research.</div>
+    <div class="brand-positioning">
+      <h2>Ancient wisdom. Deeper insight. A clearer perspective.</h2>
+      <p>For those who approach Jyotish as a discipline of observation, interpretation and understanding.</p>
+    </div>
   </div>
   <div class="brand-foot">A dedicated workspace for astrological research</div>
 </section>
