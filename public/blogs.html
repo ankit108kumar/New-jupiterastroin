@@ -78,7 +78,7 @@ h1{margin:0;color:#432b1a;font-size:clamp(36px,5vw,56px);line-height:1.04;letter
 <body>
 <header class="site-header">
   <a class="brand" href="/" aria-label="Jupiter Astro home">Jupiter Astro</a>
-  <nav class="header-nav" aria-label="Main navigation"><a href="#explore">Explore articles</a><a class="home-link" href="/">Back to home</a></nav>
+  <nav class="header-nav" aria-label="Main navigation"><a href="#explore">Explore articles</a><a href="/blog-studio.html">Blog Studio</a><a class="home-link" href="/">Back to home</a></nav>
 </header>
 <main class="page-shell">
   <section class="intro">
@@ -137,11 +137,30 @@ h1{margin:0;color:#432b1a;font-size:clamp(36px,5vw,56px);line-height:1.04;letter
 <footer class="site-footer"><span>© 2026 Jupiter Astro. All rights reserved.</span><nav aria-label="Footer navigation"><a href="/about">About</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/contact">Contact</a></nav></footer>
 <script>
 (() => {
-  const cards=[...document.querySelectorAll(".blog-card")], buttons=[...document.querySelectorAll(".filter")], search=document.getElementById("blogSearch"), empty=document.getElementById("emptyState");
-  let category="all";
-  function render(){const q=search.value.trim().toLowerCase();let visible=0;cards.forEach(card=>{const matchCategory=category==="all"||card.dataset.category===category;const matchSearch=!q||card.dataset.search.includes(q)||card.innerText.toLowerCase().includes(q);card.hidden=!(matchCategory&&matchSearch);if(!card.hidden)visible++;});empty.style.display=visible?"none":"block";}
-  buttons.forEach(button=>button.addEventListener("click",()=>{category=button.dataset.filter;buttons.forEach(b=>b.classList.toggle("active",b===button));render();}));
-  search.addEventListener("input",render);
+ const grid=document.getElementById("blogGrid"),buttons=[...document.querySelectorAll(".filter")],search=document.getElementById("blogSearch"),empty=document.getElementById("emptyState"),featured=document.querySelector(".featured");
+ let articles=[],category="all";
+ const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const artClasses=["art-two","art-three","art-four","art-five","art-six",""];
+ function draw(){
+  const q=search.value.trim().toLowerCase();
+  const list=articles.filter(a=>(category==="all"||a.category.toLowerCase()===category)&&(!q||(a.title+" "+a.excerpt+" "+a.category+" "+a.author).toLowerCase().includes(q)));
+  grid.innerHTML=list.map((a,i)=>'<article class="blog-card" data-category="'+esc(a.category.toLowerCase())+'" data-search="'+esc((a.title+" "+a.excerpt+" "+a.author).toLowerCase())+'"><a href="/blogs/'+encodeURIComponent(a.slug)+'.html" style="text-decoration:none;display:block"><div class="card-art '+artClasses[i%artClasses.length]+'" aria-hidden="true"><span class="symbol">'+["✧","☉","☽","✳","♃","◇"][i%6]+'</span></div><div class="card-body"><p class="card-category">'+esc(a.category)+'</p><h3>'+esc(a.title)+'</h3><p>'+esc(a.excerpt)+'</p><p class="card-author">By '+esc(a.author)+'</p><div class="card-footer"><span>'+esc((a.published_at||a.created_at||"").slice(0,10))+'</span><span>Read article ↗</span></div></div></a></article>').join("");
+  empty.style.display=list.length?"none":"block";
+ }
+ fetch("/api/blogs").then(r=>r.ok?r.json():Promise.reject()).then(data=>{
+  articles=data.articles||[];
+  const pinned=articles.find(a=>a.pinned)||articles[0];
+  if(pinned){
+   featured.href="/blogs/"+encodeURIComponent(pinned.slug)+".html";
+   featured.setAttribute("aria-label","Read featured article: "+pinned.title);
+   featured.querySelector(".featured h3").textContent=pinned.title;
+   featured.querySelector(".featured-copy>p:not(.pill)").textContent=pinned.excerpt;
+   featured.querySelector(".meta").innerHTML="<span>By "+esc(pinned.author)+"</span><span>"+esc(pinned.category)+"</span><span>"+esc((pinned.published_at||pinned.created_at||"").slice(0,10))+"</span>";
+  }
+  draw();
+ }).catch(()=>{articles=[...grid.querySelectorAll(".blog-card")].map(card=>({slug:"",title:card.querySelector("h3")?.textContent||"",excerpt:card.querySelector(".card-body>p:not(.card-category)")?.textContent||"",category:card.dataset.category||"General",author:"Author Name"}));});
+ buttons.forEach(button=>button.addEventListener("click",()=>{category=button.dataset.filter;buttons.forEach(b=>b.classList.toggle("active",b===button));draw();}));
+ search.addEventListener("input",draw);
 })();
 </script>
 </body>
