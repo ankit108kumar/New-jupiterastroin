@@ -39,7 +39,6 @@ const heading = $("heading");
 const subheading = $("subheading");
 const submit = $("submitButton");
 const statusBox = $("status");
-const signout = $("signoutButton");
 
 let mode = "login";
 const verifiedEmails = { login: "", signup: "", forgot: "" };
@@ -401,31 +400,10 @@ form.addEventListener("submit", async event => {
   }
 });
 
-signout.addEventListener("click", async () => {
-  signout.disabled = true;
-  try {
-    const user = auth.currentUser;
-    await signOut(auth);
-    logAuthEvent("LOGOUT", "SUCCESS", user && user.email, "User initiated logout");
-    showMessage("You have been logged out successfully.", "success");
-    password.value = "";
-    confirmPassword.value = "";
-    setMode("login");
-  } catch (err) {
-    logAuthEvent("LOGOUT", "FAILED", auth.currentUser && auth.currentUser.email,
-      err.code || "sign_out_failed");
-    showMessage(firebaseError(err), "error");
-  } finally {
-    signout.disabled = false;
-  }
-});
-
 onAuthStateChanged(auth, user => {
-  signout.hidden = !user;
-  if (user && !statusBox.classList.contains("show")) {
-    showMessage("Signed in as " + (user.email || "your account") +
-      (user.emailVerified ? "" : " · Email verification pending."), "success");
-  }
+  // The welcome page is an authentication gateway, not an account dashboard.
+  // Keep the Firebase auth observer active without rendering account details.
+  if (!user) clearMessage();
 });
 
 setMode("login");
