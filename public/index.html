@@ -507,6 +507,19 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-ser
  .site-footer{padding:9px 14px 10px}
 }
 @media(prefers-reduced-motion:reduce){.account-submit{transition:none}}
+
+/* Password visibility control: compact outlined eye, shown only after input. */
+.account-password-wrap .eye{
+  width:34px;height:34px;padding:7px;border:0;border-radius:7px;
+  display:grid;place-items:center;background:transparent;color:#7b8491;
+  cursor:pointer;opacity:1;box-shadow:none;
+}
+.account-password-wrap .eye[hidden]{display:none!important}
+.account-password-wrap .eye:hover{background:rgba(116,128,145,.10);color:#465365}
+.account-password-wrap .eye svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.account-password-wrap .eye .eye-slash{display:none}
+.account-password-wrap .eye.is-hidden .eye-slash{display:block}
+.account-password-wrap .eye:focus-visible{outline:2px solid var(--ja-dialog-accent);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -530,7 +543,7 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-ser
     <header class="account-dialog-header">
       <div class="account-dialog-brand">
         <a class="account-logo" href="/" aria-label="Jupiter Astro home"><span class="logo-main">Jupiter Astro</span><span class="logo-sub">RESEARCH</span></a>
-        <small>Co-powered by <span class="account-dialog-powered-brand">Blissbond Astrology</span></small>
+        
       </div>
       <button class="account-dialog-close" type="button" aria-label="Close" onclick="window.location.href='/'">&times;</button>
     </header>
@@ -540,7 +553,7 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-ser
     </div>
     <form id="authForm" novalidate>
       <div class="account-field"><label for="email">Email Address</label><input id="email" type="email" autocomplete="username" placeholder="Enter your email address" aria-label="Email address" required></div>
-      <div class="account-field" id="passwordField"><label for="password">Password</label><div class="account-password-wrap"><input id="password" type="password" autocomplete="current-password" placeholder="Enter your password" aria-label="Password" required><button class="eye" type="button" id="togglePassword" aria-label="Show password"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path d="m3 21 18-18"/></svg></button></div></div>
+      <div class="account-field" id="passwordField"><label for="password">Password</label><div class="account-password-wrap"><input id="password" type="password" autocomplete="current-password" placeholder="Enter your password" aria-label="Password" required><button class="eye" type="button" id="togglePassword" aria-label="Show password" aria-pressed="false" aria-hidden="true" hidden tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="m3 21 18-18"/></svg></button></div></div>
       <div class="signup-only account-field" id="confirmField"><label for="confirmPassword">Confirm Password</label><input id="confirmPassword" type="password" autocomplete="new-password" placeholder="Re-enter your password" aria-label="Confirm password"></div>
       <div class="account-options login-only"><label><input id="rememberMe" type="checkbox" checked> Keep me signed in</label><button class="text-link" type="button" id="forgot">Forgot password?</button></div>
       <button class="account-submit" type="submit" id="submitButton">Sign In</button>
