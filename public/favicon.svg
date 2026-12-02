@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <g fill="none" stroke="#A47732" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M32 51C24 43 13 44 5 31c10-2 20 2 27 17Z"/>
+    <path d="M32 51c8-8 19-7 27-20-10-2-20 2-27 20Z"/>
+    <path d="M32 51C24 40 15 28 18 12c9 4 15 15 14 39Z"/>
+    <path d="M32 51c8-11 17-23 14-39-9 4-15 15-14 39Z"/>
+    <path d="M32 51C23 38 25 17 32 5c7 12 9 33 0 46Z"/>
+    <path d="M32 51v8"/>
+  </g>
+</svg>
