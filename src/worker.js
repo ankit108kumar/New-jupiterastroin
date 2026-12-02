@@ -156,7 +156,7 @@ async function blogApi(request,env,url){
  return json({ok:false,error:"Not found."},404);
 }
 async function cmsPublishedPage(request,env,url){
- const slug=decodeURIComponent(url.pathname.slice(7).replace(/\.html$/,""));const db=env.VISITOR_DB;if(!db)return null;await ensureBlogSchema(db);
+ const slug=decodeURIComponent(url.pathname.slice(7).replace(/\.html$/,""));const db=env.VISITOR_DB;if(!db)return null;await ensureBlogSchema(db);await seedLegacyBlogs(db,request,env);
  const a=await db.prepare("SELECT * FROM blog_articles WHERE slug=? AND status='published'").bind(slug).first();
  return a?new Response(renderBlogPage(a),{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"public, max-age=60"}}):null;
 }
