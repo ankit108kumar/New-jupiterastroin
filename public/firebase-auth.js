@@ -310,11 +310,28 @@ if (signupTextLink) signupTextLink.addEventListener("click", () => setMode("sign
 const backToSignInText = $("backToSignInText");
 if (backToSignInText) backToSignInText.addEventListener("click", () => setMode("login"));
 $("forgot").addEventListener("click", () => setMode("forgot"));
+function syncPasswordVisibilityControl() {
+  const hasPassword = password.value.length > 0;
+  passwordToggle.hidden = !hasPassword;
+  passwordToggle.setAttribute("aria-hidden", String(!hasPassword));
+  passwordToggle.tabIndex = hasPassword ? 0 : -1;
+  if (!hasPassword) {
+    password.type = "password";
+    passwordToggle.classList.add("is-hidden");
+    passwordToggle.setAttribute("aria-label", "Show password");
+    passwordToggle.setAttribute("aria-pressed", "false");
+  }
+}
+password.addEventListener("input", syncPasswordVisibilityControl);
 passwordToggle.addEventListener("click", () => {
+  if (!password.value) return;
   const show = password.type === "password";
   password.type = show ? "text" : "password";
+  passwordToggle.classList.toggle("is-hidden", !show);
   passwordToggle.setAttribute("aria-label", show ? "Hide password" : "Show password");
+  passwordToggle.setAttribute("aria-pressed", String(show));
 });
+syncPasswordVisibilityControl();
 
 email.addEventListener("input", () => {
   Object.keys(verifiedEmails).forEach(resetVerification);
