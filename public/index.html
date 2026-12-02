@@ -298,6 +298,44 @@ body{font-family:var(--sans);background:#f8f4ed}
   .primary,.secondary,.text-link{transition:none}
 }
 
+
+
+/* Wordmark and welcome statement refinement */
+.brand-panel{align-items:flex-start;text-align:left}
+.brand-lockup{display:flex;flex-direction:column;align-items:flex-start}
+.brand-wordmark{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap}
+.brand-name{
+  font-family:Georgia,"Times New Roman",serif;
+  font-style:italic;font-weight:600;
+  font-size:clamp(52px,5.4vw,78px);
+  line-height:1.05;letter-spacing:-3.4px;
+  color:#171a2b;text-shadow:none;
+}
+.brand-research{
+  font:600 clamp(12px,1.35vw,18px)/1 var(--sans);
+  letter-spacing:.19em;color:#66748b;white-space:nowrap;
+}
+.brand-rule{margin:25px 0 22px}
+.tagline{
+  max-width:540px;
+  font:italic 500 clamp(23px,2.35vw,32px)/1.38 Georgia,"Times New Roman",serif;
+  letter-spacing:-.35px;color:#655347;
+}
+@media(max-width:900px){
+  .brand-panel{align-items:center;text-align:center}
+  .brand-lockup{align-items:center}
+  .brand-wordmark{justify-content:center;gap:10px}
+  .brand-name{font-size:clamp(43px,8vw,58px);letter-spacing:-2.5px}
+  .brand-research{font-size:12px;letter-spacing:.16em}
+  .tagline{font-size:22px}
+}
+@media(max-width:560px){
+  .brand-wordmark{gap:8px}
+  .brand-name{font-size:39px;letter-spacing:-2px}
+  .brand-research{font-size:10px}
+  .tagline{font-size:19px;max-width:340px}
+}
+
 </style>
 </head>
 <body>
@@ -306,14 +344,9 @@ body{font-family:var(--sans);background:#f8f4ed}
 <section class="brand-panel" aria-label="Jupiter Astro introduction">
   <div class="brand-lockup">
     <svg class="lotus" viewBox="0 0 120 82" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"><path d="M60 69C34 69 23 49 24 22c17 7 29 20 36 39C67 42 79 29 96 22c1 27-10 47-36 47Z"/><path d="M60 69C43 53 44 30 60 5c16 25 17 48 0 64Z"/><path d="M60 69C35 78 15 68 4 49c21-3 41 3 56 20Zm0 0c25 9 45-1 56-20-21-3-41 3-56 20Z"/><path d="M60 69v9"/></g></svg>
-    <div class="brand-name">Jupiter Astro</div><div class="brand-rule"></div>
-    <div class="tagline">Astrological Research &amp; Analysis Platform</div>
-  </div>
-  <div class="features" aria-label="Platform capabilities">
-    <div class="feature"><svg viewBox="0 0 36 36"><rect x="3" y="4" width="30" height="28" rx="1"/><path d="m3 4 30 28M33 4 3 32M18 4v28M3 18h30"/></svg><span>Chart Analysis</span></div>
-    <div class="feature"><svg viewBox="0 0 36 36"><ellipse cx="18" cy="18" rx="15" ry="8" transform="rotate(-28 18 18)"/><circle cx="18" cy="18" r="4"/><path d="M5 27 31 9"/></svg><span>Dasha &amp; Transit</span></div>
-    <div class="feature"><svg viewBox="0 0 36 36"><path d="M3 6h12c2 0 3 2 3 4v22c0-3-2-5-5-5H3Zm30 0H21c-2 0-3 2-3 4v22c0-3 2-5 5-5h10Z"/></svg><span>Lal Kitab</span></div>
-    <div class="feature"><svg viewBox="0 0 36 36"><path d="M4 31h29M8 28V19h5v9m4 0V12h5v16m4 0V5h5v23"/></svg><span>Research Tools</span></div>
+    <div class="brand-wordmark"><span class="brand-name">Jupiter Astro</span><span class="brand-research">RESEARCH</span></div>
+    <div class="brand-rule"></div>
+    <div class="tagline">Welcome to your space for astrological research.</div>
   </div>
   <div class="brand-foot">A dedicated workspace for astrological research</div>
 </section>
