@@ -422,53 +422,58 @@ body{font-family:var(--sans);background:#f8f4ed}
 @media(max-width:560px){.auth-card{padding-top:32px}}
 
 
-/* Account gateway — visual language copied from Jupiter Astro's main-site glass dialogue.
-   Authentication behaviour remains owned by firebase-auth.js in this repository. */
+
+/* Account gateway theme — preserve the original two-column welcome-page layout
+   and original compact authentication-card footprint. */
 :root{color-scheme:light;--ja-dialog-ink:#171d30;--ja-dialog-muted:#6d7890;--ja-dialog-accent:#d95f1d;--ja-dialog-line:#cfd7e3;--ja-dialog-surface:#f2f5f9;--ja-dialog-soft:#eee3de}
 html,body{min-height:100%;background:#e5e6e8;color:var(--ja-dialog-ink)}
 body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
-.page{display:block;min-height:100svh;background:#e5e6e8;overflow:auto}
-.ambient,.brand-panel,.site-footer{display:none!important}
-.auth-side{min-height:100svh;width:100%;padding:6px 16px;display:flex;align-items:stretch;justify-content:center;background:#e5e6e8}
+.page{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(390px,.96fr);min-height:100svh;background:#e5e6e8;overflow:hidden}
+.ambient{display:block;z-index:0;background:radial-gradient(ellipse at 15% 20%,rgba(236,151,73,.13),transparent 36%),radial-gradient(ellipse at 78% 88%,rgba(216,107,27,.09),transparent 40%),linear-gradient(135deg,#f0f1f3 0%,#e8e9eb 55%,#e2e4e7 100%)}
+.ambient:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.22;background-image:linear-gradient(rgba(105,115,132,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(105,115,132,.055) 1px,transparent 1px);background-size:48px 48px}
+.brand-panel{display:flex;z-index:1;min-height:100svh;justify-content:center;align-items:flex-start;text-align:left;padding:76px clamp(34px,6vw,90px) 100px;background:linear-gradient(90deg,rgba(255,255,255,.16),rgba(255,255,255,.04))}
+.brand-lockup{margin:0;max-width:650px}.lotus{color:var(--ja-dialog-accent);filter:none}
+.brand-name{color:#171d30;text-shadow:none}.brand-rule{background:var(--ja-dialog-accent)}
+.tagline{color:#657188}.brand-positioning h2{color:#30394c}.brand-positioning p{color:#6d7890}
+.brand-foot{color:#778196}
+.auth-side{display:flex;z-index:2;min-height:100svh;width:auto;padding:42px clamp(24px,4vw,64px) 42px 12px;align-items:center;justify-content:center;background:transparent}
 .auth-card{
- width:100%;max-width:1180px;min-height:calc(100svh - 12px);margin:0 auto;
- padding:clamp(28px,5vw,72px) clamp(24px,5.5vw,64px) 42px;
- border:1px solid rgba(255,255,255,.95);border-radius:42px;
- background:linear-gradient(135deg,rgba(248,249,251,.76),rgba(226,228,231,.80));
- box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 0 0 1px rgba(187,195,207,.45),0 18px 55px rgba(44,52,67,.08);
- -webkit-backdrop-filter:blur(24px) saturate(125%);backdrop-filter:blur(24px) saturate(125%);
+ width:min(100%,450px);min-height:0;margin:0;padding:30px 30px 26px;
+ border:1px solid rgba(255,255,255,.92);border-radius:24px;
+ background:linear-gradient(145deg,rgba(248,249,251,.88),rgba(226,228,231,.78));
+ box-shadow:0 20px 65px rgba(44,52,67,.14),inset 0 1px 0 rgba(255,255,255,.88);
+ -webkit-backdrop-filter:blur(24px) saturate(140%);backdrop-filter:blur(24px) saturate(140%);
 }
-.account-dialog-header{display:flex;align-items:center;justify-content:space-between;padding-bottom:38px;margin-bottom:46px;border-bottom:1px solid rgba(255,255,255,.75)}
-.account-dialog-brand{display:flex;flex-direction:column;gap:5px}
-.account-logo{display:flex;align-items:baseline;gap:14px;text-decoration:none;color:var(--ja-dialog-ink)}
-.account-logo .logo-main{font:italic 700 clamp(38px,5vw,58px)/1 "Cormorant Garamond",Georgia,serif;letter-spacing:-2px}
-.account-logo .logo-sub{font:700 16px/1 Inter,sans-serif;letter-spacing:3px;color:var(--ja-dialog-muted)}
-.account-dialog-brand small{font-size:clamp(14px,2vw,21px);color:var(--ja-dialog-muted)}
+.account-dialog-header{display:flex;align-items:center;justify-content:space-between;padding-bottom:17px;margin-bottom:20px;border-bottom:1px solid rgba(255,255,255,.82)}
+.account-dialog-brand{display:flex;flex-direction:column;gap:3px}
+.account-logo{display:flex;align-items:baseline;gap:8px;text-decoration:none;color:var(--ja-dialog-ink)}
+.account-logo .logo-main{font:italic 700 1.65rem/1 "Cormorant Garamond",Georgia,serif;letter-spacing:-1px}
+.account-logo .logo-sub{font:700 10px/1 Inter,sans-serif;letter-spacing:2px;color:var(--ja-dialog-muted)}
+.account-dialog-brand small{font-size:12px;color:var(--ja-dialog-muted)}
 .account-dialog-powered-brand{color:var(--ja-dialog-accent);font-weight:700}
-.account-dialog-close{width:68px;height:68px;display:grid;place-items:center;border:2px solid var(--ja-dialog-line);border-radius:50%;background:#f4f6f9;color:var(--ja-dialog-ink);font:400 32px/1 Inter,sans-serif;cursor:pointer}
-.account-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:10px;margin-bottom:44px;background:#f2f5f9;border:1px solid rgba(255,255,255,.95);border-radius:28px}
-.account-tab{min-height:98px;padding:16px;border:2px solid transparent;border-radius:22px;background:transparent;color:var(--ja-dialog-muted);font:700 clamp(19px,3vw,32px)/1.2 Inter,sans-serif;cursor:pointer}
-.account-tab.active{background:#efe3de;color:var(--ja-dialog-accent);border-color:#cbd4e1;box-shadow:0 5px 18px rgba(50,60,80,.07)}
-#authForm{display:flex;flex-direction:column;gap:26px}
-.account-field{display:flex;flex-direction:column;gap:13px;width:100%;min-width:0;text-align:left}
-.account-field>label{font:700 clamp(15px,2.2vw,27px)/1.2 Inter,sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:var(--ja-dialog-muted)}
-.account-field input{width:100%;height:clamp(68px,9.6vw,110px);padding:0 28px;border:2px solid var(--ja-dialog-line);border-radius:24px;background:rgba(255,255,255,.78);color:var(--ja-dialog-ink);font:400 clamp(18px,2.8vw,32px)/1.2 Inter,sans-serif;outline:none;box-sizing:border-box}
+.account-dialog-close{width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--ja-dialog-line);border-radius:50%;background:#f4f6f9;color:var(--ja-dialog-ink);font:400 20px/1 Inter,sans-serif;cursor:pointer}
+.account-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:5px;margin-bottom:22px;background:#f2f5f9;border:1px solid rgba(255,255,255,.95);border-radius:14px}
+.account-tab{min-height:48px;padding:10px 8px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--ja-dialog-muted);font:600 15px/1.2 Inter,sans-serif;cursor:pointer}
+.account-tab.active{background:#efe3de;color:var(--ja-dialog-accent);border-color:#cbd4e1;box-shadow:0 3px 12px rgba(50,60,80,.07)}
+#authForm{display:flex;flex-direction:column;gap:13px}
+.account-field{display:flex;flex-direction:column;gap:6px;width:100%;min-width:0;text-align:left}
+.account-field>label{font:700 12px/1.2 Inter,sans-serif;letter-spacing:1px;text-transform:uppercase;color:var(--ja-dialog-muted)}
+.account-field input{width:100%;height:52px;padding:0 14px;border:1px solid var(--ja-dialog-line);border-radius:12px;background:rgba(255,255,255,.82);color:var(--ja-dialog-ink);font:400 15px/1.2 Inter,sans-serif;outline:none;box-sizing:border-box}
 .account-field input::placeholder{color:#8993a6;opacity:1}
-.account-field input:focus{border-color:var(--ja-dialog-accent);box-shadow:0 0 0 6px rgba(217,95,29,.13)}
-.account-password-wrap{position:relative}
-.account-password-wrap input{padding-right:76px}
-.account-password-wrap .eye{position:absolute;right:18px;top:50%;transform:translateY(-50%);color:var(--ja-dialog-muted)}
-.account-options{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:0;color:var(--ja-dialog-muted);font:600 clamp(14px,2.2vw,25px)/1.3 Inter,sans-serif}
-.account-options label{display:inline-flex;align-items:center;gap:14px}
-.account-options input{width:26px;height:26px;accent-color:var(--ja-dialog-accent)}
-.text-link{border:0;background:none;padding:0;color:var(--ja-dialog-accent);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.account-submit{width:100%;min-height:clamp(68px,9.2vw,108px);margin-top:18px;padding:16px 24px;border:1px solid rgba(255,255,255,.6);border-radius:24px;background:#cf9b82;color:#fff;font:700 clamp(19px,2.7vw,31px)/1.2 Inter,sans-serif;box-shadow:0 3px 8px rgba(74,49,37,.08);cursor:pointer;transition:filter .18s,transform .18s}
+.account-field input:focus{border-color:var(--ja-dialog-accent);box-shadow:0 0 0 3px rgba(217,95,29,.13)}
+.account-password-wrap{position:relative}.account-password-wrap input{padding-right:48px}
+.account-password-wrap .eye{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--ja-dialog-muted)}
+.account-options{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:1px;color:var(--ja-dialog-muted);font:500 12px/1.3 Inter,sans-serif}
+.account-options label{display:inline-flex;align-items:center;gap:8px}
+.account-options input{width:16px;height:16px;accent-color:var(--ja-dialog-accent)}
+.text-link{border:0;background:none;padding:0;color:var(--ja-dialog-accent);font:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.account-submit{width:100%;min-height:52px;margin-top:4px;padding:12px 18px;border:1px solid rgba(255,255,255,.6);border-radius:12px;background:#cf9b82;color:#fff;font:700 16px/1.2 Inter,sans-serif;box-shadow:0 3px 8px rgba(74,49,37,.08);cursor:pointer;transition:filter .18s,transform .18s}
 .account-submit:hover{filter:brightness(1.04);transform:translateY(-1px)}
 .account-submit:disabled{opacity:.58;cursor:not-allowed;transform:none}
-.account-switch{text-align:right;margin:40px 0 0;color:var(--ja-dialog-muted);font:400 clamp(15px,2.3vw,26px)/1.4 Inter,sans-serif}
-.account-switch .text-link{margin-left:5px}
-.back-link{display:block;margin:28px 0 0 auto}
-.status{display:none;margin:12px 0 0;padding:14px 16px;border:1px solid #d9b8a9;border-radius:12px;background:#f7e9e2;color:#7e3d22;font-size:14px;line-height:1.5}
+.account-switch{text-align:right;margin:20px 0 0;color:var(--ja-dialog-muted);font:400 13px/1.4 Inter,sans-serif}
+.account-switch .text-link{margin-left:4px}
+.back-link{display:block;margin:16px 0 0 auto}
+.status{display:none;margin:8px 0 0;padding:10px 12px;border:1px solid #d9b8a9;border-radius:10px;background:#f7e9e2;color:#7e3d22;font-size:12px;line-height:1.5}
 .status.show{display:block}
 .auth-card.signup .login-only,.auth-card.forgot .login-only{display:none!important}
 .signup-only{display:none!important}
@@ -480,29 +485,28 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-ser
 .auth-card.forgot .back-link{display:block}.auth-card.forgot #backToSignInText{display:block!important}
 .auth-card.forgot .account-switch{display:none}
 .auth-card.forgot .account-field:first-child{display:flex}
-.auth-card.forgot #submitButton{margin-top:10px}
-#confirmField{display:none}
-.auth-card.signup #confirmField{display:flex!important}
-#signupTextLink{font-size:inherit}
-#backToSignInText{font-size:15px}
-@media(max-width:700px){
- .auth-side{padding:6px}
- .auth-card{min-height:calc(100svh - 12px);padding:26px 20px 30px;border-radius:26px}
- .account-dialog-header{padding-bottom:24px;margin-bottom:28px}
- .account-logo .logo-main{font-size:36px}.account-logo .logo-sub{font-size:11px;letter-spacing:2px}
- .account-dialog-brand small{font-size:13px}
- .account-dialog-close{width:46px;height:46px;font-size:25px}
- .account-tabs{padding:6px;margin-bottom:30px;border-radius:19px}
- .account-tab{min-height:66px;border-radius:14px;font-size:18px}
- #authForm{gap:20px}
- .account-field input{height:68px;padding:0 17px;border-radius:16px;font-size:18px}
- .account-field>label{font-size:14px;letter-spacing:1px}
- .account-options{font-size:14px}.account-options input{width:19px;height:19px}
- .account-submit{min-height:68px;border-radius:16px;font-size:19px}
- .account-switch{margin-top:26px;font-size:15px}
+.auth-card.forgot #submitButton{margin-top:8px}
+#confirmField{display:none}.auth-card.signup #confirmField{display:flex!important}
+#signupTextLink{font-size:inherit}#backToSignInText{font-size:13px}
+.site-footer{display:block}
+@media(max-width:900px){
+ .page{grid-template-columns:1fr;overflow:auto}
+ .brand-panel{min-height:auto;align-items:center;text-align:center;padding:42px 24px 24px}
+ .brand-lockup{display:flex;flex-direction:column;align-items:center}
+ .brand-name{font-size:48px}.tagline{font-size:17px}
+ .auth-side{min-height:auto;padding:18px 20px 100px}
+ .auth-card{width:min(100%,450px)}
+ .brand-foot{display:none}
+}
+@media(max-width:560px){
+ .brand-panel{padding:30px 18px 16px}.brand-name{font-size:42px}
+ .auth-side{padding:14px 13px 105px}
+ .auth-card{padding:24px 20px 22px;border-radius:20px}
+ .account-dialog-header{padding-bottom:14px;margin-bottom:17px}
+ .account-tabs{margin-bottom:18px}
+ .site-footer{padding:9px 14px 10px}
 }
 @media(prefers-reduced-motion:reduce){.account-submit{transition:none}}
-
 </style>
 </head>
 <body>
