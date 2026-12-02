@@ -1,9 +1,9 @@
 const RETENTION_DAYS = 90;
 const JSON_HEADERS = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
 const json = (data, status=200, headers={}) => new Response(JSON.stringify(data), {status, headers:{...JSON_HEADERS,...headers}});
-const hasCookie = request => /(?:^|;\\s*)ja_vid=/.test(request.headers.get("Cookie") || "");
+const hasCookie = request => /(?:^|;\s*)ja_vid=/.test(request.headers.get("Cookie") || "");
 const visitorId = request => {
-  const match = (request.headers.get("Cookie") || "").match(/(?:^|;\\s*)ja_vid=([A-Za-z0-9-]{16,64})/);
+  const match = (request.headers.get("Cookie") || "").match(/(?:^|;\s*)ja_vid=([A-Za-z0-9-]{16,64})/);
   return match ? match[1] : crypto.randomUUID();
 };
 function navigation(request,url) {
@@ -19,7 +19,7 @@ function record(request,url,id) {
     lat:cf.latitude||"", lon:cf.longitude||"", timezone:cf.timezone||"",
     asn:cf.asn||null, colo:cf.colo||"", path:url.pathname+url.search,
     referrer:request.headers.get("Referer")||"", ua:ua.slice(0,1000),
-    browser:/Edg\\//.test(ua)?"Edge":/Firefox\\//.test(ua)?"Firefox":/Chrome\\//.test(ua)?"Chrome":/Safari\\//.test(ua)?"Safari":"Other",
+    browser:/Edg\//.test(ua)?"Edge":/Firefox\//.test(ua)?"Firefox":/Chrome\//.test(ua)?"Chrome":/Safari\//.test(ua)?"Safari":"Other",
     os:/Windows NT/i.test(ua)?"Windows":/Mac OS X/i.test(ua)?"macOS":/Android/i.test(ua)?"Android":/iPhone|iPad|iPod/i.test(ua)?"iOS":/Linux/i.test(ua)?"Linux":"Other",
     device:tablet?"tablet":mobile?"mobile":"desktop", created:new Date().toISOString()
   };
@@ -62,7 +62,7 @@ async function admin(request,env,url) {
     const result=await env.VISITOR_DB.prepare("SELECT id,visitor_id,ip_address,country,region,city,page_path,referrer,browser,operating_system,device,created_at FROM visitor_events ORDER BY id DESC LIMIT 10000").all();
     const fields=["id","visitor_id","ip_address","country","region","city","page_path","referrer","browser","operating_system","device","created_at"];
     const q=x=>'"'+String(x??"").replace(/"/g,'""')+'"';
-    return new Response([fields.join(","),...(result.results||[]).map(r=>fields.map(f=>q(r[f])).join(","))].join("\\r\\n"),{headers:{"Content-Type":"text/csv; charset=utf-8",'Content-Disposition':'attachment; filename="jupiter-astro-visitors.csv"',"Cache-Control":"no-store"}});
+    return new Response([fields.join(","),...(result.results||[]).map(r=>fields.map(f=>q(r[f])).join(","))].join("\r\n"),{headers:{"Content-Type":"text/csv; charset=utf-8",'Content-Disposition':'attachment; filename="jupiter-astro-visitors.csv"',"Cache-Control":"no-store"}});
   }
   return json({ok:false,error:"Not found"},404);
 }
