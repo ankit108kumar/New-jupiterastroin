@@ -520,9 +520,92 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-ser
 .account-password-wrap .eye .eye-slash{display:none}
 .account-password-wrap .eye.is-hidden .eye-slash{display:block}
 .account-password-wrap .eye:focus-visible{outline:2px solid var(--ja-dialog-accent);outline-offset:2px}
+
+/* Reused full-screen loading animation from the main Jupiter Astro app. */
+/* Full-page first-load cover; the app is revealed together after initial data settles. */
+body.ja-page-loading {
+  overflow: hidden;
+}
+
+#jaPageLoadingOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  display: grid;
+  place-items: center;
+  background: var(--paper, #ffffff);
+  color: var(--muted, #64748b);
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 240ms ease, visibility 240ms ease;
+}
+
+.ja-page-loading-content {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-family: var(--sans, system-ui, sans-serif);
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+#jaPageLoadingOverlay.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #jaPageLoadingOverlay {
+    transition: none;
+  }
+}
+
+.ja-page-loading-content {
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ja-page-loading-dots {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 18px;
+}
+
+.ja-page-loading-dots i {
+  display: block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--gold, currentColor);
+  box-shadow: 0 1px 5px rgba(183,119,34,.18);
+  animation: ja-page-loading-dot 0.9s ease-in-out infinite;
+}
+
+.ja-page-loading-dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.ja-page-loading-dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes ja-page-loading-dot {
+  0%, 60%, 100% { opacity: 0.38; transform: translateY(0) scale(0.82); }
+  30% { opacity: 1; transform: translateY(-4px) scale(1); }
+}
 </style>
 </head>
 <body>
+<div id="jaPageLoadingOverlay" role="status" aria-live="polite" aria-label="Loading page">
+  <div class="ja-page-loading-content">
+    <span class="ja-page-loading-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span>Loading...</span>
+  </div>
+</div>
 <main class="page">
 <div class="ambient" aria-hidden="true"><div class="stars"></div><div class="jupiter"></div><div class="zodiac"></div><div class="sun"></div><div class="horizon"></div></div>
 <section class="brand-panel" aria-label="Jupiter Astro introduction">
