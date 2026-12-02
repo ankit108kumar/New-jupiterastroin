@@ -12,5 +12,12 @@
     "crons": [
       "0 2 * * *"
     ]
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "VISITOR_DB",
+      "database_name": "jupiter-astro-visitors",
+      "database_id": "0e749b2b-ec48-4fa7-8a91-7eeef35f737d"
+    }
+  ]
 }
