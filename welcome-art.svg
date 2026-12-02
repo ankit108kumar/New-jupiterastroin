@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1000">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#d8b99e"/><stop offset=".55" stop-color="#fff0d9"/><stop offset="1" stop-color="#f4c99f"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#fffde8"/><stop offset=".35" stop-color="#ffe9b5"/><stop offset="1" stop-color="#ffe4b000"/></radialGradient>
+ <linearGradient id="hill" x2="0" y2="1"><stop stop-color="#e7b994"/><stop offset="1" stop-color="#b98770"/></linearGradient>
+ <linearGradient id="planet" x2="1" y2="1"><stop stop-color="#f4d4a9"/><stop offset=".5" stop-color="#b77e58"/><stop offset="1" stop-color="#684331"/></linearGradient>
+ <filter id="blur"><feGaussianBlur stdDeviation="24"/></filter>
+ <clipPath id="clip"><circle cx="180" cy="160" r="205"/></clipPath>
+</defs>
+<rect width="1200" height="1000" fill="url(#sky)"/>
+<circle cx="820" cy="770" r="260" fill="url(#glow)" filter="url(#blur)"/>
+<circle cx="180" cy="160" r="205" fill="url(#planet)"/>
+<g clip-path="url(#clip)" opacity=".65" fill="none" stroke-linecap="round">
+ <path d="M-50 40Q80 5 260 60T450 45M-30 95Q100 55 260 110T430 100M-40 160Q100 130 280 170T430 165M-20 225Q120 200 290 235T440 220M-40 285Q120 255 300 295T440 280" stroke="#f4d6b4" stroke-width="22"/>
+ <path d="M-40 75Q100 40 270 90T430 75M-30 190Q100 155 290 205T440 190" stroke="#8e5d45" stroke-width="12"/>
+</g>
+<g fill="#fff8e8" opacity=".8"><circle cx="480" cy="110" r="3"/><circle cx="640" cy="80" r="2"/><circle cx="920" cy="150" r="3"/><circle cx="1060" cy="75" r="2"/><circle cx="740" cy="230" r="2"/><circle cx="350" cy="300" r="2"/></g>
+<g fill="none" stroke="#fff5dc" opacity=".65"><circle cx="880" cy="190" r="370"/><circle cx="880" cy="190" r="325"/><circle cx="880" cy="190" r="275"/><path d="M510 190h740M880-180v740M620-70l520 520M1140-70 620 450"/></g>
+<circle cx="820" cy="770" r="48" fill="#fff9d8"/><circle cx="820" cy="770" r="105" fill="#fff2c2" opacity=".22"/>
+<path d="M0 720Q160 650 320 720T650 700T960 690T1200 670V1000H0Z" fill="#d9ae91"/>
+<path d="M0 800Q180 700 370 790T720 760T1030 740T1200 770V1000H0Z" fill="url(#hill)"/>
+<path d="M0 880Q220 780 420 850T800 830T1200 820V1000H0Z" fill="#b98d78" opacity=".72"/>
+<path d="M0 940Q250 860 480 920T900 900T1200 900V1000H0Z" fill="#8f6d60" opacity=".34"/>
+<g transform="translate(95 820)" fill="none" stroke="#a66a24" stroke-width="8" opacity=".9">
+ <circle cx="0" cy="0" r="72"/><circle cx="0" cy="0" r="49"/><ellipse cx="0" cy="0" rx="95" ry="28" transform="rotate(-38)"/><path d="M0-100V100M-85 0H85M-42-42 42 42M42-42-42 42M-20 76h40l18 70h-76Z"/>
+</g>
+</svg>
