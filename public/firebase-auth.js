@@ -19,7 +19,7 @@ const firebaseConfig = {
   messagingSenderId: "867320173550",
   appId: "1:867320173550:web:fead03b3b96c8fd01034ff"
 };
-const AUTH_CHECK_URL = "https://script.google.com/macros/s/AKfycbx02wG3xKMKegEYNYMI-pQbmXhnPiielVJbYtPIXs0waU7150qys4Y1psx1NXY/exec";
+const AUTH_CHECK_URL = "https://script.google.com/macros/s/AKfycbx02wG3xKMKegEYNYMI-pQbmXhnPiielVJbYtPIXs0waU7150qys4Y1psaulXX1U4qx/exec";
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const $ = id => document.getElementById(id);
@@ -27,6 +27,39 @@ const card=$("authCard"), form=$("authForm"), email=$("email"), password=$("pass
 const heading=$("heading"), subheading=$("subheading"), submit=$("submitButton");
 const statusBox=$("status"), signout=$("signoutButton");
 let mode="login", authorizedEmail="", checking=false;
+
+let authLogSessionId = "";
+try {
+  authLogSessionId = sessionStorage.getItem("ja_auth_log_session") || "";
+  if (!authLogSessionId) {
+    authLogSessionId = crypto.randomUUID
+      ? crypto.randomUUID()
+      : "ja-" + Date.now() + "-" + Math.random().toString(36).slice(2);
+    sessionStorage.setItem("ja_auth_log_session", authLogSessionId);
+  }
+} catch (_) {
+  authLogSessionId = "ja-" + Date.now();
+}
+function logAuthEvent(eventName, result, emailValue, reason) {
+  const payload = {
+    action: "logEvent",
+    event: String(eventName || "").slice(0, 64),
+    status: String(result || "").slice(0, 24),
+    email: String(emailValue || "").trim().toLowerCase().slice(0, 254),
+    reason: String(reason || "").slice(0, 200),
+    sessionId: authLogSessionId,
+    source: "JupiterAstro welcome page",
+    userAgent: navigator.userAgent.slice(0, 300)
+  };
+  fetch(AUTH_CHECK_URL, {
+    method: "POST",
+    mode: "no-cors",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(payload),
+    keepalive: true
+  }).catch(() => {});
+}
+
 
 function message(text, kind="") {
   statusBox.textContent=text;
@@ -72,14 +105,16 @@ async function verifyEmail() {
   try {
     const result=await jsonp(value);
     if(result?.success===true && result?.authorized===true) {
-      authorizedEmail=value; message("Email authorized. You can continue.");
+      authorizedEmail=value; logAuthEvent("EMAIL_AUTHORIZATION_CHECK","SUCCESS",value,"Email authorized"); message("Email authorized. You can continue.");
       return true;
     }
+    logAuthEvent("EMAIL_AUTHORIZATION_CHECK","BLOCKED",value,"Email is not on the authorized allowlist");
     message(result?.success===true
       ? "This email is not authorized. Contact consult@jupiterastrology108.com for access."
       : "Unable to verify authorization. Please try again.", "error");
     return false;
   } catch(err) {
+    logAuthEvent("EMAIL_AUTHORIZATION_CHECK","FAILED",value,err.message);
     message(err.message+" Please retry in a moment.", "error"); return false;
   } finally { checking=false; }
 }
@@ -95,8 +130,9 @@ $("forgot").addEventListener("click",async()=>{
   const ok=await verifyEmail(); if(!ok)return;
   try {
     await sendPasswordResetEmail(auth,email.value.trim());
+    logAuthEvent("PASSWORD_RESET","SUCCESS",email.value,"Password reset email requested");
     message("Password reset email sent. Check your inbox.");
-  } catch(err) { message(firebaseError(err),"error"); }
+  } catch(err) { logAuthEvent("PASSWORD_RESET","FAILED",email.value,err.code||"reset_failed"); message(firebaseError(err),"error"); }
 });
 email.addEventListener("input",()=>{authorizedEmail="";clearMessage();});
 email.addEventListener("blur",()=>{if(email.value.trim() && email.checkValidity()) verifyEmail();});
@@ -134,9 +170,12 @@ form.addEventListener("submit",async e=>{
       try { await sendEmailVerification(credential.user); }
       catch(e) { message("Account created, but the verification email could not be sent. "+firebaseError(e),"error"); return; }
       password.value=""; $("confirmPassword").value="";
+      logAuthEvent("SET_PASSWORD","SUCCESS",value,"Account created; verification email sent");
+      logAuthEvent("LOGIN","SUCCESS",value,"Automatic sign-in after account creation");
       message("Account created. A verification email has been sent to "+value+". You are now signed in.");
     } else {
       const credential=await signInWithEmailAndPassword(auth,value,p);
+      logAuthEvent("LOGIN","SUCCESS",value,"Firebase sign-in succeeded");
       password.value="";
       message("Welcome back. Signed in as "+(credential.user.email||value)+".");
     }
@@ -145,7 +184,7 @@ form.addEventListener("submit",async e=>{
 });
 signout.addEventListener("click",async()=>{
   signout.disabled=true;
-  try { await signOut(auth); message("You have been signed out."); }
+  try { const user=auth.currentUser; await signOut(auth); logAuthEvent("LOGOUT","SUCCESS",user?.email,"User initiated logout"); message("You have been signed out."); }
   catch(err) { message(firebaseError(err),"error"); }
   finally { signout.disabled=false; }
 });
