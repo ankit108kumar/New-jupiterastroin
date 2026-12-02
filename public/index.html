@@ -597,6 +597,41 @@ body.ja-page-loading {
   0%, 60%, 100% { opacity: 0.38; transform: translateY(0) scale(0.82); }
   30% { opacity: 1; transform: translateY(-4px) scale(1); }
 }
+
+/* Slim, single-row translucent glass footer */
+.site-footer{
+  position:absolute;left:0;right:0;bottom:0;z-index:10;
+  display:flex;align-items:center;justify-content:space-between;
+  gap:18px;min-height:42px;padding:8px clamp(20px,3vw,48px);
+  color:#594b40;
+  background:rgba(255,250,244,.58);
+  border-top:1px solid rgba(255,255,255,.72);
+  box-shadow:0 -5px 22px rgba(67,48,30,.045),inset 0 1px 0 rgba(255,255,255,.45);
+  -webkit-backdrop-filter:blur(18px) saturate(135%);
+  backdrop-filter:blur(18px) saturate(135%);
+}
+.footer-copy{font:500 13px/1.35 var(--sans);letter-spacing:.05px;color:#66594f;white-space:nowrap}
+.footer-links{display:flex;align-items:center;justify-content:flex-end;gap:0;flex-wrap:wrap}
+.footer-links a{font:500 13px/1.35 var(--sans);color:#655345;text-decoration:none;white-space:nowrap;padding:0 10px;transition:color .15s ease}
+.footer-links a+a:before{content:"·";display:inline-block;color:#b18b69;margin-right:20px}
+.footer-links a:first-child{padding-left:0}
+.footer-links a:last-child{padding-right:0}
+.footer-links a:hover,.footer-links a:focus-visible{color:#b56728;text-decoration:underline;text-underline-offset:3px}
+.brand-foot{display:none!important}
+.brand-panel,.auth-side{padding-bottom:76px}
+@media(max-width:900px){
+  .brand-panel,.auth-side{padding-bottom:76px}
+}
+@media(max-width:560px){
+  .site-footer{min-height:0;align-items:flex-start;flex-direction:column;gap:5px;padding:8px 14px 9px}
+  .footer-copy{font-size:12px}
+  .footer-links{justify-content:flex-start;gap:0}
+  .footer-links a{font-size:12px;padding:0 6px}
+  .footer-links a+a:before{margin-right:11px}
+  .footer-links a:first-child{padding-left:0}
+  .brand-panel,.auth-side{padding-bottom:92px}
+}
+
 </style>
 </head>
 <body>
@@ -647,31 +682,14 @@ body.ja-page-loading {
 </section>
 
 <footer class="site-footer" aria-label="Jupiter Astro footer">
-  <div class="footer-brand">
-    <svg class="footer-lotus" viewBox="0 0 254 152" role="img" aria-label="Lotus logo" xmlns="http://www.w3.org/2000/svg">
-      <g fill="none" stroke="#A47732" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M127 126C99 112 63 116 32 78c37-7 71 7 95 48Z"/>
-        <path d="M127 126c28-14 64-10 95-48-37-7-71 7-95 48Z"/>
-        <path d="M127 126C98 105 61 76 67 31c32 13 54 45 60 95Z"/>
-        <path d="M127 126c29-21 66-50 60-95-32 13-54 45-60 95Z"/>
-        <path d="M127 126C97 91 105 39 127 3c22 36 30 88 0 123Z"/>
-        <path d="M127 126v24"/>
-      </g>
-    </svg>
-    <span class="footer-brand-name">Jupiter Astro</span>
-    <span class="footer-brand-divider" aria-hidden="true">|</span>
-    <span class="footer-tagline">Aligned with Wisdom</span>
-  </div>
-  <div class="footer-meta">
-    <span class="footer-copy">© 2026 Jupiter Astro. All rights reserved.</span>
-    <nav class="footer-links" aria-label="Footer navigation">
-      <a href="#about">About</a>
-      <a href="/terms">Terms</a>
-      <a href="/privacy">Privacy</a>
-      <a href="/disclaimer">Disclaimer</a>
-      <a href="#contact">Contact</a>
-    </nav>
-  </div>
+  <span class="footer-copy">© 2026 Jupiter Astro. All rights reserved.</span>
+  <nav class="footer-links" aria-label="Footer navigation">
+    <a href="#about">About</a>
+    <a href="/terms">Terms</a>
+    <a href="/privacy">Privacy</a>
+    <a href="/disclaimer">Disclaimer</a>
+    <a href="#contact">Contact</a>
+  </nav>
 </footer>
 
 </main>
