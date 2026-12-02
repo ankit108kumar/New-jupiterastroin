@@ -374,6 +374,30 @@ body{font-family:var(--sans);background:#f8f4ed}
   .brand-positioning p{font-size:13px;line-height:1.55}
 }
 
+
+
+/* Focused welcome-page authentication card */
+.card-heading,.notice,.separator,#signoutButton{display:none!important}
+.auth-card{padding-top:42px}
+.create-account-link{
+  display:block;width:max-content;max-width:100%;margin:19px auto 0;
+  font:500 14px "Bricolage Grotesque",sans-serif;
+  color:#985014;text-decoration:underline;text-decoration-color:rgba(152,80,20,.35);
+  text-underline-offset:4px;
+}
+.create-account-link:hover{color:#713908;text-decoration-color:currentColor}
+.back-link{
+  display:block;width:max-content;max-width:100%;margin:19px auto 0;
+  font:500 14px "Bricolage Grotesque",sans-serif;color:#985014;
+  text-decoration:underline;text-underline-offset:4px;
+}
+.auth-card.signup .signup-only{display:block}
+.auth-card.signup .login-only{display:none}
+.auth-card.forgot .login-only{display:none}
+.auth-card.forgot .signup-only{display:none}
+.status{margin-top:18px}
+@media(max-width:560px){.auth-card{padding-top:32px}}
+
 </style>
 </head>
 <body>
@@ -394,7 +418,6 @@ body{font-family:var(--sans);background:#f8f4ed}
 </section>
 <section class="auth-side" aria-label="Account access">
   <div class="auth-card" id="authCard">
-    <div class="card-heading"><h1 id="heading">Sign in to continue</h1><p id="subheading">Access your Jupiter Astro account</p></div>
     <form id="authForm" novalidate>
       <div class="field"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2"/><path d="m3 6 9 7 9-7"/></svg><input id="email" type="email" autocomplete="username" placeholder="Email address" aria-label="Email address" required></div>
       <div class="field" id="passwordField"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="10" width="17" height="11" rx="2"/><path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3m-4.5 5v2"/></svg><input id="password" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password" required><button class="eye" type="button" id="togglePassword" aria-label="Show password"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path d="m3 21 18-18"/></svg></button></div>
@@ -402,12 +425,9 @@ body{font-family:var(--sans);background:#f8f4ed}
       <div class="meta-row login-only"><button class="text-link" type="button" id="forgot">Forgot password?</button></div>
       <label class="remember-row login-only"><input id="rememberMe" type="checkbox" checked> Remember me on this device</label>
       <button class="primary" type="submit" id="submitButton">Sign In</button>
-      <div class="separator"><span>or</span></div>
-      <button class="secondary login-only" type="button" id="signupButton">Request Access / Sign Up</button>
-      <button class="secondary signup-only" type="button" id="backButton">Back to Sign In</button>
-      <div class="notice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 21 6v6c0 5-3.8 8.5-9 10-5.2-1.5-9-5-9-10V6Z"/><path d="m8 12 2.5 2.5L16 9"/></svg><span>Account creation is available only for administrator-authorized users.</span></div>
+      <button class="text-link create-account-link login-only" type="button" id="signupButton">Create Account</button>
+      <button class="text-link back-link signup-only" type="button" id="backButton">Back to Sign In</button>
       <div class="status" id="status" role="status" aria-live="polite"></div>
-      <button class="secondary" id="signoutButton" type="button" hidden style="margin-top:14px">Sign Out</button>
     </form>
     <div class="small-print">Secure access · Jupiter Astro</div>
   </div>
