@@ -55,8 +55,10 @@ async function admin(request,env,url) {
     if(ip){where.push("ip_address LIKE ?");values.push("%"+ip+"%");}
     if(from){where.push("created_at >= ?");values.push(from);}
     if(to){where.push("created_at <= ?");values.push(to);}
-    const result=await env.VISITOR_DB.prepare(`SELECT id,visitor_id,ip_address,country,region,city,postal_code,latitude,longitude,timezone,asn,colo,page_path,referrer,browser,operating_system,device,created_at FROM visitor_events ${where.length?"WHERE "+where.join(" AND "):""} ORDER BY id DESC LIMIT ? OFFSET ?`).bind(...values,limit,offset).all();
-    return json({ok:true,visitors:result.results||[],limit,offset});
+    const result=await env.VISITOR_DB.prepare(`SELECT id,visitor_id,ip_address,country,region,city,postal_code,latitude,longitude,timezone,asn,colo,page_path,referrer,browser,operating_system,device,created_at FROM visitor_events ${where.length?"WHERE "+where.join(" AND "):""} ORDER BY id DESC LIMIT ? OFFSET ?`).bind(...values,limit+1,offset).all();
+    const rows=result.results||[];
+    const hasMore=rows.length>limit;
+    return json({ok:true,visitors:rows.slice(0,limit),limit,offset,hasMore});
   }
   if(url.pathname==="/api/admin/visitors.csv"){
     const result=await env.VISITOR_DB.prepare("SELECT id,visitor_id,ip_address,country,region,city,page_path,referrer,browser,operating_system,device,created_at FROM visitor_events ORDER BY id DESC LIMIT 10000").all();
