@@ -237,7 +237,7 @@ export default {
   const url=new URL(request.url);
   let normalizedPath=url.pathname;
   try{normalizedPath=decodeURIComponent(url.pathname);}catch{}
-  const isProtectedWorkspace=normalizedPath==="/24641.html";
+  const isProtectedWorkspace=normalizedPath==="/24641.html"||normalizedPath==="/24641";
   if(url.pathname==="/api/session")return sessionEndpoint(request);
   // The welcome route is only the authentication gateway. A valid server
   // session always lands on the protected workspace, in this same tab.
@@ -269,7 +269,13 @@ export default {
   if(url.pathname.startsWith("/api/admin/"))return admin(request,env,url);
   if(request.method==="GET"&&/^\/blogs\/[a-z0-9-]+\.html$/.test(url.pathname)){const dynamic=await cmsPublishedPage(request,env,url).catch(e=>{console.error("CMS page render failed",e);return null;});if(dynamic)return dynamic;}
   const track=navigation(request,url),id=track?visitorId(request):null;
-  let response=await env.ASSETS.fetch(request);
+  let assetRequest=request;
+  if(isProtectedWorkspace&&normalizedPath==="/24641"){
+   const assetUrl=new URL(request.url);
+   assetUrl.pathname="/24641.html";
+   assetRequest=new Request(assetUrl.toString(),request);
+  }
+  let response=await env.ASSETS.fetch(assetRequest);
   if(isProtectedWorkspace){
    const headers=new Headers(response.headers);
    headers.set("Cache-Control","no-store, private, max-age=0");
