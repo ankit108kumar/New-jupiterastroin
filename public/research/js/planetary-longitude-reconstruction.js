@@ -285,10 +285,13 @@ function create(config){
      if(cached){database=cached;state=validateDatabase(cached);if(!input.forceReload)return getDiagnostics();}
     }catch(_){}
    }
-   if(!root.fetch)throw fail('fetch is unavailable and no cached reference JSON exists','FETCH_UNAVAILABLE');
-   const response=await root.fetch(cfg.url,{cache:'no-store'});
-   if(!response.ok)throw fail('Reference JSON request failed: HTTP '+response.status,'FETCH_FAILED');
-   const json=await response.json();state=validateDatabase(json);database=json;return getDiagnostics();
+   if(!root.JupiterAstroCorrectionV4)throw fail('Verified correction-v4 chunk loader is not available','LOADER_UNAVAILABLE');
+   const loaded=await root.JupiterAstroCorrectionV4.load({manifestUrl:cfg.url,forceReload:!!input.forceReload});
+   const json=loaded.database;state=validateDatabase(json);database=json;
+   if(cfg.cache&&root.indexedDB){
+    try{const req=root.indexedDB.open('JA_PlanetaryReference',1);req.onsuccess=()=>{const db=req.result;try{const tx=db.transaction('databases','readwrite');tx.objectStore('databases').put({key:'planetary-transit-correction-v4-split',database:json,savedAt:Date.now()});}catch(_){};};}catch(_){}
+   }
+   return getDiagnostics();
   })();
   try{return await loading;}finally{loading=null;}
  }
