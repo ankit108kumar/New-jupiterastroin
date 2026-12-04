@@ -226,8 +226,11 @@ async function cmsPublishedPage(request,env,url){
 export default {
  async fetch(request,env,ctx){
   const url=new URL(request.url);
+  let normalizedPath=url.pathname;
+  try{normalizedPath=decodeURIComponent(url.pathname);}catch{}
+  const isProtectedWorkspace=normalizedPath==="/24641.html";
   if(url.pathname==="/api/session")return sessionEndpoint(request);
-  if(url.pathname==="/24641.html"&&request.method==="GET"){
+  if(isProtectedWorkspace){
    try{
     const identity=await protectedResearchIdentity(request);
     if(!identity)return new Response(null,{status:302,headers:{Location:"/", "Cache-Control":"no-store","Set-Cookie":"ja_session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax"}});
@@ -241,7 +244,13 @@ export default {
   if(url.pathname.startsWith("/api/admin/"))return admin(request,env,url);
   if(request.method==="GET"&&/^\/blogs\/[a-z0-9-]+\.html$/.test(url.pathname)){const dynamic=await cmsPublishedPage(request,env,url).catch(e=>{console.error("CMS page render failed",e);return null;});if(dynamic)return dynamic;}
   const track=navigation(request,url),id=track?visitorId(request):null;
-  const response=await env.ASSETS.fetch(request);
+  let response=await env.ASSETS.fetch(request);
+  if(isProtectedWorkspace){
+   const headers=new Headers(response.headers);
+   headers.set("Cache-Control","no-store, private, max-age=0");
+   headers.set("Pragma","no-cache");
+   response=new Response(response.body,{status:response.status,statusText:response.statusText,headers});
+  }
   if(track&&response.ok&&env.VISITOR_DB)ctx.waitUntil(log(request,env,url,id).catch(e=>console.error("Visitor log failed",e)));
   if(track&&!hasCookie(request)){const headers=new Headers(response.headers);headers.append("Set-Cookie",`ja_vid=${id}; Path=/; Max-Age=7776000; Secure; HttpOnly; SameSite=Lax`);return new Response(response.body,{status:response.status,statusText:response.statusText,headers});}
   return response;
