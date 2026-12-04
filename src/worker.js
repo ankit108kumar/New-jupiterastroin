@@ -103,7 +103,8 @@ function sessionToken(request){
  try{return decodeURIComponent(match[1]);}catch{return "";}
 }
 function parseAuthorizationResult(raw){
- const value=String(raw||"").trim();
+ let value=String(raw||"").replace(/^\uFEFF/,"").trim();
+ value=value.replace(/^\/\*\*\//,"").trim();
  try{return JSON.parse(value);}catch{}
  const match=value.match(/^[\w.$]+\s*\(([\s\S]*)\)\s*;?$/);
  if(match){try{return JSON.parse(match[1]);}catch{}}
@@ -117,10 +118,18 @@ async function isResearchEmailAuthorized(email){
  const url=new URL(AUTH_CHECK_URL);
  url.searchParams.set("action","verifyEmail");
  url.searchParams.set("email",normalized);
- const response=await fetch(url.toString(),{headers:{Accept:"application/json, text/javascript"},cache:"no-store",signal:AbortSignal.timeout(12000)});
- if(!response.ok)throw new Error("Authorization service is unavailable.");
+ // Match the JSONP contract already used by firebase-auth.js.
+ url.searchParams.set("callback","jaWorkerAuthorization");
+ const response=await fetch(url.toString(),{
+  method:"GET",
+  headers:{Accept:"application/javascript, application/json, text/javascript, */*"},
+  cache:"no-store",
+  redirect:"follow",
+  signal:AbortSignal.timeout(20000)
+ });
+ if(!response.ok)throw new Error("Authorization service returned HTTP "+response.status+".");
  const result=parseAuthorizationResult(await response.text());
- if(!result||result.success!==true||typeof result.authorized!=="boolean")throw new Error("Authorization service did not confirm access.");
+ if(!result||result.success!==true||typeof result.authorized!=="boolean")throw new Error("Authorization service returned an invalid authorization response.");
  authAllowlistCache.set(normalized,{authorized:result.authorized,expires:Date.now()+60000});
  return result.authorized;
 }
