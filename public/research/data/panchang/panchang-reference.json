@@ -1,0 +1,739 @@
+{
+  "planets": [
+    {
+      "planet": "Sun",
+      "deity": "Surya (Sun God)",
+      "nature": "Authoritative, Energetic"
+    },
+    {
+      "planet": "Moon",
+      "deity": "Chandra, Parvati",
+      "nature": "Emotional, Nurturing"
+    },
+    {
+      "planet": "Mars",
+      "deity": "Kartikeya, Bhairava",
+      "nature": "Aggressive, Courageous"
+    },
+    {
+      "planet": "Mercury",
+      "deity": "Vishnu, Saraswati",
+      "nature": "Intelligent, Witty"
+    },
+    {
+      "planet": "Jupiter",
+      "deity": "Indra, Brihaspati",
+      "nature": "Wise, Expansive"
+    },
+    {
+      "planet": "Venus",
+      "deity": "Lakshmi, Shukracharya",
+      "nature": "Luxurious, Artistic"
+    },
+    {
+      "planet": "Saturn",
+      "deity": "Yama, Hanuman",
+      "nature": "Disciplined, Karmic"
+    },
+    {
+      "planet": "Rahu",
+      "deity": "Durga",
+      "nature": "Deceptive, Revolutionary"
+    },
+    {
+      "planet": "Ketu",
+      "deity": "Ganesha",
+      "nature": "Spiritual, Detached"
+    }
+  ],
+  "tithis": [
+    {
+      "tithi": "Pratipada (1)",
+      "lord": "Sun",
+      "deity": "Agni"
+    },
+    {
+      "tithi": "Dwitiya (2)",
+      "lord": "Moon",
+      "deity": "Brahma"
+    },
+    {
+      "tithi": "Tritiya (3)",
+      "lord": "Mars",
+      "deity": "Gauri (Parvati)"
+    },
+    {
+      "tithi": "Chaturthi (4)",
+      "lord": "Mercury",
+      "deity": "Ganapati"
+    },
+    {
+      "tithi": "Panchami (5)",
+      "lord": "Jupiter",
+      "deity": "Naga"
+    },
+    {
+      "tithi": "Shashthi (6)",
+      "lord": "Venus",
+      "deity": "Kartikeya"
+    },
+    {
+      "tithi": "Saptami (7)",
+      "lord": "Saturn",
+      "deity": "Surya Narayan"
+    },
+    {
+      "tithi": "Ashtami (8)",
+      "lord": "Rahu",
+      "deity": "Durga"
+    },
+    {
+      "tithi": "Navami (9)",
+      "lord": "Sun",
+      "deity": "Ambika"
+    },
+    {
+      "tithi": "Dashami (10)",
+      "lord": "Moon",
+      "deity": "Yama"
+    },
+    {
+      "tithi": "Ekadashi (11)",
+      "lord": "Mars",
+      "deity": "Vishwadeva"
+    },
+    {
+      "tithi": "Dwadashi (12)",
+      "lord": "Mercury",
+      "deity": "Vishnu"
+    },
+    {
+      "tithi": "Trayodashi (13)",
+      "lord": "Jupiter",
+      "deity": "Kamadeva"
+    },
+    {
+      "tithi": "Chaturdashi (14)",
+      "lord": "Venus",
+      "deity": "Rudra / Shiva"
+    },
+    {
+      "tithi": "Purnima (15)",
+      "lord": "Saturn",
+      "deity": "Chandra"
+    },
+    {
+      "tithi": "Amavasya (15)",
+      "lord": "Saturn",
+      "deity": "Pitru"
+    }
+  ],
+  "nakshatras": [
+    {
+      "name": "Ashwini",
+      "category": "S",
+      "lord": "Ketu",
+      "deity": "Ashwini Kumaras (Divine Physicians)",
+      "letters": [
+        "चू (Chu)",
+        "चे (Che)",
+        "चो (Cho)",
+        "ला (La)"
+      ],
+      "tree": "Strychnine tree",
+      "flower": "Champaka",
+      "symbol": "Horse's head",
+      "shape": "Triangle",
+      "color": "Blood red",
+      "animal": "Male horse",
+      "bird": "Wild eagle",
+      "bodyPart": "Head",
+      "nature": "Deva (Divine), Light",
+      "object": "Horse shoe"
+    },
+    {
+      "name": "Bharani",
+      "category": "D",
+      "lord": "Venus",
+      "deity": "Yama (God of Death)",
+      "letters": [
+        "ली (Li)",
+        "लू (Lu)",
+        "ले (Le)",
+        "लो (Lo)"
+      ],
+      "tree": "Amla",
+      "flower": "Red hibiscus",
+      "symbol": "Yoni",
+      "shape": "Round",
+      "color": "Blood red",
+      "animal": "Elephant",
+      "bird": "Crow",
+      "bodyPart": "Eyes",
+      "nature": "Manushya (Human), Severe",
+      "object": "Funeral pyre"
+    },
+    {
+      "name": "Krittika",
+      "category": "D",
+      "lord": "Sun",
+      "deity": "Agni (Fire)",
+      "letters": [
+        "अ (A)",
+        "ई (I)",
+        "उ (U)",
+        "ए (E)"
+      ],
+      "tree": "Cluster fig",
+      "flower": "Flame-of-the-forest",
+      "symbol": "Flame/razor",
+      "shape": "Spear",
+      "color": "White",
+      "animal": "Female sheep",
+      "bird": "Peacock",
+      "bodyPart": "Neck",
+      "nature": "Rakshasa (Demonic), Mixed",
+      "object": "Fire altar"
+    },
+    {
+      "name": "Rohini",
+      "category": "U",
+      "lord": "Moon",
+      "deity": "Brahma/Prajapati",
+      "letters": [
+        "ओ (O)",
+        "वा (Va)",
+        "वी (Vi)",
+        "वु (Vu)"
+      ],
+      "tree": "Jamun",
+      "flower": "White lotus",
+      "symbol": "Chariot",
+      "shape": "Chariot wheel",
+      "color": "White",
+      "animal": "Male serpent",
+      "bird": "Owl",
+      "bodyPart": "Forehead",
+      "nature": "Manushya, Fixed",
+      "object": "Pottery wheel"
+    },
+    {
+      "name": "Mrigashira",
+      "category": "S",
+      "lord": "Mars",
+      "deity": "Soma (Moon God)",
+      "letters": [
+        "वे (Ve)",
+        "वो (Vo)",
+        "का (Ka)",
+        "की (Ki)"
+      ],
+      "tree": "Khair",
+      "flower": "Kadamba",
+      "symbol": "Deer's head",
+      "shape": "Leaf",
+      "color": "Silver grey",
+      "animal": "Female serpent",
+      "bird": "Hen",
+      "bodyPart": "Eyes, Face",
+      "nature": "Deva, Soft",
+      "object": "Hunting bow"
+    },
+    {
+      "name": "Ardra",
+      "category": "U",
+      "lord": "Rahu",
+      "deity": "Rudra (Destructive form of Shiva)",
+      "letters": [
+        "कु (Ku)",
+        "घ (Gha)",
+        "ङ (Ng)",
+        "छ (Chha)"
+      ],
+      "tree": "Castor oil plant",
+      "flower": "Datura",
+      "symbol": "Teardrop/Diamond",
+      "shape": "Drop",
+      "color": "Green",
+      "animal": "Female dog",
+      "bird": "Parrot",
+      "bodyPart": "Ears",
+      "nature": "Rakshasa, Sharp",
+      "object": "Storm cloud"
+    },
+    {
+      "name": "Punarvasu",
+      "category": "S",
+      "lord": "Jupiter",
+      "deity": "Aditi (Mother of Gods)",
+      "letters": [
+        "के (Ke)",
+        "को (Ko)",
+        "हा (Ha)",
+        "ही (Hi)"
+      ],
+      "tree": "Bamboo",
+      "flower": "White chrysanthemum",
+      "symbol": "Bow & quiver",
+      "shape": "Crescent",
+      "color": "Lead",
+      "animal": "Female cat",
+      "bird": "Swan",
+      "bodyPart": "Stomach",
+      "nature": "Deva, Movable",
+      "object": "Seedling"
+    },
+    {
+      "name": "Pushya",
+      "category": "U",
+      "lord": "Saturn",
+      "deity": "Brihaspati (Jupiter, Guru of Gods)",
+      "letters": [
+        "हु (Hu)",
+        "हे (He)",
+        "हो (Ho)",
+        "ड (Da)"
+      ],
+      "tree": "Peepal",
+      "flower": "Blue lotus",
+      "symbol": "Cow's udder",
+      "shape": "Lotus",
+      "color": "Black",
+      "animal": "Male goat",
+      "bird": "Sea eagle",
+      "bodyPart": "Mouth",
+      "nature": "Deva, Stable",
+      "object": "Milk pot"
+    },
+    {
+      "name": "Ashlesha",
+      "category": "D",
+      "lord": "Mercury",
+      "deity": "Sarpas or Nagas (Serpent Gods)",
+      "letters": [
+        "डी (Di)",
+        "डू (Du)",
+        "डे (De)",
+        "डो (Do)"
+      ],
+      "tree": "Nagkesar",
+      "flower": "Snake jasmine",
+      "symbol": "Coiled serpent",
+      "shape": "Serpentine",
+      "color": "Black",
+      "animal": "Male cat",
+      "bird": "Kite",
+      "bodyPart": "Neck",
+      "nature": "Rakshasa, Poisonous",
+      "object": "Cobra hood"
+    },
+    {
+      "name": "Magha",
+      "category": "D",
+      "lord": "Ketu",
+      "deity": "Pitris (Forefathers / Ancestors)",
+      "letters": [
+        "मा (Ma)",
+        "मी (Mi)",
+        "मू (Mu)",
+        "मे (Me)"
+      ],
+      "tree": "Banyan",
+      "flower": "Red hibiscus",
+      "symbol": "Royal throne",
+      "shape": "Palanquin",
+      "color": "Ivory",
+      "animal": "Male rat",
+      "bird": "Eagle",
+      "bodyPart": "Lips",
+      "nature": "Rakshasa, Fierce",
+      "object": "Ancestral lamp"
+    },
+    {
+      "name": "Purva Phalguni",
+      "category": "D",
+      "lord": "Venus",
+      "deity": "Bhaga (God of Prosperity)",
+      "letters": [
+        "मो (Mo)",
+        "टा (Ta)",
+        "टी (Ti)",
+        "टू (Tu)"
+      ],
+      "tree": "Flame-of-the-forest",
+      "flower": "Red rose",
+      "symbol": "Hammock",
+      "shape": "Square",
+      "color": "Light brown",
+      "animal": "Female rat",
+      "bird": "Cuckoo",
+      "bodyPart": "Right hand",
+      "nature": "Manushya, Creative",
+      "object": "Marriage bed"
+    },
+    {
+      "name": "Uttara Phalguni",
+      "category": "U",
+      "lord": "Sun",
+      "deity": "Aryaman (God of Patronage)",
+      "letters": [
+        "टे (Te)",
+        "टो (To)",
+        "पा (Pa)",
+        "पी (Pi)"
+      ],
+      "tree": "Udumbara",
+      "flower": "Blue lotus",
+      "symbol": "Bed legs",
+      "shape": "Rectangle",
+      "color": "Bright blue",
+      "animal": "Male cow",
+      "bird": "Pigeon",
+      "bodyPart": "Left hand",
+      "nature": "Manushya, Supportive",
+      "object": "Charity bowl"
+    },
+    {
+      "name": "Hasta",
+      "category": "S",
+      "lord": "Moon",
+      "deity": "Savitri/Surya (Sun God, Creator of Energy)",
+      "letters": [
+        "पू (Pu)",
+        "ष (Sha)",
+        "ण (Na)",
+        "ठ (Tha)"
+      ],
+      "tree": "Pomegranate",
+      "flower": "Jasmine",
+      "symbol": "Hand",
+      "shape": "Pot",
+      "color": "Deep green",
+      "animal": "Female buffalo",
+      "bird": "Sparrow",
+      "bodyPart": "Fingers",
+      "nature": "Deva, Skillful",
+      "object": "Potter's wheel"
+    },
+    {
+      "name": "Chitra",
+      "category": "S",
+      "lord": "Mars",
+      "deity": "Tvastar/Vishwakarma (Divine Architect)",
+      "letters": [
+        "पे (Pe)",
+        "पो (Po)",
+        "रा (Ra)",
+        "री (Ri)"
+      ],
+      "tree": "Amaltas",
+      "flower": "Orchid",
+      "symbol": "Bright jewel",
+      "shape": "Star",
+      "color": "Black & white",
+      "animal": "Female tiger",
+      "bird": "Peacock",
+      "bodyPart": "Neck",
+      "nature": "Rakshasa, Artistic",
+      "object": "Artist's brush"
+    },
+    {
+      "name": "Swati",
+      "category": "S",
+      "lord": "Rahu",
+      "deity": "Vayu (Wind God)",
+      "letters": [
+        "रू (Ru)",
+        "रे (Re)",
+        "रो (Ro)",
+        "ता (Ta)"
+      ],
+      "tree": "Arjun",
+      "flower": "White jasmine",
+      "symbol": "Coral shoot",
+      "shape": "Young leaf",
+      "color": "Black",
+      "animal": "Male buffalo",
+      "bird": "Bee",
+      "bodyPart": "Chest",
+      "nature": "Deva, Independent",
+      "object": "Wind chime"
+    },
+    {
+      "name": "Vishakha",
+      "category": "D",
+      "lord": "Jupiter",
+      "deity": "Indra & Agni",
+      "letters": [
+        "ती (Ti)",
+        "तू (Tu)",
+        "ते (Te)",
+        "तो (To)"
+      ],
+      "tree": "Wood apple",
+      "flower": "Golden shower",
+      "symbol": "Triumphal arch",
+      "shape": "Leafy arch",
+      "color": "Golden",
+      "animal": "Male tiger",
+      "bird": "Falcon",
+      "bodyPart": "Waist",
+      "nature": "Rakshasa, Mixed",
+      "object": "Victory flag"
+    },
+    {
+      "name": "Anuradha",
+      "category": "S",
+      "lord": "Saturn",
+      "deity": "Mitra",
+      "letters": [
+        "ना (Na)",
+        "नी (Ni)",
+        "नू (Nu)",
+        "ने (Ne)"
+      ],
+      "tree": "Bullet wood",
+      "flower": "Pink lotus",
+      "symbol": "Lotus",
+      "shape": "Umbrella",
+      "color": "Reddish brown",
+      "animal": "Female deer",
+      "bird": "Nightingale",
+      "bodyPart": "Stomach",
+      "nature": "Deva, Friendly",
+      "object": "Friendship bracelet"
+    },
+    {
+      "name": "Jyeshtha",
+      "category": "S",
+      "lord": "Mercury",
+      "deity": "Indra",
+      "letters": [
+        "नो (No)",
+        "या (Ya)",
+        "यी (Yi)",
+        "यू (Yu)"
+      ],
+      "tree": "Bodhi",
+      "flower": "White champak",
+      "symbol": "Umbrella",
+      "shape": "Earring",
+      "color": "Cream",
+      "animal": "Male deer",
+      "bird": "Vulture",
+      "bodyPart": "Right torso",
+      "nature": "Rakshasa, Protective",
+      "object": "Royal scepter"
+    },
+    {
+      "name": "Mula",
+      "category": "D",
+      "lord": "Ketu",
+      "deity": "Nirriti (Goddess of Dissolution)",
+      "letters": [
+        "ये (Ye)",
+        "यो (Yo)",
+        "भा (Bha)",
+        "भी (Bhi)"
+      ],
+      "tree": "Sarsparilla",
+      "flower": "Thorny flowers",
+      "symbol": "Roots",
+      "shape": "Curved tail",
+      "color": "Brownish yellow",
+      "animal": "Male dog",
+      "bird": "Eagle",
+      "bodyPart": "Feet",
+      "nature": "Rakshasa, Destructive",
+      "object": "Axe"
+    },
+    {
+      "name": "Purva Ashadha",
+      "category": "D",
+      "lord": "Venus",
+      "deity": "Apah (Cosmic Waters)",
+      "letters": [
+        "भू (Bhu)",
+        "धा (Dha)",
+        "फा (Pha)",
+        "ढा (Dha)"
+      ],
+      "tree": "Jackfruit",
+      "flower": "Water lily",
+      "symbol": "Elephant tusk",
+      "shape": "Tusk",
+      "color": "Black",
+      "animal": "Male monkey",
+      "bird": "Waterfowl",
+      "bodyPart": "Thighs",
+      "nature": "Manushya, Invincible",
+      "object": "War drum"
+    },
+    {
+      "name": "Uttara Ashadha",
+      "category": "U",
+      "lord": "Sun",
+      "deity": "Vishvedevas (Universal Gods)",
+      "letters": [
+        "भे (Bhe)",
+        "भो (Bho)",
+        "जा (Ja)",
+        "जी (Ji)"
+      ],
+      "tree": "Ashoka",
+      "flower": "Red hibiscus",
+      "symbol": "Elephant tusk",
+      "shape": "Tusk",
+      "color": "Copper",
+      "animal": "Mongoose",
+      "bird": "Falcon",
+      "bodyPart": "Hips",
+      "nature": "Manushya, Unshakable",
+      "object": "Victory pillar"
+    },
+    {
+      "name": "Shravana",
+      "category": "U",
+      "lord": "Moon",
+      "deity": "Vishnu",
+      "letters": [
+        "खी (Khi)",
+        "खू (Khu)",
+        "खे (Khe)",
+        "खो (Kho)"
+      ],
+      "tree": "Mango",
+      "flower": "Blue lotus",
+      "symbol": "Ear",
+      "shape": "Arrow",
+      "color": "Light blue",
+      "animal": "Female monkey",
+      "bird": "Sarus crane",
+      "bodyPart": "Ears",
+      "nature": "Deva, Wise",
+      "object": "Sacred scriptures"
+    },
+    {
+      "name": "Dhanishtha",
+      "category": "U",
+      "lord": "Mars",
+      "deity": "Eight Vasus (Gods of Material Wealth)",
+      "letters": [
+        "गा (Ga)",
+        "गी (Gi)",
+        "गु (Gu)",
+        "गे (Ge)"
+      ],
+      "tree": "Indian blackberry",
+      "flower": "Night jasmine",
+      "symbol": "Drum",
+      "shape": "Drum",
+      "color": "Silver",
+      "animal": "Female lion",
+      "bird": "Peacock",
+      "bodyPart": "Ankles",
+      "nature": "Rakshasa, Musical",
+      "object": "Musical instrument"
+    },
+    {
+      "name": "Shatabhisha",
+      "category": "U",
+      "lord": "Rahu",
+      "deity": "Varuna (God of Cosmic Waters)",
+      "letters": [
+        "गो (Go)",
+        "सा (Sa)",
+        "सी (Si)",
+        "सू (Su)"
+      ],
+      "tree": "Kadamba",
+      "flower": "Bluebell",
+      "symbol": "Empty circle",
+      "shape": "Empty pot",
+      "color": "Blue",
+      "animal": "Female horse",
+      "bird": "Crow",
+      "bodyPart": "Legs",
+      "nature": "Rakshasa, Mysterious",
+      "object": "Medicine pot"
+    },
+    {
+      "name": "Purva Bhadrapada",
+      "category": "D",
+      "lord": "Jupiter",
+      "deity": "Aja Ekapada (One-footed Goat/Dragon)",
+      "letters": [
+        "से (Se)",
+        "सो (So)",
+        "दा (Da)",
+        "दी (Di)"
+      ],
+      "tree": "Neem",
+      "flower": "Thorn apple",
+      "symbol": "Sword",
+      "shape": "Two-faced man",
+      "color": "Silver",
+      "animal": "Male lion",
+      "bird": "Eagle",
+      "bodyPart": "Left foot",
+      "nature": "Manushya, Transformative",
+      "object": "Ceremonial sword"
+    },
+    {
+      "name": "Uttara Bhadrapada",
+      "category": "U",
+      "lord": "Saturn",
+      "deity": "Ahir Budhyana (Water Serpent)",
+      "letters": [
+        "दू (Du)",
+        "थ (Tha)",
+        "झ (Jha)",
+        "ञ (Tra)"
+      ],
+      "tree": "Indian almond",
+      "flower": "Water lily",
+      "symbol": "Twins",
+      "shape": "Serpent",
+      "color": "Purple",
+      "animal": "Female cow",
+      "bird": "Swan",
+      "bodyPart": "Right foot",
+      "nature": "Deva, Auspicious",
+      "object": "Serpent hood"
+    },
+    {
+      "name": "Revati",
+      "category": "T",
+      "lord": "Mercury",
+      "deity": "Pushan (The Nourisher)",
+      "letters": [
+        "दे (De)",
+        "दो (Do)",
+        "च (Cha)",
+        "ची (Chi)"
+      ],
+      "tree": "Mahua",
+      "flower": "Water hyacinth",
+      "symbol": "Fish",
+      "shape": "Fish",
+      "color": "Brown",
+      "animal": "Female elephant",
+      "bird": "Kingfisher",
+      "bodyPart": "Ankles",
+      "nature": "Deva, Nurturing",
+      "object": "Fishing net"
+    }
+  ],
+  "abhijit": {
+    "name": "Abhijit",
+    "lord": "Brahma",
+    "symbol": "Victory sign",
+    "shape": "Crescent",
+    "color": "Gold",
+    "animal": "Celestial horse",
+    "bird": "Garuda",
+    "bodyPart": "Crown chakra",
+    "nature": "Divine, Victorious",
+    "object": "Divine weapon"
+  }
+}
