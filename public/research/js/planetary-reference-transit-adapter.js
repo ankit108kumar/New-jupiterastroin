@@ -49,7 +49,7 @@ async function getEngine(){
  if(engine)return engine;
  if(!root.JAPlanetaryReference)throw new Error('Planetary reconciliation engine has not loaded.');
  if(!enginePromise){
-  const instance=root.JAPlanetaryReference.create({url:'/research/data/transit/Planetary%20Transit%20correction%20v4.json',cacheKey:'ja-planetary-reference-v4-global'});
+  const instance=root.JAPlanetaryReference.create({url:'/research/data/transit/correction-v4/manifest.json',cacheKey:'ja-planetary-reference-v4-global-split'});
   enginePromise=instance.init().then(()=>{engine=instance;return instance;}).catch(e=>{enginePromise=null;throw e;});
  }
  return enginePromise;
