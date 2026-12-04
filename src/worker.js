@@ -93,7 +93,7 @@ async function firebaseIdentity(request){
   const key=await crypto.subtle.importKey("spki",certSpki(der),{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["verify"]);
   const sig=Uint8Array.from(decode64(parts[2]),x=>x.charCodeAt(0));
   if(!await crypto.subtle.verify("RSASSA-PKCS1-v1_5",key,sig,new TextEncoder().encode(parts[0]+"."+parts[1])))return null;
-  return {uid:c.sub,email:String(c.email).trim().toLowerCase(),emailVerified:c.email_verified===true,name:String(c.name||c.email).slice(0,120)};
+  return {uid:c.sub,email:String(c.email).trim().toLowerCase(),emailVerified:c.email_verified===true,name:String(c.name||c.email).slice(0,120),expiresAt:Number(c.exp)};
  }catch(e){console.error("Firebase token verification failed",e);return null;}
 }
 
@@ -154,7 +154,9 @@ async function sessionEndpoint(request){
   catch(error){console.error("Research allowlist check failed",error);return json({ok:false,error:"Could not verify account authorization. Please try again."},503);}
   if(!authorized)return json({ok:false,error:"This email address is not authorized."},403);
   const token=(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
-  return json({ok:true,email:identity.email},200,{"Set-Cookie":"ja_session="+encodeURIComponent(token)+"; Path=/; Max-Age=3600; Secure; HttpOnly; SameSite=Lax"});
+  const maxAge=Math.max(0,Math.min(3600,identity.expiresAt-Math.floor(Date.now()/1000)));
+  if(maxAge<1)return json({ok:false,error:"Your sign-in token has expired. Please sign in again."},401);
+  return json({ok:true,email:identity.email},200,{"Set-Cookie":"ja_session="+encodeURIComponent(token)+"; Path=/; Max-Age="+maxAge+"; Secure; HttpOnly; SameSite=Lax"});
  }
  if(request.method==="GET"){
   try{
@@ -237,7 +239,10 @@ export default {
   const url=new URL(request.url);
   let normalizedPath=url.pathname;
   try{normalizedPath=decodeURIComponent(url.pathname);}catch{}
-  const isProtectedWorkspace=normalizedPath==="/24641.html"||normalizedPath==="/24641";
+  // Normalize workspace aliases before checking access; the same guard then
+  // covers encoded paths, case variants and trailing-slash variants.
+  const canonicalPath=normalizedPath.toLowerCase().replace(/\/+$/,"")||"/";
+  const isProtectedWorkspace=canonicalPath==="/24641.html"||canonicalPath==="/24641";
   if(url.pathname==="/api/session")return sessionEndpoint(request);
   // The welcome route is only the authentication gateway. A valid server
   // session always lands on the protected workspace, in this same tab.
@@ -258,7 +263,12 @@ export default {
   if(isProtectedWorkspace){
    try{
     const identity=await protectedResearchIdentity(request);
-    if(!identity)return new Response(null,{status:302,headers:{Location:"/", "Cache-Control":"no-store","Set-Cookie":["ja_session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax","ja_return_to=%2F24641.html; Path=/; Max-Age=600; Secure; SameSite=Lax"]}});
+    if(!identity){
+     const headers=new Headers({"Location":"/","Cache-Control":"no-store","Pragma":"no-cache"});
+     headers.append("Set-Cookie","ja_session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax");
+     headers.append("Set-Cookie","ja_return_to=%2F24641.html; Path=/; Max-Age=600; Secure; SameSite=Lax");
+     return new Response(null,{status:302,headers});
+    }
    }catch(error){
     console.error("24641 access validation failed",error);
     return new Response("Account authorization is temporarily unavailable. Please try again.",{status:503,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
@@ -270,7 +280,7 @@ export default {
   if(request.method==="GET"&&/^\/blogs\/[a-z0-9-]+\.html$/.test(url.pathname)){const dynamic=await cmsPublishedPage(request,env,url).catch(e=>{console.error("CMS page render failed",e);return null;});if(dynamic)return dynamic;}
   const track=navigation(request,url),id=track?visitorId(request):null;
   let assetRequest=request;
-  if(isProtectedWorkspace&&normalizedPath==="/24641"){
+  if(isProtectedWorkspace&&canonicalPath==="/24641"){
    const assetUrl=new URL(request.url);
    assetUrl.pathname="/24641.html";
    assetRequest=new Request(assetUrl.toString(),request);
