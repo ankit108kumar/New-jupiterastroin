@@ -114,7 +114,7 @@
       if (accountButton) {
         accountButton.click();
       } else {
-        window.location.assign("/8a9K79m85R0t2B7x6C7p48n8V16d0J85.html#account");
+        window.location.assign("/");
       }
     });
 
