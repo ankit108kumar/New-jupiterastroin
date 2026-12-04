@@ -62,3 +62,27 @@ Data is grouped into `data/lal-kitab/`, `data/planetary/`, `data/transit/`, `dat
 
 ## Phase 2 status
 Static CSS, selected JavaScript and reference JSON have been imported. No Worker, D1, authentication, welcome page or CMS files were changed. No live deployment or browser test is claimed.
+
+## Phase 2.1 — Cloudflare workspace compatibility corrections
+
+### Completed
+- Added a browser-side `JupiterAstroSession` bridge backed exclusively by `GET /api/session`. It exposes session status/identity, same-origin request handling, a ready promise, and the existing `ja-auth-state-changed` event contract for migrated feature modules.
+- Updated Detailed Dasha to use the Cloudflare cookie session rather than Firebase ID-token checks.
+- Added a session-protected `POST /api/dasha-overview` Worker endpoint. It validates the Cloudflare session and builds the MD/AD/PD period rows from the supplied Mahadasha list and chart-detail payload.
+- Updated Library Drive, Dropbox and preview client requests to use same-origin Cloudflare session cookies rather than legacy Firebase bearer tokens.
+- Updated Library window, Transit Timeline, Panchang and Saved Records authentication checks to use the Cloudflare session bridge.
+- Removed legacy Library/Transit/Panchang appearance switching and the remaining Library wooden-palette selectors. The workspace remains Default Light only.
+- Updated the planetary correction-dataset URL references to the planned `/research/data/transit/` location.
+- Replaced the Transit Timeline legacy login-page fallback with the current welcome gateway.
+
+### Cloudflare backend dependencies still outstanding
+- `/api/drive` and `/api/dropbox` now return an authenticated HTTP 501 response with an explicit connector-not-configured message. Their client code uses the correct Cloudflare session contract, but provider OAuth/token storage and the actual Cloudflare handlers have not been implemented. Do not consider Drive or Dropbox operational yet.
+- Saved Records still depends on the legacy `fetchSavedProfiles` provider/cache. It now checks the Cloudflare session, but the saved-profile data provider/API has not yet been ported. Keep this feature inactive until its Cloudflare data source is implemented.
+- The planetary correction JSON is still not imported. Its three consumers point to the new expected path but must remain inactive until the dataset is deployed there.
+- The main research stylesheet remains staged and unlinked. Its global selectors still require isolation under the research app root before activation.
+- The feature scripts remain staged; this pass does not add them to the page's script loading sequence.
+
+### Validation status
+- Static source review confirms migrated authentication checks no longer depend on `firebaseAuth`, `jaAuthUser`, `jaAuthReady`, or Firebase bearer tokens in the reviewed feature files.
+- All 16 imported reference JSON files were previously parsed successfully.
+- No live Worker deployment, browser runtime test, OAuth round-trip, or end-to-end feature test is claimed.
