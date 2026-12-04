@@ -5,44 +5,46 @@ const authAllowlistCache = new Map();
 
 // Server-side authorization check against the same Google Sheet endpoint used
 // by the welcome-page pre-check. Never authorize on network or parsing errors.
+function parseAuthorizationScriptResult(raw){
+  const text=String(raw||"").trim();
+  try{return JSON.parse(text);}catch(_){}
+  const match=text.match(/^[\\w.$]+\\s*\\(([\\s\\S]*)\\)\\s*;?$/);
+  if(match){
+    try{return JSON.parse(match[1]);}catch(_){}
+  }
+  throw new Error("Google Sheet authorization service returned an unreadable response.");
+}
+
 async function isResearchEmailAuthorized(email){
   const normalized=String(email||"").trim().toLowerCase();
   if(!normalized||normalized.length>254)return false;
   const cached=authAllowlistCache.get(normalized);
-  const now=Date.now();
-  if(cached&&cached.expiresAt>now)return cached.authorized;
+  if(cached&&cached.expiresAt>Date.now())return cached.authorized;
+
   const endpoint=new URL(AUTH_CHECK_URL);
   endpoint.searchParams.set("action","verifyEmail");
   endpoint.searchParams.set("email",normalized);
-  const controller=new AbortController();
-  const timeout=setTimeout(()=>controller.abort("Authorization check timed out"),12000);
+  let response;
   try{
-    const response=await fetch(endpoint.toString(),{
+    response=await fetch(endpoint.toString(),{
       method:"GET",
-      headers:{Accept:"application/json"},
+      headers:{Accept:"application/json, text/javascript"},
+      cache:"no-store",
       redirect:"follow",
-      signal:controller.signal
+      signal:AbortSignal.timeout(12000)
     });
-    if(!response.ok)throw new Error("Google Sheet authorization service returned HTTP "+response.status);
-    const raw=(await response.text()).trim();
-    let result;
-    try{result=JSON.parse(raw);}
-    catch{
-      const jsonp=raw.match(/^[\w$.]+\((\{[\s\S]*\})\);?$/);
-      if(!jsonp)throw new Error("Google Sheet authorization service returned an invalid response");
-      result=JSON.parse(jsonp[1]);
-    }
-    if(!result||result.success!==true||typeof result.authorized!=="boolean"){
-      throw new Error("Google Sheet authorization response was incomplete");
-    }
-    const authorized=result.authorized===true;
-    authAllowlistCache.set(normalized,{authorized,expiresAt:now+60000});
-    return authorized;
-  }finally{
-    clearTimeout(timeout);
+  }catch(error){
+    console.error("Google Sheet authorization request failed:",String(error&&error.message||error));
+    throw new Error("Google Sheet authorization service is temporarily unavailable.");
   }
+  if(!response.ok)throw new Error("Google Sheet authorization service returned HTTP "+response.status);
+  const result=parseAuthorizationScriptResult(await response.text());
+  if(!result||result.success!==true||typeof result.authorized!=="boolean"){
+    throw new Error("Google Sheet authorization service did not confirm access.");
+  }
+  authAllowlistCache.set(normalized,{authorized:result.authorized,expiresAt:Date.now()+60000});
+  return result.authorized;
 }
-
 const json = (data, status=200, headers={}) => new Response(JSON.stringify(data), {status, headers:{...JSON_HEADERS,...headers}});
 const hasCookie = request => /(?:^|;\s*)ja_vid=/.test(request.headers.get("Cookie") || "");
 const visitorId = request => {
