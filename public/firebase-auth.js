@@ -514,7 +514,10 @@ form.addEventListener("submit", async event => {
       logAuthEvent("LOGIN", "SUCCESS", credential.user.email,
         "Firebase sign-in succeeded");
       password.value = "";
-      statusBox.hidden = true;
+      // Remove the earlier email-authorization notice before navigating.
+      // Keep the loading overlay visible; syncWorkerSession redirects directly
+      // to /24641 once the Worker confirms the application session.
+      clearMessage();
     }
   } catch (err) {
     const reason = err && err.code ? err.code : "validation_failed";
