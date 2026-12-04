@@ -432,6 +432,7 @@ form.addEventListener("submit", async event => {
         ? browserLocalPersistence : browserSessionPersistence;
       await setPersistence(auth, persistence);
       const credential = await signInWithEmailAndPassword(auth, value, passwordValue);
+      await syncWorkerSession(credential.user);
       logAuthEvent("LOGIN", "SUCCESS", credential.user.email,
         "Firebase sign-in succeeded");
       password.value = "";
