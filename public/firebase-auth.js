@@ -102,7 +102,7 @@ function clearProtectedReturnTarget() {
   document.cookie = "ja_return_to=; Path=/; Max-Age=0; Secure; SameSite=Lax";
 }
 
-async function syncWorkerSession(user) {
+async function syncWorkerSession(user, options = {}) {
   if (!user) {
     lastSyncedIdToken = "";
     lastSyncedUid = "";
@@ -129,12 +129,12 @@ async function syncWorkerSession(user) {
     // accounts must not overwrite the newer browser session.
     if (!auth.currentUser || auth.currentUser.uid !== uid) return false;
 
-    // Reuse an existing server session. The Worker rechecks the Google Sheet
-    // every 72 hours; a new session is created only when no valid session exists.
+    // First validate any existing application session. Create a new one only
+    // after an explicit password sign-in, never from a background token refresh.
     let check = await fetch("/api/session", {
       method: "GET", credentials: "same-origin", cache: "no-store"
     });
-    if (!check.ok) {
+    if (!check.ok && options.allowCreate === true) {
       const response = await fetch("/api/session", {
         method: "POST", credentials: "same-origin", cache: "no-store",
         headers: { Authorization: "Bearer " + idToken }
@@ -502,19 +502,15 @@ form.addEventListener("submit", async event => {
         ? browserLocalPersistence : browserSessionPersistence;
       await setPersistence(auth, persistence);
       const credential = await signInWithEmailAndPassword(auth, value, passwordValue);
-      await syncWorkerSession(credential.user);
+      const loadingOverlay = $("jaPageLoadingOverlay");
+      if (loadingOverlay) {
+        loadingOverlay.classList.remove("is-hidden");
+        loadingOverlay.setAttribute("aria-hidden", "false");
+      }
+      await syncWorkerSession(credential.user, { allowCreate: true });
       logAuthEvent("LOGIN", "SUCCESS", credential.user.email,
         "Firebase sign-in succeeded");
       password.value = "";
-      // Show the transition cover only when a protected-page return is pending.
-      const loadingOverlay = $("jaPageLoadingOverlay");
-      if (loadingOverlay && protectedReturnTarget()) {
-        loadingOverlay.classList.remove("is-hidden");
-        loadingOverlay.setAttribute("aria-hidden", "false");
-      } else if (loadingOverlay) {
-        loadingOverlay.classList.add("is-hidden");
-        loadingOverlay.setAttribute("aria-hidden", "true");
-      }
       statusBox.hidden = true;
     }
   } catch (err) {
@@ -522,6 +518,11 @@ form.addEventListener("submit", async event => {
     if (mode === "signup") logAuthEvent("SET_PASSWORD", "FAILED", value, reason);
     else if (mode === "login") logAuthEvent("LOGIN", "FAILED", value, reason);
     else logAuthEvent("PASSWORD_RESET_REQUEST", "FAILED", value, reason);
+    const loadingOverlay = $("jaPageLoadingOverlay");
+    if (loadingOverlay) {
+      loadingOverlay.classList.add("is-hidden");
+      loadingOverlay.setAttribute("aria-hidden", "true");
+    }
     showMessage(err.message && !err.code ? err.message : firebaseError(err), "error");
   } finally {
     // Successful signup deliberately stays locked; all other actions unlock
