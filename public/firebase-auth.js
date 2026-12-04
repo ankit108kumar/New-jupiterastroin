@@ -24,7 +24,7 @@ const firebaseConfig = {
 };
 const AUTH_CHECK_URL = "https://script.google.com/macros/s/AKfycbx02wG3xKMKegEYNYMI-pQbmXhnPiielVJbYtPIXs0waU7150qys4Y1psaulXX1U4qx/exec";
 const COOLDOWN_MS = 5000;
-const REQUEST_TIMEOUT_MS = 15000;
+const REQUEST_TIMEOUT_MS = 30000;
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -41,6 +41,7 @@ const submit = $("submitButton");
 const statusBox = $("status");
 
 let mode = "login";
+let loginInProgress = false;
 const verifiedEmails = { login: "", signup: "", forgot: "" };
 const activeRequests = new Map();
 const lastRequestAt = Object.create(null);
@@ -448,6 +449,15 @@ form.addEventListener("submit", event => {
 form.addEventListener("submit", async event => {
   event.preventDefault();
   const value = email.value.trim().toLowerCase();
+  const isLoginAttempt = mode === "login";
+  if (isLoginAttempt) {
+    loginInProgress = true;
+    const loadingOverlay = $("jaPageLoadingOverlay");
+    if (loadingOverlay) {
+      loadingOverlay.classList.remove("is-hidden");
+      loadingOverlay.setAttribute("aria-hidden", "false");
+    }
+  }
   submit.disabled = true;
   try {
     if (!email.checkValidity()) throw new Error("Please enter a valid email address.");
@@ -501,14 +511,8 @@ form.addEventListener("submit", async event => {
       const persistence = $("rememberMe").checked
         ? browserLocalPersistence : browserSessionPersistence;
       await setPersistence(auth, persistence);
-      // Show the full-page loader before Firebase begins password
-      // authentication, then keep it visible while the Worker session is
-      // established and the browser redirects to the protected workspace.
-      const loadingOverlay = $("jaPageLoadingOverlay");
-      if (loadingOverlay) {
-        loadingOverlay.classList.remove("is-hidden");
-        loadingOverlay.setAttribute("aria-hidden", "false");
-      }
+      // The login overlay was displayed immediately when the user submitted
+      // the form. Keep it visible through Firebase and Worker authorization.
       const credential = await signInWithEmailAndPassword(auth, value, passwordValue);
       await syncWorkerSession(credential.user, { allowCreate: true });
       logAuthEvent("LOGIN", "SUCCESS", credential.user.email,
@@ -518,18 +522,30 @@ form.addEventListener("submit", async event => {
       // Keep the loading overlay visible; syncWorkerSession redirects directly
       // to /24641 once the Worker confirms the application session.
       clearMessage();
+      // Navigation is initiated by syncWorkerSession after the Worker confirms
+      // the session. Do not let background auth callbacks hide this overlay.
     }
   } catch (err) {
     const reason = err && err.code ? err.code : "validation_failed";
     if (mode === "signup") logAuthEvent("SET_PASSWORD", "FAILED", value, reason);
     else if (mode === "login") logAuthEvent("LOGIN", "FAILED", value, reason);
     else logAuthEvent("PASSWORD_RESET_REQUEST", "FAILED", value, reason);
+    // If Firebase accepted the credentials but Worker authorization failed,
+    // clear that Firebase identity so the next attempt starts cleanly.
+    if (isLoginAttempt && auth.currentUser) {
+      try { await signOut(auth); } catch (_) {}
+    }
+    loginInProgress = false;
     const loadingOverlay = $("jaPageLoadingOverlay");
     if (loadingOverlay) {
       loadingOverlay.classList.add("is-hidden");
       loadingOverlay.setAttribute("aria-hidden", "true");
     }
     showMessage(err.message && !err.code ? err.message : firebaseError(err), "error");
+    if (isLoginAttempt && window.location.pathname !== "/" &&
+        window.location.pathname !== "/index.html") {
+      window.location.replace("/");
+    }
   } finally {
     // Successful signup deliberately stays locked; all other actions unlock
     // only if the email remains verified for the active form.
@@ -540,6 +556,9 @@ form.addEventListener("submit", async event => {
 });
 
 onIdTokenChanged(auth, user => {
+  // The explicit submit handler owns session creation and the loading overlay.
+  // A simultaneous token callback must not run a competing GET-only check.
+  if (loginInProgress) return;
   const loadingOverlay = $("jaPageLoadingOverlay");
   if (user) {
     const isWelcomeRoute = window.location.pathname === "/" ||
