@@ -280,7 +280,7 @@ export default {
   if(request.method==="GET"&&/^\/blogs\/[a-z0-9-]+\.html$/.test(url.pathname)){const dynamic=await cmsPublishedPage(request,env,url).catch(e=>{console.error("CMS page render failed",e);return null;});if(dynamic)return dynamic;}
   const track=navigation(request,url),id=track?visitorId(request):null;
   let assetRequest=request;
-  if(isProtectedWorkspace&&canonicalPath==="/24641"){
+  if(isProtectedWorkspace&&url.pathname!=="/24641.html"){
    const assetUrl=new URL(request.url);
    assetUrl.pathname="/24641.html";
    assetRequest=new Request(assetUrl.toString(),request);
