@@ -22,10 +22,10 @@
     .ja-research-brand-lockup{display:flex;flex-direction:column;min-width:0}
     .ja-research-brand{display:flex;align-items:baseline;gap:7px;min-width:0;color:var(--ink);line-height:1.2;cursor:default}
     .ja-research-brand img{width:23px;height:23px;object-fit:contain;flex:none;align-self:center}
-    .ja-research-brand-credit{font-size:.70rem;color:var(--muted);font-weight:500;margin-top:1px}
+    .ja-research-brand-credit{font-size:calc(.70rem * var(--header-scale,1));color:var(--muted);font-weight:500;margin-top:1px}
     .ja-research-brand-credit strong{color:var(--saffron);font-weight:700}
-    .ja-research-brand .logo-main{font-family:"Cormorant Garamond",Georgia,serif;font-size:2rem;font-weight:700;font-style:italic;letter-spacing:-.5px;white-space:nowrap}
-    .ja-research-brand .logo-sub{align-self:center;margin:3px 0 0 1px;font-family:"Bricolage Grotesque",sans-serif;font-size:.75rem;font-weight:600;font-style:normal;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)}
+    .ja-research-brand .logo-main{font-family:"Cormorant Garamond",Georgia,serif;font-size:calc(2rem * var(--header-scale,1));font-weight:700;font-style:italic;letter-spacing:-.5px;white-space:nowrap}
+    .ja-research-brand .logo-sub{align-self:center;margin:3px 0 0 1px;font-family:"Bricolage Grotesque",sans-serif;font-size:calc(.75rem * var(--header-scale,1));font-weight:600;font-style:normal;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)}
     .header-quick-icons{display:flex;align-items:center;justify-content:flex-end;gap:9px;margin-left:auto;flex-shrink:0}
     .header-font-controls{display:inline-flex;align-items:center;gap:3px;padding:3px;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:0 2px 8px rgba(35,25,55,.055);flex:0 0 auto}
     .header-font-btn{display:inline-flex;align-items:center;justify-content:center;min-width:29px;width:29px;height:27px;padding:0 5px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--muted);font:700 .76rem/1 Hind,system-ui,sans-serif;cursor:pointer;user-select:none;transition:background .16s ease,color .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease}
@@ -37,7 +37,7 @@
     .header-account-initial{border:1px solid #ff4b0b;border-radius:11px;background:rgba(255,112,55,.12);color:#c2410c;font:600 1rem/1 Hind,system-ui,sans-serif}
     main{flex:1;min-height:0}
     .header-static-icon{cursor:default!important}
-    @media(max-width:600px){.ja-research-header .wrap{min-height:52px;padding:5px 12px;gap:8px}.ja-research-brand{gap:5px}.ja-research-brand img{width:20px;height:20px}.ja-research-brand .logo-main{font-size:1.55rem}.ja-research-brand .logo-sub{font-size:.62rem;letter-spacing:1px}.ja-research-brand-credit{font-size:.62rem}.header-quick-icons{gap:4px}.header-icon-btn{width:36px;height:36px;min-width:36px}.header-font-controls{gap:2px;padding:2px}.header-font-btn{width:27px;min-width:27px;height:26px}}
+    @media(max-width:600px){.ja-research-header .wrap{min-height:52px;padding:5px 12px;gap:8px}.ja-research-brand{gap:5px}.ja-research-brand img{width:20px;height:20px}.ja-research-brand .logo-main{font-size:calc(1.55rem * var(--header-scale,1))}.ja-research-brand .logo-sub{font-size:calc(.62rem * var(--header-scale,1));letter-spacing:1px}.ja-research-brand-credit{font-size:calc(.62rem * var(--header-scale,1))}.header-quick-icons{gap:4px}.header-icon-btn{width:36px;height:36px;min-width:36px}.header-font-controls{gap:2px;padding:2px}.header-font-btn{width:27px;min-width:27px;height:26px}}
   </style>
 </head>
 <body>
@@ -79,9 +79,6 @@
         root.style.setProperty("--header-scale",String(scale));
         document.getElementById("fontSizeDecrease").setAttribute("aria-pressed",String(scale<1));
         document.getElementById("fontSizeIncrease").setAttribute("aria-pressed",String(scale>1));
-        document.querySelector(".logo-main").style.fontSize="calc(2rem * var(--header-scale))";
-        document.querySelector(".logo-sub").style.fontSize="calc(.75rem * var(--header-scale))";
-        document.querySelector(".ja-research-brand-credit").style.fontSize="calc(.70rem * var(--header-scale))";
       };
       document.getElementById("fontSizeDecrease").addEventListener("click",()=>{scale=Math.max(min,+(scale-step).toFixed(2));apply();});
       document.getElementById("fontSizeIncrease").addEventListener("click",()=>{scale=Math.min(max,+(scale+step).toFixed(2));apply();});
