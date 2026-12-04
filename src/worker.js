@@ -40,7 +40,7 @@ async function isResearchEmailAuthorized(email){
       headers:{Accept:"application/javascript, text/javascript, application/json"},
       cache:"no-store",
       redirect:"follow",
-      signal:AbortSignal.timeout(15000)
+      signal:AbortSignal.timeout(30000)
     });
   }catch(error){
     console.error("JA_AUTH_SHEET_FETCH_FAILED",{
