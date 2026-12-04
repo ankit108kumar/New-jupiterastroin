@@ -266,7 +266,7 @@ function directionAt(fn,planet,t,raw,epsilon,sampleMs){
 }
 function create(config){
  config=config||{};
- const cfg={url:config.url||'/research/data/transit/Planetary%20Transit%20correction%20v4.json',cache:config.cache!==false,cacheKey:config.cacheKey||'JA_LONGITUDE_REFERENCE_V1',sampleMs:config.sampleMs||21600000,stationaryEpsilonDeg:config.stationaryEpsilonDeg??0.00001,maxAnchorCorrectionDeg:config.maxAnchorCorrectionDeg??15,directionSampleMs:config.directionSampleMs||60000};
+ const cfg={url:config.url||'/research/data/transit/correction-v4/manifest.json',cache:config.cache!==false,cacheKey:config.cacheKey||'JA_LONGITUDE_REFERENCE_V1',sampleMs:config.sampleMs||21600000,stationaryEpsilonDeg:config.stationaryEpsilonDeg??0.00001,maxAnchorCorrectionDeg:config.maxAnchorCorrectionDeg??15,directionSampleMs:config.directionSampleMs||60000};
  let database=null,state=null,loading=null;
  async function init(input){
   input=input||{};
@@ -279,7 +279,7 @@ function create(config){
      const cached=await new Promise(resolve=>{
       const req=root.indexedDB.open('JA_PlanetaryReference',1);
       req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('databases'))req.result.createObjectStore('databases',{keyPath:'key'});};
-      req.onsuccess=()=>{const db=req.result;try{const get=db.transaction('databases','readonly').objectStore('databases').get('planetary-transit-correction-v4');get.onsuccess=()=>resolve(get.result&&get.result.database||null);get.onerror=()=>resolve(null);}catch(_){resolve(null);}};
+      req.onsuccess=()=>{const db=req.result;try{const get=db.transaction('databases','readonly').objectStore('databases').get('planetary-transit-correction-v4-split');get.onsuccess=()=>resolve(get.result&&get.result.database||null);get.onerror=()=>resolve(null);}catch(_){resolve(null);}};
       req.onerror=()=>resolve(null);
      });
      if(cached){database=cached;state=validateDatabase(cached);if(!input.forceReload)return getDiagnostics();}
