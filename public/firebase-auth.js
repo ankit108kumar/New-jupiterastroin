@@ -134,7 +134,7 @@ async function syncWorkerSession(user, options = {}) {
     let check = await fetch("/api/session", {
       method: "GET", credentials: "same-origin", cache: "no-store"
     });
-    if (!check.ok && options.allowCreate === true) {
+    if (check.status === 401 && options.allowCreate === true) {
       const response = await fetch("/api/session", {
         method: "POST", credentials: "same-origin", cache: "no-store",
         headers: { Authorization: "Bearer " + idToken }
