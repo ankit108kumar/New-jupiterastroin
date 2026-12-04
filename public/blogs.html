@@ -75,6 +75,7 @@ h1{margin:0;color:#432b1a;font-size:clamp(36px,5vw,56px);line-height:1.04;letter
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
 </style>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
+<link rel="stylesheet" href="/footer.css?v=1">
 </head>
 <body>
 <header class="site-header">
@@ -135,7 +136,12 @@ h1{margin:0;color:#432b1a;font-size:clamp(36px,5vw,56px);line-height:1.04;letter
     </section>
   </section>
 </main>
-<footer class="site-footer"><span>© 2026 Jupiter Astro. All rights reserved.</span><nav aria-label="Footer navigation"><a href="/about">About</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/contact">Contact</a></nav></footer>
+<footer class="ja-site-footer" aria-label="Jupiter Astro footer">
+  <span class="ja-footer-copy">© 2026 Jupiter Astro. All rights reserved.</span>
+  <nav class="ja-footer-links" aria-label="Footer navigation">
+    <a href="/about">About</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/disclaimer">Disclaimer</a><a href="/contact">Contact</a>
+  </nav>
+</footer>
 <script>
 (() => {
  const grid=document.getElementById("blogGrid"),buttons=[...document.querySelectorAll(".filter")],search=document.getElementById("blogSearch"),empty=document.getElementById("emptyState"),featured=document.querySelector(".featured");
