@@ -88,7 +88,7 @@ let lastSyncedUid = "";
 function protectedReturnTarget() {
   const queryTarget = new URLSearchParams(window.location.search).get("returnTo");
   if (queryTarget === "/24641.html") return queryTarget;
-  const cookieMatch = document.cookie.match(/(?:^|;\\s*)ja_return_to=([^;]+)/);
+  const cookieMatch = document.cookie.match(/(?:^|;\s*)ja_return_to=([^;]+)/);\\s*)ja_return_to=([^;]+)/);
   if (!cookieMatch) return "";
   try {
     const cookieTarget = decodeURIComponent(cookieMatch[1]);
