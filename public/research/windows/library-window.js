@@ -20,90 +20,11 @@
   var SIDEBAR_COLLAPSED_KEY = "ja-library-sidebar-collapsed";
   var sidebarCollapsed = false;
   try { sidebarCollapsed = localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "true"; } catch (error) {}
-  var THEME_MODE_KEY = "ja-library-theme-mode";
   var themeMode = "website";
-
-  try {
-    themeMode = localStorage.getItem(THEME_MODE_KEY) === "apple" ? "apple" : "website";
-  } catch (error) {}
-
   function syncStandaloneWebsiteTheme() {
-    if (!isLibraryApp) return;
-
-    var root = document.documentElement;
-    try {
-      var savedTheme = localStorage.getItem("ja-theme");
-      if (!savedTheme) {
-        savedTheme = window.matchMedia &&
-          window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
-      }
-      root.setAttribute("data-theme", savedTheme);
-
-      var savedPalette = localStorage.getItem("ja-palette");
-      if (savedPalette) root.setAttribute("data-palette", savedPalette);
-      else root.removeAttribute("data-palette");
-    } catch (error) {
-      root.setAttribute("data-theme", "light");
-      root.removeAttribute("data-palette");
-    }
+    document.documentElement.setAttribute("data-theme","light");
+    document.documentElement.removeAttribute("data-palette");
   }
-
-  function themeIconMarkup(mode) {
-    if (mode === "apple") {
-      return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.6"></circle><path d="M12 2v2.1M12 19.9V22M4.93 4.93l1.48 1.48m11.18 11.18 1.48 1.48M2 12h2.1m15.8 0H22M4.93 19.07l1.48-1.48M17.59 6.41l1.48-1.48"></path></svg>';
-    }
-    return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"></rect><path d="M3 8h18M7 6h.01M10 6h.01M7 12h10M7 15.5h7"></path></svg>';
-  }
-
-  function updateThemeToggle() {
-    if (!libraryWindow) return;
-    var button = libraryWindow.querySelector('[data-ja-action="theme-toggle"]');
-    if (!button) return;
-
-    var appleActive = themeMode === "apple";
-    button.innerHTML = themeIconMarkup(themeMode);
-    button.title = appleActive
-      ? "Apple Light is active · Switch to website theme"
-      : "Following website theme · Switch to Apple Light";
-    button.setAttribute("aria-label", appleActive
-      ? "Switch to website theme"
-      : "Switch to Apple Light mode");
-    button.setAttribute("aria-pressed", appleActive ? "true" : "false");
-  }
-
-  function applyThemeMode(mode, persist) {
-    themeMode = mode === "apple" ? "apple" : "website";
-
-    if (libraryWindow) {
-      libraryWindow.setAttribute("data-ja-lib-theme", themeMode);
-    }
-
-    if (isLibraryApp && themeMode === "website") {
-      syncStandaloneWebsiteTheme();
-    }
-
-    updateThemeToggle();
-
-    if (persist !== false) {
-      try { localStorage.setItem(THEME_MODE_KEY, themeMode); } catch (error) {}
-    }
-  }
-
-  function toggleThemeMode() {
-    applyThemeMode(themeMode === "website" ? "apple" : "website", true);
-  }
-
-  window.addEventListener("storage", function (event) {
-    if (event.key === THEME_MODE_KEY) {
-      applyThemeMode(event.newValue === "apple" ? "apple" : "website", false);
-      return;
-    }
-
-    if (isLibraryApp && themeMode === "website" &&
-        (event.key === "ja-theme" || event.key === "ja-palette")) {
-      syncStandaloneWebsiteTheme();
-    }
-  });
   // The dedicated PWA page opts into app mode explicitly. The normal website
   // keeps the existing floating-window behaviour.
   var isLibraryApp = document.documentElement.getAttribute("data-ja-library-app") === "true";
@@ -366,7 +287,7 @@
 
   var searchFocusTimer = null;
   var libraryAuthPromptTimer = null;
-  var LIBRARY_LOGIN_URL = "/8a9K79m85R0t2B7x6C7p48n8V16d0J85.html#account";
+  var LIBRARY_LOGIN_URL = "/";
 
   function dismissLibraryAuthPrompt() {
     if (libraryAuthPromptTimer) {
@@ -424,55 +345,15 @@
     }, 7000);
   }
 
-  function waitForAuthReady() {
-    if (window.jaAuthStateReady === true) {
-      return Promise.resolve(window.jaAuthUser || null);
-    }
-
-    if (window.jaAuthReady && typeof window.jaAuthReady.then === "function") {
-      return window.jaAuthReady.then(function () {
-        return window.jaAuthUser || null;
-      }, function () {
-        return null;
-      });
-    }
-
-    return new Promise(function (resolve) {
-      var finished = false;
-      var timeout = window.setTimeout(function () {
-        finish(null);
-      }, 10000);
-
-      function finish(user) {
-        if (finished) return;
-        finished = true;
-        window.clearTimeout(timeout);
-        window.removeEventListener("ja-auth-state-changed", onAuthState);
-        resolve(window.jaAuthUser || user || null);
-      }
-
-      function onAuthState(event) {
-        finish(event && event.detail ? event.detail.user : window.jaAuthUser);
-      }
-
-      window.addEventListener("ja-auth-state-changed", onAuthState, { once: true });
-
-      if (window.jaAuthReady && typeof window.jaAuthReady.then === "function") {
-        window.jaAuthReady.then(function () {
-          finish(window.jaAuthUser);
-        }, function () {
-          finish(null);
-        });
-      }
-    });
+  async function waitForAuthReady() {
+    var session=window.JupiterAstroSession;
+    if(!session)return null;
+    await (window.JupiterAstroSessionReady||session.refresh());
+    return session.isAuthenticated()?session.getIdentity():null;
   }
-
   async function requireLibraryLogin() {
-    var user = await waitForAuthReady();
-    if (window.jaAuthUser || user) {
-      dismissLibraryAuthPrompt();
-      return true;
-    }
+    var user=await waitForAuthReady();
+    if(user){dismissLibraryAuthPrompt();return true;}
     showLibraryAuthPrompt();
     return false;
   }
@@ -624,7 +505,7 @@
     var user = event && event.detail &&
       Object.prototype.hasOwnProperty.call(event.detail, "user")
       ? event.detail.user
-      : window.jaAuthUser;
+      : null;
 
     if (!user && libraryWindow && libraryWindow.classList.contains("ja-lib-open")) {
       closeWindow();
