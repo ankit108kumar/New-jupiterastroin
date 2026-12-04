@@ -16,7 +16,7 @@
   })[c]);
   const txt = value => String(value ?? "").trim();
   const tagsOf = record => (Array.isArray(record.tags) ? record.tags : txt(record.tags).split(/[;,|]/)).map(txt).filter(Boolean);
-  const authenticated = () => !!((window.firebaseAuth && window.firebaseAuth.currentUser) || window.jaAuthUser);
+  const authenticated = () => !!(window.JupiterAstroSession && window.JupiterAstroSession.isAuthenticated());
   const typing = target => !!(target && target.closest && target.closest('input,textarea,select,[contenteditable="true"],[role="textbox"],.ql-editor'));
 
   function install() {
@@ -60,27 +60,6 @@
       #${ID} .sr-tag[aria-pressed="true"]{background:color-mix(in srgb,var(--saffron,#d97706) 17%,var(--surface,#fff));border-color:var(--saffron,#d97706);box-shadow:0 0 0 1px color-mix(in srgb,var(--saffron,#d97706) 15%,transparent)}
       #${ID} .sr-tag[aria-pressed="true"]::before{content:"✓";color:var(--saffron,#b45309)}
       /* Wooden palette: translucent cream glass tag filters */
-      html[data-palette="wooden"] #${ID} .sr-tag{
-        color:#4A2B17;
-        background:linear-gradient(135deg,rgba(255,248,232,.48),rgba(239,211,171,.28));
-        border-color:rgba(255,235,204,.68);
-        box-shadow:inset 0 1px 0 rgba(255,255,255,.52),0 2px 6px rgba(42,20,8,.08);
-        -webkit-backdrop-filter:blur(10px) saturate(135%);
-        backdrop-filter:blur(10px) saturate(135%);
-      }
-      html[data-palette="wooden"] #${ID} .sr-tag::before{color:#704522}
-      html[data-palette="wooden"] #${ID} .sr-tag:hover{
-        color:#38200F;
-        background:rgba(255,248,232,.66);
-        border-color:rgba(255,241,216,.92);
-      }
-      html[data-palette="wooden"] #${ID} .sr-tag[aria-pressed="true"]{
-        color:#3F2512;
-        background:linear-gradient(135deg,rgba(255,242,215,.78),rgba(220,174,112,.52));
-        border-color:rgba(255,235,199,.96);
-        box-shadow:inset 0 1px 0 rgba(255,255,255,.78),0 2px 8px rgba(42,20,8,.12);
-      }
-      html[data-palette="wooden"] #${ID} .sr-tag[aria-pressed="true"]::before{color:#704522}
       #${ID} .sr-results{min-height:0;flex:1;overflow:auto;border-top:1px solid var(--line,#e7e3ed);scrollbar-width:thin;scrollbar-color:#b8bec7 transparent}
       #${ID} .sr-results::-webkit-scrollbar{width:7px}
       #${ID} .sr-results::-webkit-scrollbar-thumb{background:#b8bec7;border-radius:8px}
@@ -300,7 +279,7 @@
     };
   }
   function recentChartsStorageKey(){
-    const user=(window.firebaseAuth&&window.firebaseAuth.currentUser)||window.jaAuthUser;
+    const user=window.JupiterAstroSession&&window.JupiterAstroSession.getIdentity();
     const identity=user&&(user.uid||user.email);
     return identity?RECENT_CHARTS_KEY+":"+encodeURIComponent(String(identity)):null;
   }
@@ -338,7 +317,7 @@
   }
   async function load(){
     if(!panel)return;
-    const user=(window.firebaseAuth&&window.firebaseAuth.currentUser)||window.jaAuthUser;
+    const user=window.JupiterAstroSession&&window.JupiterAstroSession.getIdentity();
     if(!user)return;
     const seq=++requestNo;
     panel.querySelector(".sr-list").innerHTML='<div class="sr-status">Loading saved records…</div>';
@@ -375,7 +354,7 @@
     if(event.key.toLowerCase()==="f"&&!typing(event.target)){event.preventDefault();if(!open)show();}
   },true);
   window.addEventListener("ja-auth-state-changed",event=>{
-    const user=event.detail&&Object.prototype.hasOwnProperty.call(event.detail,"user")?event.detail.user:(window.firebaseAuth&&window.firebaseAuth.currentUser);
+    const user=event.detail&&Object.prototype.hasOwnProperty.call(event.detail,"user")?event.detail.user:null;
     if(!user){restoreStateAttempted=false;requestNo++;records=[];recentOpened=[];activeTags.clear();expanded=null;hide(false);if(panel){renderTags();renderRecords();}return;}
     restoreRecentOpened();
     if(panel&&open)renderRecords();
