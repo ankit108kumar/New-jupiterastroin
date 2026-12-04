@@ -3,10 +3,10 @@
   if (window.JALalKitabAnalysis) return;
   const PLANETS = ["Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn","Rahu","Ketu"];
   const DATA_URLS = {
-    fundamental: "/data/lal-kitab-fundamental-rules.json",
-    varshphal: "/data/lal-kitab-varshphal-planet-in-houses.json",
-    activation: "/data/lal-kitab-varshphal-house-sign-activation.json",
-    remedies: "/data/lal-kitab-remedies-planet-in-houses.json"
+    fundamental: "/research/data/lal-kitab/lal-kitab-fundamental-rules.json",
+    varshphal: "/research/data/lal-kitab/lal-kitab-varshphal-planet-in-houses.json",
+    activation: "/research/data/lal-kitab/lal-kitab-varshphal-house-sign-activation.json",
+    remedies: "/research/data/lal-kitab/lal-kitab-remedies-planet-in-houses.json"
   };
   let dataPromise;
   function loadData() {
