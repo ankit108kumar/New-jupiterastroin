@@ -8,7 +8,7 @@ const authAllowlistCache = new Map();
 function parseAuthorizationScriptResult(raw){
   const text=String(raw||"").trim();
   try{return JSON.parse(text);}catch(_){}
-  const match=text.match(/^[\\w.$]+\\s*\\(([\\s\\S]*)\\)\\s*;?$/);
+  const match=text.match(/^[\w.$]+\s*\(([\s\S]*)\)\s*;?$/);
   if(match){
     try{return JSON.parse(match[1]);}catch(_){}
   }
