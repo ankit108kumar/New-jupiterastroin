@@ -467,7 +467,7 @@ form.addEventListener("submit", async event => {
 
 onIdTokenChanged(auth, user => {
   // Keep the Cloudflare-protected page session synchronized with Firebase.
-  syncWorkerSession(user);
+  syncWorkerSession(user).catch(() => {});
   // Keep the full-page loading animation visible for authenticated sessions.
   // This covers both a fresh successful login and an already-persisted session.
   const loadingOverlay = $("jaPageLoadingOverlay");
