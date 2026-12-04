@@ -129,25 +129,27 @@ async function syncWorkerSession(user) {
     // accounts must not overwrite the newer browser session.
     if (!auth.currentUser || auth.currentUser.uid !== uid) return false;
 
-    const response = await fetch("/api/session", {
-      method: "POST",
-      credentials: "same-origin",
-      cache: "no-store",
-      headers: { Authorization: "Bearer " + idToken }
-    });
-    if (!response.ok) {
-      const result = await response.json().catch(() => ({}));
-      throw new Error(result.error || "Could not establish the protected workspace session.");
-    }
-
-    const check = await fetch("/api/session", {
-      method: "GET",
-      credentials: "same-origin",
-      cache: "no-store"
+    // Reuse an existing server session. The Worker rechecks the Google Sheet
+    // every 72 hours; a new session is created only when no valid session exists.
+    let check = await fetch("/api/session", {
+      method: "GET", credentials: "same-origin", cache: "no-store"
     });
     if (!check.ok) {
+      const response = await fetch("/api/session", {
+        method: "POST", credentials: "same-origin", cache: "no-store",
+        headers: { Authorization: "Bearer " + idToken }
+      });
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
+        throw new Error(result.error || "Could not establish the protected workspace session.");
+      }
+      check = await fetch("/api/session", {
+        method: "GET", credentials: "same-origin", cache: "no-store"
+      });
+    }
+    if (!check.ok) {
       const result = await check.json().catch(() => ({}));
-      throw new Error(result.error || "The protected session cookie could not be confirmed.");
+      throw new Error(result.error || "The protected session could not be confirmed.");
     }
 
     lastSyncedUid = uid;
