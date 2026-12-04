@@ -13,7 +13,7 @@ function parseAuthorizationScriptResult(raw,callbackName){
   if(match){
     try{return JSON.parse(match[1]);}catch(_){}
   }
-  const generic=text.match(/^([\\w.$]+)\\s*\\(([\\s\\S]*)\\)\\s*;?$/);
+  const generic=text.match(/^([\w.$]+)\s*\(([\s\S]*)\)\s*;?$/);
   if(generic){
     try{return JSON.parse(generic[2]);}catch(_){}
   }
@@ -62,7 +62,7 @@ async function isResearchEmailAuthorized(email){
       status:response.status,
       finalHost:new URL(response.url||endpoint).host,
       contentType:response.headers.get("Content-Type")||"",
-      bodyStart:raw.slice(0,180).replace(/[\\r\\n\\t]+/g," ")
+      bodyStart:raw.slice(0,180).replace(/[\r\n\t]+/g," ")
     });
     throw error;
   }
