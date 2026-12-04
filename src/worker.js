@@ -274,7 +274,7 @@ export default {
   }
   if(isProtectedWorkspace){
    try{
-    const identity=await protectedResearchIdentity(request);
+    const identity=await protectedResearchIdentity(request,env);
     if(!identity){
      const headers=new Headers({"Location":"/","Cache-Control":"no-store","Pragma":"no-cache"});
      headers.append("Set-Cookie",clearSessionCookie());
