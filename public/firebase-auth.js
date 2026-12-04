@@ -501,12 +501,15 @@ form.addEventListener("submit", async event => {
       const persistence = $("rememberMe").checked
         ? browserLocalPersistence : browserSessionPersistence;
       await setPersistence(auth, persistence);
-      const credential = await signInWithEmailAndPassword(auth, value, passwordValue);
+      // Show the full-page loader before Firebase begins password
+      // authentication, then keep it visible while the Worker session is
+      // established and the browser redirects to the protected workspace.
       const loadingOverlay = $("jaPageLoadingOverlay");
       if (loadingOverlay) {
         loadingOverlay.classList.remove("is-hidden");
         loadingOverlay.setAttribute("aria-hidden", "false");
       }
+      const credential = await signInWithEmailAndPassword(auth, value, passwordValue);
       await syncWorkerSession(credential.user, { allowCreate: true });
       logAuthEvent("LOGIN", "SUCCESS", credential.user.email,
         "Firebase sign-in succeeded");
