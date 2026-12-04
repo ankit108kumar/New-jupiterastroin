@@ -1951,7 +1951,7 @@
 
   function loadTransitOverNatalPlanetResults() {
     if (!transitOverNatalPlanetResultsPromise) {
-      transitOverNatalPlanetResultsPromise = fetch("/data/transit-over-natal-planet-results.json", {
+      transitOverNatalPlanetResultsPromise = fetch("/research/data/transit/transit-over-natal-planet-results.json", {
         credentials: "same-origin",
         cache: "force-cache"
       }).then(function (response) {
@@ -2145,7 +2145,7 @@
   var bavTransitResultsPromise = null;
   function loadBavTransitResults() {
     if (!bavTransitResultsPromise) {
-      bavTransitResultsPromise = fetch("/data/bav-transit-results.json", {
+      bavTransitResultsPromise = fetch("/research/data/transit/bav-transit-results.json", {
         credentials: "same-origin", cache: "force-cache"
       }).then(function (response) {
         if (!response.ok) throw new Error("BAV transit result database returned HTTP " + response.status);
