@@ -37,13 +37,9 @@
   }
 
   async function authHeaders() {
-    var user = window.jaAuthUser;
-    if (!user || typeof user.getIdToken !== "function") {
-      throw new Error("Please log in or sign up to use Dropbox.");
-    }
-    var token = await user.getIdToken();
-    if (!token) throw new Error("Your login session has expired. Please log in again.");
-    return { Authorization: "Bearer " + token };
+    var session=window.JupiterAstroSession;
+    if(!session||!(await session.refresh()))throw new Error("Please sign in or sign up to use Dropbox.");
+    return {};
   }
 
   async function api(action, params, method, body) {
