@@ -428,6 +428,12 @@ export default {
   }
   if(url.pathname==="/api/health")return json({ok:true,service:"jupiterastro",environment:env.ENVIRONMENT||"production",visitorLogging:Boolean(env.VISITOR_DB)});
   if(url.pathname==="/api/dasha-overview")return dashaOverviewApi(request,env);
+  if(url.pathname==="/api/drive"||url.pathname==="/api/dropbox"){
+   let identity;
+   try{identity=await protectedResearchIdentity(request,env);}catch(error){return json({ok:false,error:"Unable to validate workspace session."},503);}
+   if(!identity)return json({ok:false,error:"Please log in to continue."},401);
+   return json({ok:false,code:"CONNECTOR_NOT_CONFIGURED",error:"This provider's Cloudflare backend is not configured yet. The workspace session is valid, but provider OAuth credentials and API handlers must be added before this connector can be used."},501);
+  }
   if(url.pathname.startsWith("/api/blogs")||url.pathname.startsWith("/api/cms/"))return blogApi(request,env,url);
   if(url.pathname.startsWith("/api/admin/"))return admin(request,env,url);
   if(request.method==="GET"&&/^\/blogs\/[a-z0-9-]+\.html$/.test(url.pathname)){const dynamic=await cmsPublishedPage(request,env,url).catch(e=>{console.error("CMS page render failed",e);return null;});if(dynamic)return dynamic;}
