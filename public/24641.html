@@ -129,14 +129,24 @@
       logoutButton.disabled=true;
       logoutButton.textContent="Logging out…";
       try{
-        await signOut(auth);
-        await fetch("/api/session",{method:"DELETE",credentials:"same-origin",cache:"no-store"});
+        // Revoke the server-side session first and require confirmation.
+        const response=await fetch("/api/session",{
+          method:"DELETE",
+          credentials:"same-origin",
+          cache:"no-store"
+        });
+        if(!response.ok)throw new Error("The application session could not be revoked.");
+
+        // The application session is revoked even if Firebase sign-out fails.
+        try{await signOut(auth);}
+        catch(error){console.error("Firebase sign-out failed after session revocation",error);}
+
         window.location.replace("/");
       }catch(error){
         console.error("Jupiter Astro logout failed",error);
         logoutButton.disabled=false;
         logoutButton.textContent="Log out";
-        alert("Could not complete sign out. Please try again.");
+        alert("Could not securely end your application session. Please try again.");
       }
     });
   </script>
