@@ -179,25 +179,22 @@
   }
 
   async function buildTimeline(kData, helpers, statusEl) {
-    const auth = window.firebaseAuth;
-    const user = auth && auth.currentUser;
-    if (!user || typeof user.getIdToken !== "function") {
+    const session = window.JupiterAstroSession;
+    if (!session || !(await session.refresh())) {
       throw new Error("Please sign in to view the Detailed Dasha Overview.");
     }
 
-    if (statusEl) statusEl.textContent = "Verifying your login and preparing the timeline…";
+    if (statusEl) statusEl.textContent = "Verifying your workspace session and preparing the timeline…";
 
-    // Keep the existing chart engine for D1/D9 details. The protected API
-    // verifies the Firebase ID token and builds the complete Dasha timeline.
+    // Cloudflare is the session authority; no Firebase ID token is sent.
     const details = makePlanetDetails(kData, helpers);
-    const idToken = await user.getIdToken();
 
     const response = await fetch("/api/dasha-overview", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "Authorization": "Bearer " + idToken
       },
+      credentials: "same-origin",
       cache: "no-store",
       body: JSON.stringify({
         mdList: (kData.md.list || []).map(md => ({
@@ -438,12 +435,10 @@ function renderVirtual(instance, forceCentre) {
     if (!container || !kData || !helpers) return;
     pendingMounts.set(container, options);
 
-    // Wait for Firebase's initial session restoration before deciding access.
-    if (window.jaAuthReady && typeof window.jaAuthReady.then === "function") {
-      await window.jaAuthReady;
-    }
+    // Wait for the Cloudflare workspace session check before deciding access.
+    if (window.JupiterAstroSessionReady) await window.JupiterAstroSessionReady;
 
-    if (!(window.firebaseAuth && window.firebaseAuth.currentUser)) {
+    if (!(window.JupiterAstroSession && window.JupiterAstroSession.isAuthenticated())) {
       const existing = activeInstances.get(container);
       disposeInstance(existing);
       return;
