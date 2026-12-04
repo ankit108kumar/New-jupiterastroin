@@ -83,6 +83,23 @@ function logAuthEvent(eventName, result, emailValue, reason, metadata = {}) {
 
 let workerSessionSyncPromise = null;
 
+function protectedReturnTarget() {
+  const queryTarget = new URLSearchParams(window.location.search).get("returnTo");
+  if (queryTarget === "/24641.html") return queryTarget;
+  const cookieMatch = document.cookie.match(/(?:^|;\\s*)ja_return_to=([^;]+)/);
+  if (!cookieMatch) return "";
+  try {
+    const cookieTarget = decodeURIComponent(cookieMatch[1]);
+    return cookieTarget === "/24641.html" ? cookieTarget : "";
+  } catch (_) {
+    return "";
+  }
+}
+
+function clearProtectedReturnTarget() {
+  document.cookie = "ja_return_to=; Path=/; Max-Age=0; Secure; SameSite=Lax";
+}
+
 async function syncWorkerSession(user) {
   if (!user) {
     workerSessionSyncPromise = null;
@@ -90,9 +107,6 @@ async function syncWorkerSession(user) {
     return false;
   }
 
-  // Firebase can emit onIdTokenChanged at the same time as the sign-in
-  // handler. Share one server-session request so the cookie and redirect
-  // are not raced by two parallel POSTs.
   if (!workerSessionSyncPromise) {
     workerSessionSyncPromise = (async () => {
       const idToken = await user.getIdToken(true);
@@ -106,8 +120,6 @@ async function syncWorkerSession(user) {
         const result = await response.json().catch(() => ({}));
         throw new Error(result.error || "Could not establish the protected workspace session.");
       }
-
-      // Confirm that the browser stored and can present the HttpOnly cookie.
       const check = await fetch("/api/session", {
         method: "GET",
         credentials: "same-origin",
@@ -126,10 +138,13 @@ async function syncWorkerSession(user) {
   }
 
   const established = await workerSessionSyncPromise;
-  const requestedPath = new URLSearchParams(window.location.search).get("returnTo");
-  if (established && requestedPath === "/24641.html" && window.location.pathname !== "/24641.html") {
-    window.location.replace("/24641.html");
+  const target = protectedReturnTarget();
+  if (established && target && window.location.pathname !== target) {
+    clearProtectedReturnTarget();
+    window.location.replace(target);
+    return true;
   }
+  if (established && target) clearProtectedReturnTarget();
   return established;
 }
 
@@ -467,11 +482,14 @@ form.addEventListener("submit", async event => {
       logAuthEvent("LOGIN", "SUCCESS", credential.user.email,
         "Firebase sign-in succeeded");
       password.value = "";
-      // Cover the page immediately after Firebase confirms successful sign-in.
+      // Show the transition cover only when a protected-page return is pending.
       const loadingOverlay = $("jaPageLoadingOverlay");
-      if (loadingOverlay) {
+      if (loadingOverlay && protectedReturnTarget()) {
         loadingOverlay.classList.remove("is-hidden");
         loadingOverlay.setAttribute("aria-hidden", "false");
+      } else if (loadingOverlay) {
+        loadingOverlay.classList.add("is-hidden");
+        loadingOverlay.setAttribute("aria-hidden", "true");
       }
       statusBox.hidden = true;
     }
@@ -491,22 +509,28 @@ form.addEventListener("submit", async event => {
 });
 
 onIdTokenChanged(auth, user => {
-  // Keep the Cloudflare-protected page session synchronized with Firebase.
-  syncWorkerSession(user).catch(() => {});
-  // Keep the full-page loading animation visible for authenticated sessions.
-  // This covers both a fresh successful login and an already-persisted session.
   const loadingOverlay = $("jaPageLoadingOverlay");
   if (user) {
+    const hasReturnTarget = !!protectedReturnTarget();
     if (loadingOverlay) {
-      loadingOverlay.classList.remove("is-hidden");
-      loadingOverlay.setAttribute("aria-hidden", "false");
+      loadingOverlay.classList.toggle("is-hidden", !hasReturnTarget);
+      loadingOverlay.setAttribute("aria-hidden", String(!hasReturnTarget));
     }
+    syncWorkerSession(user).then(() => {
+      if (loadingOverlay && !protectedReturnTarget()) {
+        loadingOverlay.classList.add("is-hidden");
+        loadingOverlay.setAttribute("aria-hidden", "true");
+      }
+    }).catch(() => {
+      if (loadingOverlay) {
+        loadingOverlay.classList.add("is-hidden");
+        loadingOverlay.setAttribute("aria-hidden", "true");
+      }
+    });
   } else {
     if (loadingOverlay) {
       loadingOverlay.classList.add("is-hidden");
       loadingOverlay.setAttribute("aria-hidden", "true");
-      // Keep the overlay element in the DOM so a later successful login
-      // can display it without reloading the page.
     }
     clearMessage();
   }
