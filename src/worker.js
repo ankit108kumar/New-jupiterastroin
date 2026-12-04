@@ -98,14 +98,14 @@ async function firebaseIdentity(request){
 }
 
 function sessionToken(request){
- const match=(request.headers.get("Cookie")||"").match(/(?:^|;\\s*)ja_session=([^;]+)/);
+ const match=(request.headers.get("Cookie")||"").match(/(?:^|;\s*)ja_session=([^;]+)/);
  if(!match)return "";
  try{return decodeURIComponent(match[1]);}catch{return "";}
 }
 function parseAuthorizationResult(raw){
  const value=String(raw||"").trim();
  try{return JSON.parse(value);}catch{}
- const match=value.match(/^[\\w.$]+\\s*\\(([\\s\\S]*)\\)\\s*;?$/);
+ const match=value.match(/^[\w.$]+\s*\(([\s\S]*)\)\s*;?$/);
  if(match){try{return JSON.parse(match[1]);}catch{}}
  throw new Error("Authorization service returned an unreadable response.");
 }
@@ -144,7 +144,7 @@ async function sessionEndpoint(request){
   try{authorized=await isResearchEmailAuthorized(identity.email);}
   catch(error){console.error("Research allowlist check failed",error);return json({ok:false,error:"Could not verify account authorization. Please try again."},503);}
   if(!authorized)return json({ok:false,error:"This email address is not authorized."},403);
-  const token=(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"");
+  const token=(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
   return json({ok:true,email:identity.email},200,{"Set-Cookie":"ja_session="+encodeURIComponent(token)+"; Path=/; Max-Age=3600; Secure; HttpOnly; SameSite=Lax"});
  }
  if(request.method==="GET"){
