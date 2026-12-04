@@ -2,6 +2,47 @@ const RETENTION_DAYS = 90;
 const JSON_HEADERS = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
 const AUTH_CHECK_URL = "https://script.google.com/macros/s/AKfycbx02wG3xKMKegEYNYMI-pQbmXhnPiielVJbYtPIXs0waU7150qys4Y1psaulXX1U4qx/exec";
 const authAllowlistCache = new Map();
+
+// Server-side authorization check against the same Google Sheet endpoint used
+// by the welcome-page pre-check. Never authorize on network or parsing errors.
+async function isResearchEmailAuthorized(email){
+  const normalized=String(email||"").trim().toLowerCase();
+  if(!normalized||normalized.length>254)return false;
+  const cached=authAllowlistCache.get(normalized);
+  const now=Date.now();
+  if(cached&&cached.expiresAt>now)return cached.authorized;
+  const endpoint=new URL(AUTH_CHECK_URL);
+  endpoint.searchParams.set("action","verifyEmail");
+  endpoint.searchParams.set("email",normalized);
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort("Authorization check timed out"),12000);
+  try{
+    const response=await fetch(endpoint.toString(),{
+      method:"GET",
+      headers:{Accept:"application/json"},
+      redirect:"follow",
+      signal:controller.signal
+    });
+    if(!response.ok)throw new Error("Google Sheet authorization service returned HTTP "+response.status);
+    const raw=(await response.text()).trim();
+    let result;
+    try{result=JSON.parse(raw);}
+    catch{
+      const jsonp=raw.match(/^[\\w$.]+\\((\\{[\\s\\S]*\\})\\);?$/);
+      if(!jsonp)throw new Error("Google Sheet authorization service returned an invalid response");
+      result=JSON.parse(jsonp[1]);
+    }
+    if(!result||result.success!==true||typeof result.authorized!=="boolean"){
+      throw new Error("Google Sheet authorization response was incomplete");
+    }
+    const authorized=result.authorized===true;
+    authAllowlistCache.set(normalized,{authorized,expiresAt:now+60000});
+    return authorized;
+  }finally{
+    clearTimeout(timeout);
+  }
+}
+
 const json = (data, status=200, headers={}) => new Response(JSON.stringify(data), {status, headers:{...JSON_HEADERS,...headers}});
 const hasCookie = request => /(?:^|;\s*)ja_vid=/.test(request.headers.get("Cookie") || "");
 const visitorId = request => {
