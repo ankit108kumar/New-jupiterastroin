@@ -266,7 +266,7 @@ function directionAt(fn,planet,t,raw,epsilon,sampleMs){
 }
 function create(config){
  config=config||{};
- const cfg={url:config.url||'/data/Planetary%20Transit%20correction%20v4.json',cache:config.cache!==false,cacheKey:config.cacheKey||'JA_LONGITUDE_REFERENCE_V1',sampleMs:config.sampleMs||21600000,stationaryEpsilonDeg:config.stationaryEpsilonDeg??0.00001,maxAnchorCorrectionDeg:config.maxAnchorCorrectionDeg??15,directionSampleMs:config.directionSampleMs||60000};
+ const cfg={url:config.url||'/research/data/transit/Planetary%20Transit%20correction%20v4.json',cache:config.cache!==false,cacheKey:config.cacheKey||'JA_LONGITUDE_REFERENCE_V1',sampleMs:config.sampleMs||21600000,stationaryEpsilonDeg:config.stationaryEpsilonDeg??0.00001,maxAnchorCorrectionDeg:config.maxAnchorCorrectionDeg??15,directionSampleMs:config.directionSampleMs||60000};
  let database=null,state=null,loading=null;
  async function init(input){
   input=input||{};
