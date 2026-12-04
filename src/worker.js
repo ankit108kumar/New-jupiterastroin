@@ -1,5 +1,7 @@
 const RETENTION_DAYS = 90;
 const JSON_HEADERS = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
+const AUTH_CHECK_URL = "https://script.google.com/macros/s/AKfycbx02wG3xKMKegEYNYMI-pQbmXhnPiielVJbYtPIXs0waU7150qys4Y1psaulXX1U4qx/exec";
+const authAllowlistCache = new Map();
 const json = (data, status=200, headers={}) => new Response(JSON.stringify(data), {status, headers:{...JSON_HEADERS,...headers}});
 const hasCookie = request => /(?:^|;\s*)ja_vid=/.test(request.headers.get("Cookie") || "");
 const visitorId = request => {
@@ -91,9 +93,69 @@ async function firebaseIdentity(request){
   const key=await crypto.subtle.importKey("spki",certSpki(der),{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["verify"]);
   const sig=Uint8Array.from(decode64(parts[2]),x=>x.charCodeAt(0));
   if(!await crypto.subtle.verify("RSASSA-PKCS1-v1_5",key,sig,new TextEncoder().encode(parts[0]+"."+parts[1])))return null;
-  return {uid:c.sub,email:String(c.email).toLowerCase(),name:String(c.name||c.email).slice(0,120)};
+  return {uid:c.sub,email:String(c.email).trim().toLowerCase(),emailVerified:c.email_verified===true,name:String(c.name||c.email).slice(0,120)};
  }catch(e){console.error("Firebase token verification failed",e);return null;}
 }
+
+function sessionToken(request){
+ const match=(request.headers.get("Cookie")||"").match(/(?:^|;\\s*)ja_session=([^;]+)/);
+ if(!match)return "";
+ try{return decodeURIComponent(match[1]);}catch{return "";}
+}
+function parseAuthorizationResult(raw){
+ const value=String(raw||"").trim();
+ try{return JSON.parse(value);}catch{}
+ const match=value.match(/^[\\w.$]+\\s*\\(([\\s\\S]*)\\)\\s*;?$/);
+ if(match){try{return JSON.parse(match[1]);}catch{}}
+ throw new Error("Authorization service returned an unreadable response.");
+}
+async function isResearchEmailAuthorized(email){
+ const normalized=String(email||"").trim().toLowerCase();
+ if(!normalized)return false;
+ const cached=authAllowlistCache.get(normalized);
+ if(cached&&cached.expires>Date.now())return cached.authorized;
+ const url=new URL(AUTH_CHECK_URL);
+ url.searchParams.set("action","verifyEmail");
+ url.searchParams.set("email",normalized);
+ const response=await fetch(url.toString(),{headers:{Accept:"application/json, text/javascript"},cache:"no-store",signal:AbortSignal.timeout(12000)});
+ if(!response.ok)throw new Error("Authorization service is unavailable.");
+ const result=parseAuthorizationResult(await response.text());
+ if(!result||result.success!==true||typeof result.authorized!=="boolean")throw new Error("Authorization service did not confirm access.");
+ authAllowlistCache.set(normalized,{authorized:result.authorized,expires:Date.now()+60000});
+ return result.authorized;
+}
+async function protectedResearchIdentity(request){
+ const token=sessionToken(request);
+ if(!token)return null;
+ const authRequest=new Request(request.url,{headers:{Authorization:"Bearer "+token}});
+ const identity=await firebaseIdentity(authRequest);
+ if(!identity||!identity.emailVerified)return null;
+ if(!await isResearchEmailAuthorized(identity.email))return null;
+ return identity;
+}
+async function sessionEndpoint(request){
+ if(request.method==="DELETE"){
+  return json({ok:true},200,{"Set-Cookie":"ja_session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax"});
+ }
+ if(request.method==="POST"){
+  const identity=await firebaseIdentity(request);
+  if(!identity||!identity.emailVerified)return json({ok:false,error:"A verified Firebase login is required."},401);
+  let authorized;
+  try{authorized=await isResearchEmailAuthorized(identity.email);}
+  catch(error){console.error("Research allowlist check failed",error);return json({ok:false,error:"Could not verify account authorization. Please try again."},503);}
+  if(!authorized)return json({ok:false,error:"This email address is not authorized."},403);
+  const token=(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"");
+  return json({ok:true,email:identity.email},200,{"Set-Cookie":"ja_session="+encodeURIComponent(token)+"; Path=/; Max-Age=3600; Secure; HttpOnly; SameSite=Lax"});
+ }
+ if(request.method==="GET"){
+  try{
+   const identity=await protectedResearchIdentity(request);
+   return identity?json({ok:true,email:identity.email}):json({ok:false,error:"Please log in to continue."},401);
+  }catch(error){console.error("Protected session validation failed",error);return json({ok:false,error:"Unable to validate your session."},503);}
+ }
+ return json({ok:false,error:"Method not allowed."},405);
+}
+
 const cleanBlog=(v,n)=>String(v??"").trim().slice(0,n);
 const slugBlog=s=>String(s||"article").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,90)||"article";
 const escBlog=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -164,6 +226,16 @@ async function cmsPublishedPage(request,env,url){
 export default {
  async fetch(request,env,ctx){
   const url=new URL(request.url);
+  if(url.pathname==="/api/session")return sessionEndpoint(request);
+  if(url.pathname==="/24641.html"&&request.method==="GET"){
+   try{
+    const identity=await protectedResearchIdentity(request);
+    if(!identity)return new Response(null,{status:302,headers:{Location:"/", "Cache-Control":"no-store","Set-Cookie":"ja_session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax"}});
+   }catch(error){
+    console.error("24641 access validation failed",error);
+    return new Response("Account authorization is temporarily unavailable. Please try again.",{status:503,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
+   }
+  }
   if(url.pathname==="/api/health")return json({ok:true,service:"jupiterastro",environment:env.ENVIRONMENT||"production",visitorLogging:Boolean(env.VISITOR_DB)});
   if(url.pathname.startsWith("/api/blogs")||url.pathname.startsWith("/api/cms/"))return blogApi(request,env,url);
   if(url.pathname.startsWith("/api/admin/"))return admin(request,env,url);
