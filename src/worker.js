@@ -375,13 +375,10 @@ export default {
   if(url.pathname.startsWith("/api/admin/"))return admin(request,env,url);
   if(request.method==="GET"&&/^\/blogs\/[a-z0-9-]+\.html$/.test(url.pathname)){const dynamic=await cmsPublishedPage(request,env,url).catch(e=>{console.error("CMS page render failed",e);return null;});if(dynamic)return dynamic;}
   const track=navigation(request,url),id=track?visitorId(request):null;
-  let assetRequest=request;
-  if(isProtectedWorkspace&&url.pathname!=="/24641.html"){
-   const assetUrl=new URL(request.url);
-   assetUrl.pathname="/24641.html";
-   assetRequest=new Request(assetUrl.toString(),request);
-  }
-  let response=await env.ASSETS.fetch(assetRequest);
+  // Let the Assets binding resolve clean URLs (for example /24641 -> /24641.html).
+  // Rewriting /24641 to /24641.html here makes the static asset layer redirect
+  // back to /24641, producing an endless 307 self-redirect.
+  let response=await env.ASSETS.fetch(request);
   if(isProtectedWorkspace){
    const headers=new Headers(response.headers);
    headers.set("Cache-Control","no-store, private, max-age=0");
