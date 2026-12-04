@@ -24,9 +24,7 @@
   var moonTransitMatrixLoadFailed = false;
   var showDegrees = false;
 
-  try {
-    themeMode = localStorage.getItem(THEME_KEY) === "apple" ? "apple" : "website";
-  } catch (error) {}
+  themeMode = "website";
 
   function loadMoonTransitMatrix() {
     if (moonTransitMatrix) return Promise.resolve(moonTransitMatrix);
@@ -78,49 +76,14 @@
   }
 
   function currentUser() {
-    return window.jaAuthUser ||
-      (window.firebaseAuth && window.firebaseAuth.currentUser) ||
-      null;
+    var session=window.JupiterAstroSession;
+    return session&&session.isAuthenticated()?session.getIdentity():null;
   }
-
   function waitForAuthReady() {
-    if (currentUser()) return Promise.resolve(currentUser());
-    if (window.jaAuthStateReady === true) return Promise.resolve(null);
-
-    if (window.jaAuthReady && typeof window.jaAuthReady.then === "function") {
-      return window.jaAuthReady.then(function (user) {
-        return currentUser() || user || null;
-      }, function () {
-        return currentUser();
-      });
-    }
-
-    return new Promise(function (resolve) {
-      var finished = false;
-      var timeout = window.setTimeout(function () {
-        finish(currentUser());
-      }, 10000);
-
-      function finish(user) {
-        if (finished) return;
-        finished = true;
-        window.clearTimeout(timeout);
-        window.removeEventListener("ja-auth-state-changed", onAuthState);
-        resolve(currentUser() || user || null);
-      }
-
-      function onAuthState(event) {
-        finish(event && event.detail ? event.detail.user : currentUser());
-      }
-
-      window.addEventListener("ja-auth-state-changed", onAuthState, { once: true });
-      if (window.jaAuthReady && typeof window.jaAuthReady.then === "function") {
-        window.jaAuthReady.then(function (user) {
-          finish(currentUser() || user);
-        }, function () {
-          finish(currentUser());
-        });
-      }
+    var session=window.JupiterAstroSession;
+    if(!session)return Promise.resolve(null);
+    return Promise.resolve(window.JupiterAstroSessionReady||session.refresh()).then(function(){
+      return session.isAuthenticated()?session.getIdentity():null;
     });
   }
 
@@ -2517,7 +2480,7 @@
             '</div>' +
           '</div>' +
           '<button class="jtt-tool-button" type="button" data-jtt-action="fullscreen" title="Enter full screen" aria-label="Enter full screen">⛶</button>' +
-          '<button class="jtt-theme-toggle" type="button" data-jtt-action="theme" title="Switch appearance" aria-label="Switch appearance" aria-pressed="false"></button>' +
+          
         '</div>' +
       '</header>' +
       '<main class="jtt-main">' +
@@ -2720,8 +2683,7 @@
       if (action === "minimize") minimizeWindow();
       if (action === "maximize") toggleMaximize();
       if (action === "fullscreen") toggleFullscreen();
-      if (action === "theme") toggleTheme();
-      if (action === "degrees") {
+        if (action === "degrees") {
         showDegrees = !showDegrees;
         updateDegreeToggle();
         renderTransitTableFromContext();
