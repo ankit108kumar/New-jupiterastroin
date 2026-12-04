@@ -1,0 +1,705 @@
+/* Weekly Panchang detail dialogs — theme adaptive */
+.panchang-item.ja-panchang-clickable{cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.panchang-item.ja-panchang-clickable:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(70,80,110,.13);border-color:var(--accent,#c58b36)!important}
+.panchang-item.ja-panchang-clickable:focus-visible{outline:2px solid var(--accent,#c58b36)!important;outline-offset:3px}
+.ja-panchang-modal[hidden]{display:none!important}.ja-panchang-modal{position:fixed;inset:0;z-index:2147483003;display:grid;place-items:center;padding:22px;font-family:inherit;color:var(--ink,#1c2434)}
+.ja-panchang-backdrop{position:absolute;inset:0;background:rgba(22,27,40,.48);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+.ja-panchang-dialog{position:relative;z-index:1;width:min(1120px,96vw);max-height:min(88vh,900px);display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line,rgba(100,110,130,.2));border-radius:20px;background:var(--surface,#fff);box-shadow:0 24px 80px rgba(20,28,45,.25);animation:jaPanchangIn .2s ease-out}
+@keyframes jaPanchangIn{from{opacity:0;transform:translateY(10px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+.ja-panchang-dialog-header{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding:22px 26px 16px;border-bottom:1px solid var(--line,rgba(100,110,130,.18));background:linear-gradient(120deg,rgba(239,226,250,.45),rgba(255,235,220,.34))}
+.ja-panchang-kicker{font-size:10px;letter-spacing:1.5px;font-weight:800;color:var(--muted,#738098)}
+.ja-panchang-heading h2{font-size:clamp(19px,2vw,25px);line-height:1.2;margin:5px 0 4px;color:var(--ink,#1c2434);font-weight:800}
+.ja-panchang-heading p{font-size:12px;margin:0;color:var(--muted,#738098)}
+.ja-panchang-close{width:36px;height:36px;border:1px solid var(--line,rgba(100,110,130,.2));border-radius:50%;background:var(--surface,#fff);color:var(--ink,#1c2434);font-size:25px;line-height:1;cursor:pointer}
+.ja-panchang-week-nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:13px 24px;border-bottom:1px solid var(--line,rgba(100,110,130,.16))}
+.ja-panchang-week-nav strong{text-align:center;font-size:12px;color:var(--ink,#1c2434);font-variant-numeric:tabular-nums}
+.ja-panchang-week-nav button,.ja-panchang-dialog-footer button{border:1px solid var(--line,rgba(100,110,130,.2));border-radius:9px;padding:8px 12px;background:var(--surface,#fff);color:var(--ink,#1c2434);font-family:inherit;font-size:12px;font-weight:600;line-height:1.2;cursor:pointer}
+.ja-panchang-week-nav button:first-child{justify-self:start}.ja-panchang-week-nav button:last-child{justify-self:end}
+.ja-panchang-dialog-body{padding:16px 22px;overflow:auto;min-height:160px}.ja-panchang-table-wrap{overflow-x:auto}
+.ja-panchang-week-table{width:100%;border-collapse:separate;border-spacing:0 7px;font-size:12px}
+.ja-panchang-week-table thead th{padding:0 12px 7px;color:var(--muted,#738098);font-size:10px;text-align:left;text-transform:uppercase;letter-spacing:.7px}
+.ja-panchang-week-table tbody tr>th{width:145px;min-width:125px;padding:12px 14px;vertical-align:top;border:1px solid var(--line,rgba(100,110,130,.16));border-right:0;border-radius:10px 0 0 10px;background:rgba(120,130,150,.045);text-align:left}
+.ja-panchang-week-table tbody tr>th span,.ja-panchang-week-table tbody tr>th small{display:block}.ja-panchang-week-table tbody tr>th small{margin-top:4px;color:var(--muted,#738098);font-size:10px;font-weight:500}
+.ja-panchang-week-table tbody tr>td{padding:7px 10px;border:1px solid var(--line,rgba(100,110,130,.16));border-left:0;border-radius:0 10px 10px 0;background:var(--surface,#fff)}
+.ja-panchang-week-table tr.is-today>th,.ja-panchang-week-table tr.is-today>td{background:rgba(224,160,75,.09);border-color:rgba(190,135,55,.38)}
+.ja-panchang-event{padding:9px 11px;border-radius:8px;background:rgba(120,130,150,.055);margin:3px 0}.ja-panchang-event.is-active{background:rgba(224,160,75,.12);box-shadow:inset 3px 0 #c58b36}
+.ja-panchang-event-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:13px;color:var(--ink,#1c2434)}
+.ja-panchang-event-head em{font-style:normal;font-size:9px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#9a671c;background:rgba(224,160,75,.18);padding:3px 7px;border-radius:20px}
+.ja-panchang-duration{margin-top:4px;font:500 11px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--muted,#738098);font-variant-numeric:tabular-nums}
+.ja-panchang-meta-grid{display:flex;flex-wrap:wrap;gap:5px 14px;margin-top:6px}.ja-panchang-meta{font-size:10px;color:var(--muted,#738098)}.ja-panchang-meta b{color:var(--ink,#1c2434);font-weight:700}
+.ja-panchang-dialog-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 24px;border-top:1px solid var(--line,rgba(100,110,130,.16));color:var(--muted,#738098);font-size:10px}
+.ja-panchang-current-summary{padding:22px;border:1px solid var(--line,rgba(100,110,130,.2));border-radius:13px;background:rgba(120,130,150,.045);display:grid;gap:10px}
+.ja-panchang-current-summary span{font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)}.ja-panchang-current-summary strong{font-size:18px;color:var(--ink)}.ja-panchang-current-summary small{font-size:11px;line-height:1.5;color:var(--muted)}
+@media(max-width:700px){.ja-panchang-modal{padding:8px}.ja-panchang-dialog{width:100%;max-height:94vh;border-radius:15px}.ja-panchang-dialog-header{padding:17px 16px 13px}.ja-panchang-week-nav{padding:10px 12px;gap:6px}.ja-panchang-week-nav button{padding:7px 8px;font-size:10px}.ja-panchang-week-nav button span{display:none}.ja-panchang-dialog-body{padding:10px}.ja-panchang-week-table tbody tr>th{width:88px;min-width:78px;padding:9px 8px}.ja-panchang-week-table tbody tr>td{padding:6px}.ja-panchang-event{padding:8px}.ja-panchang-dialog-footer{padding:10px 13px}}
+.ja-panchang-panel-tabs{display:flex;gap:7px;padding:0 0 14px;border-bottom:1px solid var(--line,rgba(100,110,130,.16));margin-bottom:14px}
+.ja-panchang-panel-tabs button{border:1px solid var(--line,rgba(100,110,130,.2));border-radius:9px;padding:8px 15px;background:var(--surface,#fff);color:var(--muted,#738098);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.ja-panchang-panel-tabs button.is-active{background:rgba(224,160,75,.14);border-color:rgba(190,135,55,.5);color:var(--ink,#1c2434)}
+.ja-panchang-section{margin:0 0 18px}
+.ja-panchang-section h3{font-size:14px;font-weight:800;color:var(--ink,#1c2434);margin:0 0 8px}
+.ja-panchang-day-range{display:grid;gap:5px;padding:13px 15px;margin-bottom:15px;border:1px solid var(--line,rgba(100,110,130,.2));border-radius:11px;background:rgba(224,160,75,.08)}
+.ja-panchang-day-range span{font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted,#738098);font-weight:800}
+.ja-panchang-day-range strong{font-size:14px;color:var(--ink,#1c2434);font-variant-numeric:tabular-nums}
+.ja-panchang-day-range small{font-size:10px;color:var(--muted,#738098)}
+.ja-panchang-slots tbody tr>td{padding:9px 12px}
+.ja-panchang-slots tbody tr>td:first-child{font-weight:700;color:var(--ink,#1c2434)}
+.ja-panchang-slots tbody tr>td:last-child{font-size:11px;white-space:nowrap}
+.ja-panchang-now{font-style:normal;font-size:9px;color:#98641b;background:rgba(224,160,75,.18);padding:3px 6px;border-radius:20px;margin-left:6px}
+.ja-panchang-week-nav.is-day-nav{grid-template-columns:1fr auto 1fr}
+
+
+/* Apple-style Panchang floating window and compact content layouts */
+.ja-panchang-modal{padding:18px}
+.ja-panchang-dialog{width:max-content;min-width:min(620px,94vw);max-width:96vw;max-height:90vh;border-radius:22px;box-shadow:0 28px 90px rgba(15,23,42,.28)}
+.ja-panchang-titlebar{height:46px;min-height:46px;display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;padding:0 16px;border-bottom:1px solid var(--line,rgba(100,110,130,.18));background:var(--surface,#fff);cursor:grab;user-select:none}
+.ja-panchang-window-controls,.ja-panchang-title-tools{display:flex;align-items:center;gap:8px}
+.ja-panchang-window-title{text-align:center;font-size:11px;font-weight:700;color:var(--muted,#738098);white-space:nowrap}
+.ja-panchang-title-tools{justify-content:flex-end}
+.ja-panchang-dot{width:12px;height:12px;padding:0;border:0;border-radius:50%;cursor:pointer}
+.ja-panchang-dot.close{background:#ff5f57}.ja-panchang-dot.minimize{background:#febc2e}.ja-panchang-dot.maximize{background:#28c840}
+.ja-panchang-theme-toggle,.ja-panchang-close{width:30px;height:30px;border:1px solid var(--line,rgba(100,110,130,.2));border-radius:50%;background:var(--surface,#fff);color:var(--ink,#1c2434);cursor:pointer;font-size:16px}
+.ja-panchang-heading{padding:12px 22px 11px;border-bottom:1px solid var(--line,rgba(100,110,130,.15));background:var(--surface,#fff)}
+.ja-panchang-heading .ja-panchang-kicker{font-size:9px;letter-spacing:1.3px}
+.ja-panchang-heading h2{font-size:19px;margin:3px 0}
+.ja-panchang-heading p{font-size:11px}
+.ja-panchang-week-nav{padding:9px 16px;gap:10px;background:var(--surface,#fff)}
+.ja-panchang-dialog-body{padding:12px 16px;min-height:0;width:max-content;max-width:calc(96vw - 34px)}
+.ja-panchang-dialog-footer{padding:9px 16px;background:var(--surface,#fff)}
+.ja-panchang-dialog.is-maximized{width:96vw;max-width:96vw;height:90vh;max-height:90vh}
+.ja-panchang-dialog.is-minimized{height:auto;max-height:46px;overflow:hidden}
+.ja-panchang-dialog.is-minimized>*:not(.ja-panchang-titlebar){display:none}
+.ja-panchang-single-line{width:max-content;min-width:0;border-spacing:0 4px}
+.ja-panchang-single-line thead th{padding:0 10px 5px}
+.ja-panchang-single-line tbody tr>th{width:104px;min-width:104px;padding:8px 10px}
+.ja-panchang-single-line tbody tr>td{padding:5px 8px}
+.ja-panchang-single-line .ja-panchang-event{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0;padding:6px 10px}
+.ja-panchang-single-line .ja-panchang-event strong{min-width:130px}
+.ja-panchang-single-line .ja-panchang-duration{margin:0;white-space:nowrap}
+.ja-panchang-single-line .ja-panchang-meta-grid{margin:0;gap:4px 12px}
+.ja-panchang-meta{color:var(--muted,#738098);font-size:10px}
+.ja-panchang-meta b{color:var(--muted,#738098);font-weight:600}
+.ja-panchang-meta span{color:var(--ink,#1c2434);font-weight:600}
+.ja-panchang-dual-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.ja-panchang-lunar-grid{min-width:min(900px,90vw)}
+/* Yoga & Karana: keep the event name and duration on one clean, aligned line. */
+.ja-panchang-lunar-grid .ja-panchang-event{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px}
+.ja-panchang-lunar-grid .ja-panchang-event strong{min-width:0;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-weight:600}
+.ja-panchang-lunar-grid .ja-panchang-duration{margin:0;text-align:right;white-space:nowrap;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-weight:500}
+.ja-panchang-lunar-grid .ja-panchang-event .ja-panchang-now{grid-column:1;justify-self:start}
+.ja-panchang-half{min-width:0;margin:0}
+.ja-panchang-half h3{font-size:13px;padding:0 0 7px;border-bottom:1px solid var(--line,rgba(100,110,130,.15))}
+.ja-panchang-half .ja-panchang-week-table{font-size:11px}
+.ja-panchang-half .ja-panchang-week-table tbody tr>th{width:76px;min-width:76px;padding:7px}
+.ja-panchang-half .ja-panchang-week-table tbody tr>td{padding:5px}
+.ja-panchang-half .ja-panchang-event{padding:6px 8px;margin:2px 0}
+.ja-panchang-half .ja-panchang-event strong{font-size:11px}
+.ja-panchang-dual-grid>.ja-panchang-section{min-width:0}
+.ja-panchang-inauspicious-table{width:100%;min-width:760px}
+.ja-panchang-inauspicious-table tbody tr>th{width:100px;min-width:100px}
+.ja-panchang-inauspicious-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ja-panchang-inauspicious-grid .ja-panchang-event{margin:0;padding:9px}
+.ja-panchang-inauspicious-grid .ja-panchang-event-head{font-size:11px}
+.ja-panchang-event{margin:3px 0}
+.ja-panchang-day-range{padding:9px 12px;margin-bottom:10px;gap:3px}
+.ja-panchang-week-table{border-spacing:0 4px}
+.ja-panchang-lagna-wrap{max-width:calc(96vw - 34px);overflow:auto}
+.ja-panchang-lagna-table{width:max-content;min-width:100%;table-layout:auto;font-size:11px}
+.ja-panchang-lagna-table thead th{white-space:nowrap;padding:0 9px 7px}
+.ja-panchang-lagna-table tbody tr>td,.ja-panchang-lagna-table tbody tr>th{white-space:nowrap;padding:8px 10px;border:1px solid var(--line,rgba(100,110,130,.16));border-radius:8px;background:var(--surface,#fff)}
+.ja-panchang-lagna-table tbody tr>th{min-width:95px}
+.ja-panchang-lagna-table tbody tr>th small{font-size:9px;margin-top:2px}
+.ja-panchang-lagna-table tbody tr.is-today>td,.ja-panchang-lagna-table tbody tr.is-today>th{background:rgba(224,160,75,.09)}
+.ja-panchang-lagna-table .ja-panchang-duration{margin:0;white-space:nowrap}
+.ja-panchang-modal .ja-panchang-empty{color:var(--muted,#738098)}
+/* Explicit Apple Light appearance; website mode inherits the site's theme variables. */
+.ja-panchang-dialog[data-ja-panchang-theme="apple"]{--ink:#1d1d1f;--muted:#737780;--surface:#fff;--line:rgba(60,60,67,.16);background:#fff;color:#1d1d1f;border-color:rgba(60,60,67,.16);box-shadow:0 28px 90px rgba(0,0,0,.25)}
+.ja-panchang-dialog[data-ja-panchang-theme="apple"] .ja-panchang-titlebar{background:linear-gradient(180deg,#fbfbfd,#f2f2f7)}
+.ja-panchang-dialog[data-ja-panchang-theme="apple"] .ja-panchang-heading{background:linear-gradient(115deg,#f5f3ff,#fff7f0)}
+.ja-panchang-dialog[data-ja-panchang-theme="apple"] .ja-panchang-week-nav,.ja-panchang-dialog[data-ja-panchang-theme="apple"] .ja-panchang-dialog-footer{background:#fbfbfd}
+.ja-panchang-dialog[data-ja-panchang-theme="apple"] .ja-panchang-event{background:#f5f5f7;border:1px solid rgba(60,60,67,.06)}
+.ja-panchang-dialog[data-ja-panchang-theme="apple"] .ja-panchang-event.is-active{background:#fff4df;box-shadow:inset 3px 0 #d69a36}
+.ja-panchang-dialog[data-ja-panchang-theme="apple"] .ja-panchang-week-table tbody tr>th,.ja-panchang-dialog[data-ja-panchang-theme="apple"] .ja-panchang-week-table tbody tr>td{border-color:rgba(60,60,67,.13)}
+.ja-panchang-dialog[data-ja-panchang-theme="apple"] .ja-panchang-theme-toggle{background:#fff}
+@media(max-width:760px){.ja-panchang-dialog{width:96vw;min-width:0}.ja-panchang-dialog-body{width:auto;max-width:none}.ja-panchang-dual-grid{grid-template-columns:1fr}.ja-panchang-lunar-grid{min-width:0}.ja-panchang-inauspicious-grid{grid-template-columns:1fr}.ja-panchang-single-line{width:100%}.ja-panchang-single-line .ja-panchang-event{align-items:flex-start;gap:6px}.ja-panchang-single-line .ja-panchang-meta-grid{flex-basis:100%}}
+
+
+/* Universal translucent glass treatment for every Panchang popup and theme mode */
+.ja-panchang-backdrop{background:rgba(25,31,45,.28);backdrop-filter:blur(18px) saturate(155%);-webkit-backdrop-filter:blur(18px) saturate(155%)}
+.ja-panchang-dialog{
+ background:rgba(250,251,255,.68)!important;
+ border:1px solid rgba(255,255,255,.62)!important;
+ box-shadow:0 26px 90px rgba(25,35,60,.22),inset 0 1px 0 rgba(255,255,255,.78)!important;
+ -webkit-backdrop-filter:blur(30px) saturate(175%);
+ backdrop-filter:blur(30px) saturate(175%);
+}
+.ja-panchang-titlebar,.ja-panchang-heading,.ja-panchang-week-nav,.ja-panchang-dialog-footer{
+ background:rgba(255,255,255,.34)!important;
+ border-color:rgba(255,255,255,.48)!important;
+ -webkit-backdrop-filter:blur(22px) saturate(160%);
+ backdrop-filter:blur(22px) saturate(160%);
+}
+.ja-panchang-heading{background:linear-gradient(115deg,rgba(238,231,255,.48),rgba(255,238,222,.40))!important}
+.ja-panchang-week-table tbody tr>th,.ja-panchang-week-table tbody tr>td,
+.ja-panchang-lagna-table tbody tr>td,.ja-panchang-lagna-table tbody tr>th{
+ background:rgba(255,255,255,.30)!important;
+ border-color:rgba(255,255,255,.58)!important;
+}
+.ja-panchang-event,.ja-panchang-current-summary,.ja-panchang-day-range{
+ background:rgba(255,255,255,.38)!important;
+ border:1px solid rgba(255,255,255,.52);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 3px 12px rgba(45,55,80,.035);
+ -webkit-backdrop-filter:blur(14px) saturate(150%);
+ backdrop-filter:blur(14px) saturate(150%);
+}
+.ja-panchang-event.is-active,.ja-panchang-week-table tr.is-today>th,.ja-panchang-week-table tr.is-today>td,
+.ja-panchang-lagna-table tbody tr.is-today>td,.ja-panchang-lagna-table tbody tr.is-today>th{
+ background:rgba(255,224,177,.43)!important;
+ border-color:rgba(219,163,83,.40)!important;
+}
+.ja-panchang-theme-toggle,.ja-panchang-close,.ja-panchang-week-nav button,.ja-panchang-dialog-footer button{
+ background:rgba(255,255,255,.48)!important;
+ border-color:rgba(255,255,255,.68)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 2px 8px rgba(40,50,75,.06);
+ -webkit-backdrop-filter:blur(12px);
+ backdrop-filter:blur(12px);
+}
+.ja-panchang-panel-tabs button{background:rgba(255,255,255,.34)}
+.ja-panchang-panel-tabs button.is-active{background:rgba(255,224,177,.48)}
+.ja-panchang-dialog[data-ja-panchang-theme="apple"]{
+ --ink:#1d1d1f;--muted:#737780;
+ background:rgba(250,251,255,.68)!important;
+}
+.ja-panchang-dialog[data-ja-panchang-theme="apple"] .ja-panchang-titlebar,
+.ja-panchang-dialog[data-ja-panchang-theme="apple"] .ja-panchang-heading,
+.ja-panchang-dialog[data-ja-panchang-theme="apple"] .ja-panchang-week-nav,
+.ja-panchang-dialog[data-ja-panchang-theme="apple"] .ja-panchang-dialog-footer{background:rgba(255,255,255,.34)!important}
+.ja-panchang-dialog[data-ja-panchang-theme="apple"] .ja-panchang-event{background:rgba(255,255,255,.38)!important}
+.ja-panchang-dialog[data-ja-panchang-theme="apple"] .ja-panchang-event.is-active{background:rgba(255,224,177,.43)!important}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ .ja-panchang-dialog{background:rgba(250,251,255,.94)!important}
+ .ja-panchang-event,.ja-panchang-current-summary,.ja-panchang-day-range{background:rgba(255,255,255,.9)!important}
+}
+
+
+/* Panchang window: compact unified header and Transit Timeline-style controls */
+.ja-panchang-dialog{width:max-content;min-width:min(760px,96vw);max-width:98vw}
+.ja-panchang-titlebar{display:flex;justify-content:space-between;align-items:center;gap:16px;cursor:grab}
+.ja-panchang-window-controls{flex:0 0 auto}
+.ja-panchang-title-tools{margin-left:auto}
+.ja-panchang-window-title{display:none!important}
+.ja-panchang-titlebar .ja-panchang-close{display:none!important}
+.ja-panchang-heading{padding:16px 22px}
+.ja-panchang-heading-row{display:flex;align-items:center;justify-content:space-between;gap:22px}
+.ja-panchang-heading-row>div:first-child{min-width:0}
+.ja-panchang-heading-row .ja-panchang-week-nav{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex:0 0 auto;padding:0;border:0;background:transparent}
+.ja-panchang-week-nav button{white-space:nowrap;min-width:0}
+.ja-panchang-week-nav button:first-child,.ja-panchang-week-nav button:last-child{justify-self:auto}
+.ja-panchang-week-nav #jaPanchangWeekLabel{display:none!important}
+.ja-panchang-dialog-footer{display:none!important}
+.ja-panchang-theme-toggle{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;padding:10px;border:1px solid rgba(255,255,255,.72);background:rgba(255,255,255,.48);color:#343044;box-shadow:inset 0 1px 0 rgba(255,255,255,.72),0 3px 10px rgba(35,45,70,.055);cursor:pointer}
+.ja-panchang-theme-toggle svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ja-panchang-dot{width:16px;height:16px;box-shadow:inset 0 1px 1px rgba(255,255,255,.28),0 1px 3px rgba(25,30,45,.12)}
+.ja-panchang-dot.close{background:#ff5f57}
+.ja-panchang-dot.minimize{background:#febc2e}
+.ja-panchang-dot.maximize{background:#28c840}
+.ja-panchang-dialog.is-maximized{position:fixed!important;inset:10px!important;width:auto!important;max-width:none!important;height:auto!important;max-height:none!important;margin:0!important;border-radius:22px}
+.ja-panchang-dialog.is-minimized{width:min(420px,94vw)!important;min-width:0!important;max-height:46px!important;height:46px!important;overflow:hidden!important}
+.ja-panchang-dialog.is-minimized>.ja-panchang-titlebar{height:46px!important;min-height:46px!important}
+.ja-panchang-dialog-body{width:max-content;max-width:calc(98vw - 34px);overflow:auto}
+.ja-panchang-table-wrap{max-width:calc(98vw - 34px);overflow:auto}
+.ja-panchang-week-table{width:max-content;min-width:100%;table-layout:auto}
+.ja-panchang-week-table th,.ja-panchang-week-table td{white-space:nowrap}
+.ja-panchang-week-table thead th{white-space:nowrap}
+.ja-panchang-week-table tbody tr>th{width:auto;min-width:110px}
+.ja-panchang-single-line{width:max-content;min-width:100%}
+.ja-panchang-lunar-detail-table{width:max-content;min-width:100%}
+.ja-panchang-lunar-detail-table tbody tr>th{min-width:110px}
+.ja-panchang-lunar-detail-table tbody tr>td{padding:8px 12px}
+.ja-panchang-lunar-detail-table tbody tr>td:nth-child(2){font-weight:650}
+.ja-panchang-lunar-detail-table tbody tr>td:nth-child(n+4){color:var(--muted,#737780);font-size:11px}
+.ja-panchang-lunar-detail-table tbody tr>td:nth-child(n+4){font-weight:500}
+.ja-panchang-week-table .ja-panchang-meta-grid{display:none}
+.ja-panchang-week-nav{grid-template-columns:auto auto;justify-content:space-between}
+.ja-panchang-week-nav strong{display:none}
+.ja-panchang-heading-row .ja-panchang-week-nav{grid-template-columns:none}
+.ja-panchang-dialog[data-jtt-theme="apple"] .ja-panchang-theme-toggle{background:rgba(255,255,255,.72)}
+@media(max-width:760px){
+ .ja-panchang-dialog{width:98vw;min-width:0}
+ .ja-panchang-heading-row{align-items:flex-start;flex-direction:column;gap:12px}
+ .ja-panchang-heading-row .ja-panchang-week-nav{width:100%;justify-content:space-between}
+ .ja-panchang-dialog-body{width:auto;max-width:none}
+ .ja-panchang-table-wrap{max-width:calc(98vw - 28px)}
+}
+
+
+/* Parameter-first table layouts for Panchang weekly period summaries. */
+.ja-panchang-inauspicious-table{width:max-content;min-width:100%;table-layout:auto}
+.ja-panchang-inauspicious-table thead th:first-child{min-width:105px}
+.ja-panchang-inauspicious-table thead th:not(:first-child){min-width:190px}
+.ja-panchang-inauspicious-table tbody tr>td{vertical-align:middle}
+.ja-panchang-inauspicious-table .ja-panchang-event{min-width:0;margin:0;padding:8px 10px}
+.ja-panchang-inauspicious-table .ja-panchang-duration{white-space:nowrap}
+.ja-panchang-auspicious-table{width:max-content;min-width:100%;table-layout:auto}
+.ja-panchang-auspicious-table thead th:first-child{min-width:105px}
+.ja-panchang-auspicious-table thead th:not(:first-child){min-width:210px}
+.ja-panchang-auspicious-table tbody td{vertical-align:top}
+.ja-panchang-auspicious-table tbody td .ja-panchang-event{margin:2px 0;padding:8px 10px}
+.ja-panchang-auspicious-table tbody td .ja-panchang-event strong{font-size:11px}
+.ja-panchang-auspicious-table .ja-panchang-duration{white-space:nowrap}
+@media(max-width:760px){
+ .ja-panchang-inauspicious-table thead th:not(:first-child){min-width:165px}
+ .ja-panchang-auspicious-table thead th:not(:first-child){min-width:180px}
+}
+
+
+/* Center the product label in the native-style Panchang title bar. */
+.ja-panchang-titlebar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center}
+.ja-panchang-window-title{display:block!important;grid-column:2;grid-row:1;text-align:center;font-size:13px;font-weight:650;letter-spacing:.1px;color:var(--muted,#737780);white-space:nowrap;pointer-events:none}
+.ja-panchang-window-controls{grid-column:1;grid-row:1;justify-self:start}
+.ja-panchang-title-tools{grid-column:3;grid-row:1;justify-self:end}
+.ja-panchang-heading .ja-panchang-kicker{display:none!important}
+@media(max-width:520px){.ja-panchang-window-title{font-size:11px}.ja-panchang-titlebar{padding:0 10px}}
+
+
+/* Panchang tables: clean horizontal row separators and persistent headers. */
+.ja-panchang-dialog-body{overflow:auto;min-height:0}
+.ja-panchang-week-table{border-collapse:separate;border-spacing:0;width:100%;border:0!important}
+.ja-panchang-week-table thead{position:sticky;top:0;z-index:5}
+.ja-panchang-week-table thead th{position:sticky;top:0;z-index:6;background:var(--surface,#f7f7fa)!important;background-clip:padding-box;border:0!important;border-bottom:1px solid var(--line,rgba(100,110,130,.25))!important;border-radius:0!important;box-shadow:none!important}
+.ja-panchang-week-table tbody tr>th,
+.ja-panchang-week-table tbody tr>td,
+.ja-panchang-lagna-table tbody tr>td,
+.ja-panchang-lagna-table tbody tr>th{border:0!important;border-bottom:1px solid var(--line,rgba(100,110,130,.24))!important;border-radius:0!important;box-shadow:none!important;background:transparent!important}
+.ja-panchang-week-table tbody tr:last-child>th,
+.ja-panchang-week-table tbody tr:last-child>td{border-bottom:0!important}
+.ja-panchang-week-table tbody tr>td:first-child,
+.ja-panchang-week-table tbody tr>th:first-child{border-left:0!important}
+.ja-panchang-event,.ja-panchang-current-summary,.ja-panchang-day-range{border-radius:0!important;box-shadow:none!important}
+.ja-panchang-event{border:0!important;border-bottom:1px solid var(--line,rgba(100,110,130,.2))!important;margin:0!important;background:transparent!important}
+.ja-panchang-event.is-active{border-left:0!important;border-bottom-color:rgba(197,139,54,.55)!important;background:rgba(224,160,75,.09)!important}
+.ja-panchang-week-table .ja-panchang-event:last-child{border-bottom:0!important}
+
+
+/* Full-screen maximized mode: let every Panchang view use the viewport. */
+.ja-panchang-dialog.is-maximized{
+ position:fixed!important;inset:0!important;
+ width:100vw!important;min-width:0!important;max-width:100vw!important;
+ height:100vh!important;height:100dvh!important;
+ max-height:100vh!important;max-height:100dvh!important;
+ margin:0!important;border-radius:0!important;
+ display:flex!important;flex-direction:column!important;overflow:hidden!important
+}
+.ja-panchang-dialog.is-maximized .ja-panchang-dialog-body{
+ flex:1 1 auto!important;min-height:0!important;
+ width:100%!important;max-width:none!important;
+ overflow:auto!important;box-sizing:border-box!important
+}
+.ja-panchang-dialog.is-maximized .ja-panchang-table-wrap{
+ width:100%!important;max-width:none!important;overflow:auto!important
+}
+.ja-panchang-dialog.is-maximized .ja-panchang-week-table{
+ width:100%!important;min-width:max-content;table-layout:auto
+}
+/* Give sticky table headings comfortable vertical and horizontal breathing room. */
+.ja-panchang-week-table thead th{
+ padding:12px 14px!important;min-height:40px;
+ vertical-align:middle!important;line-height:1.35
+}
+.ja-panchang-lagna-table thead th{padding:12px 13px!important}
+/* Data rows stay glass-transparent: remove opaque white event/card fills. */
+.ja-panchang-event,
+.ja-panchang-current-summary,
+.ja-panchang-day-range,
+.ja-panchang-dialog[data-ja-panchang-theme="apple"] .ja-panchang-event,
+.ja-panchang-dialog[data-ja-panchang-theme="apple"] .ja-panchang-event.is-active{
+ background:transparent!important;
+ box-shadow:none!important
+}
+.ja-panchang-event{border:0!important;border-bottom:1px solid var(--line,rgba(100,110,130,.2))!important}
+.ja-panchang-event.is-active{background:rgba(224,160,75,.10)!important}
+.ja-panchang-current-summary{border:0!important}
+.ja-panchang-day-range{border:0!important}
+
+
+/* Refined compact Panchang chrome and readable, light-weight typography. */
+.ja-panchang-heading h2{display:none!important}
+.ja-panchang-window-title{font-size:13px!important;font-weight:500!important;letter-spacing:0!important}
+.ja-panchang-heading{padding-top:10px!important;padding-bottom:10px!important}
+.ja-panchang-heading-row{align-items:center!important;min-height:38px}
+.ja-panchang-heading-row>div:first-child{min-width:0}
+.ja-panchang-heading p{font-size:13px!important;font-weight:400!important;line-height:1.45!important;margin:0!important}
+.ja-panchang-dialog{border-radius:14px!important;overflow:hidden}
+.ja-panchang-dialog-header,.ja-panchang-titlebar{border-radius:inherit}
+.ja-panchang-dialog-body{font-size:13px!important;font-weight:400!important;line-height:1.5}
+.ja-panchang-week-table th,.ja-panchang-week-table td{font-size:13px!important;font-weight:400!important;line-height:1.45}
+.ja-panchang-week-table tbody tr>td:nth-child(2){font-weight:500!important}
+.ja-panchang-week-table tbody tr>th span{font-weight:500!important}
+.ja-panchang-week-table tbody tr>th small{font-weight:400!important}
+.ja-panchang-lagna-table tbody tr>td:first-child strong{font-weight:500!important}
+.ja-panchang-event strong,.ja-panchang-current-summary strong{font-weight:500!important}
+.ja-panchang-week-nav button,.ja-panchang-title-tools button{background:transparent!important;box-shadow:none!important;border:1px solid var(--line,rgba(100,110,130,.2))!important;border-radius:8px!important;font-weight:500!important}
+.ja-panchang-event,.ja-panchang-current-summary,.ja-panchang-day-range,
+.ja-panchang-slots td,.ja-panchang-lunar-detail-table td,
+.ja-panchang-dual-grid .ja-panchang-event{background:transparent!important;box-shadow:none!important}
+.ja-panchang-event{border-radius:7px!important}
+.ja-panchang-current-summary,.ja-panchang-day-range{border-radius:8px!important}
+.ja-panchang-week-table tbody tr>th,.ja-panchang-week-table tbody tr>td{padding-top:10px!important;padding-bottom:10px!important}
+.ja-panchang-week-table thead th{font-weight:500!important}
+.ja-panchang-now{font-weight:500!important}
+
+/* Celestial Glass Premium — Inauspicious Periods only */
+.ja-panchang-dialog[data-ja-panchang-kind="inauspicious"]{background:linear-gradient(145deg,rgba(249,248,255,.97),rgba(255,252,247,.96))!important;border:1px solid rgba(255,255,255,.88)!important;box-shadow:0 24px 72px rgba(65,57,91,.18),inset 0 1px rgba(255,255,255,.9)!important}
+.ja-panchang-dialog[data-ja-panchang-kind="inauspicious"] .ja-panchang-titlebar{background:rgba(255,255,255,.68)!important;border-bottom:1px solid rgba(130,119,157,.15)!important}
+.ja-panchang-dialog[data-ja-panchang-kind="inauspicious"] .ja-panchang-window-title{display:block!important;font-size:12px!important;font-weight:600!important;color:#514766!important}
+.ja-panchang-dialog[data-ja-panchang-kind="inauspicious"] .ja-panchang-window-title:before{content:"✧";color:#b78330;margin-right:8px;font-size:15px}
+.ja-panchang-dialog[data-ja-panchang-kind="inauspicious"] .ja-panchang-heading{background:linear-gradient(110deg,rgba(239,233,252,.78),rgba(255,246,235,.74))!important;padding:14px 22px!important}
+.ja-panchang-dialog[data-ja-panchang-kind="inauspicious"] .ja-panchang-heading h2{display:block!important;font-size:17px!important;font-weight:650!important;color:#38334a!important;margin:0 0 3px!important}
+.ja-panchang-dialog[data-ja-panchang-kind="inauspicious"] .ja-panchang-heading p{font-size:11px!important;color:#817990!important}
+.ja-panchang-dialog[data-ja-panchang-kind="inauspicious"] .ja-panchang-week-nav button{background:rgba(255,253,248,.9)!important;border:1px solid rgba(151,135,177,.24)!important;border-radius:9px!important;transition:all .18s!important}
+.ja-panchang-dialog[data-ja-panchang-kind="inauspicious"] .ja-panchang-week-nav button:hover{background:#fff!important;border-color:rgba(183,131,48,.5)!important;box-shadow:0 3px 10px rgba(65,57,91,.08)!important}
+.ja-panchang-dialog[data-ja-panchang-kind="inauspicious"] .ja-panchang-dialog-body{width:100%!important;max-width:none!important;padding:14px 20px 16px!important;background:rgba(246,244,251,.38)}
+.ja-inauspicious-week-range{display:flex;justify-content:space-between;gap:12px;padding:0 2px 11px;color:#777087}
+.ja-inauspicious-week-range span{font-size:9px;letter-spacing:1.1px;font-weight:700;text-transform:uppercase}
+.ja-inauspicious-week-range strong{font-size:11px;font-weight:600;color:#514a61;font-variant-numeric:tabular-nums}
+.ja-panchang-dialog[data-ja-panchang-kind="inauspicious"] .ja-inauspicious-scroll{width:100%;max-width:100%;overflow-x:auto}
+.ja-panchang-dialog[data-ja-panchang-kind="inauspicious"] .ja-panchang-inauspicious-table{width:100%;min-width:760px;border-spacing:0 5px!important}
+.ja-panchang-dialog[data-ja-panchang-kind="inauspicious"] .ja-panchang-inauspicious-table thead th{background:transparent!important;color:#777087!important;font-size:9px!important;letter-spacing:.8px!important;padding:8px 10px!important}
+.ja-panchang-dialog[data-ja-panchang-kind="inauspicious"] .ja-panchang-inauspicious-table thead th:nth-child(2){color:#bd6260!important}
+.ja-panchang-dialog[data-ja-panchang-kind="inauspicious"] .ja-panchang-inauspicious-table thead th:nth-child(3){color:#8064b1!important}
+.ja-panchang-dialog[data-ja-panchang-kind="inauspicious"] .ja-panchang-inauspicious-table thead th:nth-child(4){color:#b78330!important}
+.ja-panchang-dialog[data-ja-panchang-kind="inauspicious"] .ja-panchang-inauspicious-table tbody tr>th{width:112px;min-width:112px;padding:10px 12px!important;background:rgba(237,234,245,.58)!important;border:1px solid rgba(137,126,160,.12)!important;border-radius:10px!important;vertical-align:middle}
+.ja-panchang-dialog[data-ja-panchang-kind="inauspicious"] .ja-panchang-inauspicious-table tbody tr>th span{font-size:10px;letter-spacing:.5px;font-weight:650;text-transform:uppercase;color:#514a61}
+.ja-panchang-dialog[data-ja-panchang-kind="inauspicious"] .ja-panchang-inauspicious-table tbody tr>th small{font-size:10px;color:#8b8498;margin-top:3px}
+.ja-panchang-dialog[data-ja-panchang-kind="inauspicious"] .ja-panchang-inauspicious-table tbody tr>td{padding:3px 5px!important;background:transparent!important;border:0!important}
+.ja-panchang-dialog[data-ja-panchang-kind="inauspicious"] .ja-inauspicious-period{padding:11px 12px!important;border-radius:11px!important;border:1px solid transparent!important;transition:background .18s,border-color .18s,box-shadow .18s!important}
+.ja-panchang-dialog[data-ja-panchang-kind="inauspicious"] .ja-inauspicious-period:hover{box-shadow:0 4px 12px rgba(63,53,83,.08)!important}
+.ja-panchang-dialog[data-ja-panchang-kind="inauspicious"] .period-0{background:#fff3f1!important;border-color:rgba(189,98,96,.15)!important}
+.ja-panchang-dialog[data-ja-panchang-kind="inauspicious"] .period-1{background:#f6f1ff!important;border-color:rgba(128,100,177,.15)!important}
+.ja-panchang-dialog[data-ja-panchang-kind="inauspicious"] .period-2{background:#fff7e8!important;border-color:rgba(183,131,48,.16)!important}
+.ja-panchang-dialog[data-ja-panchang-kind="inauspicious"] .ja-panchang-duration{margin:0!important;font-size:11px!important;font-weight:600!important;color:#514b5e!important;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ja-panchang-dialog[data-ja-panchang-kind="inauspicious"] .ja-inauspicious-period .ja-panchang-now{display:inline-block;margin:6px 0 0!important;background:rgba(183,131,48,.14)!important;color:#93671f!important;font-size:8px!important;letter-spacing:.6px}
+.ja-inauspicious-progress{height:3px;margin-top:5px;border-radius:9px;background:rgba(105,91,119,.12);overflow:hidden}
+.ja-inauspicious-progress span{display:block;height:100%;border-radius:9px;background:#b78330}
+.ja-panchang-dialog[data-ja-panchang-kind="inauspicious"] .ja-panchang-inauspicious-table tr.is-today>th{background:#fff8e9!important;border:1px solid rgba(183,131,48,.3)!important;box-shadow:inset 3px 0 #c58b36!important}
+.ja-inauspicious-today{display:inline-block;margin-left:5px;padding:2px 4px;border-radius:4px;background:rgba(183,131,48,.13);color:#946b2c;font-size:7px;font-style:normal;letter-spacing:.5px}
+.ja-inauspicious-info{display:grid;gap:4px;margin-top:12px;padding:10px 12px;border-top:1px solid rgba(137,126,160,.16);color:#837c90;font-size:10px}
+.ja-inauspicious-info strong{font-weight:650;color:#5f566f}
+@media(max-width:760px){.ja-panchang-dialog[data-ja-panchang-kind="inauspicious"] .ja-panchang-dialog-body{padding:12px!important}.ja-inauspicious-week-range{flex-direction:column;gap:3px}.ja-panchang-dialog[data-ja-panchang-kind="inauspicious"] .ja-panchang-inauspicious-table{min-width:730px}}
+
+
+/* =========================================================
+   TRANSIT TIMELINE VISUAL SYSTEM — SHARED PANCHANG POPUPS
+   Presentation-only layer. Scoped to the Panchang dialog;
+   calculations, markup contracts and event handlers unchanged.
+   ========================================================= */
+.ja-panchang-dialog{
+ --jtt-bg:#f5f5f7;--jtt-panel:#fff;--jtt-panel-alt:#efeff2;
+ --jtt-ink:#1d1d1f;--jtt-muted:#6e6e73;
+ --jtt-line:rgba(60,60,67,.14);--jtt-line-strong:rgba(60,60,67,.22);
+ --jtt-accent:#b78330;--jtt-accent-soft:rgba(183,131,48,.10);
+ color:var(--jtt-ink)!important;
+ background:linear-gradient(145deg,rgba(249,249,252,.97),rgba(244,243,249,.96))!important;
+ border:1px solid rgba(255,255,255,.88)!important;
+ border-radius:15px!important;
+ box-shadow:0 24px 80px rgba(35,32,52,.20),0 4px 18px rgba(35,32,52,.08),inset 0 1px rgba(255,255,255,.9)!important;
+ font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+}
+.ja-panchang-dialog .ja-panchang-titlebar{
+ min-height:48px!important;height:48px!important;padding:0 15px!important;
+ background:linear-gradient(#fff, #f5f5f8)!important;
+ border-bottom:1px solid var(--jtt-line)!important;
+}
+.ja-panchang-dialog .ja-panchang-dot{width:12px!important;height:12px!important;position:relative!important;flex:0 0 12px!important}
+.ja-panchang-dialog .ja-panchang-window-controls{gap:8px!important}
+.ja-panchang-dialog .ja-panchang-dot::before{content:"";position:absolute;inset:-9px;border-radius:50%}
+body.ja-panchang-modal-open{overflow:hidden!important;overscroll-behavior:none!important}
+.ja-panchang-modal,.ja-panchang-dialog,.ja-panchang-dialog-body,.ja-panchang-table-wrap{overscroll-behavior:contain!important}
+.ja-panchang-dialog .ja-panchang-window-title{
+ color:var(--jtt-ink)!important;font-size:13px!important;font-weight:650!important;
+ letter-spacing:.12px!important
+}
+.ja-panchang-dialog .ja-panchang-heading{
+ padding:19px 24px 16px!important;
+ background:linear-gradient(112deg,#f2effa,#fff8f0)!important;
+ border-bottom:1px solid var(--jtt-line)!important
+}
+.ja-panchang-dialog .ja-panchang-heading h2{
+ display:block!important;margin:0 0 5px!important;color:var(--jtt-ink)!important;
+ font-size:20px!important;line-height:1.25!important;font-weight:650!important;letter-spacing:-.25px!important
+}
+.ja-panchang-dialog .ja-panchang-heading p{
+ color:var(--jtt-muted)!important;font-size:12px!important;line-height:1.5!important
+}
+.ja-panchang-dialog .ja-panchang-week-nav{
+ gap:9px!important;padding:10px 16px!important;background:rgba(255,255,255,.68)!important;
+ border-bottom:1px solid var(--jtt-line)!important
+}
+.ja-panchang-dialog .ja-panchang-week-nav button,
+.ja-panchang-dialog .ja-panchang-dialog-footer button,
+.ja-panchang-dialog .ja-panchang-theme-toggle{
+ min-height:34px!important;padding:7px 12px!important;
+ color:var(--jtt-ink)!important;background:#fff!important;
+ border:1px solid var(--jtt-line-strong)!important;border-radius:8px!important;
+ box-shadow:0 1px 2px rgba(20,20,30,.035)!important;
+ font:500 12px/1.2 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+ transition:background .16s,border-color .16s,box-shadow .16s,color .16s!important
+}
+.ja-panchang-dialog .ja-panchang-week-nav button:hover,
+.ja-panchang-dialog .ja-panchang-dialog-footer button:hover,
+.ja-panchang-dialog .ja-panchang-theme-toggle:hover{
+ color:#946b2c!important;background:#fffdf8!important;border-color:rgba(183,131,48,.48)!important;
+ box-shadow:0 3px 10px rgba(35,32,52,.07)!important
+}
+.ja-panchang-dialog .ja-panchang-dialog-body{
+ padding:17px 22px 20px!important;background:rgba(246,245,250,.52)!important;
+ color:var(--jtt-ink)!important
+}
+.ja-panchang-dialog .ja-panchang-week-table{
+ border-collapse:separate!important;border-spacing:0 5px!important;
+ color:var(--jtt-ink)!important;font-size:12px!important
+}
+.ja-panchang-dialog .ja-panchang-week-table thead th{
+ padding:10px 12px!important;background:rgba(248,247,251,.96)!important;
+ color:#777582!important;border:0!important;border-bottom:1px solid var(--jtt-line)!important;
+ font-size:10px!important;font-weight:650!important;letter-spacing:.65px!important
+}
+.ja-panchang-dialog .ja-panchang-week-table tbody tr>th,
+.ja-panchang-dialog .ja-panchang-week-table tbody tr>td{
+ padding:10px 12px!important;border:0!important;border-bottom:1px solid rgba(60,60,67,.09)!important;
+ background:rgba(255,255,255,.70)!important;color:var(--jtt-ink)!important;
+ vertical-align:middle!important
+}
+.ja-panchang-dialog .ja-panchang-week-table tbody tr>th{
+ border-radius:8px 0 0 8px!important;font-weight:600!important
+}
+.ja-panchang-dialog .ja-panchang-week-table tbody tr>td:last-child{
+ border-radius:0 8px 8px 0!important
+}
+.ja-panchang-dialog .ja-panchang-week-table tbody tr>th span{color:#3e3b46!important;font-weight:650!important}
+.ja-panchang-dialog .ja-panchang-week-table tbody tr>th small{color:var(--jtt-muted)!important;font-size:10px!important}
+.ja-panchang-dialog .ja-panchang-event,
+.ja-panchang-dialog .ja-panchang-current-summary,
+.ja-panchang-dialog .ja-panchang-day-range{
+ border:1px solid rgba(60,60,67,.09)!important;border-radius:9px!important;
+ background:#fff!important;box-shadow:0 1px 3px rgba(30,30,45,.035)!important
+}
+.ja-panchang-dialog .ja-panchang-duration{
+ color:#555361!important;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+ font-size:11px!important;font-weight:500!important;font-variant-numeric:tabular-nums!important
+}
+.ja-panchang-dialog .ja-panchang-week-table tr.is-today>th,
+.ja-panchang-dialog .ja-panchang-week-table tr.is-today>td{
+ background:#fff8e9!important;border-color:rgba(183,131,48,.24)!important
+}
+.ja-panchang-dialog .ja-panchang-event.is-active{
+ background:#fff5e3!important;border-color:rgba(183,131,48,.28)!important;
+ box-shadow:inset 3px 0 #b78330,0 1px 3px rgba(30,30,45,.035)!important
+}
+.ja-panchang-dialog .ja-panchang-now{
+ color:#8e641e!important;background:rgba(183,131,48,.13)!important;font-weight:650!important
+}
+.ja-panchang-dialog .ja-panchang-panel-tabs{border-bottom-color:var(--jtt-line)!important}
+.ja-panchang-dialog .ja-panchang-panel-tabs button{
+ color:var(--jtt-muted)!important;background:#fff!important;border:1px solid var(--jtt-line)!important;
+ border-radius:8px!important;font-weight:550!important;transition:all .16s ease!important
+}
+.ja-panchang-dialog .ja-panchang-panel-tabs button.is-active{
+ color:#7f5b22!important;background:#fff7e8!important;border-color:rgba(183,131,48,.38)!important
+}
+.ja-panchang-dialog .ja-panchang-dialog-footer{
+ background:rgba(255,255,255,.78)!important;border-top:1px solid var(--jtt-line)!important;color:var(--jtt-muted)!important
+}
+.ja-panchang-dialog button:focus-visible{
+ outline:2px solid rgba(183,131,48,.65)!important;outline-offset:2px!important
+}
+.ja-panchang-dialog .ja-panchang-table-wrap{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+@media(max-width:760px){
+ .ja-panchang-dialog .ja-panchang-heading{padding:15px 16px!important}
+ .ja-panchang-dialog .ja-panchang-dialog-body{padding:12px!important}
+ .ja-panchang-dialog .ja-panchang-week-table{min-width:max-content}
+}
+
+
+/* Panchang usability refinements */
+.ja-panchang-dialog .ja-panchang-dialog-body{overflow:auto;min-height:0;overscroll-behavior:contain}
+.ja-panchang-dialog .ja-panchang-table-wrap{max-height:min(62vh,620px);overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;position:relative}
+.ja-panchang-dialog .ja-panchang-week-table{border-collapse:separate;border-spacing:0!important}
+.ja-panchang-dialog .ja-panchang-week-table thead{position:sticky;top:0;z-index:12}
+.ja-panchang-dialog .ja-panchang-week-table thead th{position:sticky;top:0;z-index:13;background:#f5f4f8!important;box-shadow:0 1px 0 rgba(80,72,100,.16)!important}
+.ja-panchang-dialog .ja-panchang-week-table tbody tr{transition:background-color .15s ease,box-shadow .15s ease}
+.ja-panchang-dialog .ja-panchang-week-table tbody tr:hover>th,.ja-panchang-dialog .ja-panchang-week-table tbody tr:hover>td{background:#f1eff7!important}
+.ja-panchang-dialog .ja-panchang-week-table tbody tr.is-today:hover>th,.ja-panchang-dialog .ja-panchang-week-table tbody tr.is-today:hover>td{background:#fff5df!important}
+.ja-panchang-dialog .ja-panchang-week-nav{display:grid!important;grid-template-columns:minmax(118px,1fr) auto minmax(118px,1fr)!important;align-items:center!important}
+.ja-panchang-dialog .ja-panchang-week-nav button{width:124px!important;min-width:124px!important;min-height:35px!important;justify-self:start!important;white-space:nowrap!important;text-align:center!important}
+.ja-panchang-dialog .ja-panchang-week-nav button:last-child{justify-self:end!important}
+.ja-panchang-dialog .ja-panchang-half h3,.ja-panchang-dialog .ja-panchang-period-section h3{display:none!important}
+.ja-panchang-dialog .ja-panchang-half .ja-panchang-week-table thead th,.ja-panchang-dialog .ja-panchang-period-section .ja-panchang-week-table thead th{font-size:10px!important;font-weight:650!important;letter-spacing:.55px!important}
+.ja-panchang-dialog .ja-panchang-slot-main{display:inline-block;font-weight:600;color:#353241}
+.ja-panchang-dialog .ja-panchang-slot-meta{display:inline-block;margin-left:7px;color:#9a95a4;font-size:9px;font-weight:500;letter-spacing:.55px}
+.ja-panchang-dialog .ja-panchang-slots tbody tr>td:first-child{font-weight:500!important}
+.ja-panchang-dialog .ja-panchang-planet-name{color:var(--ja-planet-color)!important;font-weight:650!important}
+.ja-panchang-dialog .ja-panchang-lagna-table tbody tr:hover>td,.ja-panchang-dialog .ja-panchang-lagna-table tbody tr:hover>th{background:#f1eff7!important}
+.ja-panchang-dialog .ja-panchang-lagna-table tbody tr.is-today:hover>td,.ja-panchang-dialog .ja-panchang-lagna-table tbody tr.is-today:hover>th{background:#fff5df!important}
+@media(max-width:700px){.ja-panchang-dialog .ja-panchang-week-nav{grid-template-columns:1fr 1fr!important}.ja-panchang-dialog .ja-panchang-week-nav button{width:100%!important;min-width:0!important}.ja-panchang-dialog .ja-panchang-table-wrap{max-height:64vh}}
+
+/* Shared Panchang Date–Time hierarchy.
+   Omit dates when the row/day context already identifies them.
+   Same-date intervals prioritise time; cross-date intervals prioritise date. */
+.ja-panchang-dialog .ja-panchang-date{display:inline-block;color:var(--jtt-muted,#6e6e73);font-size:1em;font-weight:400;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ja-panchang-dialog .ja-panchang-date-muted{color:var(--jtt-muted,#6e6e73);font-size:.88em;font-weight:400;opacity:.78}
+.ja-panchang-dialog .ja-panchang-time{display:inline-block;color:var(--jtt-muted,#6e6e73);font-size:1em;font-weight:400;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ja-panchang-dialog .ja-panchang-time-muted{color:var(--jtt-muted,#6e6e73);font-size:.88em;font-weight:400;opacity:.76}
+.ja-panchang-dialog .ja-panchang-range-separator{color:var(--jtt-muted,#6e6e73);font-size:.9em;font-weight:400;padding:0 2px}
+
+/* Planet names use the existing SVG palette with light, readable typography. */
+.ja-panchang-dialog .ja-panchang-planet-name{
+ font-weight:400!important;
+ letter-spacing:.08px;
+ text-decoration:none;
+}
+
+
+/* Global quiet scrollbar treatment: functional, thin and low-contrast. */
+html,body,*{scrollbar-width:thin;scrollbar-color:#c9c6d0 transparent}
+*::-webkit-scrollbar{width:5px;height:5px}
+*::-webkit-scrollbar-track{background:transparent}
+*::-webkit-scrollbar-thumb{background:rgba(151,146,163,.38);border:0;border-radius:999px}
+*::-webkit-scrollbar-thumb:hover{background:rgba(130,125,143,.52)}
+*::-webkit-scrollbar-corner{background:transparent}
+
+/* Stable Panchang window geometry: table columns adapt inside the window. */
+.ja-panchang-dialog{width:min(1120px,96vw)!important;min-width:0!important;max-width:96vw!important}
+.ja-panchang-dialog .ja-panchang-heading-row{min-width:0}
+.ja-panchang-dialog .ja-panchang-heading-row>div:first-child{flex:1 1 auto;min-width:0}
+.ja-panchang-dialog .ja-panchang-week-nav{display:flex!important;flex:0 0 auto!important;justify-content:flex-end!important;align-items:center!important;gap:8px!important;min-width:0!important}
+.ja-panchang-dialog .ja-panchang-week-nav button{width:116px!important;min-width:116px!important;max-width:116px!important;min-height:35px!important;flex:0 0 116px!important;white-space:nowrap!important}
+.ja-panchang-dialog .ja-panchang-week-nav button[data-now]{width:72px!important;min-width:72px!important;max-width:72px!important;flex-basis:72px!important}
+.ja-panchang-dialog .ja-panchang-dialog-body{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
+.ja-panchang-dialog .ja-panchang-table-wrap{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
+.ja-panchang-dialog .ja-panchang-week-table{width:100%;table-layout:auto}
+.ja-panchang-dialog[data-ja-panchang-kind="inauspicious"] .ja-inauspicious-week-range{display:none!important}
+@media(max-width:760px){
+ .ja-panchang-dialog{width:96vw!important;max-width:96vw!important}
+ .ja-panchang-dialog .ja-panchang-heading-row{align-items:flex-start!important;flex-direction:column!important}
+ .ja-panchang-dialog .ja-panchang-week-nav{width:100%!important;justify-content:flex-end!important}
+ .ja-panchang-dialog .ja-panchang-week-nav button{width:auto!important;min-width:0!important;max-width:none!important;flex:1 1 0!important}
+ .ja-panchang-dialog .ja-panchang-week-nav button[data-now]{flex:0 0 64px!important}
+}
+
+
+/* Remove the separate white panel behind the weekly navigation controls.
+   The navigation now sits directly on the same frosted heading surface. */
+.ja-panchang-dialog[data-ja-panchang-theme="apple"] .ja-panchang-heading-row .ja-panchang-week-nav,
+.ja-panchang-dialog .ja-panchang-heading-row .ja-panchang-week-nav{
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  padding:0!important;
+  margin:0!important;
+  border-radius:0!important;
+}
+\n
+/* Consistent utility actions on every Panchang popup. */
+.ja-panchang-titlebar{position:relative}
+.ja-panchang-title-tools.ja-panchang-actions{display:flex!important;align-items:center;justify-content:flex-end;gap:8px;position:relative;flex:0 0 auto}
+.ja-panchang-actions .ja-panchang-action{width:42px;height:42px;min-width:42px;padding:0;border:0!important;border-radius:50%!important;background:rgba(255,255,255,.76)!important;color:#343746!important;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(42,37,58,.045)!important;cursor:pointer;transition:background .16s ease,color .16s ease,box-shadow .16s ease}
+.ja-panchang-actions .ja-panchang-action:hover{background:#fff!important;box-shadow:0 3px 12px rgba(42,37,58,.09)!important}
+.ja-panchang-actions .ja-panchang-action svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ja-panchang-actions .ja-panchang-theme-toggle svg{width:22px;height:22px}
+.ja-panchang-actions [data-copied="true"]{color:#43865b!important}
+.ja-panchang-info-popover{position:absolute;right:0;top:calc(100% + 10px);z-index:3;min-width:245px;max-width:min(320px,80vw);padding:13px 15px;border:1px solid rgba(130,120,150,.16);border-radius:12px;background:rgba(255,255,255,.97);box-shadow:0 10px 30px rgba(40,34,55,.13);color:#484456;font-size:12px;line-height:1.55}
+.ja-panchang-info-popover[hidden]{display:none!important}
+.ja-panchang-info-popover strong,.ja-panchang-info-popover span{display:block;margin-bottom:4px}
+.ja-panchang-dialog.is-maximized{position:fixed!important;inset:10px!important;width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;margin:0!important;border-radius:14px!important;transform:none!important}
+.ja-panchang-dialog.is-minimized{height:48px!important;min-height:48px!important;max-height:48px!important;overflow:hidden!important;align-self:end!important;margin-bottom:0!important}
+.ja-panchang-dialog.is-minimized .ja-panchang-heading,.ja-panchang-dialog.is-minimized .ja-panchang-dialog-body{display:none!important}
+.ja-panchang-dialog.is-maximized .ja-panchang-dialog-body{max-height:calc(100vh - 150px);overflow:auto}
+@media(max-width:600px){.ja-panchang-actions.ja-panchang-title-tools{gap:5px}.ja-panchang-actions .ja-panchang-action{width:34px;height:34px;min-width:34px}.ja-panchang-actions .ja-panchang-action svg{width:18px;height:18px}}
+
+.ja-panchang-title-tools.ja-panchang-actions{position:relative;z-index:2;overflow:visible}.ja-panchang-info-wrap,.ja-panchang-export-wrap{position:relative;display:inline-flex;align-items:center;justify-content:center;overflow:visible}.ja-panchang-info-popover[hidden],.ja-panchang-export-menu[hidden]{display:none!important}.ja-panchang-dialog{overflow:hidden!important}.ja-panchang-titlebar{overflow:visible!important}
+
+/* Normalize all four Panchang toolbar controls to the same Transit Timeline-sized hit area. */
+.ja-panchang-title-tools.ja-panchang-actions{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:10px!important;min-width:0;overflow:visible!important}
+.ja-panchang-title-tools .ja-panchang-info-wrap,.ja-panchang-title-tools .ja-panchang-export-wrap{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 42px!important;width:42px!important;height:42px!important;overflow:visible!important}
+.ja-panchang-title-tools .ja-panchang-action{width:42px!important;height:42px!important;min-width:42px!important;max-width:42px!important;flex:0 0 42px!important;padding:0!important;border:0!important;border-radius:50%!important;background:rgba(255,255,255,.76)!important;color:#343746!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;box-shadow:0 2px 10px rgba(42,37,58,.045)!important;cursor:pointer!important;transition:background .16s ease,color .16s ease,box-shadow .16s ease!important}
+.ja-panchang-title-tools .ja-panchang-action:hover{background:#fff!important;box-shadow:0 3px 12px rgba(42,37,58,.09)!important}
+.ja-panchang-title-tools .ja-panchang-action svg{display:block!important;width:21px!important;height:21px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+.ja-panchang-title-tools .ja-panchang-theme-toggle svg{width:22px!important;height:22px!important}
+.ja-panchang-title-tools .ja-panchang-info-wrap .ja-panchang-info-popover,.ja-panchang-title-tools .ja-panchang-export-wrap .ja-panchang-export-menu{flex:none}
+
+
+/* Precisely bounded launcher hit zones with a visible hover/focus pulse. */
+.ja-panchang-dialog .ja-panchang-dot{position:relative!important;isolation:isolate}
+.ja-panchang-dialog .ja-panchang-dot::before{
+ content:"";position:absolute;inset:-4px;border-radius:50%;z-index:0;
+}
+.ja-panchang-dialog .ja-panchang-dot::after{
+ content:"";position:absolute;inset:-4px;border:1px solid currentColor;
+ border-radius:50%;opacity:0;transform:scale(.82);
+ transition:opacity .16s ease,transform .16s ease;pointer-events:none;
+}
+.ja-panchang-dialog .ja-panchang-dot:hover::after,
+.ja-panchang-dialog .ja-panchang-dot:focus-visible::after{
+ opacity:.55;transform:scale(1.12)
+}
+.ja-panchang-dialog .ja-panchang-dot:focus-visible{outline:2px solid rgba(183,131,48,.7);outline-offset:4px}
+
+
+/* Keep a permanent scrollbar gutter in every Panchang popup scroll region. */
+.ja-panchang-dialog-body,
+.ja-panchang-table-wrap,
+.ja-inauspicious-scroll,
+.ja-panchang-lagna-wrap {
+  scrollbar-gutter: stable;
+}
+.ja-panchang-yoga-meaning{
+  color:var(--muted,#737780);
+  font-size:.9em;
+  font-weight:400;
+  font-style:normal;
+  margin-left:2px;
+}
+.ja-panchang-slot-trait{
+  display:inline-block;
+  margin-left:5px;
+  color:var(--muted,#737780);
+  font-size:.9em;
+  font-weight:400;
+  font-style:normal;
+}
+
+
+/* Default typography increase for Panchang popup content.
+   Title bar and prominent popup heading are intentionally excluded. */
+.ja-panchang-dialog .ja-panchang-dialog-body{
+  font-size:110%!important;
+}
+.ja-panchang-dialog .ja-panchang-dialog-body table td,
+.ja-panchang-dialog .ja-panchang-dialog-body table tbody th{
+  font-size:115%!important;
+}
+.ja-panchang-dialog .ja-panchang-dialog-body table thead th{
+  font-size:110%!important;
+}
+
+
+/* Ensure Yoga, Karana and other Panchang event names receive the
+   requested 15% table-content increase despite older fixed-size rules. */
+.ja-panchang-dialog .ja-panchang-event strong{
+  font-size:12.65px!important;
+}
+
+
+/* Chaughadiya quality cues: restrained text colour and subtle matching duration tint. */
+.ja-panchang-dialog .ja-panchang-period-section tr.ja-panchang-period-inauspicious .ja-panchang-slot-main{color:#e53935!important;font-weight:650!important}
+.ja-panchang-dialog .ja-panchang-period-section tr.ja-panchang-period-inauspicious .ja-panchang-duration{color:#e53935!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;text-shadow:none!important}
+.ja-panchang-dialog .ja-panchang-period-section tr.ja-panchang-period-auspicious .ja-panchang-slot-main{color:#16a34a!important;font-weight:650!important}
+.ja-panchang-dialog .ja-panchang-period-section tr.ja-panchang-period-auspicious .ja-panchang-duration{color:#16a34a!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;text-shadow:none!important}
+
+
+/* Consistent, independently clickable macOS-style window controls. */
+.ja-panchang-window-controls { position: relative; z-index: 2; }
+.ja-panchang-dot { position: relative; flex: 0 0 12px; width: 12px; height: 12px; min-width: 12px; min-height: 12px; display: inline-block; opacity: 1; pointer-events: auto; }
+.ja-panchang-dot::after { content: ""; position: absolute; inset: -4px; border: 1px solid currentColor; border-radius: 50%; opacity: 0; transform: scale(.82); transition: opacity .16s ease, transform .16s ease; pointer-events: none; }
+.ja-panchang-dot:hover::after, .ja-panchang-dot:focus-visible::after { opacity: .55; transform: scale(1.12); }
+.ja-panchang-dot:focus-visible { outline: 2px solid var(--saffron, #EA580C); outline-offset: 4px; }
+.ja-panchang-modal[hidden] { display: none !important; }
