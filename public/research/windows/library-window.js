@@ -93,7 +93,7 @@
         '<div class="ja-lib-window-title">Jupiter Astrology · Library</div>' +
         '<div class="ja-lib-titlebar-tools">' +
           '<button class="ja-lib-fullscreen" type="button" data-ja-action="fullscreen" title="Enter full screen" aria-label="Enter full screen">⛶</button>' +
-          '<button class="ja-lib-theme-toggle" type="button" data-ja-action="theme-toggle" title="Following website theme · Switch to Apple Light" aria-label="Switch to Apple Light mode" aria-pressed="false"></button>' +
+          
         '</div>' +
       '</header>' +
       '<div class="ja-lib-body">' +
@@ -247,7 +247,6 @@
     if (action === "minimize") minimizeWindow();
     if (action === "maximize") toggleMaximize();
     if (action === "fullscreen") toggleFullscreen();
-    if (action === "theme-toggle") toggleThemeMode();
     if (action === "toggle-sidebar") toggleSidebar();
     if (action === "preview-selected") previewSelectedFile();
   }
