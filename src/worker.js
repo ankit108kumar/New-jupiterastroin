@@ -317,6 +317,68 @@ async function blogApi(request,env,url){
  if(mt&&m==="DELETE"){if(!editor)return json({ok:false,error:"Only authorised editors can delete articles."},403);await db.prepare("DELETE FROM blog_articles WHERE id=?").bind(+mt[1]).run();return json({ok:true});}
  return json({ok:false,error:"Not found."},404);
 }
+
+async function dashaOverviewApi(request,env){
+ if(request.method!=="POST")return json({ok:false,error:"Method not allowed."},405);
+ let identity;
+ try{identity=await protectedResearchIdentity(request,env);}
+ catch(error){return json({ok:false,error:"Unable to validate workspace session."},503);}
+ if(!identity)return json({ok:false,error:"Please log in to continue."},401);
+ let body;
+ try{body=await request.json();}catch{return json({ok:false,error:"Invalid JSON body."},400);}
+ const mdList=Array.isArray(body.mdList)?body.mdList:[];
+ const details=body.details&&typeof body.details==="object"?body.details:{};
+ const yearDays=Number(body.yearDays)||365.25;
+ const planets=["Ketu","Venus","Sun","Moon","Mars","Rahu","Jupiter","Saturn","Mercury"];
+ if(!mdList.length||mdList.length>30||!Number.isFinite(yearDays)||yearDays<300||yearDays>400)return json({ok:false,error:"Invalid Dasha timeline input."},400);
+ const rows=[];
+ const ordinalCounts={};
+ const toMs=value=>{
+  if(typeof value==="number"&&Number.isFinite(value))return value<1e12?value*1000:value;
+  const parsed=Date.parse(String(value||""));
+  return Number.isFinite(parsed)?parsed:NaN;
+ };
+ const sequenceFrom=lord=>{
+  const index=planets.indexOf(String(lord||""));
+  return index<0?null:Array.from({length:9},(_,i)=>planets[(index+i)%9]);
+ };
+ for(const md of mdList){
+  const mdLord=String(md&&md.lord||"");
+  const mdYears=Number(md&&md.years);
+  let cursor=toMs(md&&md.start);
+  const adSequence=sequenceFrom(mdLord);
+  if(!adSequence||!Number.isFinite(mdYears)||mdYears<=0||mdYears>20||!Number.isFinite(cursor))continue;
+  const mdStart=cursor,mdEnd=mdStart+mdYears*yearDays*86400000;
+  for(let ai=0;ai<9;ai++){
+   const adLord=adSequence[ai],adYears=mdYears*([7,20,6,10,7,18,16,19,17][planets.indexOf(adLord)])/120;
+   const adStart=cursor,adEnd=adStart+adYears*yearDays*86400000;
+   const pdSequence=sequenceFrom(adLord);
+   let pdCursor=adStart;
+   for(let pi=0;pi<9;pi++){
+    const pdLord=pdSequence[pi],pdYears=adYears*([7,20,6,10,7,18,16,19,17][planets.indexOf(pdLord)])/120;
+    const pdStart=pdCursor,pdEnd=pi===8?adEnd:pdStart+pdYears*yearDays*86400000;
+    const key=mdLord+"-"+adLord+"-"+pdLord;
+    ordinalCounts[key]=(ordinalCounts[key]||0)+1;
+    const pick=(group,planet)=>group&&typeof group==="object"?(group[planet]??""):"";
+    rows.push({
+     md:mdLord,ad:adLord,pd:pdLord,mdNo:ai+1,adNo:ai+1,pdNo:pi+1,
+     start:pdStart,end:pdEnd,
+     d1Placement:pick(details.d1Placement,pdLord),
+     d1Lordship:pick(details.d1Lordship,pdLord),
+     d9Placement:pick(details.d9Placement,pdLord)
+    });
+    pdCursor=pdEnd;
+   }
+   cursor=adEnd;
+  }
+  // Keep the next Mahadasha boundary exact despite floating-point duration accumulation.
+  if(rows.length)rows[rows.length-1].end=mdEnd;
+ }
+ rows.sort((a,b)=>a.start-b.start);
+ if(!rows.length)return json({ok:false,error:"No valid Mahadasha periods were supplied."},422);
+ return json({authorized:true,rows});
+}
+
 async function cmsPublishedPage(request,env,url){
  const slug=decodeURIComponent(url.pathname.slice(7).replace(/\.html$/,""));const db=env.VISITOR_DB;if(!db)return null;await ensureBlogSchema(db);await seedLegacyBlogs(db,request,env);
  const a=await db.prepare("SELECT * FROM blog_articles WHERE slug=? AND status='published'").bind(slug).first();
@@ -365,6 +427,7 @@ export default {
    }
   }
   if(url.pathname==="/api/health")return json({ok:true,service:"jupiterastro",environment:env.ENVIRONMENT||"production",visitorLogging:Boolean(env.VISITOR_DB)});
+  if(url.pathname==="/api/dasha-overview")return dashaOverviewApi(request,env);
   if(url.pathname.startsWith("/api/blogs")||url.pathname.startsWith("/api/cms/"))return blogApi(request,env,url);
   if(url.pathname.startsWith("/api/admin/"))return admin(request,env,url);
   if(request.method==="GET"&&/^\/blogs\/[a-z0-9-]+\.html$/.test(url.pathname)){const dynamic=await cmsPublishedPage(request,env,url).catch(e=>{console.error("CMS page render failed",e);return null;});if(dynamic)return dynamic;}
