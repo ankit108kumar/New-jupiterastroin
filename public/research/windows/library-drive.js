@@ -36,12 +36,9 @@
   var drivePath = null;
 
   async function authHeaders() {
-    var auth = window.firebaseAuth;
-    var user = auth && auth.currentUser;
-    if (!user || typeof user.getIdToken !== "function") {
-      throw new Error("Please log in to access the Google Drive Library.");
-    }
-    return { Authorization: "Bearer " + await user.getIdToken() };
+    var session=window.JupiterAstroSession;
+    if(!session||!(await session.refresh()))throw new Error("Please sign in to access the Google Drive Library.");
+    return {};
   }
 
   function contentEl() {
@@ -329,6 +326,7 @@
       response = await fetch("/api/drive?" + params.toString(), {
         method: "GET",
         credentials: "same-origin",
+        cache: "no-store",
         signal: signal,
         headers: Object.assign({ Accept: "*/*" }, await authHeaders())
       });
