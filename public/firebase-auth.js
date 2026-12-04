@@ -81,12 +81,14 @@ function logAuthEvent(eventName, result, emailValue, reason, metadata = {}) {
   } catch (_) {}
 }
 
-let workerSessionSyncPromise = null;
+let workerSessionSyncPromise = Promise.resolve();
+let lastSyncedIdToken = "";
+let lastSyncedUid = "";
 
 function protectedReturnTarget() {
   const queryTarget = new URLSearchParams(window.location.search).get("returnTo");
   if (queryTarget === "/24641.html") return queryTarget;
-  const cookieMatch = document.cookie.match(/(?:^|;\s*)ja_return_to=([^;]+)/);
+  const cookieMatch = document.cookie.match(/(?:^|;\\s*)ja_return_to=([^;]+)/);
   if (!cookieMatch) return "";
   try {
     const cookieTarget = decodeURIComponent(cookieMatch[1]);
@@ -102,50 +104,65 @@ function clearProtectedReturnTarget() {
 
 async function syncWorkerSession(user) {
   if (!user) {
-    workerSessionSyncPromise = null;
-    await fetch("/api/session", { method: "DELETE", credentials: "same-origin" });
-    return false;
-  }
-
-  if (!workerSessionSyncPromise) {
-    workerSessionSyncPromise = (async () => {
-      const idToken = await user.getIdToken(true);
-      const response = await fetch("/api/session", {
-        method: "POST",
-        credentials: "same-origin",
-        cache: "no-store",
-        headers: { Authorization: "Bearer " + idToken }
-      });
-      if (!response.ok) {
-        const result = await response.json().catch(() => ({}));
-        throw new Error(result.error || "Could not establish the protected workspace session.");
-      }
-      const check = await fetch("/api/session", {
-        method: "GET",
+    lastSyncedIdToken = "";
+    lastSyncedUid = "";
+    const clearOperation = workerSessionSyncPromise.catch(() => {}).then(async () => {
+      await fetch("/api/session", {
+        method: "DELETE",
         credentials: "same-origin",
         cache: "no-store"
       });
-      if (!check.ok) {
-        const result = await check.json().catch(() => ({}));
-        throw new Error(result.error || "The protected session cookie could not be confirmed.");
-      }
-      return true;
-    })().catch(error => {
-      workerSessionSyncPromise = null;
-      console.error("Jupiter Astro protected session sync failed:", error);
-      throw error;
     });
+    workerSessionSyncPromise = clearOperation;
+    await clearOperation;
+    return false;
   }
 
-  const established = await workerSessionSyncPromise;
+  // Do not force-refresh on every auth callback. Firebase refreshes ID tokens
+  // itself and emits onIdTokenChanged; this keeps the Worker cookie in step.
+  const idToken = await user.getIdToken();
+  const uid = user.uid;
+  const syncOperation = workerSessionSyncPromise.catch(() => {}).then(async () => {
+    if (lastSyncedUid === uid && lastSyncedIdToken === idToken) return true;
+
+    // A queued callback for a user who has since signed out or switched
+    // accounts must not overwrite the newer browser session.
+    if (!auth.currentUser || auth.currentUser.uid !== uid) return false;
+
+    const response = await fetch("/api/session", {
+      method: "POST",
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: { Authorization: "Bearer " + idToken }
+    });
+    if (!response.ok) {
+      const result = await response.json().catch(() => ({}));
+      throw new Error(result.error || "Could not establish the protected workspace session.");
+    }
+
+    const check = await fetch("/api/session", {
+      method: "GET",
+      credentials: "same-origin",
+      cache: "no-store"
+    });
+    if (!check.ok) {
+      const result = await check.json().catch(() => ({}));
+      throw new Error(result.error || "The protected session cookie could not be confirmed.");
+    }
+
+    lastSyncedUid = uid;
+    lastSyncedIdToken = idToken;
+    return true;
+  });
+  workerSessionSyncPromise = syncOperation;
+
+  const established = await syncOperation;
   const requestedTarget = protectedReturnTarget();
   const isWelcomeRoute = window.location.pathname === "/" ||
     window.location.pathname === "/index.html";
   const target = requestedTarget || (isWelcomeRoute ? "/24641.html" : "");
   if (established && target && window.location.pathname !== target) {
     clearProtectedReturnTarget();
-    // replace() keeps the flow in one tab and prevents Back returning to
-    // the transient welcome/login gateway.
     window.location.replace(target);
     return true;
   }
