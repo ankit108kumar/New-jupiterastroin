@@ -5,15 +5,15 @@ html,body{max-width:100%;overflow-x:clip}
   position:relative;z-index:10;box-sizing:border-box;width:100%;
   margin:28px 0 0;padding:8px 12.5%;
   min-height:42px;display:flex;align-items:center;justify-content:space-between;gap:18px;
-  color:#594b40;background:rgba(255,250,244,.58);
+  color:#000;background:rgba(255,250,244,.58);
   border-top:1px solid rgba(255,255,255,.72);
   box-shadow:0 -5px 22px rgba(67,48,30,.045),inset 0 1px 0 rgba(255,255,255,.45);
   -webkit-backdrop-filter:blur(18px) saturate(135%);backdrop-filter:blur(18px) saturate(135%);
   font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
 }
-.ja-footer-copy{font:500 13px/1.35 Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:.05px;color:#66594f;white-space:nowrap}
+.ja-footer-copy{font:500 13px/1.35 Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:.05px;color:#000;white-space:nowrap}
 .ja-footer-links{display:flex;align-items:center;justify-content:flex-end;gap:18px;flex-wrap:wrap}
-.ja-footer-links a{font:500 13px/1.35 Inter,ui-sans-serif,system-ui,sans-serif;color:#655345;text-decoration:none;white-space:nowrap;padding:0 10px;transition:color .15s ease}
+.ja-footer-links a{font:500 13px/1.35 Inter,ui-sans-serif,system-ui,sans-serif;color:#000;text-decoration:none;white-space:nowrap;padding:0 10px;transition:color .15s ease}
 .ja-footer-links a:first-child{padding-left:0}.ja-footer-links a:last-child{padding-right:0}
 .ja-footer-links a:hover,.ja-footer-links a:focus-visible{color:#b56728;text-decoration:underline;text-underline-offset:3px}
 /* Welcome screen: flush with the bottom edge of its full-viewport page. */
