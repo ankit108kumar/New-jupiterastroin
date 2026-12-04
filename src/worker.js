@@ -237,11 +237,7 @@ async function cmsPublishedPage(request,env,url){
 export default {
  async fetch(request,env,ctx){
   const url=new URL(request.url);
-  // Enforce HTTPS before issuing Secure authentication or visitor cookies.
-  if(url.protocol==="http:"){
-   url.protocol="https:";
-   return new Response(null,{status:308,headers:{Location:url.toString(),"Cache-Control":"no-store"}});
-  }
+  // HTTPS enforcement is handled at the Cloudflare edge to avoid proxy redirect loops.
   let normalizedPath=url.pathname;
   try{normalizedPath=decodeURIComponent(url.pathname);}catch{}
   // Normalize workspace aliases before checking access; the same guard then
