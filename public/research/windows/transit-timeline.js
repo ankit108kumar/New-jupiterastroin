@@ -32,7 +32,7 @@
     if (moonTransitMatrix) return Promise.resolve(moonTransitMatrix);
     if (moonTransitMatrixPromise) return moonTransitMatrixPromise;
     if (moonTransitMatrixLoadFailed) return Promise.resolve(null);
-    moonTransitMatrixPromise = fetch("/data/moon_nakshatra_transit_matrix.json", {
+    moonTransitMatrixPromise = fetch("/research/data/transit/moon_nakshatra_transit_matrix.json", {
       credentials: "same-origin",
       cache: "force-cache"
     }).then(function (response) {
@@ -1170,7 +1170,7 @@
 
   function loadNakshatraStories() {
     if (!nakshatraStoriesPromise) {
-      nakshatraStoriesPromise = fetch("/data/nakshatra-deity-stories.json", {
+      nakshatraStoriesPromise = fetch("/research/data/nakshatra/nakshatra-deity-stories.json", {
         credentials: "same-origin",
         cache: "force-cache"
       }).then(function (response) {
@@ -1410,7 +1410,7 @@
 
   function loadHouseSignifications() {
     if (!houseSignificationsPromise) {
-      houseSignificationsPromise = fetch("/data/house-significations.json", {
+      houseSignificationsPromise = fetch("/research/data/planetary/house-significations.json", {
         credentials: "same-origin",
         cache: "force-cache"
       }).then(function (response) {
@@ -1448,7 +1448,7 @@
   var transitPlanetHouseResultsPromise = null;
   function loadTransitPlanetHouseResults() {
     if (!transitPlanetHouseResultsPromise) {
-      transitPlanetHouseResultsPromise = fetch("/data/transit-planet-house-results.json", {
+      transitPlanetHouseResultsPromise = fetch("/research/data/transit/transit-planet-house-results.json", {
         credentials: "same-origin", cache: "force-cache"
       }).then(function (response) {
         if (!response.ok) throw new Error("Planet-in-house transit database returned HTTP " + response.status);
@@ -1733,7 +1733,7 @@
 
   function loadPlanetSignifications() {
     if (!planetSignificationsPromise) {
-      planetSignificationsPromise = fetch("/data/planet-signification-reference.json", {
+      planetSignificationsPromise = fetch("/research/data/planetary/planet-signification-reference.json", {
         credentials: "same-origin",
         cache: "force-cache"
       }).then(function (response) {
