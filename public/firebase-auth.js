@@ -138,13 +138,18 @@ async function syncWorkerSession(user) {
   }
 
   const established = await workerSessionSyncPromise;
-  const target = protectedReturnTarget();
+  const requestedTarget = protectedReturnTarget();
+  const isWelcomeRoute = window.location.pathname === "/" ||
+    window.location.pathname === "/index.html";
+  const target = requestedTarget || (isWelcomeRoute ? "/24641.html" : "");
   if (established && target && window.location.pathname !== target) {
     clearProtectedReturnTarget();
+    // replace() keeps the flow in one tab and prevents Back returning to
+    // the transient welcome/login gateway.
     window.location.replace(target);
     return true;
   }
-  if (established && target) clearProtectedReturnTarget();
+  if (established && requestedTarget) clearProtectedReturnTarget();
   return established;
 }
 
@@ -511,13 +516,16 @@ form.addEventListener("submit", async event => {
 onIdTokenChanged(auth, user => {
   const loadingOverlay = $("jaPageLoadingOverlay");
   if (user) {
-    const hasReturnTarget = !!protectedReturnTarget();
+    const isWelcomeRoute = window.location.pathname === "/" ||
+      window.location.pathname === "/index.html";
+    const hasPendingWorkspaceRedirect = !!protectedReturnTarget() || isWelcomeRoute;
     if (loadingOverlay) {
-      loadingOverlay.classList.toggle("is-hidden", !hasReturnTarget);
-      loadingOverlay.setAttribute("aria-hidden", String(!hasReturnTarget));
+      loadingOverlay.classList.toggle("is-hidden", !hasPendingWorkspaceRedirect);
+      loadingOverlay.setAttribute("aria-hidden", String(!hasPendingWorkspaceRedirect));
     }
     syncWorkerSession(user).then(() => {
-      if (loadingOverlay && !protectedReturnTarget()) {
+      if (loadingOverlay && !protectedReturnTarget() &&
+          window.location.pathname !== "/" && window.location.pathname !== "/index.html") {
         loadingOverlay.classList.add("is-hidden");
         loadingOverlay.setAttribute("aria-hidden", "true");
       }
