@@ -1,0 +1,351 @@
+{
+  "title": "Lal Kitab Fundamental Rule — Planetary Placement",
+  "schema_version": "1.0.0",
+  "source": "User-provided reference image titled “Placement of Planet”.",
+  "principle": "The house occupied by a planet indicates its normal tendency in the chart: placement in a house listed as normally bad is normally unfavourable for that planet, while placement in a house listed as normally good is normally favourable. This is a baseline condition of the planet, not an absolute or standalone final judgement.",
+  "application": [
+    "Use this as a fundamental baseline when assessing a planet's condition in Lal Kitab house-wise analysis.",
+    "Use this as a fundamental baseline when assessing a planet's condition in Lal Kitab Varshphal analysis."
+  ],
+  "interpretation_examples": [
+    {
+      "placement": "Sun in the 6th House",
+      "normal_condition": "bad",
+      "meaning": "Sun is normally bad in the 6th House."
+    },
+    {
+      "placement": "Sun in the 1st House",
+      "normal_condition": "good",
+      "meaning": "Sun is normally good in the 1st House."
+    }
+  ],
+  "planetary_placement": {
+    "Jupiter": {
+      "normally_bad_houses": [
+        6,
+        7,
+        10
+      ],
+      "normally_good_houses": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        8,
+        9,
+        11,
+        12
+      ]
+    },
+    "Sun": {
+      "normally_bad_houses": [
+        6,
+        7,
+        10
+      ],
+      "normally_good_houses": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        8,
+        9,
+        11,
+        12
+      ]
+    },
+    "Moon": {
+      "normally_bad_houses": [
+        6,
+        8,
+        10,
+        11,
+        12
+      ],
+      "normally_good_houses": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        7,
+        9
+      ]
+    },
+    "Venus": {
+      "normally_bad_houses": [
+        1,
+        6,
+        9
+      ],
+      "normally_good_houses": [
+        2,
+        3,
+        4,
+        5,
+        8,
+        10,
+        11,
+        12
+      ],
+      "source_markers": {
+        "6": "*"
+      },
+      "source_marker_note": "The source image marks Venus in the 6th House with an asterisk; no explanation for the asterisk is visible in the supplied image."
+    },
+    "Mars": {
+      "normally_bad_houses": [
+        4,
+        8
+      ],
+      "normally_good_houses": [
+        1,
+        2,
+        3,
+        5,
+        6,
+        7,
+        9,
+        10,
+        11,
+        12
+      ]
+    },
+    "Mercury": {
+      "normally_bad_houses": [
+        3,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "normally_good_houses": [
+        1,
+        2,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    "Saturn": {
+      "normally_bad_houses": [
+        1,
+        4,
+        5,
+        6
+      ],
+      "normally_good_houses": [
+        2,
+        3,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ]
+    },
+    "Rahu": {
+      "normally_bad_houses": [
+        1,
+        2,
+        5,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "normally_good_houses": [
+        3,
+        4,
+        6
+      ]
+    },
+    "Ketu": {
+      "normally_bad_houses": [
+        3,
+        4,
+        5,
+        6,
+        8
+      ],
+      "normally_good_houses": [
+        1,
+        2,
+        7,
+        9,
+        10,
+        11,
+        12
+      ]
+    }
+  },
+  "data_semantics": {
+    "normally_bad_houses": "House placements where the planet is normally considered bad/unfavourable according to this fundamental rule.",
+    "normally_good_houses": "House placements where the planet is normally considered good/favourable according to this fundamental rule.",
+    "not_listed": "A house not listed in either array is not classified by the supplied reference; do not infer a classification."
+  },
+  "aspects": {
+    "title": "Lal Kitab Aspects",
+    "classification": "Fundamental rule",
+    "source": "User-provided reference image.",
+    "principle": "Aspects are applied in priority order and as a sequence of events: 100% first, 50% second, and 25% third.",
+    "priority_order": [
+      {
+        "strength": "100%",
+        "priority": 1,
+        "label": "1st Priority",
+        "sequence": [
+          {
+            "from_house": 1,
+            "to_house": 7
+          },
+          {
+            "from_house": 4,
+            "to_house": 10
+          },
+          {
+            "from_house": 8,
+            "to_house": 2
+          }
+        ],
+        "source_wording": [
+          "Lagna (1H) aspects 7H.",
+          "House No. 4 aspects 10H.",
+          "8H aspect 2H."
+        ]
+      },
+      {
+        "strength": "50%",
+        "priority": 2,
+        "label": "2nd Priority",
+        "sequence": [
+          {
+            "from_house": 3,
+            "to_house": 11
+          },
+          {
+            "from_house": 3,
+            "to_house": 9
+          },
+          {
+            "from_house": 5,
+            "to_house": 9
+          }
+        ],
+        "source_wording": [
+          "House No. 3 aspects 9th House and 11th House.",
+          "House No. 5 aspects 9th House.",
+          "9th House is aspected by 3rd House and 5th House."
+        ]
+      },
+      {
+        "strength": "25%",
+        "priority": 3,
+        "label": "3rd Priority",
+        "sequence": [
+          {
+            "from_house": 2,
+            "to_house": 6
+          },
+          {
+            "from_house": 6,
+            "to_house": 12
+          },
+          {
+            "from_house": 8,
+            "to_house": 12
+          }
+        ],
+        "source_wording": [
+          "House No. 2 aspects 6th House.",
+          "House No. 6 aspects 12th House.",
+          "House No. 8 aspects 12th House.",
+          "12th House is aspected by 6th House and 8th House."
+        ]
+      }
+    ],
+    "operating_condition": "If there is no planet at the receiving house, the aspect does not work in that case.",
+    "event_sequence": "100%, 50%, 25% — this is the priority order and sequence of events.",
+    "data_semantics": {
+      "from_house": "The house casting the aspect.",
+      "to_house": "The receiving house.",
+      "strength": "The aspect strength category as labelled in the source."
+    },
+    "reverse_aspects": {
+      "title": "Special Reverse Aspect Rules — Mercury and Saturn",
+      "scope": "Always considered for the Lagna chart.",
+      "rules": [
+        {
+          "id": "mercury-12h-reverse-aspects",
+          "planet": "Mercury",
+          "placement_house": 12,
+          "aspects": [
+            {
+              "receiving_house": 6,
+              "effect": "Ruins the planet placed in the 6th House."
+            },
+            {
+              "receiving_house": 3,
+              "effect": "Gives bad results to the 3rd House and its planet."
+            },
+            {
+              "receiving_house": 4,
+              "effect": "Gives bad results to the 4th House and its planet."
+            }
+          ],
+          "overall_note": "Mercury in the 12th House is very bad."
+        },
+        {
+          "id": "mercury-9h-reverse-aspect",
+          "planet": "Mercury",
+          "placement_house": 9,
+          "aspects": [
+            {
+              "receiving_house": 3,
+              "effect": "Ruins the planet placed in the 3rd House."
+            }
+          ],
+          "overall_note": "Mercury in the 9th House is very bad."
+        },
+        {
+          "id": "saturn-6h-reverse-aspect",
+          "planet": "Saturn",
+          "placement_house": 6,
+          "aspects": [
+            {
+              "receiving_house": 2,
+              "effect": "Ruins the planet placed in the 2nd House."
+            }
+          ]
+        }
+      ],
+      "exceptions": [
+        {
+          "id": "mercury-9h-mars-3h-exception",
+          "condition": "Mercury in the 9th House and Mars in the 3rd House.",
+          "result": "Mercury is not much bad. Mars saves itself as well as Mercury; both Mars and Mercury are good."
+        },
+        {
+          "id": "saturn-6h-jupiter-2h-exception",
+          "condition": "Saturn in the 6th House and Jupiter in the 2nd House.",
+          "result": "Saturn is good; Jupiter saves Saturn in the 6th House.",
+          "varshphal_application": {
+            "use": "For Saturn in the 6th House in Varshphal, bring in Jupiter in the 2nd House as the remedy reference for Saturn in the 6th House.",
+            "remedy": "Offering Chana Dal in the temple on Thursday."
+          }
+        }
+      ],
+      "notes": [
+        "These are special reverse aspect rules attributed to Mercury and Saturn.",
+        "Apply these rules in the Lagna chart as specified by the user."
+      ]
+    }
+  }
+}
