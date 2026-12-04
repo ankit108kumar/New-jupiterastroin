@@ -18,13 +18,13 @@
     html,body{margin:0;min-height:100%;width:100%;font-family:Hind,system-ui,sans-serif;color:var(--ink);background:#fff}
     body{min-height:100svh;display:flex;flex-direction:column}
     .ja-research-header{position:sticky;top:0;z-index:100000;width:100%;background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-    .ja-research-header .wrap{width:100%;min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:5px 22px}
+    .ja-research-header .wrap{width:100%;min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 12.5%}
     .ja-research-brand-lockup{display:flex;flex-direction:column;min-width:0}
     .ja-research-brand{display:flex;align-items:baseline;gap:7px;min-width:0;color:var(--ink);line-height:1.2;cursor:default}
     .ja-research-brand img{width:23px;height:23px;object-fit:contain;flex:none;align-self:center}
     .ja-research-brand .logo-main{font-family:"Cormorant Garamond",Georgia,serif;font-size:calc(2rem * var(--header-scale,1));font-weight:700;font-style:italic;letter-spacing:-.5px;white-space:nowrap}
     .ja-research-brand .logo-sub{align-self:center;margin:3px 0 0 1px;font-family:"Bricolage Grotesque",sans-serif;font-size:calc(.75rem * var(--header-scale,1));font-weight:600;font-style:normal;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)}
-    .header-quick-icons{display:flex;align-items:center;justify-content:flex-end;gap:9px;margin-left:auto;flex-shrink:0}
+    .header-quick-icons{display:flex;align-items:center;justify-content:flex-end;gap:7px;margin-left:auto;flex-shrink:0}
     .header-font-controls{display:inline-flex;align-items:center;gap:3px;padding:3px;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:0 2px 8px rgba(35,25,55,.055);flex:0 0 auto}
     .header-font-btn{display:inline-flex;align-items:center;justify-content:center;min-width:29px;width:29px;height:27px;padding:0 5px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--muted);font:700 .76rem/1 Hind,system-ui,sans-serif;cursor:pointer;user-select:none;transition:background .16s ease,color .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease}
     .header-font-btn:hover,.header-font-btn.is-active,.header-font-btn[aria-pressed="true"]{color:var(--saffron);background:var(--saffron-soft);border-color:var(--line-strong)}
@@ -42,6 +42,7 @@
     .account-logout:disabled{opacity:.6;cursor:wait}
     main{flex:1;min-height:0}
     .header-static-icon{cursor:default!important}
+    @media(max-width:900px){.ja-research-header .wrap{padding-left:7%;padding-right:7%}}
     @media(max-width:600px){.ja-research-header .wrap{min-height:52px;padding:5px 12px;gap:8px}.ja-research-brand{gap:5px}.ja-research-brand img{width:20px;height:20px}.ja-research-brand .logo-main{font-size:calc(1.55rem * var(--header-scale,1))}.ja-research-brand .logo-sub{font-size:calc(.62rem * var(--header-scale,1));letter-spacing:1px}.header-quick-icons{gap:4px}.header-icon-btn{width:36px;height:36px;min-width:36px}.header-font-controls{gap:2px;padding:2px}.header-font-btn{width:27px;min-width:27px;height:26px}}
   </style>
 </head>
