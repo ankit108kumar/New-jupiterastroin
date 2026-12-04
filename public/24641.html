@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+  <meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet">
+  <meta name="theme-color" content="#ffffff">
+  <title>Jupiter Astro | Research</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@1,700&family=Hind:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/footer.css?v=2">
+  <style>
+    :root{color-scheme:light;--surface:rgba(255,255,255,.92);--ink:#171923;--muted:#718096;--line:#e8eaf0;--line-strong:#d7dce5;--saffron:#d97706;--saffron-soft:rgba(217,119,6,.10)}
+    *{box-sizing:border-box}
+    html,body{margin:0;min-height:100%;width:100%;font-family:Hind,system-ui,sans-serif;color:var(--ink);background:#fff}
+    body{min-height:100svh;display:flex;flex-direction:column}
+    .ja-research-header{position:sticky;top:0;z-index:100000;width:100%;background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+    .ja-research-header .wrap{width:100%;min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:5px 22px}
+    .ja-research-brand{display:flex;align-items:center;gap:7px;min-width:0;text-decoration:none;color:var(--ink);line-height:1.2}
+    .ja-research-brand img{width:24px;height:24px;object-fit:contain;flex:none}
+    .ja-research-brand .logo-main{font-family:"Cormorant Garamond",Georgia,serif;font-size:2rem;font-weight:700;font-style:italic;letter-spacing:-.5px;white-space:nowrap}
+    .ja-research-brand .logo-sub{align-self:center;margin:3px 0 0 1px;font-family:"Bricolage Grotesque",sans-serif;font-size:.75rem;font-weight:600;font-style:normal;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)}
+    .header-quick-icons{display:flex;align-items:center;justify-content:flex-end;gap:9px;margin-left:auto;flex-shrink:0}
+    .header-font-controls{display:inline-flex;align-items:center;gap:3px;padding:3px;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:0 2px 8px rgba(35,25,55,.055);flex:0 0 auto}
+    .header-font-btn{display:inline-flex;align-items:center;justify-content:center;min-width:29px;width:29px;height:27px;padding:0 5px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--muted);font:700 .76rem/1 Hind,system-ui,sans-serif;cursor:pointer;user-select:none;transition:background .16s ease,color .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease}
+    .header-font-btn:hover,.header-font-btn.is-active,.header-font-btn[aria-pressed="true"]{color:var(--saffron);background:var(--saffron-soft);border-color:var(--line-strong)}
+    .header-font-btn:active{transform:scale(.94)}.header-font-btn:focus-visible,.header-icon-btn:focus-visible{outline:2px solid var(--saffron);outline-offset:3px}
+    .header-icon-btn{width:40px;height:40px;min-width:40px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:1px solid transparent;border-radius:11px;background:transparent;color:var(--muted);opacity:.88;cursor:pointer;transition:background .2s ease,border-color .2s ease,color .2s ease,transform .2s ease,box-shadow .2s ease}
+    .header-icon-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .header-icon-btn:hover{opacity:1;color:var(--saffron);background:var(--saffron-soft);border-color:var(--line-strong);transform:translateY(-1px)}
+    .header-account-initial{border:1px solid #ff4b0b;border-radius:11px;background:rgba(255,112,55,.12);color:#c2410c;font:600 1rem/1 Hind,system-ui,sans-serif}
+    main{flex:1;min-height:0}
+    @media(max-width:600px){.ja-research-header .wrap{min-height:52px;padding:5px 12px;gap:8px}.ja-research-brand{gap:5px}.ja-research-brand img{width:21px;height:21px}.ja-research-brand .logo-main{font-size:1.55rem}.ja-research-brand .logo-sub{font-size:.62rem;letter-spacing:1px}.header-quick-icons{gap:4px}.header-icon-btn{width:36px;height:36px;min-width:36px}.header-font-controls{gap:2px;padding:2px}.header-font-btn{width:27px;min-width:27px;height:26px}}
+  </style>
+</head>
+<body>
+  <header class="ja-research-header">
+    <div class="wrap">
+      <a class="ja-research-brand" href="/" aria-label="Jupiter Astro Research">
+        <img src="/favicon.svg?v=2" alt="">
+        <span class="logo-main">Jupiter Astro</span>
+        <span class="logo-sub">Research</span>
+      </a>
+      <div class="header-quick-icons">
+        <div class="header-font-controls" role="group" aria-label="Global text size">
+          <button type="button" class="header-font-btn" id="fontSizeDecrease" aria-label="Decrease text size" title="Decrease text size" aria-pressed="false">A−</button>
+          <button type="button" class="header-font-btn" id="fontSizeIncrease" aria-label="Increase text size" title="Increase text size" aria-pressed="false">A+</button>
+        </div>
+        <button class="header-icon-btn" id="locationButton" type="button" title="Location" aria-label="Location">
+          <svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+        </button>
+        <button class="header-icon-btn header-account-initial" id="accountInitial" type="button" aria-label="Signed-in account" title="Signed-in account">•</button>
+      </div>
+    </div>
+  </header>
+  <main aria-label="Blank Jupiter Astro research workspace"></main>
+  <footer class="ja-site-footer" aria-label="Jupiter Astro footer">
+    <span class="ja-footer-copy">© 2026 Jupiter Astro. All rights reserved.</span>
+    <nav class="ja-footer-links" aria-label="Footer navigation">
+      <a href="/about">About</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/disclaimer">Disclaimer</a><a href="/contact">Contact</a>
+    </nav>
+  </footer>
+  <script src="/font-scale.js"></script>
+  <script>
+    fetch("/api/session",{credentials:"same-origin",cache:"no-store"})
+      .then(response=>response.ok?response.json():Promise.reject())
+      .then(session=>{
+        const button=document.getElementById("accountInitial");
+        if(session.email){button.textContent=session.email.trim().charAt(0).toUpperCase();button.title="Signed in as "+session.email;}
+      }).catch(()=>{});
+    document.getElementById("locationButton").addEventListener("click",()=>{
+      document.getElementById("locationButton").title="Location control is not enabled on this blank page.";
+    });
+    document.getElementById("accountInitial").addEventListener("click",()=>{
+      document.getElementById("accountInitial").title="Your authenticated Jupiter Astro account";
+    });
+  </script>
+</body>
+</html>
