@@ -11,7 +11,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebas
 import {
   getAuth, setPersistence, browserLocalPersistence, browserSessionPersistence,
   createUserWithEmailAndPassword, signInWithEmailAndPassword,
-  sendEmailVerification, sendPasswordResetEmail, signOut, onAuthStateChanged
+  sendEmailVerification, sendPasswordResetEmail, signOut, onIdTokenChanged
 } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
 
 const firebaseConfig = {
@@ -79,6 +79,27 @@ function logAuthEvent(eventName, result, emailValue, reason, metadata = {}) {
       keepalive: true
     }).catch(() => {});
   } catch (_) {}
+}
+
+async function syncWorkerSession(user) {
+  try {
+    if (!user) {
+      await fetch("/api/session", { method: "DELETE", credentials: "same-origin" });
+      return;
+    }
+    const idToken = await user.getIdToken();
+    const response = await fetch("/api/session", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { Authorization: "Bearer " + idToken }
+    });
+    if (!response.ok) {
+      const result = await response.json().catch(() => ({}));
+      console.warn("Jupiter Astro protected session was not established:", result.error || response.status);
+    }
+  } catch (error) {
+    console.warn("Jupiter Astro protected session sync failed.", error);
+  }
 }
 
 function showMessage(text, kind = "") {
@@ -437,7 +458,7 @@ form.addEventListener("submit", async event => {
   }
 });
 
-onAuthStateChanged(auth, user => {
+onIdTokenChanged(auth, user => {\n  // Keep the Cloudflare-protected page session synchronized with Firebase.\n  syncWorkerSession(user);
   // Keep the full-page loading animation visible for authenticated sessions.
   // This covers both a fresh successful login and an already-persisted session.
   const loadingOverlay = $("jaPageLoadingOverlay");
