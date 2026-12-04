@@ -242,7 +242,7 @@ export default {
   if(isProtectedWorkspace){
    try{
     const identity=await protectedResearchIdentity(request);
-    if(!identity)return new Response(null,{status:302,headers:{Location:"/?returnTo=%2F24641.html", "Cache-Control":"no-store","Set-Cookie":"ja_session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax"}});
+    if(!identity)return new Response(null,{status:302,headers:{Location:"/", "Cache-Control":"no-store","Set-Cookie":["ja_session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax","ja_return_to=%2F24641.html; Path=/; Max-Age=600; Secure; SameSite=Lax"]}});
    }catch(error){
     console.error("24641 access validation failed",error);
     return new Response("Account authorization is temporarily unavailable. Please try again.",{status:503,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
