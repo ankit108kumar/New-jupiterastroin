@@ -86,3 +86,27 @@ Static CSS, selected JavaScript and reference JSON have been imported. No Worker
 - Static source review confirms migrated authentication checks no longer depend on `firebaseAuth`, `jaAuthUser`, `jaAuthReady`, or Firebase bearer tokens in the reviewed feature files.
 - All 16 imported reference JSON files were previously parsed successfully.
 - No live Worker deployment, browser runtime test, OAuth round-trip, or end-to-end feature test is claimed.
+
+
+## Phase 3 — Split correction dataset loader and engine integration
+
+### Implemented in `main`
+- Added `js/planetary-correction-v4-loader.js`. It reads the correction-v4 manifest, fetches all chunks with bounded concurrency, concatenates them in numeric order without separators, validates the reconstructed character count, verifies the original Git blob SHA-1 using the Git blob header, and parses/validates the JSON structure.
+- Added in-memory promise/result caching in the loader. Existing planetary engines retain IndexedDB persistence and now use split-dataset cache keys to avoid accidentally reusing the former single-file cache.
+- Updated `planetary-reference-reconciliation.js`, `planetary-reference-transit-adapter.js` and `planetary-longitude-reconstruction.js` to use the manifest-backed loader instead of the removed single-file path.
+- Added the loader and the three planetary engine scripts to `24641.html` in dependency order. They expose their existing APIs without changing the welcome page or account UI.
+- Removed Firebase SDK initialization/sign-out from the research workspace bootstrap. The existing Cloudflare Worker session endpoint remains the sole research-workspace session authority; logout still revokes `/api/session` and redirects to the welcome page.
+- Audited all 20 JavaScript files under `public/research/`; no stale reference to the former single-file correction JSON was found. Other direct research-data references point into the new `/research/data/` hierarchy.
+
+### Verification performed
+- Confirmed the manifest specifies 20 chunks and the destination Git tree contains all 20 numbered files.
+- Confirmed chunk file sizes total 9,133,027 UTF-8 bytes; the manifest's 9,133,017 JavaScript-character count is consistent with a small number of multibyte UTF-8 characters.
+- Parsed the manifest and confirmed its source blob SHA, expected character count, chunk pattern and target directory.
+- Ran JavaScript syntax parsing on the loader, reconciliation engine, transit adapter and longitude reconstruction engine; all four passed.
+- Confirmed `24641.html` loads the loader before its dependent classic scripts and the module bootstrap.
+- No live browser reconstruction, source-to-reconstructed SHA comparison, Cloudflare deployment, or production runtime test is claimed by this repository audit. The loader performs the source Git blob SHA check at runtime before exposing the parsed dataset.
+
+### Remaining validation
+- Execute the loader in a browser served by the Cloudflare Worker and confirm its runtime diagnostics report `verified: true`.
+- Exercise representative Saturn, Jupiter, Rahu and Ketu corrections through the actual transit workflow.
+- Run the application-level regression checks for protected session access, logout, and the research workspace entry route.
