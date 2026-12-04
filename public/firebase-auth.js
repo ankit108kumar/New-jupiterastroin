@@ -95,10 +95,16 @@ async function syncWorkerSession(user) {
     });
     if (!response.ok) {
       const result = await response.json().catch(() => ({}));
-      console.warn("Jupiter Astro protected session was not established:", result.error || response.status);
+      throw new Error(result.error || "Could not establish the protected workspace session.");
+    }
+    // Return to the originally requested protected page after authentication.
+    const returnTo = new URLSearchParams(window.location.search).get("returnTo");
+    if (returnTo === "/24641.html") {
+      window.location.replace("/24641.html");
     }
   } catch (error) {
-    console.warn("Jupiter Astro protected session sync failed.", error);
+    console.error("Jupiter Astro protected session sync failed:", error);
+    throw error;
   }
 }
 
