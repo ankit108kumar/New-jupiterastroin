@@ -154,7 +154,7 @@ async function ensureSessionSchema(db){
  await sessionSchemaReady;
 }
 function readSessionToken(request){
- const match=(request.headers.get("Cookie")||"").match(/(?:^|;\\s*)ja_session=([^;]+)/);
+ const match=(request.headers.get("Cookie")||"").match(/(?:^|;\s*)ja_session=([^;]+)/);
  if(!match)return "";
  try{return decodeURIComponent(match[1]);}catch{return "";}
 }
