@@ -158,9 +158,14 @@ async function sessionEndpoint(request,env){
   if(!identity||!identity.emailVerified)return json({ok:false,error:"A verified Firebase login is required."},401);
   const oldToken=readSessionToken(request);
   if(oldToken){
-   const existing=await protectedResearchIdentity(request,env);
-   if(existing&&existing.uid===identity.uid){
-    return json({ok:true,email:existing.email,expiresAt:existing.expiresAt},200,{"Set-Cookie":sessionCookie(oldToken,Math.max(0,existing.expiresAt-Math.floor(Date.now()/1000)))});
+   try{
+    const existing=await protectedResearchIdentity(request,env);
+    if(existing&&existing.uid===identity.uid){
+     return json({ok:true,email:existing.email,expiresAt:existing.expiresAt},200,{"Set-Cookie":sessionCookie(oldToken,Math.max(0,existing.expiresAt-Math.floor(Date.now()/1000)))});
+    }
+   }catch(error){
+    console.error("Existing session authorization check failed",error);
+    return json({ok:false,error:"Could not reconfirm account authorization. Please try again."},503);
    }
   }
   let authorized;
