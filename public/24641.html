@@ -35,7 +35,9 @@
     .header-icon-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
     .header-icon-btn:hover{opacity:1;color:var(--saffron);background:var(--saffron-soft);border-color:var(--line-strong);transform:translateY(-1px)}
     .header-account-initial{border:1px solid #ff4b0b;border-radius:11px;background:rgba(255,112,55,.12);color:#c2410c;font:600 1rem/1 Hind,system-ui,sans-serif}
+    body.ja-font-scale-enabled [data-ja-font-scale-target]{font-size:calc(var(--ja-font-base-size) * var(--ja-font-scale))!important}
     main{flex:1;min-height:0}
+    .header-static-icon{cursor:default!important}
     @media(max-width:600px){.ja-research-header .wrap{min-height:52px;padding:5px 12px;gap:8px}.ja-research-brand{gap:5px}.ja-research-brand img{width:20px;height:20px}.ja-research-brand .logo-main{font-size:1.55rem}.ja-research-brand .logo-sub{font-size:.62rem;letter-spacing:1px}.ja-research-brand-credit{font-size:.62rem}.header-quick-icons{gap:4px}.header-icon-btn{width:36px;height:36px;min-width:36px}.header-font-controls{gap:2px;padding:2px}.header-font-btn{width:27px;min-width:27px;height:26px}}
   </style>
 </head>
@@ -55,10 +57,10 @@
           <button type="button" class="header-font-btn" id="fontSizeDecrease" aria-label="Decrease text size" title="Decrease text size" aria-pressed="false">A−</button>
           <button type="button" class="header-font-btn" id="fontSizeIncrease" aria-label="Increase text size" title="Increase text size" aria-pressed="false">A+</button>
         </div>
-        <button class="header-icon-btn" id="locationButton" type="button" title="Location" aria-label="Location">
+        <span class="header-icon-btn header-static-icon" title="Location" aria-label="Location" role="img">
           <svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
-        </button>
-        <button class="header-icon-btn header-account-initial" id="accountInitial" type="button" aria-label="Signed-in account" title="Signed-in account">•</button>
+        </span>
+        <span class="header-icon-btn header-account-initial header-static-icon" id="accountInitial" aria-label="Signed-in account" title="Signed-in account" role="img">•</span>
       </div>
     </div>
   </header>
@@ -77,12 +79,6 @@
         const button=document.getElementById("accountInitial");
         if(session.email){button.textContent=session.email.trim().charAt(0).toUpperCase();button.title="Signed in as "+session.email;}
       }).catch(()=>{});
-    document.getElementById("locationButton").addEventListener("click",()=>{
-      document.getElementById("locationButton").title="Location control is not enabled on this blank page.";
-    });
-    document.getElementById("accountInitial").addEventListener("click",()=>{
-      document.getElementById("accountInitial").title="Your authenticated Jupiter Astro account";
-    });
   </script>
 </body>
 </html>
