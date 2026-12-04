@@ -459,6 +459,7 @@ form.addEventListener("submit", async event => {
     }
   }
   submit.disabled = true;
+  let loginRedirecting = false;
   try {
     if (!email.checkValidity()) throw new Error("Please enter a valid email address.");
     if (verifiedEmails[mode] !== value && !(await verifyEmail(mode))) return;
@@ -515,6 +516,7 @@ form.addEventListener("submit", async event => {
       // the form. Keep it visible through Firebase and Worker authorization.
       const credential = await signInWithEmailAndPassword(auth, value, passwordValue);
       await syncWorkerSession(credential.user, { allowCreate: true });
+      loginRedirecting = true;
       logAuthEvent("LOGIN", "SUCCESS", credential.user.email,
         "Firebase sign-in succeeded");
       password.value = "";
@@ -547,6 +549,16 @@ form.addEventListener("submit", async event => {
       window.location.replace("/");
     }
   } finally {
+    // If validation returned early or an action completed without navigation,
+    // release the overlay and let the user interact with the welcome page.
+    if (isLoginAttempt && !loginRedirecting && loginInProgress) {
+      loginInProgress = false;
+      const loadingOverlay = $("jaPageLoadingOverlay");
+      if (loadingOverlay) {
+        loadingOverlay.classList.add("is-hidden");
+        loadingOverlay.setAttribute("aria-hidden", "true");
+      }
+    }
     // Successful signup deliberately stays locked; all other actions unlock
     // only if the email remains verified for the active form.
     if (mode !== "signup" || !auth.currentUser) {
