@@ -28,7 +28,7 @@ async function isResearchEmailAuthorized(email){
     let result;
     try{result=JSON.parse(raw);}
     catch{
-      const jsonp=raw.match(/^[\\w$.]+\\((\\{[\\s\\S]*\\})\\);?$/);
+      const jsonp=raw.match(/^[\w$.]+\((\{[\s\S]*\})\);?$/);
       if(!jsonp)throw new Error("Google Sheet authorization service returned an invalid response");
       result=JSON.parse(jsonp[1]);
     }
