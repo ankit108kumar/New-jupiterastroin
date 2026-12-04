@@ -6,19 +6,17 @@ const authAllowlistCache = new Map();
 // Server-side authorization check against the same Google Sheet endpoint used
 // by the welcome-page pre-check. Never authorize on network or parsing errors.
 function parseAuthorizationScriptResult(raw,callbackName){
-  const text=String(raw||"").replace(/^\\uFEFF/,"").trim()
-    .replace(/^(?:\\/\\*[\\s\\S]*?\\*\\/\\s*)+/,"");
+  let text=String(raw||"").replace(String.fromCharCode(0xFEFF),"").trim();
+  // Apps Script may prepend a harmless JavaScript comment to JSONP output.
+  if(text.startsWith("/*")){const commentEnd=text.indexOf("*/");if(commentEnd>=0)text=text.slice(commentEnd+2).trim();}
   try{return JSON.parse(text);}catch(_){}
   // Parse JSONP as data; never execute the returned JavaScript.
   const callbackPrefix=String(callbackName||"")+"(";
   const callbackStart=text.indexOf(callbackPrefix);
   if(callbackStart>=0){
-    const open=callbackStart+callbackPrefix.length;
-    const close=text.lastIndexOf(")");
+    const open=callbackStart+callbackPrefix.length,close=text.lastIndexOf(")");
     if(close>open){try{return JSON.parse(text.slice(open,close).trim());}catch(_){}}
   }
-  const generic=text.match(/^[\\w.$]+\\s*\\(([\\s\\S]*)\\)\\s*;?$/);
-  if(generic){try{return JSON.parse(generic[1].trim());}catch(_){}}
   const first=text.indexOf("{"),last=text.lastIndexOf("}");
   if(first>=0&&last>first){try{return JSON.parse(text.slice(first,last+1));}catch(_){}}
   throw new Error("Google Sheet authorization service returned an unreadable response.");
