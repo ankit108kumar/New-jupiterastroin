@@ -87,12 +87,12 @@ let lastSyncedUid = "";
 
 function protectedReturnTarget() {
   const queryTarget = new URLSearchParams(window.location.search).get("returnTo");
-  if (queryTarget === "/24641.html") return queryTarget;
+  if (queryTarget === "/24641" || queryTarget === "/24641.html") return "/24641";
   const cookieMatch = document.cookie.match(/(?:^|;\s*)ja_return_to=([^;]+)/);
   if (!cookieMatch) return "";
   try {
     const cookieTarget = decodeURIComponent(cookieMatch[1]);
-    return cookieTarget === "/24641.html" ? cookieTarget : "";
+    return cookieTarget === "/24641" || cookieTarget === "/24641.html" ? "/24641" : "";
   } catch (_) {
     return "";
   }
@@ -162,7 +162,7 @@ async function syncWorkerSession(user) {
   const requestedTarget = protectedReturnTarget();
   const isWelcomeRoute = window.location.pathname === "/" ||
     window.location.pathname === "/index.html";
-  const target = requestedTarget || (isWelcomeRoute ? "/24641.html" : "");
+  const target = requestedTarget || (isWelcomeRoute ? "/24641" : "");
   if (established && target && window.location.pathname !== target) {
     clearProtectedReturnTarget();
     window.location.replace(target);
