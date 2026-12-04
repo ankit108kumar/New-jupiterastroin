@@ -6,10 +6,10 @@ const authAllowlistCache = new Map();
 // Server-side authorization check against the same Google Sheet endpoint used
 // by the welcome-page pre-check. Never authorize on network or parsing errors.
 function parseAuthorizationResult(raw){
- let value=String(raw||"").replace(/^\\uFEFF/,"").trim();
- value=value.replace(/^\\/\\*\\*\\//,"").trim();
+ let value=String(raw||"").replace(/^\uFEFF/,"").trim();
+ value=value.replace(/^\/\*\*\//,"").trim();
  try{return JSON.parse(value);}catch{}
- const match=value.match(/^[\\w.$]+\\s*\\(([\\s\\S]*)\\)\\s*;?$/);
+ const match=value.match(/^[\w.$]+\s*\(([\s\S]*)\)\s*;?$/);
  if(match){try{return JSON.parse(match[1]);}catch{}}
  throw new Error("Authorization service returned an unreadable response.");
 }
