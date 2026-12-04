@@ -262,7 +262,7 @@ export default {
    try{
     const identity=await protectedResearchIdentity(request,env);
     if(identity)return new Response(null,{status:302,headers:{
-     Location:"/24641.html",
+     Location:"https://jupiterastro.in/24641",
      "Cache-Control":"no-store, private, max-age=0",
      "Pragma":"no-cache"
     }});
@@ -278,7 +278,7 @@ export default {
     if(!identity){
      const headers=new Headers({"Location":"/","Cache-Control":"no-store","Pragma":"no-cache"});
      headers.append("Set-Cookie",clearSessionCookie());
-     headers.append("Set-Cookie","ja_return_to=%2F24641.html; Path=/; Max-Age=600; Secure; SameSite=Lax");
+     headers.append("Set-Cookie","ja_return_to=%2F24641; Path=/; Max-Age=600; Secure; SameSite=Lax");
      return new Response(null,{status:302,headers});
     }
    }catch(error){
