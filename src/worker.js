@@ -97,72 +97,83 @@ async function firebaseIdentity(request){
  }catch(e){console.error("Firebase token verification failed",e);return null;}
 }
 
-function sessionToken(request){
- const match=(request.headers.get("Cookie")||"").match(/(?:^|;\s*)ja_session=([^;]+)/);
+const SESSION_TTL_SECONDS=604800;
+const AUTH_RECHECK_SECONDS=259200;
+let sessionSchemaReady=null;
+async function ensureSessionSchema(db){
+ if(!sessionSchemaReady)sessionSchemaReady=db.prepare(`CREATE TABLE IF NOT EXISTS auth_sessions (
+  session_hash TEXT PRIMARY KEY,
+  firebase_uid TEXT NOT NULL,
+  email TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  expires_at INTEGER NOT NULL,
+  last_authorized_at INTEGER NOT NULL,
+  revoked_at INTEGER
+ )`).run().catch(error=>{sessionSchemaReady=null;throw error;});
+ await sessionSchemaReady;
+}
+function readSessionToken(request){
+ const match=(request.headers.get("Cookie")||"").match(/(?:^|;\\s*)ja_session=([^;]+)/);
  if(!match)return "";
  try{return decodeURIComponent(match[1]);}catch{return "";}
 }
-function parseAuthorizationResult(raw){
- let value=String(raw||"").replace(/^\uFEFF/,"").trim();
- value=value.replace(/^\/\*\*\//,"").trim();
- try{return JSON.parse(value);}catch{}
- const match=value.match(/^[\w.$]+\s*\(([\s\S]*)\)\s*;?$/);
- if(match){try{return JSON.parse(match[1]);}catch{}}
- throw new Error("Authorization service returned an unreadable response.");
+async function hashSessionToken(token){
+ const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));
+ return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
 }
-async function isResearchEmailAuthorized(email){
- const normalized=String(email||"").trim().toLowerCase();
- if(!normalized)return false;
- const cached=authAllowlistCache.get(normalized);
- if(cached&&cached.expires>Date.now())return cached.authorized;
- const url=new URL(AUTH_CHECK_URL);
- url.searchParams.set("action","verifyEmail");
- url.searchParams.set("email",normalized);
- // Match the JSONP contract already used by firebase-auth.js.
- url.searchParams.set("callback","jaWorkerAuthorization");
- const response=await fetch(url.toString(),{
-  method:"GET",
-  headers:{Accept:"application/javascript, application/json, text/javascript, */*"},
-  cache:"no-store",
-  redirect:"follow",
-  signal:AbortSignal.timeout(20000)
- });
- if(!response.ok)throw new Error("Authorization service returned HTTP "+response.status+".");
- const result=parseAuthorizationResult(await response.text());
- if(!result||result.success!==true||typeof result.authorized!=="boolean")throw new Error("Authorization service returned an invalid authorization response.");
- authAllowlistCache.set(normalized,{authorized:result.authorized,expires:Date.now()+60000});
- return result.authorized;
+function newSessionToken(){
+ const bytes=crypto.getRandomValues(new Uint8Array(32));
+ return Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
 }
-async function protectedResearchIdentity(request){
- const token=sessionToken(request);
- if(!token)return null;
- const authRequest=new Request(request.url,{headers:{Authorization:"Bearer "+token}});
- const identity=await firebaseIdentity(authRequest);
- if(!identity||!identity.emailVerified)return null;
- if(!await isResearchEmailAuthorized(identity.email))return null;
- return identity;
+function sessionCookie(token,maxAge=SESSION_TTL_SECONDS){
+ return "ja_session="+encodeURIComponent(token)+"; Path=/; Max-Age="+maxAge+"; Secure; HttpOnly; SameSite=Lax";
 }
-async function sessionEndpoint(request){
+function clearSessionCookie(){return "ja_session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax";}
+async function revokeSession(db,hash){
+ if(hash)await db.prepare("UPDATE auth_sessions SET revoked_at=? WHERE session_hash=? AND revoked_at IS NULL").bind(Math.floor(Date.now()/1000),hash).run();
+}
+async function protectedResearchIdentity(request,env){
+ const db=env.VISITOR_DB;if(!db)throw new Error("Session database is unavailable.");
+ await ensureSessionSchema(db);
+ const token=readSessionToken(request);if(!token)return null;
+ const hash=await hashSessionToken(token),now=Math.floor(Date.now()/1000);
+ const session=await db.prepare("SELECT session_hash,firebase_uid,email,expires_at,last_authorized_at,revoked_at FROM auth_sessions WHERE session_hash=?").bind(hash).first();
+ if(!session||session.revoked_at||session.expires_at<=now)return null;
+ if(now-session.last_authorized_at>=AUTH_RECHECK_SECONDS){
+  const authorized=await isResearchEmailAuthorized(session.email);
+  if(!authorized){await revokeSession(db,hash);return null;}
+  await db.prepare("UPDATE auth_sessions SET last_authorized_at=? WHERE session_hash=? AND revoked_at IS NULL").bind(now,hash).run();
+ }
+ return {uid:session.firebase_uid,email:session.email,emailVerified:true,expiresAt:session.expires_at,sessionHash:hash};
+}
+async function sessionEndpoint(request,env){
+ const db=env.VISITOR_DB;if(!db)return json({ok:false,error:"Session database is unavailable."},503);
+ await ensureSessionSchema(db);
  if(request.method==="DELETE"){
-  return json({ok:true},200,{"Set-Cookie":"ja_session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax"});
+  const token=readSessionToken(request);if(token)await revokeSession(db,await hashSessionToken(token));
+  return json({ok:true},200,{"Set-Cookie":clearSessionCookie()});
  }
  if(request.method==="POST"){
   const identity=await firebaseIdentity(request);
   if(!identity||!identity.emailVerified)return json({ok:false,error:"A verified Firebase login is required."},401);
+  const oldToken=readSessionToken(request);
+  if(oldToken){
+   const existing=await protectedResearchIdentity(request,env);
+   if(existing&&existing.uid===identity.uid){
+    return json({ok:true,email:existing.email,expiresAt:existing.expiresAt},200,{"Set-Cookie":sessionCookie(oldToken,Math.max(0,existing.expiresAt-Math.floor(Date.now()/1000)))});
+   }
+  }
   let authorized;
   try{authorized=await isResearchEmailAuthorized(identity.email);}
   catch(error){console.error("Research allowlist check failed",error);return json({ok:false,error:"Could not verify account authorization. Please try again."},503);}
   if(!authorized)return json({ok:false,error:"This email address is not authorized."},403);
-  const token=(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
-  const maxAge=Math.max(0,Math.min(3600,identity.expiresAt-Math.floor(Date.now()/1000)));
-  if(maxAge<1)return json({ok:false,error:"Your sign-in token has expired. Please sign in again."},401);
-  return json({ok:true,email:identity.email},200,{"Set-Cookie":"ja_session="+encodeURIComponent(token)+"; Path=/; Max-Age="+maxAge+"; Secure; HttpOnly; SameSite=Lax"});
+  const token=newSessionToken(),hash=await hashSessionToken(token),now=Math.floor(Date.now()/1000),expires=now+SESSION_TTL_SECONDS;
+  await db.prepare("INSERT INTO auth_sessions(session_hash,firebase_uid,email,created_at,expires_at,last_authorized_at,revoked_at) VALUES(?,?,?,?,?,?,NULL)").bind(hash,identity.uid,identity.email,new Date(now*1000).toISOString(),expires,now).run();
+  return json({ok:true,email:identity.email,expiresAt:expires},200,{"Set-Cookie":sessionCookie(token)});
  }
  if(request.method==="GET"){
-  try{
-   const identity=await protectedResearchIdentity(request);
-   return identity?json({ok:true,email:identity.email}):json({ok:false,error:"Please log in to continue."},401);
-  }catch(error){console.error("Protected session validation failed",error);return json({ok:false,error:"Unable to validate your session."},503);}
+  try{const identity=await protectedResearchIdentity(request,env);return identity?json({ok:true,email:identity.email,expiresAt:identity.expiresAt}):json({ok:false,error:"Please log in to continue."},401);}
+  catch(error){console.error("Protected session validation failed",error);return json({ok:false,error:"Unable to validate authorization. Please try again."},503);}
  }
  return json({ok:false,error:"Method not allowed."},405);
 }
@@ -244,12 +255,12 @@ export default {
   // covers encoded paths, case variants and trailing-slash variants.
   const canonicalPath=normalizedPath.toLowerCase().replace(/\/+$/,"")||"/";
   const isProtectedWorkspace=canonicalPath==="/24641.html"||canonicalPath==="/24641";
-  if(url.pathname==="/api/session")return sessionEndpoint(request);
+  if(url.pathname==="/api/session")return sessionEndpoint(request,env);
   // The welcome route is only the authentication gateway. A valid server
   // session always lands on the protected workspace, in this same tab.
   if(request.method==="GET"&&(url.pathname==="/"||url.pathname==="/index.html")){
    try{
-    const identity=await protectedResearchIdentity(request);
+    const identity=await protectedResearchIdentity(request,env);
     if(identity)return new Response(null,{status:302,headers:{
      Location:"/24641.html",
      "Cache-Control":"no-store, private, max-age=0",
@@ -266,7 +277,7 @@ export default {
     const identity=await protectedResearchIdentity(request);
     if(!identity){
      const headers=new Headers({"Location":"/","Cache-Control":"no-store","Pragma":"no-cache"});
-     headers.append("Set-Cookie","ja_session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax");
+     headers.append("Set-Cookie",clearSessionCookie());
      headers.append("Set-Cookie","ja_return_to=%2F24641.html; Path=/; Max-Age=600; Secure; SameSite=Lax");
      return new Response(null,{status:302,headers});
     }
