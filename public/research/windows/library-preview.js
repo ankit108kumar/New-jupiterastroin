@@ -2007,14 +2007,12 @@
     var response;
     try {
       var headers = { Accept: "application/pdf, application/json" };
-      var user = window.firebaseAuth && window.firebaseAuth.currentUser;
-      if (!user || typeof user.getIdToken !== "function") {
-        throw new Error("Please log in again to convert this file.");
-      }
-      headers.Authorization = "Bearer " + await user.getIdToken();
+      var session=window.JupiterAstroSession;
+      if(!session||!(await session.refresh()))throw new Error("Please log in again to convert this file.");
       response = await fetch(endpoint + params.toString(), {
         method: "GET",
         credentials: "same-origin",
+        cache: "no-store",
         signal: current.controller.signal,
         headers: headers
       });
