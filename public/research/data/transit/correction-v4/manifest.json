@@ -1,0 +1,12 @@
+{
+  "dataset": "Planetary Transit correction v4.json",
+  "source_repository": "ankit108kumar/jupiter-astro",
+  "source_path": "public/data/Planetary Transit correction v4.json",
+  "source_blob_sha": "954e75102e99deb515b0bc438c2a49df6cc72579",
+  "source_characters": 9133017,
+  "chunk_directory": "/research/data/transit/correction-v4/",
+  "chunk_count": 20,
+  "chunk_pattern": "part-{NN}.txt",
+  "encoding": "UTF-8",
+  "reconstruction": "Concatenate part-01.txt through part-20.txt in numeric order without inserting separators; parse the resulting string as JSON."
+}
