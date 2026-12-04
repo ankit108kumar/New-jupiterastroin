@@ -32,7 +32,14 @@
     .header-icon-btn{width:40px;height:40px;min-width:40px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:1px solid transparent;border-radius:11px;background:transparent;color:var(--muted);opacity:.88;cursor:pointer;transition:background .2s ease,border-color .2s ease,color .2s ease,transform .2s ease,box-shadow .2s ease}
     .header-icon-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
     .header-icon-btn:hover{opacity:1;color:var(--saffron);background:var(--saffron-soft);border-color:var(--line-strong);transform:translateY(-1px)}
-    .header-account-initial{border:1px solid #ff4b0b;border-radius:11px;background:rgba(255,112,55,.12);color:#c2410c;font:600 1rem/1 Hind,system-ui,sans-serif}
+    .header-account-initial{border:1px solid #ff4b0b;border-radius:11px;background:rgba(255,112,55,.12);color:#c2410c;font:600 1rem/1 Hind,system-ui,sans-serif;cursor:pointer}
+    .account-menu-wrap{position:relative}
+    .account-menu{position:absolute;top:calc(100% + 10px);right:0;z-index:100010;min-width:190px;padding:12px;border:1px solid rgba(132,83,35,.18);border-radius:14px;background:rgba(255,253,249,.98);box-shadow:0 14px 38px rgba(50,35,20,.16);backdrop-filter:blur(16px)}
+    .account-menu[hidden]{display:none}
+    .account-menu-label{display:block;padding:3px 8px 10px;color:#75665b;font:500 12px/1.4 Hind,system-ui,sans-serif;overflow-wrap:anywhere}
+    .account-logout{width:100%;min-height:38px;padding:8px 11px;border:1px solid rgba(185,72,45,.18);border-radius:9px;background:#fff4ef;color:#a33320;text-align:left;font:600 14px Hind,system-ui,sans-serif;cursor:pointer}
+    .account-logout:hover{background:#ffe9df;border-color:rgba(185,72,45,.34)}
+    .account-logout:disabled{opacity:.6;cursor:wait}
     main{flex:1;min-height:0}
     .header-static-icon{cursor:default!important}
     @media(max-width:600px){.ja-research-header .wrap{min-height:52px;padding:5px 12px;gap:8px}.ja-research-brand{gap:5px}.ja-research-brand img{width:20px;height:20px}.ja-research-brand .logo-main{font-size:calc(1.55rem * var(--header-scale,1))}.ja-research-brand .logo-sub{font-size:calc(.62rem * var(--header-scale,1));letter-spacing:1px}.header-quick-icons{gap:4px}.header-icon-btn{width:36px;height:36px;min-width:36px}.header-font-controls{gap:2px;padding:2px}.header-font-btn{width:27px;min-width:27px;height:26px}}
@@ -56,7 +63,13 @@
         <span class="header-icon-btn header-static-icon" title="Location" aria-label="Location" role="img">
           <svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
         </span>
-        <span class="header-icon-btn header-account-initial header-static-icon" id="accountInitial" aria-label="Signed-in account" title="Signed-in account" role="img">•</span>
+        <div class="account-menu-wrap">
+          <button type="button" class="header-icon-btn header-account-initial" id="accountInitial" aria-label="User account menu" title="Account menu" aria-haspopup="true" aria-expanded="false">•</button>
+          <div class="account-menu" id="accountMenu" role="menu" hidden>
+            <span class="account-menu-label" id="accountEmail">Signed in</span>
+            <button type="button" class="account-logout" id="logoutButton" role="menuitem">Log out</button>
+          </div>
+        </div>
       </div>
     </div>
   </header>
@@ -79,13 +92,52 @@
       };
       document.getElementById("fontSizeDecrease").addEventListener("click",()=>{scale=Math.max(min,+(scale-step).toFixed(2));apply();});
       document.getElementById("fontSizeIncrease").addEventListener("click",()=>{scale=Math.min(max,+(scale+step).toFixed(2));apply();});
+      const button=document.getElementById("accountInitial");
+      const menu=document.getElementById("accountMenu");
+      const emailLabel=document.getElementById("accountEmail");
+      button.addEventListener("click",()=>{
+        const opening=menu.hidden;
+        menu.hidden=!opening;
+        button.setAttribute("aria-expanded",String(opening));
+      });
+      document.addEventListener("click",event=>{
+        if(!event.target.closest(".account-menu-wrap")){
+          menu.hidden=true;
+          button.setAttribute("aria-expanded","false");
+        }
+      });
       fetch("/api/session",{credentials:"same-origin",cache:"no-store"})
         .then(response=>response.ok?response.json():Promise.reject())
         .then(session=>{
-          const button=document.getElementById("accountInitial");
-          if(session.email){button.textContent=session.email.trim().charAt(0).toUpperCase();button.title="Signed in as "+session.email;}
+          if(session.email){
+            button.textContent=session.email.trim().charAt(0).toUpperCase();
+            button.title="Signed in as "+session.email;
+            emailLabel.textContent=session.email;
+          }
         }).catch(()=>{});
     })();
+  </script>
+  <script type="module">
+    import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
+    import { getAuth, signOut } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
+    const firebaseConfig={apiKey:"AIzaSyDwXS689Y4gdyuD9-3ThCwsDiSHkyuNFpU",authDomain:"jupiter-astro.firebaseapp.com",projectId:"jupiter-astro",storageBucket:"jupiter-astro.firebasestorage.app",messagingSenderId:"867320173550",appId:"1:867320173550:web:fead03b3b96c8fd01034ff"};
+    const app=getApps().length?getApps()[0]:initializeApp(firebaseConfig);
+    const auth=getAuth(app);
+    const logoutButton=document.getElementById("logoutButton");
+    logoutButton.addEventListener("click",async()=>{
+      logoutButton.disabled=true;
+      logoutButton.textContent="Logging out…";
+      try{
+        await signOut(auth);
+        await fetch("/api/session",{method:"DELETE",credentials:"same-origin",cache:"no-store"});
+        window.location.replace("/");
+      }catch(error){
+        console.error("Jupiter Astro logout failed",error);
+        logoutButton.disabled=false;
+        logoutButton.textContent="Log out";
+        alert("Could not complete sign out. Please try again.");
+      }
+    });
   </script>
 </body>
 </html>
