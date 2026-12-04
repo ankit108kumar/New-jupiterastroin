@@ -101,43 +101,7 @@ body{background:#ead2bd}
 }
 
 
-/* Compact footer: lotus identity on the first row, copyright and links on the second */
-.site-footer{
-  position:absolute;left:0;right:0;bottom:0;z-index:4;
-  padding:12px clamp(20px,3vw,48px) 13px;
-  color:#68482f;
-  background:linear-gradient(180deg,rgba(255,247,235,.70),rgba(255,247,235,.90));
-  border-top:1px solid rgba(151,103,52,.18);
-  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
-}
-.footer-brand{display:flex;align-items:center;gap:8px;min-height:24px;color:#4a2a13}
-.footer-lotus{width:25px;height:20px;flex:none;display:block}
-.footer-brand-name{font:600 14px/1.2 var(--serif);letter-spacing:.1px}
-.footer-brand-divider{color:#b28a5e;font-size:13px}
-.footer-tagline{font:12px/1.2 var(--sans);color:#826b55}
-.footer-meta{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:8px;min-width:0}
-.footer-copy{font:11px/1.4 var(--sans);color:#8a7867;white-space:nowrap}
-.footer-links{display:flex;align-items:center;justify-content:flex-end;gap:clamp(12px,2vw,25px);flex-wrap:wrap}
-.footer-links a{font:11px/1.4 var(--sans);color:#76563a;text-decoration:none;white-space:nowrap;transition:color .15s ease}
-.footer-links a:hover,.footer-links a:focus-visible{color:#a65f12;text-decoration:underline;text-underline-offset:3px}
-.brand-panel{padding-bottom:100px}
-.auth-side{padding-bottom:100px}
-@media(max-width:900px){
-  .brand-panel{padding-bottom:100px}
-  .auth-side{padding-bottom:105px}
-}
-@media(max-width:560px){
-  .site-footer{padding:10px 15px 11px}
-  .footer-brand{gap:6px}
-  .footer-lotus{width:23px;height:18px}
-  .footer-brand-name{font-size:13px}
-  .footer-tagline{font-size:11px}
-  .footer-meta{align-items:flex-start;gap:7px;flex-direction:column;margin-top:6px}
-  .footer-copy{font-size:10px}
-  .footer-links{justify-content:flex-start;gap:13px}
-  .footer-links a{font-size:10px}
-}
-
+/* Footer presentation is provided by the shared footer.css stylesheet. */
 
 
 /* Saffron Minimal — CSS-only welcome page refresh.
@@ -260,16 +224,6 @@ body{font-family:var(--sans);background:#f8f4ed}
 .notice svg{width:21px;height:21px;stroke:var(--accent)}
 .status{background:#fff0e1;color:#8b430e;border:1px solid #f1d6bd}
 .small-print{margin-top:22px;color:#a09284;font-size:11px}
-.site-footer{
-  z-index:4;padding:11px clamp(20px,3vw,48px) 12px;
-  background:rgba(255,253,249,.90);border-top:1px solid rgba(126,91,58,.12);
-  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
-}
-.footer-brand-name{color:#3b3027}
-.footer-brand-divider{color:#c6a17b}
-.footer-tagline,.footer-copy{color:#8c7e70}
-.footer-links a{color:#75604d}
-.footer-links a:hover,.footer-links a:focus-visible{color:var(--accent-dark)}
 @media(max-width:900px){
   .page{grid-template-columns:1fr}
   .ambient:after{width:90vw;left:-25%;top:0}
@@ -295,7 +249,6 @@ body{font-family:var(--sans);background:#f8f4ed}
   .auth-side{padding:15px 13px 120px}
   .auth-card{padding:29px 22px 25px;border-radius:18px}
   .card-heading h1{font-size:27px}
-  .site-footer{padding:9px 14px 10px}
 }
 @media(prefers-reduced-motion:reduce){
   .primary,.secondary,.text-link{transition:none}
@@ -598,37 +551,12 @@ body.ja-page-loading {
   30% { opacity: 1; transform: translateY(-4px) scale(1); }
 }
 
-/* Slim, single-row translucent glass footer */
-.site-footer{
-  position:absolute;left:0;right:0;bottom:0;z-index:10;
-  display:flex;align-items:center;justify-content:space-between;
-  gap:18px;min-height:42px;padding:8px clamp(20px,3vw,48px);
-  color:#594b40;
-  background:rgba(255,250,244,.58);
-  border-top:1px solid rgba(255,255,255,.72);
-  box-shadow:0 -5px 22px rgba(67,48,30,.045),inset 0 1px 0 rgba(255,255,255,.45);
-  -webkit-backdrop-filter:blur(18px) saturate(135%);
-  backdrop-filter:blur(18px) saturate(135%);
-}
-.footer-copy{font:500 13px/1.35 var(--sans);letter-spacing:.05px;color:#66594f;white-space:nowrap}
-.footer-links{display:flex;align-items:center;justify-content:flex-end;gap:18px;flex-wrap:wrap}
-.footer-links a{font:500 13px/1.35 var(--sans);color:#655345;text-decoration:none;white-space:nowrap;padding:0 10px;transition:color .15s ease}
-
-.footer-links a:first-child{padding-left:0}
-.footer-links a:last-child{padding-right:0}
-.footer-links a:hover,.footer-links a:focus-visible{color:#b56728;text-decoration:underline;text-underline-offset:3px}
-.brand-foot{display:none!important}
+/* Reserve space for the shared, absolutely positioned welcome footer. */
 .brand-panel,.auth-side{padding-bottom:76px}
 @media(max-width:900px){
   .brand-panel,.auth-side{padding-bottom:76px}
 }
 @media(max-width:560px){
-  .site-footer{min-height:0;align-items:flex-start;flex-direction:column;gap:5px;padding:8px 14px 9px}
-  .footer-copy{font-size:12px}
-  .footer-links{justify-content:flex-start;gap:12px}
-  .footer-links a{font-size:12px;padding:0 6px}
-  
-  .footer-links a:first-child{padding-left:0}
   .brand-panel,.auth-side{padding-bottom:92px}
 }
 
