@@ -81,31 +81,56 @@ function logAuthEvent(eventName, result, emailValue, reason, metadata = {}) {
   } catch (_) {}
 }
 
+let workerSessionSyncPromise = null;
+
 async function syncWorkerSession(user) {
-  try {
-    if (!user) {
-      await fetch("/api/session", { method: "DELETE", credentials: "same-origin" });
-      return;
-    }
-    const idToken = await user.getIdToken();
-    const response = await fetch("/api/session", {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { Authorization: "Bearer " + idToken }
-    });
-    if (!response.ok) {
-      const result = await response.json().catch(() => ({}));
-      throw new Error(result.error || "Could not establish the protected workspace session.");
-    }
-    // Return to the originally requested protected page after authentication.
-    const returnTo = new URLSearchParams(window.location.search).get("returnTo");
-    if (returnTo === "/24641.html") {
-      window.location.replace("/24641.html");
-    }
-  } catch (error) {
-    console.error("Jupiter Astro protected session sync failed:", error);
-    throw error;
+  if (!user) {
+    workerSessionSyncPromise = null;
+    await fetch("/api/session", { method: "DELETE", credentials: "same-origin" });
+    return false;
   }
+
+  // Firebase can emit onIdTokenChanged at the same time as the sign-in
+  // handler. Share one server-session request so the cookie and redirect
+  // are not raced by two parallel POSTs.
+  if (!workerSessionSyncPromise) {
+    workerSessionSyncPromise = (async () => {
+      const idToken = await user.getIdToken(true);
+      const response = await fetch("/api/session", {
+        method: "POST",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { Authorization: "Bearer " + idToken }
+      });
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
+        throw new Error(result.error || "Could not establish the protected workspace session.");
+      }
+
+      // Confirm that the browser stored and can present the HttpOnly cookie.
+      const check = await fetch("/api/session", {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store"
+      });
+      if (!check.ok) {
+        const result = await check.json().catch(() => ({}));
+        throw new Error(result.error || "The protected session cookie could not be confirmed.");
+      }
+      return true;
+    })().catch(error => {
+      workerSessionSyncPromise = null;
+      console.error("Jupiter Astro protected session sync failed:", error);
+      throw error;
+    });
+  }
+
+  const established = await workerSessionSyncPromise;
+  const requestedPath = new URLSearchParams(window.location.search).get("returnTo");
+  if (established && requestedPath === "/24641.html" && window.location.pathname !== "/24641.html") {
+    window.location.replace("/24641.html");
+  }
+  return established;
 }
 
 function showMessage(text, kind = "") {
