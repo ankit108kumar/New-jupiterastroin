@@ -239,6 +239,22 @@ export default {
   try{normalizedPath=decodeURIComponent(url.pathname);}catch{}
   const isProtectedWorkspace=normalizedPath==="/24641.html";
   if(url.pathname==="/api/session")return sessionEndpoint(request);
+  // The welcome route is only the authentication gateway. A valid server
+  // session always lands on the protected workspace, in this same tab.
+  if(request.method==="GET"&&(url.pathname==="/"||url.pathname==="/index.html")){
+   try{
+    const identity=await protectedResearchIdentity(request);
+    if(identity)return new Response(null,{status:302,headers:{
+     Location:"/24641.html",
+     "Cache-Control":"no-store, private, max-age=0",
+     "Pragma":"no-cache"
+    }});
+   }catch(error){
+    // Keep the public login gateway available if authorization services
+    // are temporarily unavailable; never grant workspace access on error.
+    console.error("Welcome-route session check failed",error);
+   }
+  }
   if(isProtectedWorkspace){
    try{
     const identity=await protectedResearchIdentity(request);
