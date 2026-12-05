@@ -119,7 +119,7 @@
           '<div class="ja-lib-content"><div class="ja-lib-empty">' +
             '<div class="ja-lib-empty-symbol" aria-hidden="true">▤</div>' +
             '<strong class="ja-lib-empty-title">Your library is ready</strong>' +
-            '<p class="ja-lib-empty-description">Connect Google Drive, Dropbox or OneDrive to browse your astrology reference files here. Your original cloud files will remain read-only.</p>' +
+            '<p class="ja-lib-empty-description">Cloud storage browsing is awaiting provider OAuth configuration for Google Drive, Dropbox and OneDrive. The library will remain read-only when these connections are enabled.</p>' +
           '</div></div>' +
           '<div class="ja-lib-notice" role="status" aria-live="polite"></div>' +
           '<footer class="ja-lib-status"><span class="ja-lib-source-label">All storage providers · Not connected</span>' +
