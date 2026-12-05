@@ -302,7 +302,7 @@ async function blogImageApi(request,env,url){
   const email=String(user.email||"").toLowerCase(),editors=new Set(["consult@jupiterastrology108.com","ankit.onlinemeetings@gmail.com","rosstriebbiani@gmail.com"]);
   if(!editors.has(email))return json({ok:false,error:"Only authorised editors can browse the shared media library."},403);
   const objects=await env.BLOG_MEDIA.list({prefix:"blogs/",limit:1000}),groups=new Map();
-  for(const object of objects.objects||[]){const parts=object.key.split("/");if(parts.length!==3||parts[0]!=="blogs"||!["featured.webp","thumbnail.webp"].includes(parts[2]))continue;const prefix=parts[0]+"/"+parts[1]+"/",kind=parts[2].slice(0,-5);const group=groups.get(prefix)||{};group[kind]=object;groups.set(prefix,group);}
+  for(const object of objects.objects||[]){const parts=object.key.split("/");if(parts.length!==3||parts[0]!=="blogs")continue;const match=parts[2].match(/^(featured|thumbnail)\.(webp|jpg)$/);if(!match)continue;const prefix=parts[0]+"/"+parts[1]+"/",kind=match[1];const group=groups.get(prefix)||{};group[kind]=object;groups.set(prefix,group);}
   const items=[...groups.entries()].filter(([,g])=>g.featured).map(([prefix,g])=>({featuredImageUrl:"/media/"+g.featured.key,thumbnailImageUrl:g.thumbnail?"/media/"+g.thumbnail.key:"",uploadedAt:g.featured.uploaded?.toISOString?.()||null,size:g.featured.size||0})).sort((a,b)=>String(b.uploadedAt).localeCompare(String(a.uploadedAt)));
   return json({ok:true,images:items,truncated:!!objects.truncated});
  }
@@ -310,12 +310,12 @@ async function blogImageApi(request,env,url){
   let user;try{user=await protectedResearchIdentity(request,env);}catch{return json({ok:false,error:"Unable to validate session."},503);}
   if(!user)return json({ok:false,error:"Please sign in."},401);
   const form=await request.formData(),featured=form.get("featured"),thumbnail=form.get("thumbnail");
-  const valid=file=>file&&typeof file==="object"&&file.size>0&&file.size<=5*1024*1024&&file.type==="image/webp";
-  if(!valid(featured)||!valid(thumbnail))return json({ok:false,error:"Both generated WebP files must be valid and no larger than 5 MB each."},400);
-  const base="blogs/"+crypto.randomUUID()+"/",meta={uploadedBy:user.email};
-  const put=(file,key)=>env.BLOG_MEDIA.put(key,file.stream(),{httpMetadata:{contentType:"image/webp",cacheControl:"public, max-age=31536000, immutable"},customMetadata:meta});
-  await Promise.all([put(featured,base+"featured.webp"),put(thumbnail,base+"thumbnail.webp")]);
-  return json({ok:true,featuredImageUrl:"/media/"+base+"featured.webp",thumbnailImageUrl:"/media/"+base+"thumbnail.webp"});
+  const valid=file=>file&&typeof file==="object"&&file.size>0&&file.size<=5*1024*1024&&["image/webp","image/jpeg"].includes(file.type);
+  if(!valid(featured)||!valid(thumbnail)||featured.type!==thumbnail.type)return json({ok:false,error:"The optimised featured and thumbnail images must both be valid WebP or JPEG files, no larger than 5 MB each."},400);
+  const extension=featured.type==="image/webp"?"webp":"jpg",base="blogs/"+crypto.randomUUID()+"/",meta={uploadedBy:user.email};
+  const put=(file,key)=>env.BLOG_MEDIA.put(key,file.stream(),{httpMetadata:{contentType:file.type,cacheControl:"public, max-age=31536000, immutable"},customMetadata:meta});
+  await Promise.all([put(featured,base+"featured."+extension),put(thumbnail,base+"thumbnail."+extension)]);
+  return json({ok:true,featuredImageUrl:"/media/"+base+"featured."+extension,thumbnailImageUrl:"/media/"+base+"thumbnail."+extension});
  }
  if(url.pathname.startsWith("/media/blogs/")&&request.method==="GET"){
   const key=url.pathname.slice(7);if(key.includes("..")||key.includes("\\"))return new Response("Not found",{status:404});
