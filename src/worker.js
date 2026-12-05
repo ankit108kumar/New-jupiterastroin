@@ -268,7 +268,17 @@ const cleanBlog=(v,n)=>String(v??"").trim().slice(0,n);
 const slugBlog=s=>String(s||"article").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,90)||"article";
 const escBlog=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function inlineBlog(s){return s.replace(/&lt;u&gt;(.*?)&lt;\/u&gt;/g,"<u>$1</u>").replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>").replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" rel="noopener noreferrer">$1</a>');}
-function renderBlogMarkdown(md){return escBlog(md).split(/\n{2,}/).map(b=>{const ls=b.split("\n"),first=ls[0];if(ls.every(x=>/^[-*]\s+/.test(x)))return "<ul>"+ls.map(x=>"<li>"+inlineBlog(x.replace(/^[-*]\s+/,""))+"</li>").join("")+"</ul>";if(ls.every(x=>/^\d+\.\s+/.test(x)))return "<ol>"+ls.map(x=>"<li>"+inlineBlog(x.replace(/^\d+\.\s+/,""))+"</li>").join("")+"</ol>";if(/^###\s/.test(first))return "<h3>"+inlineBlog(first.slice(4))+"</h3>";if(/^##\s/.test(first))return "<h2>"+inlineBlog(first.slice(3))+"</h2>";if(/^#\s/.test(first))return "<h2>"+inlineBlog(first.slice(2))+"</h2>";if(/^>\s/.test(first))return "<blockquote>"+inlineBlog(ls.join(" "))+"</blockquote>";return "<p>"+inlineBlog(ls.join("<br>"))+"</p>";}).join("");}
+function renderBlogMarkdown(md){
+ return escBlog(md||"").replace(/\r\n?/g,"\n").split(/\n{2,}/).map(block=>{
+  const lines=block.split("\n"),first=lines[0],rest=lines.slice(1).join("<br>");
+  const heading=first.match(/^(#{1,3})\s+(.+)$/);
+  if(heading){const tag=heading[1].length===1?"h2":heading[1].length===2?"h2":"h3";return "<"+tag+">"+inlineBlog(heading[2])+"</"+tag+">"+(rest.trim()?"<p>"+inlineBlog(rest)+"</p>":"");}
+  if(lines.every(x=>/^[-*]\s+/.test(x)))return "<ul>"+lines.map(x=>"<li>"+inlineBlog(x.replace(/^[-*]\s+/,""))+"</li>").join("")+"</ul>";
+  if(lines.every(x=>/^\d+\.\s+/.test(x)))return "<ol>"+lines.map(x=>"<li>"+inlineBlog(x.replace(/^\d+\.\s+/,""))+"</li>").join("")+"</ol>";
+  if(/^>\s?/.test(first))return "<blockquote>"+inlineBlog(lines.map(x=>x.replace(/^>\s?/,"")).join("<br>"))+"</blockquote>";
+  return "<p>"+inlineBlog(lines.join("<br>"))+"</p>";
+ }).join("");
+}
 function renderBlogPage(a){
  const pageTitle=escBlog(a.seo_title||a.title),description=escBlog(a.seo_description||a.excerpt),image=escBlog(a.featured_image_url||""),alt=escBlog(a.image_alt||a.title),keywords=escBlog(a.seo_keywords||""),canonical="https://jupiterastro.in/blogs/"+encodeURIComponent(a.slug)+".html",dateValue=a.published_at||a.created_at||new Date().toISOString(),published=new Date(dateValue).toISOString(),modified=new Date(a.updated_at||dateValue).toISOString(),imageAbs=image?new URL(image,"https://jupiterastro.in").href:"",jsonLd=JSON.stringify({"@context":"https://schema.org","@type":"BlogPosting","headline":a.seo_title||a.title,"description":a.seo_description||a.excerpt,"image":imageAbs||undefined,"author":{"@type":"Person","name":a.author},"publisher":{"@type":"Organization","name":"Jupiter Astro","url":"https://jupiterastro.in"},"datePublished":published,"dateModified":modified,"mainEntityOfPage":canonical,"articleSection":a.category}).replace(/</g,"\\u003c");
  const dateParts=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date(dateValue)),dateMap=Object.fromEntries(dateParts.map(p=>[p.type,p.value])),date=escBlog(dateMap.day+"-"+dateMap.month+"-"+dateMap.year+" · "+dateMap.hour+":"+dateMap.minute),updated=!!(a.published_at&&a.updated_at&&a.updated_at>a.published_at);
