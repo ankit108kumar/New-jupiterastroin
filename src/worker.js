@@ -557,7 +557,7 @@ export default {
   if(url.pathname==="/api/health")return json({ok:true,service:"jupiterastro",environment:env.ENVIRONMENT||"production",visitorLogging:Boolean(env.VISITOR_DB)});
   if(url.pathname==="/api/dasha-overview")return dashaOverviewApi(request,env);
   if(url.pathname==="/api/cms/images"||url.pathname.startsWith("/media/blogs/"))return blogImageApi(request,env,url);
-  if(url.pathname.startsWith("/api/blogs")||url.pathname.startsWith("/api/cms/"))return blogApi(request,env,url);
+  if(url.pathname.startsWith("/api/blogs")||url.pathname.startsWith("/api/collections")||url.pathname.startsWith("/api/cms/"))return blogApi(request,env,url);
   if(url.pathname.startsWith("/api/admin/"))return admin(request,env,url);
   const track=navigation(request,url),id=track?visitorId(request):null;
   if(request.method==="GET"&&/^\/collections\/[a-z0-9-]+\.html$/.test(url.pathname)){const dynamic=await collectionPageRoute(request,env,url).catch(e=>{console.error("Collection page route failed",e);return new Response("Collection entry unavailable.",{status:503});});if(dynamic){if(track&&dynamic.ok&&env.VISITOR_DB)ctx.waitUntil(log(request,env,url,id).catch(e=>console.error("Visitor log failed",e)));if(track&&!hasCookie(request)){const headers=new Headers(dynamic.headers);headers.append("Set-Cookie",`ja_vid=${id}; Path=/; Max-Age=7776000; Secure; HttpOnly; SameSite=Lax`);return new Response(dynamic.body,{status:dynamic.status,statusText:dynamic.statusText,headers});}return dynamic;}}
