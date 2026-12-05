@@ -321,15 +321,16 @@ async function blogImageApi(request,env,url){
  if(url.pathname==="/api/cms/images"&&request.method==="POST"){
   let user;try{user=await protectedResearchIdentity(request,env);}catch{return json({ok:false,error:"Unable to validate session."},503);}
   if(!user)return json({ok:false,error:"Please sign in."},401);
-  const form=await request.formData(),featured=form.get("featured"),thumbnail=form.get("thumbnail");
+  const form=await request.formData(),featured=form.get("featured");
   const valid=file=>file&&typeof file==="object"&&file.size>0&&file.size<=5*1024*1024&&["image/webp","image/jpeg"].includes(file.type);
   const signatureValid=async file=>{const b=new Uint8Array(await file.slice(0,12).arrayBuffer());return file.type==="image/jpeg"?b[0]===0xff&&b[1]===0xd8&&b[2]===0xff:file.type==="image/webp"?b.length>=12&&String.fromCharCode(...b.slice(0,4))==="RIFF"&&String.fromCharCode(...b.slice(8,12))==="WEBP":false;};
-  if(!valid(featured)||!valid(thumbnail)||featured.type!==thumbnail.type)return json({ok:false,error:"Featured and thumbnail images must both be JPEG or WebP files, no larger than 5 MB each."},400);
-  if(!await signatureValid(featured)||!await signatureValid(thumbnail))return json({ok:false,error:"The uploaded image data does not match its declared file type."},400);
+  if(!valid(featured))return json({ok:false,error:"Banner image must be a JPEG or WebP file, no larger than 5 MB."},400);
+  if(!await signatureValid(featured))return json({ok:false,error:"The uploaded image data does not match its declared file type."},400);
   const extension=featured.type==="image/webp"?"webp":"jpg",base="blogs/"+crypto.randomUUID()+"/",meta={uploadedBy:user.email};
   const put=async(file,key)=>env.BLOG_MEDIA.put(key,await file.arrayBuffer(),{httpMetadata:{contentType:file.type,cacheControl:"public, max-age=31536000, immutable"},customMetadata:meta});
-  await Promise.all([put(featured,base+"featured."+extension),put(thumbnail,base+"thumbnail."+extension)]);
-  return json({ok:true,featuredImageUrl:"/media/"+base+"featured."+extension,thumbnailImageUrl:"/media/"+base+"thumbnail."+extension});
+  await put(featured,base+"featured."+extension);
+  const featuredImageUrl="/media/"+base+"featured."+extension;
+  return json({ok:true,featuredImageUrl,thumbnailImageUrl:featuredImageUrl});
  }
  if(url.pathname.startsWith("/media/blogs/")&&request.method==="GET"){
   const key=url.pathname.slice(7);if(key.includes("..")||key.includes("\\"))return new Response("Not found",{status:404});
