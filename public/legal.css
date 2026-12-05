@@ -3,7 +3,7 @@
 *{box-sizing:border-box}html{min-height:100%;scroll-behavior:smooth}body{margin:0;min-height:100vh;font-family:var(--sans);color:var(--ink);background:#ead2bd}
 body:before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background-image:url("/welcome-background.webp"),url("/welcome-art.svg");background-position:center center;background-size:cover;background-repeat:no-repeat;opacity:1}body:after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:linear-gradient(90deg,rgba(255,244,225,.18) 0%,rgba(255,242,220,.08) 48%,rgba(255,239,218,.12) 100%)}
 a{color:#965719;text-underline-offset:3px}a:hover{color:#6f3d0d}
-.legal-shell{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;padding:28px 0 0}
+.legal-shell{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;padding:0}
 .legal-top{width:min(1080px,100%);margin:0 auto 22px;display:flex;align-items:center;justify-content:space-between;gap:18px}
 .legal-brand{font:italic 700 34px/1 "Cormorant Garamond",Georgia,serif;letter-spacing:-.065em;color:#171a2b;text-decoration:none;text-shadow:0 1px 0 #fff9}
 .back-home{font-size:13px;font-weight:600;color:#81512b;text-decoration:none;border:1px solid rgba(132,83,35,.22);border-radius:999px;padding:9px 14px;background:rgba(255,250,244,.48);backdrop-filter:blur(12px)}
@@ -23,3 +23,6 @@ h1{font:700 clamp(34px,5vw,48px)/1.05 var(--sans);letter-spacing:-1.1px;margin:0
 .legal-footer{width:min(1080px,100%);margin:20px auto 0;display:flex;justify-content:space-between;align-items:center;gap:16px;color:#6c5847;font-size:12px}\n/* Shared footer spans the viewport and sits flush with the bottom of legal pages. */\n.legal-shell>.ja-site-footer{flex:0 0 auto;width:100%;margin:20px 0 0}
 .legal-footer nav{display:flex;gap:20px;flex-wrap:wrap}.legal-footer a{font-size:12px;color:#6c5847;text-decoration:none}.legal-footer a:hover{text-decoration:underline}
 @media(max-width:600px){.legal-shell{padding:18px 0 0}.legal-top{margin-bottom:14px}.legal-brand{font-size:28px}.legal-hero{border-radius:18px 18px 0 0;padding:23px 20px}.legal-content{border-radius:0 0 18px 18px;padding:23px 20px}.legal-content p,.legal-content li{font-size:13px}.legal-footer{align-items:flex-start;flex-direction:column;gap:8px}.legal-footer nav{gap:14px}}
+
+/* Legal pages use the shared site-wide Jupiter Astro header and footer. */
+.legal-shell>.ja-site-header{flex:0 0 auto;margin:0 0 22px}.legal-main{width:min(1080px,calc(100% - 48px))}@media(max-width:600px){.legal-shell>.ja-site-header{margin-bottom:14px}.legal-main{width:calc(100% - 24px)}}
