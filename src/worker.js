@@ -291,7 +291,10 @@ async function blogApi(request,env,url){
  if(p==="/api/blogs"&&m==="GET"){const r=await db.prepare("SELECT id,slug,title,excerpt,category,author,status,pinned,created_at,updated_at,published_at FROM blog_articles WHERE status='published' ORDER BY pinned DESC,COALESCE(published_at,created_at) DESC").all();return json({ok:true,articles:r.results||[]});}
  if(p.startsWith("/api/blogs/")&&m==="GET"){const slug=decodeURIComponent(p.slice(11));const a=await db.prepare("SELECT id,slug,title,excerpt,category,author,body,created_at,updated_at,published_at FROM blog_articles WHERE slug=? AND status='published'").bind(slug).first();return a?json({ok:true,article:a}):json({ok:false,error:"Article not found."},404);}
  if(!p.startsWith("/api/cms/"))return json({ok:false,error:"Not found."},404);
- const user=await firebaseIdentity(request);if(!user)return json({ok:false,error:"Please sign in again."},401);
+ let user;
+ try{user=await protectedResearchIdentity(request,env);}
+ catch(error){console.error("CMS session validation failed",error);return json({ok:false,error:"Unable to validate your Jupiter Astro session. Please try again."},503);}
+ if(!user)return json({ok:false,error:"Your Jupiter Astro session has expired. Please sign in again."},401);
  const editor=BLOG_EDITORS.has(user.email);
  if(p==="/api/cms/blogs"&&m==="GET"){const r=editor?await db.prepare("SELECT * FROM blog_articles ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'published' THEN 1 ELSE 2 END,updated_at DESC").all():await db.prepare("SELECT * FROM blog_articles WHERE created_by_email=? ORDER BY updated_at DESC").bind(user.email).all();return json({ok:true,role:editor?"editor":"contributor",articles:r.results||[]});}
  if(p==="/api/cms/blogs"&&m==="POST"){
