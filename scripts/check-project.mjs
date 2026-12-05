@@ -42,6 +42,30 @@ if (!workerSource.includes("path:url.pathname,")) errors.push("src/worker.js: vi
 if (!workerSource.includes("MAX_MEDIA_OBJECTS")) errors.push("src/worker.js: media library pagination guard is missing");
 if (!workerSource.includes("signatureValid")) errors.push("src/worker.js: image signature validation is missing");
 if (!workerSource.includes("Only authorised editors")) errors.push("src/worker.js: CMS editor authorization guard is missing");
+if (!workerSource.includes("featuredPosition=JSON.stringify(parseImagePosition(d.featured_image_position??a.featured_image_position))") ||
+    !workerSource.includes("thumbnailPosition=JSON.stringify(parseImagePosition(d.thumbnail_image_position??a.thumbnail_image_position))")) {
+  errors.push("src/worker.js: PUT must validate and persist both image-position settings");
+}
+if (!workerSource.includes("featuredPosition,thumbnailPosition")) {
+  errors.push("src/worker.js: article updates must bind both validated image positions");
+}
+const imageUploadStart = studioSource.indexOf("async function uploadCroppedImage()");
+const imageUploadEnd = studioSource.indexOf('$("blogImageFile").addEventListener("change"', imageUploadStart);
+const imageUploadHandler = studioSource.slice(imageUploadStart, imageUploadEnd);
+if (imageUploadStart < 0 || imageUploadEnd < 0 ||
+    !imageUploadHandler.includes("if(pendingImageFile){") ||
+    !imageUploadHandler.includes('form.append("featured",original,"featured.webp")')) {
+  errors.push("public/blog-studio.html: replacing an existing image must upload the newly selected full-frame image");
+}
+if (!studioSource.includes('function loadArticle(id){const a=articles.find(x=>x.id===id);if(!a)return;pendingImageFile=null;$("blogImageFile").value="";')) {
+  errors.push("public/blog-studio.html: loading an article must clear any pending image from the previous article");
+}
+const blogsSource = fs.readFileSync(path.join(publicDir, "blogs.html"), "utf8");
+if (!blogsSource.includes("pinned.featured_image_position") ||
+    !blogsSource.includes("transform-origin:'+fp.x+'% '+fp.y+'%'")) {
+  errors.push("public/blogs.html: pinned featured card must apply its saved banner position and zoom");
+}
+
 
 const studioSource = fs.readFileSync(path.join(publicDir, "blog-studio.html"), "utf8");
 if (!studioSource.includes("let cropCanvas=null") ||
