@@ -30,6 +30,11 @@ body{min-height:100vh;display:flex;flex-direction:column}.top{flex:none}.wrap{fl
 .crop-workspace{padding:20px}.crop-stage{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#211a15;touch-action:none;cursor:grab;user-select:none}.crop-stage:active,.crop-stage.is-dragging{cursor:grabbing}.crop-stage canvas{display:block;width:100%;height:100%;pointer-events:none}.crop-frame{position:absolute;left:0;top:50%;width:100%;aspect-ratio:4.1/1;transform:translateY(-50%);border:2px solid rgba(255,255,255,.98);box-shadow:0 0 0 999px rgba(0,0,0,.42);pointer-events:none}
 .crop-controls{display:flex;align-items:center;gap:13px;margin-top:17px}.crop-controls label{font-size:12px;font-weight:700;color:#684522}.crop-controls input{flex:1;accent-color:#b87537}.crop-dialog-foot{justify-content:flex-end;border-top:1px solid #eadbcb}
 @media(max-width:600px){.crop-modal{padding:8px}.crop-dialog{border-radius:13px}.crop-dialog-head,.crop-dialog-foot{padding:13px}.crop-workspace{padding:13px}.crop-controls{flex-wrap:wrap}.crop-controls input{min-width:100%}.crop-dialog-head p{max-width:240px}}
+
+/* The crop overlay is a custom div modal, so explicitly contain wheel/touch scroll. */
+.crop-modal{overscroll-behavior:contain;touch-action:pan-x pan-y}
+.crop-dialog{overscroll-behavior:contain}
+.crop-stage{overscroll-behavior:none}
 </style><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
 <link rel="stylesheet" href="/footer.css?v=1">
 <style>.rich-editor{min-height:280px;height:42vh;max-height:75vh;overflow-y:auto;overflow-x:hidden;resize:vertical;width:100%;padding:14px 15px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.82);color:var(--ink,#49382a);font:inherit;font-size:14px;line-height:1.7;outline:none;white-space:normal;overflow-wrap:anywhere}.rich-editor{scrollbar-gutter:stable}.rich-editor:focus{border-color:#bd7b3e;box-shadow:0 0 0 3px rgba(189,123,62,.13)}.rich-editor:empty:before{content:attr(data-placeholder);color:#988879;pointer-events:none}.rich-editor h2{font-size:1.35em;font-weight:750;margin:.8em 0 .4em}.rich-editor h3{font-size:1.15em;font-weight:700;margin:.75em 0 .35em}.rich-editor p{margin:.55em 0}.rich-editor ul,.rich-editor ol{padding-left:1.7em;margin:.5em 0}.rich-editor blockquote{border-left:3px solid #bd7b3e;padding-left:13px;margin:.7em 0;color:#806b59}.rich-editor a{color:#9b5c20;text-decoration:underline}.tool{min-width:34px;font-weight:650}.tool sub{font-size:9px}</style><style>
@@ -193,13 +198,55 @@ function drawCrop(){
  cropCtx.clearRect(0,0,cropCanvas.width,cropCanvas.height);cropCtx.fillStyle="#211a15";cropCtx.fillRect(0,0,cropCanvas.width,cropCanvas.height);
  cropCtx.drawImage(cropBitmap,cropOffsetX,cropOffsetY,cropBitmap.width*scale,cropBitmap.height*scale);
 }
+let cropPageScrollY=0,cropBodyOverflowBefore="";
+function lockCropPageScroll(){
+ if($("cropModal").dataset.scrollLocked==="1")return;
+ cropPageScrollY=window.scrollY;cropBodyOverflowBefore=document.body.style.overflow;
+ document.body.style.overflow="hidden";document.body.style.overscrollBehavior="none";
+ $("cropModal").dataset.scrollLocked="1";
+}
+function unlockCropPageScroll(){
+ if($("cropModal").dataset.scrollLocked!=="1")return;
+ document.body.style.overflow=cropBodyOverflowBefore;document.body.style.overscrollBehavior="";
+ delete $("cropModal").dataset.scrollLocked;
+ window.scrollTo({top:cropPageScrollY,left:0,behavior:"instant"});
+}
+function cropModalIsOpen(){return !$("cropModal").classList.contains("hidden");}
+/* Capture at document level: the overlay is a custom div, not a native <dialog>,
+   so modal semantics alone do not suppress document wheel/keyboard scrolling. */
+document.addEventListener("wheel",e=>{
+ if(!cropModalIsOpen())return;
+ e.preventDefault();e.stopImmediatePropagation();
+},{capture:true,passive:false});
+document.addEventListener("touchmove",e=>{
+ if(!cropModalIsOpen())return;
+ if(!e.target.closest("#cropModal")){e.preventDefault();e.stopImmediatePropagation();}
+},{capture:true,passive:false});
+document.addEventListener("keydown",e=>{
+ if(!cropModalIsOpen())return;
+ const key=e.key,range=e.target instanceof HTMLInputElement&&e.target.type==="range";
+ if(range&&key.startsWith("Arrow"))return;
+ if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(key)){
+  e.preventDefault();e.stopImmediatePropagation();
+  if(!cropBitmap)return;
+  const step=e.shiftKey?20:5;
+  if(key==="ArrowLeft")cropOffsetX+=step;
+  if(key==="ArrowRight")cropOffsetX-=step;
+  if(key==="ArrowUp")cropOffsetY+=step;
+  if(key==="ArrowDown")cropOffsetY-=step;
+  drawCrop();return;
+ }
+ if([" ","PageUp","PageDown","Home","End"].includes(key)){
+  e.preventDefault();e.stopImmediatePropagation();
+ }
+},{capture:true});
 function openCropEditor(bitmap,file=null){
  if(cropBitmap&&cropBitmap!==bitmap)cropBitmap.close?.();cropBitmap=bitmap;cropSourceFile=file;cropScale=1;
  const scale=Math.max(cropCanvas.width/bitmap.width,cropRectHeight/bitmap.height),w=bitmap.width*scale,h=bitmap.height*scale;
  cropOffsetX=(cropCanvas.width-w)/2;cropOffsetY=cropRectTop+(cropRectHeight-h)/2;
- $("cropZoom").value="1";drawCrop();$("cropModal").classList.remove("hidden");requestAnimationFrame(()=>cropStage.focus({preventScroll:true}));
+ $("cropZoom").value="1";drawCrop();lockCropPageScroll();$("cropModal").classList.remove("hidden");requestAnimationFrame(()=>cropStage.focus({preventScroll:true}));
 }
-function closeCropEditor(){$("cropModal").classList.add("hidden");if(cropBitmap){cropBitmap.close?.();cropBitmap=null;}cropSourceFile=null;cropDragging=false;}
+function closeCropEditor(){$("cropModal").classList.add("hidden");unlockCropPageScroll();if(cropBitmap){cropBitmap.close?.();cropBitmap=null;}cropSourceFile=null;cropDragging=false;}
 async function blobFromCanvas(canvas,type="image/webp",quality=.86){let blob=await new Promise(resolve=>canvas.toBlob(resolve,type,quality));if(!blob||blob.type!==type)blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.88));if(!blob)throw new Error("Could not prepare the cropped image.");return blob;}
 async function uploadCroppedImage(){
  if(!cropBitmap)return;const status=$("imageStatus");$("applyCrop").disabled=true;
