@@ -41,8 +41,27 @@ if (/Sitemap: .*\\\\n/.test(workerSource)) errors.push("src/worker.js: robots.tx
 if (!workerSource.includes("path:url.pathname,")) errors.push("src/worker.js: visitor paths should not persist query strings");
 if (!workerSource.includes("MAX_MEDIA_OBJECTS")) errors.push("src/worker.js: media library pagination guard is missing");
 if (!workerSource.includes("signatureValid")) errors.push("src/worker.js: image signature validation is missing");
+if (!workerSource.includes('crypto.subtle.digest("SHA-256",bytes)') ||
+    !workerSource.includes('env.BLOG_MEDIA.head(key)') ||
+    !workerSource.includes('reused:!!existing')) {
+  errors.push("src/worker.js: identical optimized blog uploads must reuse the existing content-addressed R2 object");
+}
+if (!workerSource.includes('request.method==="DELETE"') ||
+    !workerSource.includes('!BLOG_EDITORS.has(String(user.email||"").toLowerCase())') ||
+    !workerSource.includes('Only authorised editors can delete shared media.') ||
+    !workerSource.includes('featured_image_url IN (?,?) OR thumbnail_image_url IN (?,?)')) {
+  errors.push("src/worker.js: media deletion must be editor-only and blocked while any article references the image");
+}
+
 if (!workerSource.includes("Only authorised editors")) errors.push("src/worker.js: CMS editor authorization guard is missing");
 const studioSource = fs.readFileSync(path.join(publicDir, "blog-studio.html"), "utf8");
+if (!studioSource.includes('data-media-delete=') ||
+    !studioSource.includes('method:"DELETE"') ||
+    !studioSource.includes('featuredImageUrl:im.featuredImageUrl') ||
+    !studioSource.includes('confirm("Delete this image')) {
+  errors.push("public/blog-studio.html: shared media deletion controls must require explicit confirmation and call the protected Worker endpoint");
+}
+
 if (!workerSource.includes("featuredPosition=JSON.stringify(parseImagePosition(d.featured_image_position??a.featured_image_position))") ||
     !workerSource.includes("thumbnailPosition=JSON.stringify(parseImagePosition(d.thumbnail_image_position??a.thumbnail_image_position))")) {
   errors.push("src/worker.js: PUT must validate and persist both image-position settings");
@@ -110,7 +129,8 @@ if (!studioSource.includes('class="image-display-previews hidden"') ||
   errors.push("public/blog-studio.html: only a conditional single-banner preview and single-image upload workflow should remain");
 }
 if (!workerSource.includes('const form=await request.formData(),featured=form.get("featured");') ||
-    !workerSource.includes('await put(featured,base+"featured."+extension);') ||
+    !workerSource.includes('key="blogs/"+hash+"/featured."+extension') ||
+    !workerSource.includes('env.BLOG_MEDIA.put(key,bytes') ||
     !workerSource.includes('thumbnailImageUrl:featuredImageUrl')) {
   errors.push("src/worker.js: new blog image uploads must store one banner object and retain only a legacy thumbnail URL alias");
 }

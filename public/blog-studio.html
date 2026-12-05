@@ -294,6 +294,7 @@ async function blobFromCanvas(canvas,type="image/webp",quality=.86){let blob=awa
 async function uploadCroppedImage(){
  if(!cropBitmap||!cropSourceBlob)return;const status=$("imageStatus");$("applyCrop").disabled=true;
  try{
+  let reusedExistingImage=false;
   const baseScale=Math.max(cropCanvas.width/cropBitmap.width,cropRectHeight/cropBitmap.height)*cropScale;
   const imageW=cropBitmap.width*baseScale,imageH=cropBitmap.height*baseScale;
   const pos={x:Math.max(0,Math.min(100,(cropOffsetX/(cropCanvas.width-imageW||1))*100)),y:Math.max(0,Math.min(100,((cropOffsetY-cropRectTop)/(cropRectHeight-imageH||1))*100)),zoom:cropScale};
@@ -303,11 +304,11 @@ async function uploadCroppedImage(){
    status.textContent="Uploading full-frame image…";
    const response=await fetch("/api/cms/images",{method:"POST",body:form,credentials:"same-origin",cache:"no-store"}),result=await response.json().catch(()=>({}));
    if(!response.ok)throw new Error(result.error||"Image upload failed.");
-   featuredImageUrl=result.featuredImageUrl;thumbnailImageUrl=featuredImageUrl;pendingImageFile=null;$("blogImageFile").value="";
+   reusedExistingImage=!!result.reused;featuredImageUrl=result.featuredImageUrl;thumbnailImageUrl=featuredImageUrl;pendingImageFile=null;$("blogImageFile").value="";
    $("blogImagePreview").src=URL.createObjectURL(original);$("blogImagePreview").classList.remove("hidden");
   }
   $("editBlogImage").classList.remove("hidden");
-  status.textContent="Original image preserved. Display position updated.";updateSocialPreview();updateImageDisplayPreviews();closeCropEditor();
+  status.textContent=reusedExistingImage?"An identical image already exists in the shared library. The existing file was reused.":"Image uploaded to the shared library.";updateSocialPreview();updateImageDisplayPreviews();closeCropEditor();
  }catch(error){status.textContent=error.message;msg(error.message,true);}finally{$("applyCrop").disabled=false;}
 }
 
@@ -352,10 +353,21 @@ function updateSocialPreview(){
 ["title","excerpt","seoTitle","seoDescription","slug","body","imageAlt"].forEach(id=>$(id).addEventListener("input",updateSocialPreview));
 async function loadMediaLibrary(){
  $("mediaLibrary").classList.remove("hidden");$("mediaStatus").textContent="Loading shared images…";$("mediaGrid").innerHTML="";
- try{const data=await api("/api/cms/images"),images=data.images||[];if(!images.length){$("mediaStatus").textContent="No images in the shared library yet.";return;}
- $("mediaGrid").innerHTML=images.map((im,i)=>'<button type="button" data-media-index="'+i+'" style="border:1px solid var(--line);border-radius:10px;padding:6px;background:#fff;text-align:left;cursor:pointer"><img src="'+escapeHtml(im.featuredImageUrl)+'" alt="" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px"><span style="display:block;font-size:11px;padding:5px">Use this image</span></button>').join("");
- $("mediaGrid").querySelectorAll("[data-media-index]").forEach(button=>button.addEventListener("click",()=>{const im=images[Number(button.dataset.mediaIndex)];featuredImageUrl=im.featuredImageUrl;thumbnailImageUrl=featuredImageUrl;$("blogImagePreview").src=featuredImageUrl;$("blogImagePreview").classList.remove("hidden");$("editBlogImage").classList.remove("hidden");$("imageStatus").textContent="Existing image selected from the shared library.";$("mediaLibrary").classList.add("hidden");updateSocialPreview();updateImageDisplayPreviews();}));
- $("mediaStatus").textContent=(data.truncated?"Showing the first 1,000 media entries. ":"")+images.length+" image sets available.";
+ try{
+  const data=await api("/api/cms/images"),images=data.images||[];
+  if(!images.length){$("mediaStatus").textContent="No images in the shared library yet.";return;}
+  $("mediaGrid").innerHTML=images.map((im,i)=>'<div style="border:1px solid var(--line);border-radius:10px;padding:6px;background:#fff;display:flex;flex-direction:column;gap:5px"><img src="'+escapeHtml(im.featuredImageUrl)+'" alt="" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px"><button type="button" data-media-index="'+i+'" class="btn secondary" style="font-size:11px;padding:7px">Use this image</button><button type="button" data-media-delete="'+i+'" class="btn secondary" style="font-size:11px;padding:7px;color:#9b3e32;border-color:rgba(155,62,50,.28)">Delete from library</button></div>').join("");
+  $("mediaGrid").querySelectorAll("[data-media-index]").forEach(button=>button.addEventListener("click",()=>{
+   const im=images[Number(button.dataset.mediaIndex)];featuredImageUrl=im.featuredImageUrl;thumbnailImageUrl=featuredImageUrl;$("blogImagePreview").src=featuredImageUrl;$("blogImagePreview").classList.remove("hidden");$("editBlogImage").classList.remove("hidden");$("imageStatus").textContent="Existing image selected from the shared library.";$("mediaLibrary").classList.add("hidden");updateSocialPreview();updateImageDisplayPreviews();
+  }));
+  $("mediaGrid").querySelectorAll("[data-media-delete]").forEach(button=>button.addEventListener("click",async()=>{
+   const im=images[Number(button.dataset.mediaDelete)];if(!im)return;
+   if(!confirm("Delete this image from the shared media library? Images used by any article cannot be deleted."))return;
+   button.disabled=true;button.textContent="Deleting…";
+   try{await api("/api/cms/images",{method:"DELETE",body:JSON.stringify({featuredImageUrl:im.featuredImageUrl})});$("mediaStatus").textContent="Image deleted from the shared media library.";await loadMediaLibrary();}
+   catch(error){$("mediaStatus").textContent=error.message;button.disabled=false;button.textContent="Delete from library";}
+  }));
+  $("mediaStatus").textContent=(data.truncated?"Showing the first 1,000 media entries. ":"")+images.length+" image sets available. Identical new uploads are automatically reused.";
  }catch(error){$("mediaStatus").textContent=error.message;}
 }
 $("openMediaLibrary").addEventListener("click",loadMediaLibrary);$("closeMediaLibrary").addEventListener("click",()=>$("mediaLibrary").classList.add("hidden"));
