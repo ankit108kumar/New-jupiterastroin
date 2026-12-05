@@ -2,7 +2,7 @@ const TYPES = new Set(["mantra","story","scripture","wisdom"]);
 const SCHEMA = "CREATE TABLE IF NOT EXISTS collection_entries (id INTEGER PRIMARY KEY AUTOINCREMENT,slug TEXT NOT NULL UNIQUE,title TEXT NOT NULL,collection_type TEXT NOT NULL DEFAULT 'wisdom',summary TEXT NOT NULL DEFAULT '',body TEXT NOT NULL,structured_data TEXT NOT NULL DEFAULT '{}',author TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','published','rejected')),created_by_email TEXT NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,published_at TEXT,featured_image_url TEXT NOT NULL DEFAULT '',featured_image_position TEXT NOT NULL DEFAULT '{\"x\":50,\"y\":50,\"zoom\":1}',image_alt TEXT NOT NULL DEFAULT '',seo_title TEXT NOT NULL DEFAULT '',seo_description TEXT NOT NULL DEFAULT '',seo_keywords TEXT NOT NULL DEFAULT '')";
 let ready = null;
 export async function ensureCollectionSchema(db) {
-  if (!ready) ready = db.prepare(SCHEMA).run().catch(error => { ready = null; throw error; });
+  if (!ready) ready = (async()=>{await db.prepare(SCHEMA).run();await db.prepare("CREATE TABLE IF NOT EXISTS collection_seed_state (seed_key TEXT PRIMARY KEY, seeded_at TEXT NOT NULL)").run();})().catch(error => { ready = null; throw error; });
   await ready;
 }
 const clean = (v,n) => String(v ?? "").trim().slice(0,n);
@@ -21,8 +21,10 @@ const samples = [
  {slug:"bhagavad-gita-2-47",title:"Bhagavad Gita · Chapter 2, Verse 47",type:"scripture",summary:"A foundational verse on action, responsibility and freedom from attachment to the fruits of work.",data:{source:"Bhagavad Gita 2.47",tradition:"Mahābhārata · Bhīṣma Parva",scripture:"Bhagavad Gita",chapter:"2 · Sāṅkhya Yoga",verse:"47",sanskrit:"कर्मण्येवाधिकारस्ते मा फलेषु कदाचन ।\nमा कर्मफलहेतुर्भूर्मा ते सङ्गोऽस्त्वकर्मणि ॥",transliteration:"karmaṇy evādhikāras te mā phaleṣu kadācana; mā karma-phala-hetur bhūr mā te saṅgo ’stv akarmaṇi.",translation:"Your sphere of choice is action, not a claim over its results. Do not make the fruits of action your sole motive, and do not become attached to inaction.",word_meaning:"karmaṇi — in action; eva — indeed; adhikāraḥ — scope or right; te — your; mā — do not; phaleṣu — in the fruits; kadācana — at any time."},body:"# Context\n\nKṛṣṇa speaks to Arjuna as he struggles with the demands of action and responsibility. The verse forms part of a wider teaching on disciplined action.\n\n## Understanding the teaching\n\nThe verse does not ask a person to abandon outcomes or responsibility. It redirects attention to the integrity of action while loosening possessiveness toward results. It also cautions against using non-action as an escape.\n\n## Study note\n\nRead this verse with the surrounding verses of Chapter 2. Its meaning is best understood within the Gītā’s wider discussion of duty, discernment and yoga."}
 ];
 export async function seedCollectionSamples(db) {
+  const seeded=await db.prepare("SELECT seed_key FROM collection_seed_state WHERE seed_key=?").bind("initial-samples-v1").first();if(seeded)return;
   const stamp="2026-12-05T00:00:00.000Z";
   for(const row of samples) await db.prepare("INSERT OR IGNORE INTO collection_entries(slug,title,collection_type,summary,body,structured_data,author,status,created_by_email,created_at,updated_at,published_at) VALUES(?,?,?,?,?,?,?,'published','samples@jupiterastro.in',?,?,?)").bind(row.slug,row.title,row.type,row.summary,row.body,JSON.stringify(row.data),"",stamp,stamp,stamp).run();
+  await db.prepare("INSERT OR IGNORE INTO collection_seed_state(seed_key,seeded_at) VALUES(?,?)").bind("initial-samples-v1",new Date().toISOString()).run();
 }
 export async function collectionsApi(request,env,url,auth,cleanupMedia) {
   const db=env.VISITOR_DB;if(!db)return reply({ok:false,error:"Collections database is unavailable."},503);
