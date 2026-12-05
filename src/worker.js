@@ -296,6 +296,16 @@ async function seedLegacyBlogs(db,request,env){
 
 async function blogImageApi(request,env,url){
  if(!env.BLOG_MEDIA)return json({ok:false,error:"BLOG_MEDIA R2 binding is unavailable."},503);
+ if(url.pathname==="/api/cms/images"&&request.method==="GET"){
+  let user;try{user=await protectedResearchIdentity(request,env);}catch{return json({ok:false,error:"Unable to validate session."},503);}
+  if(!user)return json({ok:false,error:"Please sign in."},401);
+  const email=String(user.email||"").toLowerCase(),editors=new Set(["consult@jupiterastrology108.com","ankit.onlinemeetings@gmail.com","rosstriebbiani@gmail.com"]);
+  if(!editors.has(email))return json({ok:false,error:"Only authorised editors can browse the shared media library."},403);
+  const objects=await env.BLOG_MEDIA.list({prefix:"blogs/",limit:1000}),groups=new Map();
+  for(const object of objects.objects||[]){const match=object.key.match(/^(blogs\\/[^/]+\\/)(featured|thumbnail)\\.webp$/);if(!match)continue;const group=groups.get(match[1])||{};group[match[2]]=object;groups.set(match[1],group);}
+  const items=[...groups.entries()].filter(([,g])=>g.featured).map(([prefix,g])=>({featuredImageUrl:"/media/"+g.featured.key,thumbnailImageUrl:g.thumbnail?"/media/"+g.thumbnail.key:"",uploadedAt:g.featured.uploaded?.toISOString?.()||null,size:g.featured.size||0})).sort((a,b)=>String(b.uploadedAt).localeCompare(String(a.uploadedAt)));
+  return json({ok:true,images:items,truncated:!!objects.truncated});
+ }
  if(url.pathname==="/api/cms/images"&&request.method==="POST"){
   let user;try{user=await protectedResearchIdentity(request,env);}catch{return json({ok:false,error:"Unable to validate session."},503);}
   if(!user)return json({ok:false,error:"Please sign in."},401);
