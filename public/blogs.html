@@ -73,7 +73,7 @@ h1{margin:0;color:#432b1a;font-size:clamp(36px,5vw,56px);line-height:1.04;letter
 @media(max-width:560px){.site-header,.page-shell,.site-footer{width:calc(100% - 26px)}.site-header{padding:19px 0 15px}.brand{font-size:31px}.header-nav{gap:12px}.header-nav a{font-size:11px}.header-nav .home-link{padding:8px 11px}.intro{padding:25px 21px 23px;border-radius:19px 19px 0 0}h1{font-size:38px;letter-spacing:-1.5px}.intro-copy{font-size:15px}.content-panel{padding:22px 15px 24px;border-radius:0 0 19px 19px}.section-heading h2{font-size:18px}.featured{border-radius:15px}.feature-art{min-height:190px}.featured-copy{padding:22px}.featured h3{font-size:27px}.blog-grid{grid-template-columns:1fr 1fr;gap:11px}.card-body{padding:12px}.card-body h3{font-size:13px}.card-body p{font-size:11px}.card-footer{font-size:9px}.card-art .symbol{font-size:54px}.filters{gap:6px}.filter{padding:7px 10px;font-size:10px}.site-footer{flex-direction:column;padding-bottom:18px}}
 @media(max-width:380px){.blog-grid{grid-template-columns:1fr}.header-nav a:not(.home-link){display:none}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
-.feature-art img{width:100%;height:100%;object-fit:cover;display:block}.card-art img{width:100%;height:100%;object-fit:cover;display:block}.feature-art.has-image{background:#211b31}.card-art.has-image{background:#eee5d9}</style>
+.feature-art img{width:100%;height:100%;object-fit:cover;display:block}.card-art img{width:100%;height:100%;object-fit:cover;display:block}.feature-art.has-image{background:#211b31}.card-art.has-image{background:#eee5d9}.blog-card{display:flex;flex-direction:column}.blog-card>a{flex:1}.blog-share{display:inline-flex;align-self:flex-end;align-items:center;gap:5px;margin:0 13px 13px;border:1px solid rgba(154,101,54,.28);border-radius:999px;padding:7px 12px;background:rgba(255,250,242,.88);color:#86501f;font:700 11px Inter,Arial,sans-serif;cursor:pointer}.blog-share:hover{background:#f6e6d3}.featured-share{margin:12px 0 0 0}.blog-share:focus-visible{outline:2px solid #b77a3c;outline-offset:3}</style>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
 <link rel="stylesheet" href="/footer.css?v=1">
 </head>
@@ -148,6 +148,16 @@ h1{margin:0;color:#432b1a;font-size:clamp(36px,5vw,56px);line-height:1.04;letter
  let articles=[],category="all";
  const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const artClasses=["art-two","art-three","art-four","art-five","art-six",""];
+ function shareLink(title,url){
+  const link=new URL(url,location.origin).href;
+  if(navigator.share){navigator.share({title,text:"Read this article on Jupiter Astro",url:link}).catch(error=>{if(error?.name!=="AbortError")window.prompt("Share this Jupiter Astro blog link:",link);});}
+  else window.prompt("Share this Jupiter Astro blog link:",link);
+ }
+ function addShareButton(parent,title,url,label){
+  const button=document.createElement("button");button.type="button";button.className="blog-share";button.textContent="↗ "+label;
+  button.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();shareLink(title,url);});
+  parent.appendChild(button);return button;
+ }
  function draw(){
   const q=search.value.trim().toLowerCase();
   const list=articles.filter(a=>(category==="all"||a.category.toLowerCase()===category)&&(!q||(a.title+" "+a.excerpt+" "+a.category+" "+a.author).toLowerCase().includes(q)));
@@ -155,6 +165,7 @@ h1{margin:0;color:#432b1a;font-size:clamp(36px,5vw,56px);line-height:1.04;letter
    const visual=a.thumbnail_image_url?'<img src="'+esc(a.thumbnail_image_url)+'" alt="'+esc(a.image_alt||a.title)+'" loading="lazy" decoding="async">':'<span class="symbol">'+["✧","☉","☽","✳","♃","◇"][i%6]+'</span>';
    return '<article class="blog-card" data-category="'+esc(a.category.toLowerCase())+'" data-search="'+esc((a.title+" "+a.excerpt+" "+a.author).toLowerCase())+'"><a href="/blogs/'+encodeURIComponent(a.slug)+'.html" style="text-decoration:none;display:block"><div class="card-art '+artClasses[i%artClasses.length]+(a.thumbnail_image_url?' has-image':'')+'" aria-hidden="true">'+visual+'</div><div class="card-body"><p class="card-category">'+esc(a.category)+'</p><h3>'+esc(a.title)+'</h3><p>'+esc(a.excerpt)+'</p><p class="card-author">By '+esc(a.author)+'</p><div class="card-footer"><span>'+esc((a.published_at||a.created_at||"").slice(0,10))+'</span><span>Read article ↗</span></div></div></a></article>';
   }).join("");
+  grid.querySelectorAll(".blog-card").forEach((card,index)=>{if(!card.querySelector(".blog-share"))addShareButton(card,list[index].title,"/blogs/"+encodeURIComponent(list[index].slug)+".html","Share article");});
   empty.style.display=list.length?"none":"block";
  }
  fetch("/api/blogs").then(r=>r.ok?r.json():Promise.reject()).then(data=>{
@@ -162,6 +173,10 @@ h1{margin:0;color:#432b1a;font-size:clamp(36px,5vw,56px);line-height:1.04;letter
   const pinned=articles.find(a=>a.pinned)||articles[0];
   if(pinned){
    featured.href="/blogs/"+encodeURIComponent(pinned.slug)+".html";
+   let featureShare=featured.parentElement.querySelector(".featured-share");
+   if(!featureShare){featureShare=addShareButton(featured.parentElement,pinned.title,"/blogs/"+encodeURIComponent(pinned.slug)+".html","Share featured article");featureShare.classList.add("featured-share");}
+   featureShare.dataset.shareTitle=pinned.title;featureShare.onclick=event=>{event.preventDefault();event.stopPropagation();shareLink(pinned.title,"/blogs/"+encodeURIComponent(pinned.slug)+".html");};
+
    featured.setAttribute("aria-label","Read featured article: "+pinned.title);
    featured.querySelector(".featured h3").textContent=pinned.title;
    featured.querySelector(".featured-copy>p:not(.pill)").textContent=pinned.excerpt;
