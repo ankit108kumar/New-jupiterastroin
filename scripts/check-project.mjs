@@ -129,7 +129,7 @@ if (!studioSource.includes('class="image-display-previews hidden"') ||
   errors.push("public/blog-studio.html: only a conditional single-banner preview and single-image upload workflow should remain");
 }
 if (!workerSource.includes('const form=await request.formData(),featured=form.get("featured");') ||
-    !workerSource.includes('const key="blogs/"+hash+"/featured."+extension') ||
+    !workerSource.includes('key="blogs/"+hash+"/featured."+extension') ||
     !workerSource.includes('env.BLOG_MEDIA.put(key,bytes') ||
     !workerSource.includes('thumbnailImageUrl:featuredImageUrl')) {
   errors.push("src/worker.js: new blog image uploads must store one banner object and retain only a legacy thumbnail URL alias");
