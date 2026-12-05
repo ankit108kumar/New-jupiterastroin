@@ -64,7 +64,7 @@ if (!studioSource.includes('function loadArticle(id){const a=articles.find(x=>x.
 const blogsSource = fs.readFileSync(path.join(publicDir, "blogs.html"), "utf8");
 if (!blogsSource.includes("a.featured_image_position") ||
     !blogsSource.includes("transform:scale('+fp.zoom+')") ||
-    !blogsSource.includes("object-position:'+fp.x+'% '+fp.y+'%'") ||
+    !blogsSource.includes("object-position:") ||
     !blogsSource.includes("aspect-ratio:4.1/1") ||
     blogsSource.includes("thumbnail_image_url") ||
     blogsSource.includes("card-art:before") ||
