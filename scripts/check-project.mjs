@@ -43,6 +43,21 @@ if (!workerSource.includes("MAX_MEDIA_OBJECTS")) errors.push("src/worker.js: med
 if (!workerSource.includes("signatureValid")) errors.push("src/worker.js: image signature validation is missing");
 if (!workerSource.includes("Only authorised editors")) errors.push("src/worker.js: CMS editor authorization guard is missing");
 
+const studioSource = fs.readFileSync(path.join(publicDir, "blog-studio.html"), "utf8");
+const cropCanvasDeclaration = studioSource.indexOf('const cropCanvas=$("cropCanvas")');
+const cropStateDeclaration = studioSource.indexOf("let cropBitmap=");
+if (cropCanvasDeclaration < 0 || cropStateDeclaration < 0 || cropCanvasDeclaration > cropStateDeclaration) {
+  errors.push("public/blog-studio.html: cropCanvas must be initialized before cropRectHeight reads its dimensions");
+}
+if (!workerSource.includes("const BLOG_SCHEMA=`") ||
+    !workerSource.includes(`DEFAULT '{"x":50,"y":50,"zoom":1}'`)) {
+  errors.push("src/worker.js: BLOG_SCHEMA must use a valid template literal and preserve image-position defaults");
+}
+const wranglerConfig = JSON.parse(fs.readFileSync(path.join(root, "wrangler.jsonc"), "utf8"));
+if (!Object.prototype.hasOwnProperty.call(wranglerConfig, "previews")) {
+  errors.push("wrangler.jsonc: Cloudflare preview configuration is missing");
+}
+
 console.log("Checked " + checked.length + " source files.");
 if (errors.length) {
   for (const error of errors) console.error("FAIL " + error);
