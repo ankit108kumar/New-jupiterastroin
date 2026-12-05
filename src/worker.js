@@ -92,7 +92,7 @@ function record(request,url,id) {
     id, ip:request.headers.get("CF-Connecting-IP")||"", country:cf.country||"",
     region:cf.region||cf.regionCode||"", city:cf.city||"", postal:cf.postalCode||"",
     lat:cf.latitude||"", lon:cf.longitude||"", timezone:cf.timezone||"",
-    asn:cf.asn||null, colo:cf.colo||"", path:url.pathname+url.search,
+    asn:cf.asn||null, colo:cf.colo||"", path:url.pathname,
     referrer:request.headers.get("Referer")||"", ua:ua.slice(0,1000),
     browser:/Edg\//.test(ua)?"Edge":/Firefox\//.test(ua)?"Firefox":/Chrome\//.test(ua)?"Chrome":/Safari\//.test(ua)?"Safari":"Other",
     os:/Windows NT/i.test(ua)?"Windows":/Mac OS X/i.test(ua)?"macOS":/Android/i.test(ua)?"Android":/iPhone|iPad|iPod/i.test(ua)?"iOS":/Linux/i.test(ua)?"Linux":"Other",
@@ -276,9 +276,7 @@ function renderBlogPage(a){
 }
 
 async function seedLegacyBlogs(db,request,env){
- const count=await db.prepare("SELECT COUNT(*) AS n FROM blog_articles").first();
- if(count&&count.n>0)return;
- const slugs=["understanding-planetary-transits","reading-a-birth-chart","shadbala-planetary-strength","systematic-transit-analysis","nakshatras-and-padas","technology-in-astrological-practice","introduction-to-divisional-charts"];
+  const slugs=["understanding-planetary-transits","reading-a-birth-chart","shadbala-planetary-strength","systematic-transit-analysis","nakshatras-and-padas","technology-in-astrological-practice","introduction-to-divisional-charts"];
  for(const slug of slugs){
   try{
    const u=new URL("/blogs/"+slug+".html",request.url),res=await env.ASSETS.fetch(new Request(u.toString()));if(!res.ok)continue;
@@ -301,19 +299,23 @@ async function blogImageApi(request,env,url){
   if(!user)return json({ok:false,error:"Please sign in."},401);
   const email=String(user.email||"").toLowerCase(),editors=new Set(["consult@jupiterastrology108.com","ankit.onlinemeetings@gmail.com","rosstriebbiani@gmail.com"]);
   if(!editors.has(email))return json({ok:false,error:"Only authorised editors can browse the shared media library."},403);
-  const objects=await env.BLOG_MEDIA.list({prefix:"blogs/",limit:1000}),groups=new Map();
-  for(const object of objects.objects||[]){const parts=object.key.split("/");if(parts.length!==3||parts[0]!=="blogs")continue;const match=parts[2].match(/^(featured|thumbnail)\.(webp|jpg)$/);if(!match)continue;const prefix=parts[0]+"/"+parts[1]+"/",kind=match[1];const group=groups.get(prefix)||{};group[kind]=object;groups.set(prefix,group);}
+  const objects=[],MAX_MEDIA_OBJECTS=10000;let cursor,more=true;
+  while(more&&objects.length<MAX_MEDIA_OBJECTS){const page=await env.BLOG_MEDIA.list({prefix:"blogs/",limit:1000,...(cursor?{cursor}:{})});objects.push(...(page.objects||[]));more=!!page.truncated;cursor=page.cursor;}
+  const groups=new Map();
+  for(const object of objects){const parts=object.key.split("/");if(parts.length!==3||parts[0]!=="blogs")continue;const match=parts[2].match(/^(featured|thumbnail)\.(webp|jpg)$/);if(!match)continue;const prefix=parts[0]+"/"+parts[1]+"/",kind=match[1];const group=groups.get(prefix)||{};group[kind]=object;groups.set(prefix,group);}
   const items=[...groups.entries()].filter(([,g])=>g.featured).map(([prefix,g])=>({featuredImageUrl:"/media/"+g.featured.key,thumbnailImageUrl:g.thumbnail?"/media/"+g.thumbnail.key:"",uploadedAt:g.featured.uploaded?.toISOString?.()||null,size:g.featured.size||0})).sort((a,b)=>String(b.uploadedAt).localeCompare(String(a.uploadedAt)));
-  return json({ok:true,images:items,truncated:!!objects.truncated});
+  return json({ok:true,images:items,truncated:more});
  }
  if(url.pathname==="/api/cms/images"&&request.method==="POST"){
   let user;try{user=await protectedResearchIdentity(request,env);}catch{return json({ok:false,error:"Unable to validate session."},503);}
   if(!user)return json({ok:false,error:"Please sign in."},401);
   const form=await request.formData(),featured=form.get("featured"),thumbnail=form.get("thumbnail");
   const valid=file=>file&&typeof file==="object"&&file.size>0&&file.size<=5*1024*1024&&["image/webp","image/jpeg"].includes(file.type);
-  if(!valid(featured)||!valid(thumbnail)||featured.type!==thumbnail.type)return json({ok:false,error:"The optimised featured and thumbnail images must both be valid WebP or JPEG files, no larger than 5 MB each."},400);
+  const signatureValid=async file=>{const b=new Uint8Array(await file.slice(0,12).arrayBuffer());return file.type==="image/jpeg"?b[0]===0xff&&b[1]===0xd8&&b[2]===0xff:file.type==="image/webp"?b.length>=12&&String.fromCharCode(...b.slice(0,4))==="RIFF"&&String.fromCharCode(...b.slice(8,12))==="WEBP":false;};
+  if(!valid(featured)||!valid(thumbnail)||featured.type!==thumbnail.type)return json({ok:false,error:"Featured and thumbnail images must both be JPEG or WebP files, no larger than 5 MB each."},400);
+  if(!await signatureValid(featured)||!await signatureValid(thumbnail))return json({ok:false,error:"The uploaded image data does not match its declared file type."},400);
   const extension=featured.type==="image/webp"?"webp":"jpg",base="blogs/"+crypto.randomUUID()+"/",meta={uploadedBy:user.email};
-  const put=(file,key)=>env.BLOG_MEDIA.put(key,file.stream(),{httpMetadata:{contentType:file.type,cacheControl:"public, max-age=31536000, immutable"},customMetadata:meta});
+  const put=async(file,key)=>env.BLOG_MEDIA.put(key,await file.arrayBuffer(),{httpMetadata:{contentType:file.type,cacheControl:"public, max-age=31536000, immutable"},customMetadata:meta});
   await Promise.all([put(featured,base+"featured."+extension),put(thumbnail,base+"thumbnail."+extension)]);
   return json({ok:true,featuredImageUrl:"/media/"+base+"featured."+extension,thumbnailImageUrl:"/media/"+base+"thumbnail."+extension});
  }
@@ -358,7 +360,13 @@ async function blogApi(request,env,url){
   if(d.pinned&&status==="published")await db.prepare("UPDATE blog_articles SET pinned=0 WHERE id<>?").bind(id).run();
   await db.prepare("UPDATE blog_articles SET slug=?,title=?,excerpt=?,category=?,author=?,body=?,status=?,pinned=?,updated_at=?,published_at=?,featured_image_url=?,thumbnail_image_url=?,image_alt=?,image_prompt=?,seo_title=?,seo_description=?,seo_keywords=? WHERE id=?").bind(slug,title,excerpt,category,author,body,status,d.pinned&&status==="published"?1:0,now,status==="published"?(a.published_at||now):null,featuredImageUrl,thumbnailImageUrl,imageAlt,imagePrompt,seoTitle,seoDescription,seoKeywords,id).run();return json({ok:true,message:"Article updated."});
  }
- if(mt&&m==="DELETE"){if(!editor)return json({ok:false,error:"Only authorised editors can delete articles."},403);const article=await db.prepare("SELECT featured_image_url,thumbnail_image_url FROM blog_articles WHERE id=?").bind(+mt[1]).first();await db.prepare("DELETE FROM blog_articles WHERE id=?").bind(+mt[1]).run();if(env.BLOG_MEDIA&&article){const keys=[article.featured_image_url,article.thumbnail_image_url].map(v=>String(v||"").startsWith("/media/")?String(v).slice(7):"").filter(Boolean);if(keys.length)await env.BLOG_MEDIA.delete(keys);}return json({ok:true});}
+ if(mt&&m==="DELETE"){
+  if(!editor)return json({ok:false,error:"Only authorised editors can delete articles."},403);
+  const id=+mt[1],article=await db.prepare("SELECT featured_image_url,thumbnail_image_url FROM blog_articles WHERE id=?").bind(id).first();
+  await db.prepare("DELETE FROM blog_articles WHERE id=?").bind(id).run();
+  if(env.BLOG_MEDIA&&article){const keys=[article.featured_image_url,article.thumbnail_image_url].map(v=>String(v||"").startsWith("/media/blogs/")?String(v).slice(7):"").filter(Boolean);for(const key of new Set(keys)){const refs=await db.prepare("SELECT COUNT(*) AS n FROM blog_articles WHERE featured_image_url=? OR thumbnail_image_url=?").bind("/media/"+key,"/media/"+key).first();if(!refs?.n)await env.BLOG_MEDIA.delete(key);}}
+  return json({ok:true});
+ }
  return json({ok:false,error:"Not found."},404);
 }
 
