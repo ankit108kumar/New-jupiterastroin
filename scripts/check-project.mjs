@@ -49,6 +49,12 @@ const cropStateDeclaration = studioSource.indexOf("let cropBitmap=");
 if (cropCanvasDeclaration < 0 || cropStateDeclaration < 0 || cropCanvasDeclaration > cropStateDeclaration) {
   errors.push("public/blog-studio.html: cropCanvas must be initialized before cropRectHeight reads its dimensions");
 }
+
+if (!studioSource.includes("function initializeCropEditor()") ||
+    !studioSource.includes("initializeCropEditor();") ||
+    !studioSource.includes("let cropCanvas=null")) {
+  errors.push("public/blog-studio.html: image editor must initialize lazily when opened");
+}
 if (!workerSource.includes("const BLOG_SCHEMA=`") ||
     !workerSource.includes(`DEFAULT '{"x":50,"y":50,"zoom":1}'`)) {
   errors.push("src/worker.js: BLOG_SCHEMA must use a valid template literal and preserve image-position defaults");
