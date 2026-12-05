@@ -27,7 +27,7 @@ body{min-height:100vh;display:flex;flex-direction:column}.top{flex:none}.wrap{fl
 .crop-dialog{width:min(900px,100%);max-height:92vh;overflow:auto;border:1px solid rgba(255,255,255,.8);border-radius:18px;background:#fffaf4;box-shadow:0 24px 80px rgba(0,0,0,.28)}
 .crop-dialog-head,.crop-dialog-foot{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:17px 20px}
 .crop-dialog-head{border-bottom:1px solid #eadbcb}.crop-dialog-head h2{margin:0;color:#493322;font-size:19px}.crop-dialog-head p,.crop-help{margin:5px 0 0;color:#806d5b;font-size:12px;line-height:1.5}
-.crop-workspace{padding:20px}.crop-stage{position:relative;width:100%;aspect-ratio:4.1/1;overflow:hidden;background:#211a15;touch-action:none;cursor:grab;user-select:none}.crop-stage:active{cursor:grabbing}.crop-stage canvas{display:block;width:100%;height:100%;pointer-events:none}.crop-frame{position:absolute;inset:0;border:2px solid rgba(255,255,255,.95);box-shadow:0 0 0 999px rgba(0,0,0,.36);pointer-events:none}
+.crop-workspace{padding:20px}.crop-stage{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#211a15;touch-action:none;cursor:grab;user-select:none}.crop-stage:active{cursor:grabbing}.crop-stage canvas{display:block;width:100%;height:100%;pointer-events:none}.crop-frame{position:absolute;left:0;top:50%;width:100%;aspect-ratio:4.1/1;transform:translateY(-50%);border:2px solid rgba(255,255,255,.98);box-shadow:0 0 0 999px rgba(0,0,0,.42);pointer-events:none}
 .crop-controls{display:flex;align-items:center;gap:13px;margin-top:17px}.crop-controls label{font-size:12px;font-weight:700;color:#684522}.crop-controls input{flex:1;accent-color:#b87537}.crop-dialog-foot{justify-content:flex-end;border-top:1px solid #eadbcb}
 @media(max-width:600px){.crop-modal{padding:8px}.crop-dialog{border-radius:13px}.crop-dialog-head,.crop-dialog-foot{padding:13px}.crop-workspace{padding:13px}.crop-controls{flex-wrap:wrap}.crop-controls input{min-width:100%}.crop-dialog-head p{max-width:240px}}
 </style><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
@@ -99,7 +99,7 @@ body{min-height:100vh;display:flex;flex-direction:column}.top{flex:none}.wrap{fl
 </div></div></section><div id="cropModal" class="crop-modal hidden" role="dialog" aria-modal="true" aria-labelledby="cropTitle">
  <div class="crop-dialog">
   <div class="crop-dialog-head"><div><h2 id="cropTitle">Edit featured image</h2><p>Drag to reposition · Zoom to adjust · The frame shows exactly what will appear in the article</p></div><button type="button" class="btn secondary" id="closeCropEditor">Cancel</button></div>
-  <div class="crop-workspace"><div class="crop-stage"><canvas id="cropCanvas" width="1200" height="293" aria-label="Draggable featured image crop"></canvas><div class="crop-frame" aria-hidden="true"></div></div>
+  <div class="crop-workspace"><div class="crop-stage"><canvas id="cropCanvas" width="1200" height="675" aria-label="Draggable featured image crop"></canvas><div class="crop-frame" aria-hidden="true"></div></div>
    <div class="crop-controls"><label for="cropZoom">Zoom</label><input id="cropZoom" type="range" min="1" max="3" step=".01" value="1"><button type="button" class="btn secondary" id="resetCrop">Reset position</button></div>
    <p class="crop-help">Only the area inside the frame will be saved. You can change this crop again before publishing.</p>
   </div>
@@ -181,16 +181,17 @@ function updateSeoCounts(){$("seoTitleCount").textContent=$("seoTitle").value.le
 ["seoTitle","seoDescription"].forEach(id=>$(id).addEventListener("input",updateSeoCounts));
 let cropBitmap=null,cropScale=1,cropOffsetX=0,cropOffsetY=0,cropDragging=false,cropLastX=0,cropLastY=0,cropSourceFile=null;
 const cropCanvas=$("cropCanvas"),cropCtx=cropCanvas.getContext("2d"),cropStage=document.querySelector(".crop-stage");
+const cropRectHeight=cropCanvas.width/4.1,cropRectTop=(cropCanvas.height-cropRectHeight)/2;
 function clampCropOffsets(){
- const base=Math.max(cropCanvas.width/cropBitmap.width,cropCanvas.height/cropBitmap.height)*cropScale;
+ const base=Math.max(cropCanvas.width/cropBitmap.width,cropRectHeight/cropBitmap.height)*cropScale;
  const w=cropBitmap.width*base,h=cropBitmap.height*base;
  cropOffsetX=Math.min(0,Math.max(cropCanvas.width-w,cropOffsetX));
- cropOffsetY=Math.min(0,Math.max(cropCanvas.height-h,cropOffsetY));
+ cropOffsetY=Math.min(cropRectTop+cropRectHeight-h,Math.max(cropRectTop,cropOffsetY));
 }
 function drawCrop(){
  if(!cropBitmap)return;
  clampCropOffsets();
- const scale=Math.max(cropCanvas.width/cropBitmap.width,cropCanvas.height/cropBitmap.height)*cropScale;
+ const scale=Math.max(cropCanvas.width/cropBitmap.width,cropRectHeight/cropBitmap.height)*cropScale;
  cropCtx.clearRect(0,0,cropCanvas.width,cropCanvas.height);
  cropCtx.drawImage(cropBitmap,cropOffsetX,cropOffsetY,cropBitmap.width*scale,cropBitmap.height*scale);
 }
@@ -198,7 +199,7 @@ function openCropEditor(bitmap,file=null){
  if(cropBitmap&&cropBitmap!==bitmap)cropBitmap.close?.();
  cropBitmap=bitmap;cropSourceFile=file;cropScale=1;
  const base=Math.max(cropCanvas.width/bitmap.width,cropCanvas.height/bitmap.height);
- cropOffsetX=(cropCanvas.width-bitmap.width*base)/2;cropOffsetY=(cropCanvas.height-bitmap.height*base)/2;
+ cropOffsetX=(cropCanvas.width-bitmap.width*base)/2;cropOffsetY=cropRectTop+(cropRectHeight-bitmap.height*base)/2;
  $("cropZoom").value="1";drawCrop();$("cropModal").classList.remove("hidden");
 }
 function closeCropEditor(){ $("cropModal").classList.add("hidden");if(cropBitmap){cropBitmap.close?.();cropBitmap=null;}cropSourceFile=null; }
@@ -207,7 +208,8 @@ async function uploadCroppedImage(){
  if(!cropBitmap)return;
  const status=$("imageStatus");$("applyCrop").disabled=true;
  try{
-  const featured=await blobFromCanvas(cropCanvas);
+  const outputCanvas=document.createElement("canvas");outputCanvas.width=1200;outputCanvas.height=Math.round(cropRectHeight);const outputCtx=outputCanvas.getContext("2d");outputCtx.drawImage(cropCanvas,0,cropRectTop,cropCanvas.width,cropRectHeight,0,0,outputCanvas.width,outputCanvas.height);
+  const featured=await blobFromCanvas(outputCanvas);
   const thumbCanvas=document.createElement("canvas");thumbCanvas.width=400;thumbCanvas.height=225;
   const tctx=thumbCanvas.getContext("2d");
   const scale=Math.max(thumbCanvas.width/cropCanvas.width,thumbCanvas.height/cropCanvas.height);
@@ -240,7 +242,7 @@ $("editBlogImage").addEventListener("click",async()=>{
  try{if(!featuredImageUrl) return;const response=await fetch(featuredImageUrl,{credentials:"same-origin",cache:"no-store"});if(!response.ok)throw new Error("Could not load the current featured image.");openCropEditor(await createImageBitmap(await response.blob()));}
  catch(error){msg(error.message,true);}
 });
-$("cropZoom").addEventListener("input",()=>{if(!cropBitmap)return;const old=cropScale;cropScale=Number($("cropZoom").value);const ratio=cropScale/old;cropOffsetX=cropCanvas.width/2-(cropCanvas.width/2-cropOffsetX)*ratio;cropOffsetY=cropCanvas.height/2-(cropCanvas.height/2-cropOffsetY)*ratio;drawCrop();});
+$("cropZoom").addEventListener("input",()=>{if(!cropBitmap)return;const old=cropScale;cropScale=Number($("cropZoom").value);const ratio=cropScale/old;cropOffsetX=cropCanvas.width/2-(cropCanvas.width/2-cropOffsetX)*ratio;cropOffsetY=cropRectTop+cropRectHeight/2-(cropRectTop+cropRectHeight/2-cropOffsetY)*ratio;drawCrop();});
 cropStage.addEventListener("pointerdown",e=>{if(!cropBitmap)return;cropDragging=true;cropLastX=e.clientX;cropLastY=e.clientY;cropStage.setPointerCapture(e.pointerId);});
 cropStage.addEventListener("pointermove",e=>{if(!cropDragging)return;const r=cropCanvas.getBoundingClientRect();cropOffsetX+=(e.clientX-cropLastX)*cropCanvas.width/r.width;cropOffsetY+=(e.clientY-cropLastY)*cropCanvas.height/r.height;cropLastX=e.clientX;cropLastY=e.clientY;drawCrop();});
 ["pointerup","pointercancel","lostpointercapture"].forEach(ev=>cropStage.addEventListener(ev,()=>cropDragging=false));
