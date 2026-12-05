@@ -10,7 +10,7 @@ function walk(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const file = path.join(dir, entry.name);
     if (entry.isDirectory()) walk(file);
-    else if (/\\.(?:js|mjs|html)$/i.test(entry.name)) checked.push(file);
+    else if (/\.(?:js|mjs|html)$/i.test(entry.name)) checked.push(file);
   }
 }
 walk(publicDir);
@@ -26,10 +26,10 @@ function check(source, label) {
 for (const file of checked) {
   const source = fs.readFileSync(file, "utf8");
   if (file.endsWith(".html")) {
-    const scripts = [...source.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+    const scripts = [...source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
     for (let i = 0; i < scripts.length; i++) {
       const attrs = scripts[i][1];
-      if (/\\bsrc\\s*=/.test(attrs) || /application\\/ld\\+json/i.test(attrs)) continue;
+      if (/\bsrc\s*=/.test(attrs) || /application\/ld\+json/i.test(attrs)) continue;
       check(scripts[i][2], path.relative(root, file) + " inline script " + (i + 1));
     }
   } else {
@@ -37,7 +37,7 @@ for (const file of checked) {
   }
 }
 const workerSource = fs.readFileSync(worker, "utf8");
-if (/Sitemap: .*\\\\\\\\n/.test(workerSource)) errors.push("src/worker.js: robots.txt sitemap directive contains a literal escaped newline");
+if (/Sitemap: .*\\\\n/.test(workerSource)) errors.push("src/worker.js: robots.txt sitemap directive contains a literal escaped newline");
 if (!workerSource.includes("path:url.pathname,")) errors.push("src/worker.js: visitor paths should not persist query strings");
 if (!workerSource.includes("MAX_MEDIA_OBJECTS")) errors.push("src/worker.js: media library pagination guard is missing");
 if (!workerSource.includes("signatureValid")) errors.push("src/worker.js: image signature validation is missing");
