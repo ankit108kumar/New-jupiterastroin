@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
+<title>Collection | Jupiter Astro</title>
+<meta name="description" content="Explore traditional knowledge at Jupiter Astro.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/header.css?v=2"><link rel="stylesheet" href="/blogs/article.css"><link rel="stylesheet" href="/footer.css?v=1">
+<style>
+.collection-detail{margin:28px 0}.collection-detail h2{margin:0 0 9px;color:#593719;font-size:21px}.collection-detail p{margin:0;color:#655447;font-size:15px;line-height:1.9;white-space:normal}.collection-script{padding:18px 20px;border:1px solid rgba(125,83,48,.15);border-radius:12px;background:rgba(247,231,212,.48);font-family:Georgia,serif;font-size:19px!important;line-height:2!important;color:#493322!important;white-space:pre-line}
+.collection-loading,.collection-error{padding:35px;text-align:center;color:#78685a}
+</style>
+</head>
+<body>
+<header class="ja-site-header"><a class="ja-brand" href="/" aria-label="Jupiter Astro home"><img class="ja-brand-mark" src="/favicon.svg" alt=""><span class="ja-brand-name">Jupiter Astro</span></a><nav class="ja-header-nav" aria-label="Collection navigation"><a href="/collections.html">Back to Collections</a></nav></header>
+<main class="article-shell"><article class="article-card" id="collectionArticle"><div class="collection-loading">Loading collection entry…</div></article></main>
+<footer class="ja-site-footer" aria-label="Jupiter Astro footer"><span class="ja-footer-copy">© 2026 Jupiter Astro. All rights reserved.</span><nav class="ja-footer-links" aria-label="Footer navigation"><a href="/about">About</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/disclaimer">Disclaimer</a><a href="/contact">Contact</a></nav></footer>
+<script>
+(() => {
+ const root=document.getElementById("collectionArticle"),slug=new URLSearchParams(location.search).get("slug")||location.pathname.split("/").pop().replace(/\.html$/,"");
+ const labels={mantra:"Mantras",story:"Ancient Stories",scripture:"Scriptures",wisdom:"Traditional Wisdom"};
+ const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ function markdown(md){
+  const inline=s=>s.replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>").replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" rel="noopener noreferrer">$1</a>');
+  return esc(md||"").split(/\n{2,}/).map(block=>{const lines=block.split("\n"),first=lines[0];if(lines.every(x=>/^[-*]\s+/.test(x)))return "<ul>"+lines.map(x=>"<li>"+inline(x.replace(/^[-*]\s+/,""))+"</li>").join("")+"</ul>";if(/^###\s/.test(first))return "<h3>"+inline(first.slice(4))+"</h3>";if(/^##\s/.test(first))return "<h2>"+inline(first.slice(3))+"</h2>";if(/^#\s/.test(first))return "<h2>"+inline(first.slice(2))+"</h2>";return "<p>"+inline(lines.join("<br>"))+"</p>";}).join("");
+ }
+ function dateText(value){if(!value)return "";const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date(value));const m=Object.fromEntries(parts.map(p=>[p.type,p.value]));return m.day+"-"+m.month+"-"+m.year+" · "+m.hour+":"+m.minute;}
+ function detail(label,value,extra=""){return value?'<section class="collection-detail"><h2>'+label+'</h2><p class="'+extra+'">'+esc(value).replace(/\n/g,"<br>")+'</p></section>':"";}
+ function render(a){
+  let data={};try{data=JSON.parse(a.structured_data||"{}")}catch{}
+  const type=labels[a.collection_type]||"Collections",date=dateText(a.published_at||a.created_at),updated=a.published_at&&a.updated_at&&a.updated_at>a.published_at;
+  document.title=(a.seo_title||a.title)+" | Jupiter Astro";
+  const desc=a.seo_description||a.summary||"";document.querySelector('meta[name="description"]').content=desc;
+  const canonical="https://jupiterastro.in/collections/"+encodeURIComponent(a.slug)+".html";let link=document.querySelector('link[rel="canonical"]');if(!link){link=document.createElement("link");link.rel="canonical";document.head.append(link);}link.href=canonical;
+  const image=a.featured_image_url?'<figure class="article-hero"><img src="'+esc(a.featured_image_url)+'" alt="'+esc(a.image_alt||"Jupiter Astro collection image")+'" style="object-position:50% 50%" loading="eager" fetchpriority="high"></figure>':"";
+  const meta=[["Source",data.source],["Tradition",data.tradition],["Scripture",data.scripture],["Chapter",data.chapter],["Verse",data.verse],["Characters",data.characters],["Central teaching",data.lesson],["Transliteration",data.transliteration],["Translation",data.translation],["Word-by-word meaning",data.word_meaning]];
+  const metaHtml=meta.map(x=>detail(x[0],x[1])).join("");
+  root.innerHTML='<header class="article-head"><div class="article-meta-row"><p class="eyebrow">Jupiter Astro · '+esc(type)+(a.author?' · '+esc(a.author):"")+'</p><p class="date-label">'+(updated?"Last updated":"Published on")+' : '+esc(date)+'</p></div><div class="article-share-row"><button class="share-button" id="shareArticle" type="button" aria-label="Share entry" title="Share entry"><span aria-hidden="true">↗</span></button></div><h1>'+esc(a.title)+'</h1><p class="dek">'+esc(a.summary)+'</p></header>'+image+'<div class="article-content">'+detail("Original text",data.sanskrit,"collection-script")+metaHtml+markdown(a.body)+'<div class="article-bottom"><a href="/collections.html">← Back to Collections</a><a href="/collections.html">Explore more collections →</a></div></div>';
+  const heroImage=root.querySelector(".article-hero img");if(heroImage){let pos={x:50,y:50,zoom:1};try{pos=JSON.parse(a.featured_image_position||"{}")}catch{}heroImage.style.objectPosition=Number(pos.x||50)+"% "+Number(pos.y||50)+"%";heroImage.style.transform="scale("+Math.max(1,Math.min(3,Number(pos.zoom||1)))+")";heroImage.style.transformOrigin=heroImage.style.objectPosition;}
+  document.getElementById("shareArticle").addEventListener("click",async()=>{const url=location.href,title=a.title;try{if(navigator.share){await navigator.share({title,url});return;}}catch(e){if(e?.name==="AbortError")return;}try{await navigator.clipboard.writeText(url);document.getElementById("shareArticle").title="Link copied";}catch{window.prompt("Copy this Jupiter Astro entry link:",url);}});
+ }
+ fetch("/api/collections/"+encodeURIComponent(slug),{credentials:"same-origin",cache:"no-store"}).then(r=>r.ok?r.json():Promise.reject(new Error("This collection entry could not be found."))).then(data=>render(data.entry)).catch(error=>{root.innerHTML='<div class="collection-error">'+esc(error.message||"Unable to load this collection entry.")+'<p><a href="/collections.html">Return to Collections</a></p></div>';});
+})();
+</script>
+</body>
+</html>
