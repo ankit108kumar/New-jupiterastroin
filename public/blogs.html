@@ -15,10 +15,11 @@
 body:before{content:"";position:fixed;inset:0;z-index:-2;background:url("/welcome-background.webp") center/cover no-repeat}
 body:after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(115deg,rgba(255,246,231,.30),rgba(255,240,219,.12) 55%,rgba(255,247,235,.22))}
 a{color:inherit}
-.site-header{width:min(1320px,calc(100% - 48px));margin:0 auto;padding:26px 0 20px;display:flex;align-items:center;justify-content:space-between;gap:24px}
-.brand{font:italic 700 37px/1 "Cormorant Garamond",Georgia,serif;letter-spacing:-1.7px;text-decoration:none;color:#34251b;text-shadow:0 1px 0 #fff9}
-.header-nav{display:flex;align-items:center;gap:25px}.header-nav a{font-size:13px;font-weight:600;text-decoration:none;color:#6f5946}.header-nav a:hover{color:var(--accent-dark)}
-.header-nav .home-link{padding:10px 16px;border:1px solid rgba(125,83,48,.24);border-radius:999px;background:rgba(255,250,244,.45);backdrop-filter:blur(12px)}
+.site-header{position:sticky;top:0;z-index:100;width:100%;margin:0;padding:14px max(24px,calc((100% - 1320px)/2));min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:24px;background:rgba(34,29,48,.42);border-bottom:1px solid rgba(255,255,255,.28);box-shadow:0 5px 22px rgba(24,20,34,.12);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.brand{font:italic 700 37px/1 "Cormorant Garamond",Georgia,serif;letter-spacing:-1.7px;text-decoration:none;color:#fff8ed;text-shadow:0 1px 8px rgba(0,0,0,.34)}
+.header-nav{display:flex;align-items:center;gap:12px}.header-nav a{font-size:13px;font-weight:700;text-decoration:none;color:#fff8ed;padding:10px 13px;border:1px solid transparent;border-radius:999px;text-shadow:0 1px 5px rgba(0,0,0,.28);transition:background .18s ease,border-color .18s ease,color .18s ease}.header-nav a:hover{color:#fff;background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.28)}
+.header-nav .home-link{padding:10px 17px;border:1px solid rgba(255,255,255,.52);border-radius:999px;background:rgba(255,250,244,.92);color:#59402d;text-shadow:none;backdrop-filter:blur(12px)}
+.header-nav .home-link:hover{background:#fff;color:#3d2b20;border-color:#fff}
 .page-shell{width:min(1320px,calc(100% - 48px));margin:0 auto 42px}
 .intro{padding:34px 40px 30px;border:1px solid rgba(255,255,255,.82);border-radius:26px 26px 0 0;background:linear-gradient(125deg,rgba(255,251,245,.72),rgba(255,244,228,.49));backdrop-filter:blur(18px);box-shadow:0 16px 48px rgba(93,58,27,.07)}
 .eyebrow{margin:0 0 11px;color:#986b42;font-size:11px;font-weight:800;letter-spacing:2px;text-transform:uppercase}
