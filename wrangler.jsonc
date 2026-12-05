@@ -3,6 +3,7 @@
   "name": "new-jupiterastroin",
   "main": "src/worker.js",
   "compatibility_date": "2026-12-02",
+  "previews": {},
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
