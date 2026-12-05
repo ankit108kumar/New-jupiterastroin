@@ -68,6 +68,23 @@ h1{margin:0;color:#432b1a;font-size:clamp(36px,5vw,56px);line-height:1.04;letter
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
 .card-art img{display:block;width:100%;height:100%;object-fit:cover}.card-art.has-image{background:#eee5d9}.blog-card{display:flex;flex-direction:column}.blog-card>a{flex:1}.blog-share{display:inline-flex;align-self:flex-end;align-items:center;gap:5px;margin:0 13px 13px;border:1px solid rgba(154,101,54,.28);border-radius:999px;padding:7px 12px;background:rgba(255,250,242,.88);color:#86501f;font:700 11px Inter,Arial,sans-serif;cursor:pointer}.blog-share:hover{background:#f6e6d3}.featured-share{margin:12px 0 0 0}.blog-share:focus-visible{outline:2px solid #b77a3c;outline-offset:3}@media(max-width:700px){.site-header{padding:12px 16px;min-height:66px;gap:10px}.brand{font-size:30px;white-space:nowrap}.header-nav{gap:5px;flex-wrap:wrap;justify-content:flex-end}.header-nav a{font-size:11px;padding:8px 9px}}
 @media(max-width:560px){.site-header{width:100%;margin:0;padding:12px 14px;min-height:64px;gap:8px}.site-header .brand{font-size:29px;white-space:nowrap}.site-header .header-nav{gap:4px;flex-wrap:wrap;justify-content:flex-end}.site-header .header-nav a{font-size:10px;padding:7px 8px}}
+
+/* Refined editorial blog cards */
+.blog-grid{align-items:stretch;gap:20px}
+.blog-card{min-width:0;overflow:hidden;display:flex;flex-direction:column;border:1px solid rgba(255,255,255,.9);border-radius:20px;background:rgba(255,251,246,.82);box-shadow:0 8px 24px rgba(78,48,25,.065);text-decoration:none;color:inherit;transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.blog-card:hover{transform:translateY(-3px);border-color:rgba(190,132,76,.38);box-shadow:0 15px 32px rgba(78,48,25,.11)}
+.blog-card:focus-visible{outline:2px solid #b77a3c;outline-offset:3px}
+.blog-card .card-art{width:100%;aspect-ratio:4.1/1;min-height:0;flex:0 0 auto;overflow:hidden;background:linear-gradient(135deg,#ead7c1,#c79a70)}
+.blog-card .card-art img{width:100%;height:100%;object-fit:cover;display:block}
+.blog-card .card-body{display:flex;flex:1;flex-direction:column;align-items:flex-start;gap:0;padding:23px 24px 24px}
+.blog-card .card-category{margin:0 0 10px;color:#986b42;font-size:13px;font-weight:750;letter-spacing:1.35px;line-height:1.4;text-transform:uppercase}
+.blog-card .card-body h3{margin:0;color:#443326;font-size:clamp(19px,2vw,24px);font-weight:700;line-height:1.3;letter-spacing:-.55px}
+.blog-card .card-byline{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:17px 0 0;color:#89745f;font-size:14px;font-weight:550;line-height:1.5}
+.blog-card .byline-separator{color:#b47a43;font-weight:700}
+.blog-card .card-byline time{color:#89745f;font-weight:500}
+@media(max-width:900px){.blog-grid{gap:16px}.blog-card .card-body{padding:20px}.blog-card .card-body h3{font-size:20px}}
+@media(max-width:560px){.blog-grid{gap:12px}.blog-card{border-radius:16px}.blog-card .card-body{padding:15px 15px 17px}.blog-card .card-category{font-size:11px;margin-bottom:8px}.blog-card .card-body h3{font-size:18px;line-height:1.32;letter-spacing:-.3px}.blog-card .card-byline{gap:6px;margin-top:12px;font-size:12px}}
+@media(max-width:380px){.blog-card .card-body h3{font-size:17px}}
 </style>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
 <link rel="stylesheet" href="/footer.css?v=1">
@@ -97,26 +114,25 @@ h1{margin:0;color:#432b1a;font-size:clamp(36px,5vw,56px);line-height:1.04;letter
         <input class="search" id="blogSearch" type="search" placeholder="Search articles…" aria-label="Search articles">
       </div>
       <div class="blog-grid" id="blogGrid">
-        <article class="blog-card" data-category="foundations" data-search="birth chart foundations houses signs planets">
-          <div class="card-art art-two" aria-hidden="true"></div><div class="card-body"><p class="card-category">Foundations</p><h3>Reading a birth chart: where should you begin?</h3><p>A structured way to approach the chart, its key components and their relationships.</p><p class="card-author">By Author Name</p><div class="card-footer"><span>6 min read</span><a href="/blogs/reading-a-birth-chart.html">Read article ↗</a></div></div>
-        </article>
-        <article class="blog-card" data-category="research" data-search="shadbala planetary strength research">
-          <div class="card-art art-two" aria-hidden="true"></div><div class="card-body"><p class="card-category">Research</p><h3>Shadbala: understanding planetary strength</h3><p>An overview of the six dimensions used to assess planetary strength in Jyotish.</p><p class="card-author">By Author Name</p><div class="card-footer"><span>9 min read</span><a href="/blogs/shadbala-planetary-strength.html">Read article ↗</a></div></div>
-        </article>
-        <article class="blog-card" data-category="practice" data-search="transit analysis practical observation timing">
-          <div class="card-art art-two" aria-hidden="true"></div><div class="card-body"><p class="card-category">Practice</p><h3>Making transit analysis more systematic</h3><p>Simple habits that bring consistency to observation, comparison and interpretation.</p><p class="card-author">By Author Name</p><div class="card-footer"><span>5 min read</span><a href="/blogs/systematic-transit-analysis.html">Read article ↗</a></div></div>
-        </article>
-        <article class="blog-card" data-category="research" data-search="nakshatra pada planetary movement">
-          <div class="card-art art-two" aria-hidden="true"></div><div class="card-body"><p class="card-category">Research</p><h3>Nakshatras and padas: a closer look</h3><p>Exploring the finer divisions of the zodiac and their place in chart analysis.</p><p class="card-author">By Author Name</p><div class="card-footer"><span>7 min read</span><a href="/blogs/nakshatras-and-padas.html">Read article ↗</a></div></div>
-        </article>
-        <article class="blog-card" data-category="perspectives" data-search="astrologer tools technology convenience judgement">
-          <div class="card-art art-two" aria-hidden="true"></div><div class="card-body"><p class="card-category">Perspectives</p><h3>Technology as an aid to astrological practice</h3><p>Why useful tools should support an astrologer's judgement, not replace it.</p><p class="card-author">By Author Name</p><div class="card-footer"><span>4 min read</span><a href="/blogs/technology-in-astrological-practice.html">Read article ↗</a></div></div>
-        </article>
-        <article class="blog-card" data-category="foundations" data-search="divisional charts varga d9 d10">
-          <div class="card-art art-two" aria-hidden="true"></div><div class="card-body"><p class="card-category">Foundations</p><h3>Getting familiar with divisional charts</h3><p>A concise introduction to the purpose and interpretation of selected Vargas.</p><p class="card-author">By Author Name</p><div class="card-footer"><span>8 min read</span><a href="/blogs/introduction-to-divisional-charts.html">Read article ↗</a></div></div>
-        </article>
-      </div>
-      <div class="empty-state" id="emptyState">No articles match your search. Try another keyword or category.</div>
+        <a class="blog-card" data-category="foundations" data-search="birth chart foundations houses signs planets" href="/blogs/reading-a-birth-chart.html">
+          <div class="card-art art-two" aria-hidden="true"></div><div class="card-body"><p class="card-category">Foundations</p><h3>Reading a birth chart: where should you begin?</h3><p class="card-byline">By Author Name</p></div>
+        </a>
+        <a class="blog-card" data-category="research" data-search="shadbala planetary strength research" href="/blogs/shadbala-planetary-strength.html">
+          <div class="card-art art-two" aria-hidden="true"></div><div class="card-body"><p class="card-category">Research</p><h3>Shadbala: understanding planetary strength</h3><p class="card-byline">By Author Name</p></div>
+        </a>
+        <a class="blog-card" data-category="practice" data-search="transit analysis practical observation timing" href="/blogs/systematic-transit-analysis.html">
+          <div class="card-art art-two" aria-hidden="true"></div><div class="card-body"><p class="card-category">Practice</p><h3>Making transit analysis more systematic</h3><p class="card-byline">By Author Name</p></div>
+        </a>
+        <a class="blog-card" data-category="research" data-search="nakshatra pada planetary movement" href="/blogs/nakshatras-and-padas.html">
+          <div class="card-art art-two" aria-hidden="true"></div><div class="card-body"><p class="card-category">Research</p><h3>Nakshatras and padas: a closer look</h3><p class="card-byline">By Author Name</p></div>
+        </a>
+        <a class="blog-card" data-category="perspectives" data-search="astrologer tools technology convenience judgement" href="/blogs/technology-in-astrological-practice.html">
+          <div class="card-art art-two" aria-hidden="true"></div><div class="card-body"><p class="card-category">Perspectives</p><h3>Technology as an aid to astrological practice</h3><p class="card-byline">By Author Name</p></div>
+        </a>
+        <a class="blog-card" data-category="foundations" data-search="divisional charts varga d9 d10" href="/blogs/introduction-to-divisional-charts.html">
+          <div class="card-art art-two" aria-hidden="true"></div><div class="card-body"><p class="card-category">Foundations</p><h3>Getting familiar with divisional charts</h3><p class="card-byline">By Author Name</p></div>
+        </a>
+      </div>      <div class="empty-state" id="emptyState">No articles match your search. Try another keyword or category.</div>
     </section>
   </section>
 </main>
@@ -132,26 +148,31 @@ h1{margin:0;color:#432b1a;font-size:clamp(36px,5vw,56px);line-height:1.04;letter
  let articles=[],category="all";
  const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const artClasses=["art-two","art-three","art-four","art-five","art-six",""];
- function shareLink(title,url){
-  const link=new URL(url,location.origin).href;
-  if(navigator.share){navigator.share({title,text:"Read this article on Jupiter Astro",url:link}).catch(error=>{if(error?.name!=="AbortError")window.prompt("Share this Jupiter Astro blog link:",link);});}
-  else window.prompt("Share this Jupiter Astro blog link:",link);
- }
- function addShareButton(parent,title,url,label){
-  const button=document.createElement("button");button.type="button";button.className="blog-share";button.textContent="↗ "+label;
-  button.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();shareLink(title,url);});
-  parent.appendChild(button);return button;
+ function formatCardDate(value){
+  if(!value)return "";
+  const raw=String(value).trim();
+  let date;
+  const match=raw.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);
+  if(match) date=new Date(Number(match[1]),Number(match[2])-1,Number(match[3]));
+  else date=new Date(raw);
+  if(Number.isNaN(date.getTime()))return "";
+  const currentYear=new Date().getFullYear();
+  const weekday=new Intl.DateTimeFormat("en-GB",{weekday:"short"}).format(date);
+  const day=new Intl.DateTimeFormat("en-GB",{day:"numeric"}).format(date);
+  const month=new Intl.DateTimeFormat("en-GB",{month:"short"}).format(date);
+  return weekday+", "+day+" "+month+(date.getFullYear()<currentYear?" "+date.getFullYear():"");
  }
  function draw(){
   const q=search.value.trim().toLowerCase();
-  const list=articles.filter(a=>(category==="all"||a.category.toLowerCase()===category)&&(!q||(a.title+" "+a.excerpt+" "+a.category+" "+a.author).toLowerCase().includes(q)));
+  const list=articles.filter(a=>(category==="all"||String(a.category||"").toLowerCase()===category)&&(!q||(a.title+" "+a.excerpt+" "+a.category+" "+a.author).toLowerCase().includes(q)));
   grid.innerHTML=list.map((a,i)=>{
    const cardImage=a.featured_image_url||"";
    let fp={x:50,y:50,zoom:1};try{const p=JSON.parse(a.featured_image_position||"{}"),num=(v,d)=>Number.isFinite(Number(v))?Number(v):d;fp={x:Math.max(0,Math.min(100,num(p.x,50))),y:Math.max(0,Math.min(100,num(p.y,50))),zoom:Math.max(1,Math.min(3,num(p.zoom,1)))};}catch{}
    const visual=cardImage?'<img style="object-position:'+fp.x+'% '+fp.y+'%;transform:scale('+fp.zoom+');transform-origin:'+fp.x+'% '+fp.y+'%" src="'+esc(cardImage)+'" alt="'+esc(a.image_alt||"Jupiter Astro article banner")+'" loading="lazy" decoding="async">' : '';
-   return '<article class="blog-card" data-category="'+esc(a.category.toLowerCase())+'" data-search="'+esc((a.title+" "+a.excerpt+" "+a.author).toLowerCase())+'"><a href="/blogs/'+encodeURIComponent(a.slug)+'.html" style="text-decoration:none;display:block"><div class="card-art '+artClasses[i%artClasses.length]+' has-image'+'" aria-hidden="true">'+visual+'</div><div class="card-body"><p class="card-category">'+esc(a.category)+'</p><h3>'+esc(a.title)+'</h3><p>'+esc(a.excerpt)+'</p><p class="card-author">By '+esc(a.author)+'</p><div class="card-footer"><span>'+esc((a.published_at||a.created_at||"").slice(0,10))+'</span><span>Read article ↗</span></div></div></a></article>';
+   const date=formatCardDate(a.published_at||a.created_at);
+   const byline='By '+esc(a.author)+(date?' <span class="byline-separator" aria-hidden="true">·</span><time datetime="'+esc((a.published_at||a.created_at||"").slice(0,10))+'">'+esc(date)+'</time>':'');
+   return '<a class="blog-card" data-category="'+esc(String(a.category||"General").toLowerCase())+'" data-search="'+esc((a.title+" "+a.excerpt+" "+a.category+" "+a.author).toLowerCase())+'" href="/blogs/'+encodeURIComponent(a.slug)+'.html" aria-label="Read '+esc(a.title)+'"><div class="card-art '+artClasses[i%artClasses.length]+' has-image'+'" aria-hidden="true">'+visual+'</div><div class="card-body"><p class="card-category">'+esc(a.category||"General")+'</p><h3>'+esc(a.title)+'</h3><p class="card-byline">'+byline+'</p></div></a>';
   }).join("");
-  grid.querySelectorAll(".blog-card").forEach((card,index)=>{if(!card.querySelector(".blog-share"))addShareButton(card,list[index].title,"/blogs/"+encodeURIComponent(list[index].slug)+".html","Share article");});
   empty.style.display=list.length?"none":"block";
  }
  fetch("/api/blogs").then(r=>r.ok?r.json():Promise.reject()).then(data=>{
