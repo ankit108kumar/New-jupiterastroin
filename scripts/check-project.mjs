@@ -74,6 +74,18 @@ if (!studioSource.includes("let cropCanvas=null") ||
   errors.push("public/blog-studio.html: crop canvas and geometry must be initialized inside the lazy editor initializer");
 }
 
+const previewUpdateStart = studioSource.indexOf("function updateImageDisplayPreviews(){");
+const previewUpdateEnd = studioSource.indexOf("function updateSocialPreview()", previewUpdateStart);
+const previewUpdateSource = studioSource.slice(previewUpdateStart, previewUpdateEnd);
+if (!studioSource.includes('class="image-display-previews hidden"') ||
+    !studioSource.includes('id="removeBlogImage" type="button">Remove image</button>') ||
+    !previewUpdateSource.includes('classList.toggle("hidden",!hasImage)') ||
+    !previewUpdateSource.includes('pendingImageFile||featuredImageUrl||thumbnailImageUrl') ||
+    !previewUpdateSource.includes('pendingImageFile?$("blogImagePreview").src:""') ||
+    !studioSource.includes('status.textContent="Image selected. Click Edit banner position or Position square thumbnail to adjust it and upload.";updateSocialPreview();updateImageDisplayPreviews();')) {
+  errors.push("public/blog-studio.html: crop previews and remove action must appear only when an existing or pending image is available, including local pending-image previews");
+}
+
 if (!studioSource.includes("function initializeCropEditor()") ||
     !studioSource.includes("initializeCropEditor();") ||
     !studioSource.includes("let cropCanvas=null")) {
