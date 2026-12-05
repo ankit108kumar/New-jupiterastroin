@@ -110,10 +110,20 @@ function isAdmin(request,env) {
   if(!h.startsWith("Basic ")||!env.VISITOR_ADMIN_USER||!env.VISITOR_ADMIN_PASSWORD)return false;
   try { const raw=atob(h.slice(6)), i=raw.indexOf(":"); return i>0&&raw.slice(0,i)===env.VISITOR_ADMIN_USER&&raw.slice(i+1)===env.VISITOR_ADMIN_PASSWORD; } catch { return false; }
 }
+async function adminRateLimited(request,env){
+ const ip=request.headers.get("CF-Connecting-IP")||"unknown";
+ const hash=await hashSessionToken("ja-admin:"+ip);
+ const now=Math.floor(Date.now()/1000),windowStart=Math.floor(now/60)*60;
+ await env.VISITOR_DB.prepare("CREATE TABLE IF NOT EXISTS admin_auth_attempts (ip_hash TEXT PRIMARY KEY, window_start INTEGER NOT NULL, attempts INTEGER NOT NULL)").run();
+ await env.VISITOR_DB.prepare("INSERT INTO admin_auth_attempts(ip_hash,window_start,attempts) VALUES(?,?,1) ON CONFLICT(ip_hash) DO UPDATE SET attempts=CASE WHEN window_start=excluded.window_start THEN attempts+1 ELSE 1 END,window_start=excluded.window_start").bind(hash,windowStart).run();
+ const row=await env.VISITOR_DB.prepare("SELECT attempts FROM admin_auth_attempts WHERE ip_hash=?").bind(hash).first();
+ return Number(row?.attempts||0)>20;
+}
 const unauthorized=()=>new Response("Administrator authentication required.",{status:401,headers:{"WWW-Authenticate":'Basic realm="Jupiter Astro Visitor Analytics", charset="UTF-8"',"Cache-Control":"no-store"}});
 async function admin(request,env,url) {
-  if(!isAdmin(request,env))return unauthorized();
   if(!env.VISITOR_DB)return json({ok:false,error:"Visitor database is not configured."},503);
+  if(await adminRateLimited(request,env))return json({ok:false,error:"Too many administrator requests. Wait one minute and try again."},429,{"Retry-After":"60"});
+  if(!isAdmin(request,env))return unauthorized();
   if(url.pathname==="/api/admin/visitor-stats"){
     const [totals,countries]=await Promise.all([
       env.VISITOR_DB.prepare(`SELECT COUNT(*) total_visits,COUNT(DISTINCT visitor_id) unique_visitors,COUNT(DISTINCT country) countries,COUNT(DISTINCT CASE WHEN visitor_id IN (SELECT visitor_id FROM visitor_events GROUP BY visitor_id HAVING COUNT(*)>1) THEN visitor_id END) returning_visitors FROM visitor_events`).first(),
