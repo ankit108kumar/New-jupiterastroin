@@ -147,10 +147,14 @@ async function admin(request,env,url) {
 const BLOG_EDITORS=new Set(["consult@jupiterastrology108.com","ankit.onlinemeetings@gmail.com","rosstriebbiani@gmail.com"]);
 let firebaseCertCache={expires:0,keys:null};
 const BLOG_SCHEMA="CREATE TABLE IF NOT EXISTS blog_articles (id INTEGER PRIMARY KEY AUTOINCREMENT,slug TEXT NOT NULL UNIQUE,title TEXT NOT NULL,excerpt TEXT NOT NULL DEFAULT '',category TEXT NOT NULL DEFAULT 'General',author TEXT NOT NULL,body TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','published','rejected')),pinned INTEGER NOT NULL DEFAULT 0,created_by_email TEXT NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,published_at TEXT,featured_image_url TEXT NOT NULL DEFAULT '',thumbnail_image_url TEXT NOT NULL DEFAULT '',image_alt TEXT NOT NULL DEFAULT '',image_prompt TEXT NOT NULL DEFAULT '',seo_title TEXT NOT NULL DEFAULT '',seo_description TEXT NOT NULL DEFAULT '',seo_keywords TEXT NOT NULL DEFAULT '')";
+let blogSchemaReady=null;
 async function ensureBlogSchema(db){
- await db.prepare(BLOG_SCHEMA).run();
- const columns=[["featured_image_url","TEXT NOT NULL DEFAULT ''"],["thumbnail_image_url","TEXT NOT NULL DEFAULT ''"],["image_alt","TEXT NOT NULL DEFAULT ''"],["image_prompt","TEXT NOT NULL DEFAULT ''"],["seo_title","TEXT NOT NULL DEFAULT ''"],["seo_description","TEXT NOT NULL DEFAULT ''"],["seo_keywords","TEXT NOT NULL DEFAULT ''"]];
- for(const [name,type] of columns){try{await db.prepare("ALTER TABLE blog_articles ADD COLUMN "+name+" "+type).run();}catch(error){if(!String(error).toLowerCase().includes("duplicate column"))throw error;}}
+ if(!blogSchemaReady)blogSchemaReady=(async()=>{
+  await db.prepare(BLOG_SCHEMA).run();
+  const columns=[["featured_image_url","TEXT NOT NULL DEFAULT ''"],["thumbnail_image_url","TEXT NOT NULL DEFAULT ''"],["image_alt","TEXT NOT NULL DEFAULT ''"],["image_prompt","TEXT NOT NULL DEFAULT ''"],["seo_title","TEXT NOT NULL DEFAULT ''"],["seo_description","TEXT NOT NULL DEFAULT ''"],["seo_keywords","TEXT NOT NULL DEFAULT ''"]];
+  for(const [name,type] of columns){try{await db.prepare("ALTER TABLE blog_articles ADD COLUMN "+name+" "+type).run();}catch(error){if(!String(error).toLowerCase().includes("duplicate column"))throw error;}}
+ })().catch(error=>{blogSchemaReady=null;throw error;});
+ await blogSchemaReady;
 }
 function decode64(s){return atob(s.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-s.length%4)%4));}
 function derPart(b,o){let p=o+1,n=b[p++];if(n&128){let c=n&127;n=0;while(c--)n=(n<<8)|b[p++];}return {start:p,end:p+n};}
@@ -409,6 +413,22 @@ async function dashaOverviewApi(request,env){
  return json({authorized:true,rows});
 }
 
+async function blogSeoEndpoint(request,env,url){
+ const base="https://jupiterastro.in";
+ if(url.pathname==="/robots.txt"){
+  return new Response("User-agent: *\\nAllow: /\\nDisallow: /api/\\nDisallow: /blog-studio\\nSitemap: "+base+"/sitemap.xml\\n",{headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"public, max-age=3600"}});
+ }
+ if(url.pathname==="/sitemap.xml"){
+  if(!env.VISITOR_DB)return new Response("Sitemap unavailable",{status:503});
+  await ensureBlogSchema(env.VISITOR_DB);
+  const rows=await env.VISITOR_DB.prepare("SELECT slug,updated_at,published_at FROM blog_articles WHERE status='published' ORDER BY published_at DESC").all();
+  const urls=[base+"/",base+"/blogs.html",...(rows.results||[]).map(a=>base+"/blogs/"+encodeURIComponent(a.slug)+".html")];
+  const xml='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+urls.map((loc,i)=>'<url><loc>'+loc.replace(/&/g,"&amp;")+'</loc>'+(i>1&&rows.results[i-2]?.updated_at?'<lastmod>'+new Date(rows.results[i-2].updated_at).toISOString()+'</lastmod>':'')+'</url>').join("")+'</urlset>';
+  return new Response(xml,{headers:{"Content-Type":"application/xml; charset=utf-8","Cache-Control":"public, max-age=300"}});
+ }
+ return null;
+}
+
 async function cmsPublishedPage(request,env,url){
  const slug=decodeURIComponent(url.pathname.slice(7).replace(/\.html$/,""));const db=env.VISITOR_DB;if(!db)return null;await ensureBlogSchema(db);await seedLegacyBlogs(db,request,env);
  const a=await db.prepare("SELECT * FROM blog_articles WHERE slug=? AND status='published'").bind(slug).first();
@@ -425,7 +445,7 @@ export default {
   // covers encoded paths, case variants and trailing-slash variants.
   const canonicalPath=normalizedPath.toLowerCase().replace(/\/+$/,"")||"/";
   const isProtectedWorkspace=canonicalPath==="/24641.html"||canonicalPath==="/24641";
-  if(url.pathname==="/api/session")return sessionEndpoint(request,env);
+  if(url.pathname==="/api/session")return sessionEndpoint(request,env);\n  if(url.pathname==="/robots.txt"||url.pathname==="/sitemap.xml"){const seoResponse=await blogSeoEndpoint(request,env,url);if(seoResponse)return seoResponse;}
   // The welcome route is only the authentication gateway. A valid server
   // session always lands on the protected workspace, in this same tab.
   if(request.method==="GET"&&(url.pathname==="/"||url.pathname==="/index.html")){
