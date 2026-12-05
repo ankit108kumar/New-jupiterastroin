@@ -528,7 +528,7 @@ export default {
   }
   if(url.pathname==="/api/health")return json({ok:true,service:"jupiterastro",environment:env.ENVIRONMENT||"production",visitorLogging:Boolean(env.VISITOR_DB)});
   if(url.pathname==="/api/dasha-overview")return dashaOverviewApi(request,env);
-  if(url.pathname==="/api/drive"||url.pathname==="/api/dropbox"){
+  if(["/api/drive","/api/dropbox","/api/onedrive"].includes(url.pathname)){
    let identity;
    try{identity=await protectedResearchIdentity(request,env);}catch(error){return json({ok:false,error:"Unable to validate workspace session."},503);}
    if(!identity)return json({ok:false,error:"Please log in to continue."},401);
@@ -561,6 +561,12 @@ export default {
   return response;
  },
  async scheduled(_event,env,ctx){
-  if(env.VISITOR_DB)ctx.waitUntil(env.VISITOR_DB.prepare("DELETE FROM visitor_events WHERE created_at < datetime('now', ?)").bind("-"+RETENTION_DAYS+" days").run());
+  if(env.VISITOR_DB)ctx.waitUntil((async()=>{
+   await env.VISITOR_DB.prepare("CREATE TABLE IF NOT EXISTS admin_auth_attempts (ip_hash TEXT PRIMARY KEY, window_start INTEGER NOT NULL, attempts INTEGER NOT NULL)").run();
+   await Promise.all([
+    env.VISITOR_DB.prepare("DELETE FROM visitor_events WHERE created_at < datetime('now', ?)").bind("-"+RETENTION_DAYS+" days").run(),
+    env.VISITOR_DB.prepare("DELETE FROM admin_auth_attempts WHERE window_start < ?").bind(Math.floor(Date.now()/1000)-86400).run()
+   ]);
+  })().catch(e=>console.error("Scheduled retention cleanup failed",e)));
  }
 };
