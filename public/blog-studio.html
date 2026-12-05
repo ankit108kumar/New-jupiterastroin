@@ -367,7 +367,7 @@ async function loadMediaLibrary(){
    try{await api("/api/cms/images",{method:"DELETE",body:JSON.stringify({featuredImageUrl:im.featuredImageUrl})});$("mediaStatus").textContent="Image deleted from the shared media library.";await loadMediaLibrary();}
    catch(error){$("mediaStatus").textContent=error.message;button.disabled=false;button.textContent="Delete from library";}
   }));
-  $("mediaStatus").textContent=(data.truncated?"Showing the first 1,000 media entries. ":"")+images.length+" unique image objects. Identical new uploads are automatically reused.";
+  $("mediaStatus").textContent=(data.truncated?"Showing the first 1,000 media entries. ":"")+images.length+" image sets available. Identical new uploads are automatically reused.";
  }catch(error){$("mediaStatus").textContent=error.message;}
 }
 $("openMediaLibrary").addEventListener("click",loadMediaLibrary);$("closeMediaLibrary").addEventListener("click",()=>$("mediaLibrary").classList.add("hidden"));
