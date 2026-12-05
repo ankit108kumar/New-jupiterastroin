@@ -13,6 +13,12 @@
       "0 2 * * *"
     ]
   },
+  "r2_buckets": [
+    {
+      "binding": "BLOG_MEDIA",
+      "bucket_name": "jupiterastro-blog-media"
+    }
+  ],
   "d1_databases": [
     {
       "binding": "VISITOR_DB",
