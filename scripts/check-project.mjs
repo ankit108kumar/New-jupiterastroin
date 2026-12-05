@@ -44,10 +44,25 @@ if (!workerSource.includes("signatureValid")) errors.push("src/worker.js: image 
 if (!workerSource.includes("Only authorised editors")) errors.push("src/worker.js: CMS editor authorization guard is missing");
 
 const studioSource = fs.readFileSync(path.join(publicDir, "blog-studio.html"), "utf8");
-const cropCanvasDeclaration = studioSource.indexOf('const cropCanvas=$("cropCanvas")');
-const cropStateDeclaration = studioSource.indexOf("let cropBitmap=");
-if (cropCanvasDeclaration < 0 || cropStateDeclaration < 0 || cropCanvasDeclaration > cropStateDeclaration) {
-  errors.push("public/blog-studio.html: cropCanvas must be initialized before cropRectHeight reads its dimensions");
+if (!studioSource.includes("let cropCanvas=null") ||
+    !studioSource.includes("cropCanvas=$(\"cropCanvas\");cropCtx=cropCanvas.getContext(\"2d\")") ||
+    !studioSource.includes("cropRectHeight=cropCanvas.height/4.1")) {
+  errors.push("public/blog-studio.html: crop canvas and geometry must be initialized inside the lazy editor initializer");
+}
+
+if (!studioSource.includes("function initializeCropEditor()") ||
+    !studioSource.includes("initializeCropEditor();") ||
+    !studioSource.includes("let cropCanvas=null")) {
+  errors.push("public/blog-studio.html: image editor must initialize lazily when opened");
+}
+const uploadChangeStart = studioSource.indexOf('$("blogImageFile").addEventListener("change"');
+const positionerStart = studioSource.indexOf("async function openPositioner", uploadChangeStart);
+const uploadChangeHandler = studioSource.slice(uploadChangeStart, positionerStart);
+if (uploadChangeStart < 0 || positionerStart < 0 || uploadChangeHandler.includes("createImageBitmap")) {
+  errors.push("public/blog-studio.html: selecting an image must not decode it before an explicit position-editor click");
+}
+if (!studioSource.includes("if(pendingImageFile){openCropEditor(await createImageBitmap(pendingImageFile)")) {
+  errors.push("public/blog-studio.html: pending image should decode only after opening the position editor");
 }
 if (!workerSource.includes("const BLOG_SCHEMA=`") ||
     !workerSource.includes(`DEFAULT '{"x":50,"y":50,"zoom":1}'`)) {
