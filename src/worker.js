@@ -309,8 +309,8 @@ async function blogImageApi(request,env,url){
  if(url.pathname==="/api/cms/images"&&request.method==="GET"){
   let user;try{user=await protectedResearchIdentity(request,env);}catch{return json({ok:false,error:"Unable to validate session."},503);}
   if(!user)return json({ok:false,error:"Please sign in."},401);
-  const email=String(user.email||"").toLowerCase(),editors=new Set(["consult@jupiterastrology108.com","ankit.onlinemeetings@gmail.com","rosstriebbiani@gmail.com"]);
-  if(!editors.has(email))return json({ok:false,error:"Only authorised editors can browse the shared media library."},403);
+  const email=String(user.email||"").toLowerCase();
+  if(!BLOG_EDITORS.has(email))return json({ok:false,error:"Only authorised editors can browse the shared media library."},403);
   const objects=[],MAX_MEDIA_OBJECTS=10000;let cursor,more=true;
   while(more&&objects.length<MAX_MEDIA_OBJECTS){const page=await env.BLOG_MEDIA.list({prefix:"blogs/",limit:1000,...(cursor?{cursor}:{})});objects.push(...(page.objects||[]));more=!!page.truncated;cursor=page.cursor;}
   const groups=new Map();
@@ -326,11 +326,31 @@ async function blogImageApi(request,env,url){
   const signatureValid=async file=>{const b=new Uint8Array(await file.slice(0,12).arrayBuffer());return file.type==="image/jpeg"?b[0]===0xff&&b[1]===0xd8&&b[2]===0xff:file.type==="image/webp"?b.length>=12&&String.fromCharCode(...b.slice(0,4))==="RIFF"&&String.fromCharCode(...b.slice(8,12))==="WEBP":false;};
   if(!valid(featured))return json({ok:false,error:"Banner image must be a JPEG or WebP file, no larger than 5 MB."},400);
   if(!await signatureValid(featured))return json({ok:false,error:"The uploaded image data does not match its declared file type."},400);
-  const extension=featured.type==="image/webp"?"webp":"jpg",base="blogs/"+crypto.randomUUID()+"/",meta={uploadedBy:user.email};
-  const put=async(file,key)=>env.BLOG_MEDIA.put(key,await file.arrayBuffer(),{httpMetadata:{contentType:file.type,cacheControl:"public, max-age=31536000, immutable"},customMetadata:meta});
-  await put(featured,base+"featured."+extension);
-  const featuredImageUrl="/media/"+base+"featured."+extension;
-  return json({ok:true,featuredImageUrl,thumbnailImageUrl:featuredImageUrl});
+  const bytes=await featured.arrayBuffer(),data=new Uint8Array(bytes);
+  const signatureOk=featured.type==="image/jpeg"?data[0]===0xff&&data[1]===0xd8&&data[2]===0xff:data.length>=12&&String.fromCharCode(...data.slice(0,4))==="RIFF"&&String.fromCharCode(...data.slice(8,12))==="WEBP";
+  if(!signatureOk)return json({ok:false,error:"The uploaded image data does not match its declared file type."},400);
+  const digest=await crypto.subtle.digest("SHA-256",bytes),hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+  const extension=featured.type==="image/webp"?"webp":"jpg",key="blogs/"+hash+"/featured."+extension,featuredImageUrl="/media/"+key;
+  const existing=await env.BLOG_MEDIA.head(key);
+  if(!existing)await env.BLOG_MEDIA.put(key,bytes,{httpMetadata:{contentType:featured.type,cacheControl:"public, max-age=31536000, immutable"},customMetadata:{uploadedBy:String(user.email||"").toLowerCase(),sha256:hash}});
+  return json({ok:true,featuredImageUrl,thumbnailImageUrl:featuredImageUrl,reused:!!existing,sha256:hash});
+ }
+ if(url.pathname==="/api/cms/images"&&request.method==="DELETE"){
+  let user;try{user=await protectedResearchIdentity(request,env);}catch{return json({ok:false,error:"Unable to validate session."},503);}
+  if(!user)return json({ok:false,error:"Please sign in."},401);
+  if(!BLOG_EDITORS.has(String(user.email||"").toLowerCase()))return json({ok:false,error:"Only authorised editors can delete shared media."},403);
+  let payload;try{payload=await request.json();}catch{return json({ok:false,error:"A valid image selection is required."},400);}
+  const featuredImageUrl=String(payload?.featuredImageUrl||"");
+  const prefix="/media/",key=featuredImageUrl.startsWith(prefix)?featuredImageUrl.slice(prefix.length):"";
+  if(!/^blogs\/[A-Za-z0-9_-]{8,80}\/featured\.(?:webp|jpg)$/.test(key))return json({ok:false,error:"Invalid shared image reference."},400);
+  const extension=key.endsWith(".webp")?"webp":"jpg",folder=key.slice(0,key.lastIndexOf("/")+1);
+  const thumbnailKey=folder+"thumbnail."+extension,thumbnailUrl="/media/"+thumbnailKey;
+  const image=await env.BLOG_MEDIA.head(key);
+  if(!image)return json({ok:false,error:"This image is no longer present in the shared library."},404);
+  const references=await env.VISITOR_DB.prepare("SELECT COUNT(*) AS n FROM blog_articles WHERE featured_image_url IN (?,?) OR thumbnail_image_url IN (?,?)").bind(featuredImageUrl,thumbnailUrl,featuredImageUrl,thumbnailUrl).first();
+  if(Number(references?.n||0)>0)return json({ok:false,error:"This image is still used by one or more articles. Remove it from those articles before deleting it from the shared library."},409);
+  await env.BLOG_MEDIA.delete([key,thumbnailKey]);
+  return json({ok:true,deleted:true});
  }
  if(url.pathname.startsWith("/media/blogs/")&&request.method==="GET"){
   const key=url.pathname.slice(7);if(key.includes("..")||key.includes("\\"))return new Response("Not found",{status:404});
