@@ -182,7 +182,7 @@ h1{margin:0;color:#432b1a;font-size:clamp(36px,5vw,56px);line-height:1.04;letter
    featured.querySelector(".featured-copy>p:not(.pill)").textContent=pinned.excerpt;
    featured.querySelector(".meta").innerHTML="<span>By "+esc(pinned.author)+"</span><span>"+esc(pinned.category)+"</span><span>"+esc((pinned.published_at||pinned.created_at||"").slice(0,10))+"</span>";
    const featureArt=featured.querySelector(".feature-art");
-   {const featureImage=pinned.featured_image_url||pinned.thumbnail_image_url||"/images/jupiter-astro-blog-default.svg";featureArt.classList.add("has-image");featureArt.innerHTML='<img src="'+esc(featureImage)+'" alt="'+esc(pinned.image_alt||"Jupiter Astro Blog")+'" loading="eager" fetchpriority="high" decoding="async" onerror="this.onerror=null;this.src=\'/images/jupiter-astro-blog-default.svg\';">';}
+   {const featureImage=pinned.featured_image_url||pinned.thumbnail_image_url||"/images/jupiter-astro-blog-default.svg";let fp={x:50,y:50,zoom:1};try{const p=JSON.parse(pinned.featured_image_position||"{}"),num=(v,d)=>Number.isFinite(Number(v))?Number(v):d;fp={x:Math.max(0,Math.min(100,num(p.x,50))),y:Math.max(0,Math.min(100,num(p.y,50))),zoom:Math.max(1,Math.min(3,num(p.zoom,1)))};}catch{}featureArt.classList.add("has-image");featureArt.innerHTML='<img style="object-position:'+fp.x+'% '+fp.y+'%;transform:scale('+fp.zoom+');transform-origin:'+fp.x+'% '+fp.y+'%" src="'+esc(featureImage)+'" alt="'+esc(pinned.image_alt||"Jupiter Astro Blog")+'" loading="eager" fetchpriority="high" decoding="async" onerror="this.onerror=null;this.src=\'/images/jupiter-astro-blog-default.svg\';">';}
 
   }
   draw();
