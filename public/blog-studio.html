@@ -294,6 +294,7 @@ async function blobFromCanvas(canvas,type="image/webp",quality=.86){let blob=awa
 async function uploadCroppedImage(){
  if(!cropBitmap||!cropSourceBlob)return;const status=$("imageStatus");$("applyCrop").disabled=true;
  try{
+  let reusedExistingImage=false;
   const baseScale=Math.max(cropCanvas.width/cropBitmap.width,cropRectHeight/cropBitmap.height)*cropScale;
   const imageW=cropBitmap.width*baseScale,imageH=cropBitmap.height*baseScale;
   const pos={x:Math.max(0,Math.min(100,(cropOffsetX/(cropCanvas.width-imageW||1))*100)),y:Math.max(0,Math.min(100,((cropOffsetY-cropRectTop)/(cropRectHeight-imageH||1))*100)),zoom:cropScale};
@@ -303,11 +304,11 @@ async function uploadCroppedImage(){
    status.textContent="Uploading full-frame image…";
    const response=await fetch("/api/cms/images",{method:"POST",body:form,credentials:"same-origin",cache:"no-store"}),result=await response.json().catch(()=>({}));
    if(!response.ok)throw new Error(result.error||"Image upload failed.");
-   featuredImageUrl=result.featuredImageUrl;thumbnailImageUrl=featuredImageUrl;pendingImageFile=null;$("blogImageFile").value="";
+   reusedExistingImage=!!result.reused;featuredImageUrl=result.featuredImageUrl;thumbnailImageUrl=featuredImageUrl;pendingImageFile=null;$("blogImageFile").value="";
    $("blogImagePreview").src=URL.createObjectURL(original);$("blogImagePreview").classList.remove("hidden");
   }
   $("editBlogImage").classList.remove("hidden");
-  status.textContent=result?.reused?"An identical image already exists in the shared library. The existing file was reused.":"Image uploaded to the shared library.";updateSocialPreview();updateImageDisplayPreviews();closeCropEditor();
+  status.textContent=reusedExistingImage?"An identical image already exists in the shared library. The existing file was reused.":"Image uploaded to the shared library.";updateSocialPreview();updateImageDisplayPreviews();closeCropEditor();
  }catch(error){status.textContent=error.message;msg(error.message,true);}finally{$("applyCrop").disabled=false;}
 }
 
