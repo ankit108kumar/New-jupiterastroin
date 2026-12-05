@@ -42,6 +42,7 @@ if (!workerSource.includes("path:url.pathname,")) errors.push("src/worker.js: vi
 if (!workerSource.includes("MAX_MEDIA_OBJECTS")) errors.push("src/worker.js: media library pagination guard is missing");
 if (!workerSource.includes("signatureValid")) errors.push("src/worker.js: image signature validation is missing");
 if (!workerSource.includes("Only authorised editors")) errors.push("src/worker.js: CMS editor authorization guard is missing");
+const studioSource = fs.readFileSync(path.join(publicDir, "blog-studio.html"), "utf8");
 if (!workerSource.includes("featuredPosition=JSON.stringify(parseImagePosition(d.featured_image_position??a.featured_image_position))") ||
     !workerSource.includes("thumbnailPosition=JSON.stringify(parseImagePosition(d.thumbnail_image_position??a.thumbnail_image_position))")) {
   errors.push("src/worker.js: PUT must validate and persist both image-position settings");
@@ -66,8 +67,6 @@ if (!blogsSource.includes("pinned.featured_image_position") ||
   errors.push("public/blogs.html: pinned featured card must apply its saved banner position and zoom");
 }
 
-
-const studioSource = fs.readFileSync(path.join(publicDir, "blog-studio.html"), "utf8");
 if (!studioSource.includes("let cropCanvas=null") ||
     !studioSource.includes("cropCanvas=$(\"cropCanvas\");cropCtx=cropCanvas.getContext(\"2d\")") ||
     !studioSource.includes("cropRectHeight=cropCanvas.height/4.1")) {
