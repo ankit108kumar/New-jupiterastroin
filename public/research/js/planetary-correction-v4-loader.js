@@ -22,7 +22,7 @@
  async function sha1GitBlob(text){
   if(!root.crypto||!root.crypto.subtle||typeof root.TextEncoder!=='function')throw fail('Web Crypto SHA-1 verification is unavailable in this browser context','HASH_UNAVAILABLE');
   const bytes=new TextEncoder().encode(text);
-  const prefix=new TextEncoder().encode('blob '+bytes.byteLength+'\\0');
+  const prefix=new TextEncoder().encode('blob '+bytes.byteLength+'\0');
   const payload=new Uint8Array(prefix.byteLength+bytes.byteLength);
   payload.set(prefix,0);payload.set(bytes,prefix.byteLength);
   const digest=await root.crypto.subtle.digest('SHA-1',payload);
