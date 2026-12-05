@@ -198,16 +198,16 @@ function drawCrop(){
  cropCtx.clearRect(0,0,cropCanvas.width,cropCanvas.height);cropCtx.fillStyle="#211a15";cropCtx.fillRect(0,0,cropCanvas.width,cropCanvas.height);
  cropCtx.drawImage(cropBitmap,cropOffsetX,cropOffsetY,cropBitmap.width*scale,cropBitmap.height*scale);
 }
-let cropPageScrollY=0,cropBodyOverflowBefore="";
+let cropPageScrollY=0,cropBodyOverflowBefore="",cropBodyOverscrollBefore="";
 function lockCropPageScroll(){
  if($("cropModal").dataset.scrollLocked==="1")return;
- cropPageScrollY=window.scrollY;cropBodyOverflowBefore=document.body.style.overflow;
+ cropPageScrollY=window.scrollY;cropBodyOverflowBefore=document.body.style.overflow;cropBodyOverscrollBefore=document.body.style.overscrollBehavior;
  document.body.style.overflow="hidden";document.body.style.overscrollBehavior="none";
  $("cropModal").dataset.scrollLocked="1";
 }
 function unlockCropPageScroll(){
  if($("cropModal").dataset.scrollLocked!=="1")return;
- document.body.style.overflow=cropBodyOverflowBefore;document.body.style.overscrollBehavior="";
+ document.body.style.overflow=cropBodyOverflowBefore;document.body.style.overscrollBehavior=cropBodyOverscrollBefore;
  delete $("cropModal").dataset.scrollLocked;
  window.scrollTo({top:cropPageScrollY,left:0,behavior:"instant"});
 }
