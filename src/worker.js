@@ -445,7 +445,8 @@ export default {
   // covers encoded paths, case variants and trailing-slash variants.
   const canonicalPath=normalizedPath.toLowerCase().replace(/\/+$/,"")||"/";
   const isProtectedWorkspace=canonicalPath==="/24641.html"||canonicalPath==="/24641";
-  if(url.pathname==="/api/session")return sessionEndpoint(request,env);\n  if(url.pathname==="/robots.txt"||url.pathname==="/sitemap.xml"){const seoResponse=await blogSeoEndpoint(request,env,url);if(seoResponse)return seoResponse;}
+  if(url.pathname==="/api/session")return sessionEndpoint(request,env);
+  if(url.pathname==="/robots.txt"||url.pathname==="/sitemap.xml"){const seoResponse=await blogSeoEndpoint(request,env,url);if(seoResponse)return seoResponse;}
   // The welcome route is only the authentication gateway. A valid server
   // session always lands on the protected workspace, in this same tab.
   if(request.method==="GET"&&(url.pathname==="/"||url.pathname==="/index.html")){
