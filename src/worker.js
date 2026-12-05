@@ -328,6 +328,16 @@ async function blogImageApi(request,env,url){
  return json({ok:false,error:"Not found."},404);
 }
 
+async function deleteUnreferencedBlogMedia(db,env,urls){
+ if(!env.BLOG_MEDIA)return;
+ const keys=[...new Set((urls||[]).map(value=>String(value||"")).filter(value=>value.startsWith("/media/blogs/")).map(value=>value.slice(7)))];
+ for(const key of keys){
+  const url="/media/"+key;
+  const refs=await db.prepare("SELECT COUNT(*) AS n FROM blog_articles WHERE featured_image_url=? OR thumbnail_image_url=?").bind(url,url).first();
+  if(!refs?.n)await env.BLOG_MEDIA.delete(key);
+ }
+}
+
 async function blogApi(request,env,url){
  const db=env.VISITOR_DB;if(!db)return json({ok:false,error:"Blog database is unavailable."},503);await ensureBlogSchema(db);await seedLegacyBlogs(db,request,env);
  const p=url.pathname,m=request.method;
@@ -358,13 +368,15 @@ async function blogApi(request,env,url){
   if(!title||!body||!author)return json({ok:false,error:"Title, author and content are required."},400);
   if(await db.prepare("SELECT id FROM blog_articles WHERE slug=? AND id<>?").bind(slug,id).first())return json({ok:false,error:"Article URL already exists."},409);
   if(d.pinned&&status==="published")await db.prepare("UPDATE blog_articles SET pinned=0 WHERE id<>?").bind(id).run();
-  await db.prepare("UPDATE blog_articles SET slug=?,title=?,excerpt=?,category=?,author=?,body=?,status=?,pinned=?,updated_at=?,published_at=?,featured_image_url=?,thumbnail_image_url=?,image_alt=?,image_prompt=?,seo_title=?,seo_description=?,seo_keywords=? WHERE id=?").bind(slug,title,excerpt,category,author,body,status,d.pinned&&status==="published"?1:0,now,status==="published"?(a.published_at||now):null,featuredImageUrl,thumbnailImageUrl,imageAlt,imagePrompt,seoTitle,seoDescription,seoKeywords,id).run();return json({ok:true,message:"Article updated."});
+  await db.prepare("UPDATE blog_articles SET slug=?,title=?,excerpt=?,category=?,author=?,body=?,status=?,pinned=?,updated_at=?,published_at=?,featured_image_url=?,thumbnail_image_url=?,image_alt=?,image_prompt=?,seo_title=?,seo_description=?,seo_keywords=? WHERE id=?").bind(slug,title,excerpt,category,author,body,status,d.pinned&&status==="published"?1:0,now,status==="published"?(a.published_at||now):null,featuredImageUrl,thumbnailImageUrl,imageAlt,imagePrompt,seoTitle,seoDescription,seoKeywords,id).run();
+  await deleteUnreferencedBlogMedia(db,env,[a.featured_image_url,a.thumbnail_image_url]);
+  return json({ok:true,message:"Article updated."});
  }
  if(mt&&m==="DELETE"){
   if(!editor)return json({ok:false,error:"Only authorised editors can delete articles."},403);
   const id=+mt[1],article=await db.prepare("SELECT featured_image_url,thumbnail_image_url FROM blog_articles WHERE id=?").bind(id).first();
   await db.prepare("DELETE FROM blog_articles WHERE id=?").bind(id).run();
-  if(env.BLOG_MEDIA&&article){const keys=[article.featured_image_url,article.thumbnail_image_url].map(v=>String(v||"").startsWith("/media/blogs/")?String(v).slice(7):"").filter(Boolean);for(const key of new Set(keys)){const refs=await db.prepare("SELECT COUNT(*) AS n FROM blog_articles WHERE featured_image_url=? OR thumbnail_image_url=?").bind("/media/"+key,"/media/"+key).first();if(!refs?.n)await env.BLOG_MEDIA.delete(key);}}
+  if(article)await deleteUnreferencedBlogMedia(db,env,[article.featured_image_url,article.thumbnail_image_url]);
   return json({ok:true});
  }
  return json({ok:false,error:"Not found."},404);
