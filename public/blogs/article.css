@@ -3,7 +3,6 @@
 
 
 /* Keep article branding imagery focused and visually secondary to the article title. */
-.article-hero{width:min(780px,calc(100% - 40px));max-height:none;margin:22px auto;padding:12px;overflow:hidden;border:1px solid rgba(255,255,255,.78);border-radius:18px;background:rgba(255,250,244,.48);box-shadow:0 10px 28px rgba(93,58,27,.08)}
-.article-hero img{display:block;width:100%;height:auto;max-height:360px;object-fit:contain;object-position:center;border-radius:10px}
-.article-hero figcaption{padding:8px 8px 2px;color:#887565;font-size:10px;text-align:center}
-@media(max-width:560px){.article-hero{width:calc(100% - 24px);margin:16px auto;padding:8px;border-radius:14px}.article-hero img{max-height:260px;border-radius:8px}}
+.article-hero{width:100%;margin:0;overflow:hidden}
+.article-hero img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;object-position:center;border-radius:0}
+@media(max-width:560px){.article-hero img{aspect-ratio:4/3}}
