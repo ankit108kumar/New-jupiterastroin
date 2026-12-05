@@ -529,12 +529,6 @@ export default {
   }
   if(url.pathname==="/api/health")return json({ok:true,service:"jupiterastro",environment:env.ENVIRONMENT||"production",visitorLogging:Boolean(env.VISITOR_DB)});
   if(url.pathname==="/api/dasha-overview")return dashaOverviewApi(request,env);
-  if(["/api/drive","/api/dropbox","/api/onedrive"].includes(url.pathname)){
-   let identity;
-   try{identity=await protectedResearchIdentity(request,env);}catch(error){return json({ok:false,error:"Unable to validate workspace session."},503);}
-   if(!identity)return json({ok:false,error:"Please log in to continue."},401);
-   return json({ok:false,code:"CONNECTOR_NOT_CONFIGURED",error:"This provider's Cloudflare backend is not configured yet. The workspace session is valid, but provider OAuth credentials and API handlers must be added before this connector can be used."},501);
-  }
   if(url.pathname==="/api/cms/images"||url.pathname.startsWith("/media/blogs/"))return blogImageApi(request,env,url);
   if(url.pathname.startsWith("/api/blogs")||url.pathname.startsWith("/api/cms/"))return blogApi(request,env,url);
   if(url.pathname.startsWith("/api/admin/"))return admin(request,env,url);
