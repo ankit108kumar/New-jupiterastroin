@@ -27,7 +27,7 @@ body{min-height:100vh;display:flex;flex-direction:column}.top{flex:none}.wrap{fl
 .crop-dialog{width:min(900px,100%);max-height:92vh;overflow:auto;border:1px solid rgba(255,255,255,.8);border-radius:18px;background:#fffaf4;box-shadow:0 24px 80px rgba(0,0,0,.28)}
 .crop-dialog-head,.crop-dialog-foot{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:17px 20px}
 .crop-dialog-head{border-bottom:1px solid #eadbcb}.crop-dialog-head h2{margin:0;color:#493322;font-size:19px}.crop-dialog-head p,.crop-help{margin:5px 0 0;color:#806d5b;font-size:12px;line-height:1.5}
-.crop-workspace{padding:20px}.crop-stage{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#211a15;touch-action:none;cursor:grab;user-select:none}.crop-stage:active{cursor:grabbing}.crop-stage canvas{display:block;width:100%;height:100%;pointer-events:none}.crop-frame{position:absolute;left:0;top:50%;width:100%;aspect-ratio:4.1/1;transform:translateY(-50%);border:2px solid rgba(255,255,255,.98);box-shadow:0 0 0 999px rgba(0,0,0,.42);pointer-events:none}
+.crop-workspace{padding:20px}.crop-stage{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#211a15;touch-action:none;cursor:grab;user-select:none}.crop-stage:active,.crop-stage.is-dragging{cursor:grabbing}.crop-stage canvas{display:block;width:100%;height:100%;pointer-events:none}.crop-frame{position:absolute;left:0;top:50%;width:100%;aspect-ratio:4.1/1;transform:translateY(-50%);border:2px solid rgba(255,255,255,.98);box-shadow:0 0 0 999px rgba(0,0,0,.42);pointer-events:none}
 .crop-controls{display:flex;align-items:center;gap:13px;margin-top:17px}.crop-controls label{font-size:12px;font-weight:700;color:#684522}.crop-controls input{flex:1;accent-color:#b87537}.crop-dialog-foot{justify-content:flex-end;border-top:1px solid #eadbcb}
 @media(max-width:600px){.crop-modal{padding:8px}.crop-dialog{border-radius:13px}.crop-dialog-head,.crop-dialog-foot{padding:13px}.crop-workspace{padding:13px}.crop-controls{flex-wrap:wrap}.crop-controls input{min-width:100%}.crop-dialog-head p{max-width:240px}}
 </style><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
@@ -182,70 +182,70 @@ function updateSeoCounts(){$("seoTitleCount").textContent=$("seoTitle").value.le
 let cropBitmap=null,cropScale=1,cropOffsetX=0,cropOffsetY=0,cropDragging=false,cropLastX=0,cropLastY=0,cropSourceFile=null;
 const cropCanvas=$("cropCanvas"),cropCtx=cropCanvas.getContext("2d"),cropStage=document.querySelector(".crop-stage");
 const cropRectHeight=cropCanvas.width/4.1,cropRectTop=(cropCanvas.height-cropRectHeight)/2;
+function cropBaseScale(){return Math.max(cropCanvas.width/cropBitmap.width,cropRectHeight/cropBitmap.height)*cropScale;}
 function clampCropOffsets(){
- const base=Math.max(cropCanvas.width/cropBitmap.width,cropRectHeight/cropBitmap.height)*cropScale;
- const w=cropBitmap.width*base,h=cropBitmap.height*base;
+ const scale=cropBaseScale(),w=cropBitmap.width*scale,h=cropBitmap.height*scale;
  cropOffsetX=Math.min(0,Math.max(cropCanvas.width-w,cropOffsetX));
  cropOffsetY=Math.min(cropRectTop+cropRectHeight-h,Math.max(cropRectTop,cropOffsetY));
 }
 function drawCrop(){
- if(!cropBitmap)return;
- clampCropOffsets();
- const scale=Math.max(cropCanvas.width/cropBitmap.width,cropRectHeight/cropBitmap.height)*cropScale;
- cropCtx.clearRect(0,0,cropCanvas.width,cropCanvas.height);
+ if(!cropBitmap)return;clampCropOffsets();const scale=cropBaseScale();
+ cropCtx.clearRect(0,0,cropCanvas.width,cropCanvas.height);cropCtx.fillStyle="#211a15";cropCtx.fillRect(0,0,cropCanvas.width,cropCanvas.height);
  cropCtx.drawImage(cropBitmap,cropOffsetX,cropOffsetY,cropBitmap.width*scale,cropBitmap.height*scale);
 }
 function openCropEditor(bitmap,file=null){
- if(cropBitmap&&cropBitmap!==bitmap)cropBitmap.close?.();
- cropBitmap=bitmap;cropSourceFile=file;cropScale=1;
- const base=Math.max(cropCanvas.width/bitmap.width,cropRectHeight/bitmap.height);
- cropOffsetX=(cropCanvas.width-bitmap.width*base)/2;cropOffsetY=cropRectTop+(cropRectHeight-bitmap.height*base)/2;
- $("cropZoom").value="1";drawCrop();$("cropModal").classList.remove("hidden");
+ if(cropBitmap&&cropBitmap!==bitmap)cropBitmap.close?.();cropBitmap=bitmap;cropSourceFile=file;cropScale=1;
+ const scale=Math.max(cropCanvas.width/bitmap.width,cropRectHeight/bitmap.height),w=bitmap.width*scale,h=bitmap.height*scale;
+ cropOffsetX=(cropCanvas.width-w)/2;cropOffsetY=cropRectTop+(cropRectHeight-h)/2;
+ $("cropZoom").value="1";drawCrop();$("cropModal").classList.remove("hidden");requestAnimationFrame(()=>cropStage.focus({preventScroll:true}));
 }
-function closeCropEditor(){ $("cropModal").classList.add("hidden");if(cropBitmap){cropBitmap.close?.();cropBitmap=null;}cropSourceFile=null; }
-async function blobFromCanvas(canvas,type="image/webp",quality=.86){let blob=await new Promise(resolve=>canvas.toBlob(resolve,type,quality));if(!blob||blob.type!==type){blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.88));}if(!blob)throw new Error("Could not prepare the cropped image.");return blob;}
+function closeCropEditor(){$("cropModal").classList.add("hidden");if(cropBitmap){cropBitmap.close?.();cropBitmap=null;}cropSourceFile=null;cropDragging=false;}
+async function blobFromCanvas(canvas,type="image/webp",quality=.86){let blob=await new Promise(resolve=>canvas.toBlob(resolve,type,quality));if(!blob||blob.type!==type)blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.88));if(!blob)throw new Error("Could not prepare the cropped image.");return blob;}
 async function uploadCroppedImage(){
- if(!cropBitmap)return;
- const status=$("imageStatus");$("applyCrop").disabled=true;
+ if(!cropBitmap)return;const status=$("imageStatus");$("applyCrop").disabled=true;
  try{
-  const outputCanvas=document.createElement("canvas");outputCanvas.width=1200;outputCanvas.height=Math.round(cropRectHeight);const outputCtx=outputCanvas.getContext("2d");outputCtx.drawImage(cropCanvas,0,cropRectTop,cropCanvas.width,cropRectHeight,0,0,outputCanvas.width,outputCanvas.height);
-  const featured=await blobFromCanvas(outputCanvas);
-  const thumbCanvas=document.createElement("canvas");thumbCanvas.width=400;thumbCanvas.height=225;
-  const tctx=thumbCanvas.getContext("2d");
-  const scale=Math.max(thumbCanvas.width/cropCanvas.width,thumbCanvas.height/cropCanvas.height);
-  const w=cropCanvas.width*scale,h=cropCanvas.height*scale;
-  tctx.drawImage(cropCanvas,(thumbCanvas.width-w)/2,(thumbCanvas.height-h)/2,w,h);
-  const thumbnail=await blobFromCanvas(thumbCanvas);
-  const extension=featured.type==="image/webp"?"webp":"jpg",form=new FormData();
+  const outputCanvas=document.createElement("canvas");outputCanvas.width=1200;outputCanvas.height=Math.round(cropRectHeight);
+  outputCanvas.getContext("2d").drawImage(cropCanvas,0,cropRectTop,cropCanvas.width,cropRectHeight,0,0,outputCanvas.width,outputCanvas.height);
+  const featured=await blobFromCanvas(outputCanvas),thumbCanvas=document.createElement("canvas");thumbCanvas.width=400;thumbCanvas.height=225;
+  const tctx=thumbCanvas.getContext("2d"),scale=Math.max(thumbCanvas.width/cropCanvas.width,thumbCanvas.height/cropRectHeight),w=cropCanvas.width*scale,h=cropRectHeight*scale;
+  tctx.drawImage(cropCanvas,0,cropRectTop,cropCanvas.width,cropRectHeight,(thumbCanvas.width-w)/2,(thumbCanvas.height-h)/2,w,h);
+  const thumbnail=await blobFromCanvas(thumbCanvas),extension=featured.type==="image/webp"?"webp":"jpg",form=new FormData();
   form.append("featured",featured,"featured."+extension);form.append("thumbnail",thumbnail,"thumbnail."+extension);
   status.textContent="Uploading cropped image…";
-  const response=await fetch("/api/cms/images",{method:"POST",body:form,credentials:"same-origin",cache:"no-store"});
-  const result=await response.json().catch(()=>({}));
+  const response=await fetch("/api/cms/images",{method:"POST",body:form,credentials:"same-origin",cache:"no-store"}),result=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(result.error||"Image upload failed.");
   featuredImageUrl=result.featuredImageUrl;thumbnailImageUrl=result.thumbnailImageUrl;
-  $("blogImagePreview").src=URL.createObjectURL(featured);$("blogImagePreview").classList.remove("hidden");
-  $("editBlogImage").classList.remove("hidden");
-  status.textContent="Cropped image ready · "+Math.round(featured.size/1024)+" KB";
-  updateSocialPreview();updateImageDisplayPreviews();closeCropEditor();
- }catch(error){status.textContent=error.message;msg(error.message,true);}
- finally{$("applyCrop").disabled=false;}
+  $("blogImagePreview").src=URL.createObjectURL(featured);$("blogImagePreview").classList.remove("hidden");$("editBlogImage").classList.remove("hidden");
+  status.textContent="Cropped image ready · "+Math.round(featured.size/1024)+" KB";updateSocialPreview();updateImageDisplayPreviews();closeCropEditor();
+ }catch(error){status.textContent=error.message;msg(error.message,true);}finally{$("applyCrop").disabled=false;}
 }
 $("blogImageFile").addEventListener("change",async()=>{
- const file=$("blogImageFile").files?.[0];if(!file)return;
- const status=$("imageStatus");
+ const file=$("blogImageFile").files?.[0];if(!file)return;const status=$("imageStatus");
  if(file.size>5*1024*1024){status.textContent="Original image exceeds the 5 MB upload limit.";$("blogImageFile").value="";return;}
  if(!/^image\/(jpeg|png|webp|avif)$/.test(file.type)){status.textContent="Use JPEG, PNG, WebP or AVIF.";return;}
- try{status.textContent="Opening image editor…";const bitmap=await createImageBitmap(file);openCropEditor(bitmap,file);}
- catch(error){status.textContent=error.message;msg(error.message,true);}
+ try{status.textContent="Opening image editor…";openCropEditor(await createImageBitmap(file),file);}catch(error){status.textContent=error.message;msg(error.message,true);}
 });
 $("editBlogImage").addEventListener("click",async()=>{
- try{if(!featuredImageUrl) return;const response=await fetch(featuredImageUrl,{credentials:"same-origin",cache:"no-store"});if(!response.ok)throw new Error("Could not load the current featured image.");openCropEditor(await createImageBitmap(await response.blob()));}
- catch(error){msg(error.message,true);}
+ try{if(!featuredImageUrl)return;const response=await fetch(featuredImageUrl,{credentials:"same-origin",cache:"no-store"});if(!response.ok)throw new Error("Could not load the current featured image.");openCropEditor(await createImageBitmap(await response.blob()));}catch(error){msg(error.message,true);}
 });
-$("cropZoom").addEventListener("input",()=>{if(!cropBitmap)return;const old=cropScale;cropScale=Number($("cropZoom").value);const ratio=cropScale/old;cropOffsetX=cropCanvas.width/2-(cropCanvas.width/2-cropOffsetX)*ratio;cropOffsetY=cropRectTop+cropRectHeight/2-(cropRectTop+cropRectHeight/2-cropOffsetY)*ratio;drawCrop();});
-cropStage.addEventListener("pointerdown",e=>{if(!cropBitmap)return;cropDragging=true;cropLastX=e.clientX;cropLastY=e.clientY;cropStage.setPointerCapture(e.pointerId);});
-cropStage.addEventListener("pointermove",e=>{if(!cropDragging)return;const r=cropCanvas.getBoundingClientRect();cropOffsetX+=(e.clientX-cropLastX)*cropCanvas.width/r.width;cropOffsetY+=(e.clientY-cropLastY)*cropCanvas.height/r.height;cropLastX=e.clientX;cropLastY=e.clientY;drawCrop();});
-["pointerup","pointercancel","lostpointercapture"].forEach(ev=>cropStage.addEventListener(ev,()=>cropDragging=false));
+$("cropZoom").addEventListener("input",()=>{
+ if(!cropBitmap)return;const old=cropScale,next=Number($("cropZoom").value),ratio=next/old,cx=cropCanvas.width/2,cy=cropRectTop+cropRectHeight/2;
+ cropScale=next;cropOffsetX=cx-(cx-cropOffsetX)*ratio;cropOffsetY=cy-(cy-cropOffsetY)*ratio;drawCrop();
+});
+function cropPointerDown(e){if(!cropBitmap||e.button!==undefined&&e.button!==0)return;e.preventDefault();cropDragging=true;cropLastX=e.clientX;cropLastY=e.clientY;cropStage.classList.add("is-dragging");if(cropStage.setPointerCapture&&e.pointerId!==undefined){try{cropStage.setPointerCapture(e.pointerId);}catch{}}}
+function cropPointerMove(e){if(!cropDragging||!cropBitmap)return;const r=cropCanvas.getBoundingClientRect();if(!r.width||!r.height)return;cropOffsetX+=(e.clientX-cropLastX)*cropCanvas.width/r.width;cropOffsetY+=(e.clientY-cropLastY)*cropCanvas.height/r.height;cropLastX=e.clientX;cropLastY=e.clientY;drawCrop();}
+function cropPointerUp(){cropDragging=false;cropStage.classList.remove("is-dragging");}
+cropStage.addEventListener("pointerdown",cropPointerDown);window.addEventListener("pointermove",cropPointerMove,{passive:false});window.addEventListener("pointerup",cropPointerUp);window.addEventListener("pointercancel",cropPointerUp);cropStage.addEventListener("dragstart",e=>e.preventDefault());
+cropStage.setAttribute("tabindex","0");cropStage.setAttribute("aria-label","Image crop area. Drag to reposition, or use arrow keys.");
+$("cropModal").addEventListener("keydown",e=>{
+ if(e.key==="Escape"){e.preventDefault();e.stopPropagation();closeCropEditor();return;}
+ if(!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key))return;
+ if(e.target instanceof HTMLInputElement&&e.target.type==="range")return;
+ e.preventDefault();e.stopPropagation();if(!cropBitmap)return;
+ const step=e.shiftKey?20:5;
+ if(e.key==="ArrowLeft")cropOffsetX+=step;if(e.key==="ArrowRight")cropOffsetX-=step;
+ if(e.key==="ArrowUp")cropOffsetY+=step;if(e.key==="ArrowDown")cropOffsetY-=step;drawCrop();
+},true);
 $("resetCrop").addEventListener("click",()=>{if(!cropBitmap)return;cropScale=1;$("cropZoom").value="1";const scale=Math.max(cropCanvas.width/cropBitmap.width,cropRectHeight/cropBitmap.height);cropOffsetX=(cropCanvas.width-cropBitmap.width*scale)/2;cropOffsetY=cropRectTop+(cropRectHeight-cropBitmap.height*scale)/2;drawCrop();});
 ["closeCropEditor","cancelCrop"].forEach(id=>$(id).addEventListener("click",closeCropEditor));
 $("applyCrop").addEventListener("click",uploadCroppedImage);
