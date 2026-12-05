@@ -198,7 +198,7 @@ function drawCrop(){
 function openCropEditor(bitmap,file=null){
  if(cropBitmap&&cropBitmap!==bitmap)cropBitmap.close?.();
  cropBitmap=bitmap;cropSourceFile=file;cropScale=1;
- const base=Math.max(cropCanvas.width/bitmap.width,cropCanvas.height/bitmap.height);
+ const base=Math.max(cropCanvas.width/bitmap.width,cropRectHeight/bitmap.height);
  cropOffsetX=(cropCanvas.width-bitmap.width*base)/2;cropOffsetY=cropRectTop+(cropRectHeight-bitmap.height*base)/2;
  $("cropZoom").value="1";drawCrop();$("cropModal").classList.remove("hidden");
 }
@@ -246,7 +246,7 @@ $("cropZoom").addEventListener("input",()=>{if(!cropBitmap)return;const old=crop
 cropStage.addEventListener("pointerdown",e=>{if(!cropBitmap)return;cropDragging=true;cropLastX=e.clientX;cropLastY=e.clientY;cropStage.setPointerCapture(e.pointerId);});
 cropStage.addEventListener("pointermove",e=>{if(!cropDragging)return;const r=cropCanvas.getBoundingClientRect();cropOffsetX+=(e.clientX-cropLastX)*cropCanvas.width/r.width;cropOffsetY+=(e.clientY-cropLastY)*cropCanvas.height/r.height;cropLastX=e.clientX;cropLastY=e.clientY;drawCrop();});
 ["pointerup","pointercancel","lostpointercapture"].forEach(ev=>cropStage.addEventListener(ev,()=>cropDragging=false));
-$("resetCrop").addEventListener("click",()=>{if(!cropBitmap)return;cropScale=1;$("cropZoom").value="1";const scale=Math.max(cropCanvas.width/cropBitmap.width,cropCanvas.height/cropBitmap.height);cropOffsetX=(cropCanvas.width-cropBitmap.width*scale)/2;cropOffsetY=(cropCanvas.height-cropBitmap.height*scale)/2;drawCrop();});
+$("resetCrop").addEventListener("click",()=>{if(!cropBitmap)return;cropScale=1;$("cropZoom").value="1";const scale=Math.max(cropCanvas.width/cropBitmap.width,cropRectHeight/cropBitmap.height);cropOffsetX=(cropCanvas.width-cropBitmap.width*scale)/2;cropOffsetY=cropRectTop+(cropRectHeight-cropBitmap.height*scale)/2;drawCrop();});
 ["closeCropEditor","cancelCrop"].forEach(id=>$(id).addEventListener("click",closeCropEditor));
 $("applyCrop").addEventListener("click",uploadCroppedImage);
 $("removeBlogImage").addEventListener("click",()=>{featuredImageUrl="";thumbnailImageUrl="";$("blogImageFile").value="";$("blogImagePreview").src="";$("blogImagePreview").classList.add("hidden");$("editBlogImage").classList.add("hidden");$("imageStatus").textContent="Image removed from this article. Save the article to apply the change.";updateSocialPreview();updateImageDisplayPreviews();});
