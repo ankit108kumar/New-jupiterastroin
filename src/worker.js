@@ -92,7 +92,7 @@ function record(request,url,id) {
     id, ip:request.headers.get("CF-Connecting-IP")||"", country:cf.country||"",
     region:cf.region||cf.regionCode||"", city:cf.city||"", postal:cf.postalCode||"",
     lat:cf.latitude||"", lon:cf.longitude||"", timezone:cf.timezone||"",
-    asn:cf.asn||null, colo:cf.colo||"", path:url.pathname+url.search,
+    asn:cf.asn||null, colo:cf.colo||"", path:url.pathname,
     referrer:request.headers.get("Referer")||"", ua:ua.slice(0,1000),
     browser:/Edg\//.test(ua)?"Edge":/Firefox\//.test(ua)?"Firefox":/Chrome\//.test(ua)?"Chrome":/Safari\//.test(ua)?"Safari":"Other",
     os:/Windows NT/i.test(ua)?"Windows":/Mac OS X/i.test(ua)?"macOS":/Android/i.test(ua)?"Android":/iPhone|iPad|iPod/i.test(ua)?"iOS":/Linux/i.test(ua)?"Linux":"Other",
@@ -110,10 +110,20 @@ function isAdmin(request,env) {
   if(!h.startsWith("Basic ")||!env.VISITOR_ADMIN_USER||!env.VISITOR_ADMIN_PASSWORD)return false;
   try { const raw=atob(h.slice(6)), i=raw.indexOf(":"); return i>0&&raw.slice(0,i)===env.VISITOR_ADMIN_USER&&raw.slice(i+1)===env.VISITOR_ADMIN_PASSWORD; } catch { return false; }
 }
+async function adminRateLimited(request,env){
+ const ip=request.headers.get("CF-Connecting-IP")||"unknown";
+ const hash=await hashSessionToken("ja-admin:"+ip);
+ const now=Math.floor(Date.now()/1000),windowStart=Math.floor(now/60)*60;
+ await env.VISITOR_DB.prepare("CREATE TABLE IF NOT EXISTS admin_auth_attempts (ip_hash TEXT PRIMARY KEY, window_start INTEGER NOT NULL, attempts INTEGER NOT NULL)").run();
+ await env.VISITOR_DB.prepare("INSERT INTO admin_auth_attempts(ip_hash,window_start,attempts) VALUES(?,?,1) ON CONFLICT(ip_hash) DO UPDATE SET attempts=CASE WHEN window_start=excluded.window_start THEN attempts+1 ELSE 1 END,window_start=excluded.window_start").bind(hash,windowStart).run();
+ const row=await env.VISITOR_DB.prepare("SELECT attempts FROM admin_auth_attempts WHERE ip_hash=?").bind(hash).first();
+ return Number(row?.attempts||0)>20;
+}
 const unauthorized=()=>new Response("Administrator authentication required.",{status:401,headers:{"WWW-Authenticate":'Basic realm="Jupiter Astro Visitor Analytics", charset="UTF-8"',"Cache-Control":"no-store"}});
 async function admin(request,env,url) {
-  if(!isAdmin(request,env))return unauthorized();
   if(!env.VISITOR_DB)return json({ok:false,error:"Visitor database is not configured."},503);
+  if(await adminRateLimited(request,env))return json({ok:false,error:"Too many administrator requests. Wait one minute and try again."},429,{"Retry-After":"60"});
+  if(!isAdmin(request,env))return unauthorized();
   if(url.pathname==="/api/admin/visitor-stats"){
     const [totals,countries]=await Promise.all([
       env.VISITOR_DB.prepare(`SELECT COUNT(*) total_visits,COUNT(DISTINCT visitor_id) unique_visitors,COUNT(DISTINCT country) countries,COUNT(DISTINCT CASE WHEN visitor_id IN (SELECT visitor_id FROM visitor_events GROUP BY visitor_id HAVING COUNT(*)>1) THEN visitor_id END) returning_visitors FROM visitor_events`).first(),
@@ -270,17 +280,16 @@ const escBlog=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">
 function inlineBlog(s){return s.replace(/&lt;u&gt;(.*?)&lt;\/u&gt;/g,"<u>$1</u>").replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>").replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" rel="noopener noreferrer">$1</a>');}
 function renderBlogMarkdown(md){return escBlog(md).split(/\n{2,}/).map(b=>{const ls=b.split("\n"),first=ls[0];if(ls.every(x=>/^[-*]\s+/.test(x)))return "<ul>"+ls.map(x=>"<li>"+inlineBlog(x.replace(/^[-*]\s+/,""))+"</li>").join("")+"</ul>";if(ls.every(x=>/^\d+\.\s+/.test(x)))return "<ol>"+ls.map(x=>"<li>"+inlineBlog(x.replace(/^\d+\.\s+/,""))+"</li>").join("")+"</ol>";if(/^###\s/.test(first))return "<h3>"+inlineBlog(first.slice(4))+"</h3>";if(/^##\s/.test(first))return "<h2>"+inlineBlog(first.slice(3))+"</h2>";if(/^#\s/.test(first))return "<h2>"+inlineBlog(first.slice(2))+"</h2>";if(/^>\s/.test(first))return "<blockquote>"+inlineBlog(ls.join(" "))+"</blockquote>";return "<p>"+inlineBlog(ls.join("<br>"))+"</p>";}).join("");}
 function renderBlogPage(a){
- const pageTitle=escBlog(a.seo_title||a.title),description=escBlog(a.seo_description||a.excerpt),image=escBlog(a.featured_image_url||a.thumbnail_image_url||"/images/jupiter-astro-blog-default.svg"),alt=escBlog(a.image_alt||"Jupiter Astro Blog"),keywords=escBlog(a.seo_keywords||""),canonical="https://jupiterastro.in/blogs/"+encodeURIComponent(a.slug)+".html",dateValue=a.published_at||a.created_at||new Date().toISOString(),published=new Date(dateValue).toISOString(),modified=new Date(a.updated_at||dateValue).toISOString(),imageAbs=image?new URL(image,"https://jupiterastro.in").href:"",jsonLd=JSON.stringify({"@context":"https://schema.org","@type":"BlogPosting","headline":a.seo_title||a.title,"description":a.seo_description||a.excerpt,"image":imageAbs,"author":{"@type":"Person","name":a.author},"publisher":{"@type":"Organization","name":"Jupiter Astro","url":"https://jupiterastro.in"},"datePublished":published,"dateModified":modified,"mainEntityOfPage":canonical,"articleSection":a.category}).replace(/</g,"\\u003c");
+ const pageTitle=escBlog(a.seo_title||a.title),description=escBlog(a.seo_description||a.excerpt),image=escBlog(a.featured_image_url||a.thumbnail_image_url||""),alt=escBlog(a.image_alt||"Jupiter Astro Blog"),keywords=escBlog(a.seo_keywords||""),canonical="https://jupiterastro.in/blogs/"+encodeURIComponent(a.slug)+".html",dateValue=a.published_at||a.created_at||new Date().toISOString(),published=new Date(dateValue).toISOString(),modified=new Date(a.updated_at||dateValue).toISOString(),imageAbs=image?new URL(image,"https://jupiterastro.in").href:"",jsonLd=JSON.stringify({"@context":"https://schema.org","@type":"BlogPosting","headline":a.seo_title||a.title,"description":a.seo_description||a.excerpt,"image":imageAbs,"author":{"@type":"Person","name":a.author},"publisher":{"@type":"Organization","name":"Jupiter Astro","url":"https://jupiterastro.in"},"datePublished":published,"dateModified":modified,"mainEntityOfPage":canonical,"articleSection":a.category}).replace(/</g,"\\u003c");
  const dateParts=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date(dateValue)),dateMap=Object.fromEntries(dateParts.map(p=>[p.type,p.value])),date=escBlog(dateMap.day+"-"+dateMap.month+"-"+dateMap.year+" · "+dateMap.hour+":"+dateMap.minute),updated=!!(a.published_at&&a.updated_at&&a.updated_at>a.published_at);
  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="'+canonical+'"><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2"><meta name="description" content="'+description+'"><meta name="keywords" content="'+keywords+'"><title>'+pageTitle+' | Jupiter Astro</title><meta property="og:type" content="article"><meta property="og:site_name" content="Jupiter Astro"><meta property="og:title" content="'+pageTitle+'"><meta property="og:description" content="'+description+'"><meta property="og:url" content="'+canonical+'">'+(imageAbs?'<meta property="og:image" content="'+imageAbs+'"><meta property="og:image:alt" content="'+alt+'">':'')+'<meta name="twitter:card" content="'+(imageAbs?"summary_large_image":"summary")+'"><meta name="twitter:title" content="'+pageTitle+'"><meta name="twitter:description" content="'+description+'">'+(imageAbs?'<meta name="twitter:image" content="'+imageAbs+'">':'')+'<script type="application/ld+json">'+jsonLd+'</script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/blogs/article.css"></head><body><header class="site-header"><a class="brand" href="/">Jupiter Astro</a><div class="header-actions"><a class="back" href="/blogs.html">← Back to Blogs</a><button class="share-button" id="shareArticle" type="button">↗ Share</button></div></header><main class="article-shell"><article class="article-card"><header class="article-head"><div class="article-meta-row"><p class="eyebrow">Jupiter Astro Journal · '+escBlog(a.category)+' · '+escBlog(a.author)+'</p><p class="date-label">'+(updated?"Last updated":"Published on")+' : '+date+'</p></div><h1>'+escBlog(a.title)+'</h1><p class="dek">'+escBlog(a.excerpt)+'</p></header>'+(image?'<figure class="article-hero"><img src="'+image+'" alt="'+alt+'" loading="eager" fetchpriority="high" decoding="async" onerror="this.onerror=null;this.src=\'/images/jupiter-astro-blog-default.svg\';"><figcaption>'+alt+'</figcaption></figure>':'')+'<div class="article-content">'+renderBlogMarkdown(a.body)+'<div class="article-bottom"><a href="/blogs.html">← Back to all articles</a><a href="/blogs.html#explore">Explore more articles →</a></div></div></article></main><footer class="site-footer"><span>© 2026 Jupiter Astro. All rights reserved.</span><nav><a href="/about">About</a><a href="/privacy">Privacy</a><a href="/contact">Contact</a></nav></footer><script>document.getElementById("shareArticle")?.addEventListener("click",async()=>{const url=location.href,title=document.querySelector("h1")?.textContent||document.title;try{if(navigator.share){await navigator.share({title,text:"Read this article on Jupiter Astro",url});return;}}catch(error){if(error?.name==="AbortError")return;}window.prompt("Share this Jupiter Astro article link:",url);});</script></body></html>';
 }
 
 async function seedLegacyBlogs(db,request,env){
- const count=await db.prepare("SELECT COUNT(*) AS n FROM blog_articles").first();
- if(count&&count.n>0)return;
- const slugs=["understanding-planetary-transits","reading-a-birth-chart","shadbala-planetary-strength","systematic-transit-analysis","nakshatras-and-padas","technology-in-astrological-practice","introduction-to-divisional-charts"];
+  const slugs=["understanding-planetary-transits","reading-a-birth-chart","shadbala-planetary-strength","systematic-transit-analysis","nakshatras-and-padas","technology-in-astrological-practice","introduction-to-divisional-charts"];
  for(const slug of slugs){
   try{
+   const existing=await db.prepare("SELECT id FROM blog_articles WHERE slug=?").bind(slug).first();if(existing)continue;
    const u=new URL("/blogs/"+slug+".html",request.url),res=await env.ASSETS.fetch(new Request(u.toString()));if(!res.ok)continue;
    const html=await res.text(),get=(re)=>{const m=html.match(re);return m?m[1].replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/\s+/g," ").trim():"";};
    const title=get(/<h1>([\s\S]*?)<\/h1>/i),excerpt=get(/<p class="dek">([\s\S]*?)<\/p>/i),category=get(/<p class="eyebrow">[\s\S]*?·\s*([\s\S]*?)<\/p>/i),author=get(/<span class="author">([\s\S]*?)<\/span>/i)||"Author Name";
@@ -301,19 +310,23 @@ async function blogImageApi(request,env,url){
   if(!user)return json({ok:false,error:"Please sign in."},401);
   const email=String(user.email||"").toLowerCase(),editors=new Set(["consult@jupiterastrology108.com","ankit.onlinemeetings@gmail.com","rosstriebbiani@gmail.com"]);
   if(!editors.has(email))return json({ok:false,error:"Only authorised editors can browse the shared media library."},403);
-  const objects=await env.BLOG_MEDIA.list({prefix:"blogs/",limit:1000}),groups=new Map();
-  for(const object of objects.objects||[]){const parts=object.key.split("/");if(parts.length!==3||parts[0]!=="blogs")continue;const match=parts[2].match(/^(featured|thumbnail)\.(webp|jpg)$/);if(!match)continue;const prefix=parts[0]+"/"+parts[1]+"/",kind=match[1];const group=groups.get(prefix)||{};group[kind]=object;groups.set(prefix,group);}
+  const objects=[],MAX_MEDIA_OBJECTS=10000;let cursor,more=true;
+  while(more&&objects.length<MAX_MEDIA_OBJECTS){const page=await env.BLOG_MEDIA.list({prefix:"blogs/",limit:1000,...(cursor?{cursor}:{})});objects.push(...(page.objects||[]));more=!!page.truncated;cursor=page.cursor;}
+  const groups=new Map();
+  for(const object of objects){const parts=object.key.split("/");if(parts.length!==3||parts[0]!=="blogs")continue;const match=parts[2].match(/^(featured|thumbnail)\.(webp|jpg)$/);if(!match)continue;const prefix=parts[0]+"/"+parts[1]+"/",kind=match[1];const group=groups.get(prefix)||{};group[kind]=object;groups.set(prefix,group);}
   const items=[...groups.entries()].filter(([,g])=>g.featured).map(([prefix,g])=>({featuredImageUrl:"/media/"+g.featured.key,thumbnailImageUrl:g.thumbnail?"/media/"+g.thumbnail.key:"",uploadedAt:g.featured.uploaded?.toISOString?.()||null,size:g.featured.size||0})).sort((a,b)=>String(b.uploadedAt).localeCompare(String(a.uploadedAt)));
-  return json({ok:true,images:items,truncated:!!objects.truncated});
+  return json({ok:true,images:items,truncated:more});
  }
  if(url.pathname==="/api/cms/images"&&request.method==="POST"){
   let user;try{user=await protectedResearchIdentity(request,env);}catch{return json({ok:false,error:"Unable to validate session."},503);}
   if(!user)return json({ok:false,error:"Please sign in."},401);
   const form=await request.formData(),featured=form.get("featured"),thumbnail=form.get("thumbnail");
   const valid=file=>file&&typeof file==="object"&&file.size>0&&file.size<=5*1024*1024&&["image/webp","image/jpeg"].includes(file.type);
-  if(!valid(featured)||!valid(thumbnail)||featured.type!==thumbnail.type)return json({ok:false,error:"The optimised featured and thumbnail images must both be valid WebP or JPEG files, no larger than 5 MB each."},400);
+  const signatureValid=async file=>{const b=new Uint8Array(await file.slice(0,12).arrayBuffer());return file.type==="image/jpeg"?b[0]===0xff&&b[1]===0xd8&&b[2]===0xff:file.type==="image/webp"?b.length>=12&&String.fromCharCode(...b.slice(0,4))==="RIFF"&&String.fromCharCode(...b.slice(8,12))==="WEBP":false;};
+  if(!valid(featured)||!valid(thumbnail)||featured.type!==thumbnail.type)return json({ok:false,error:"Featured and thumbnail images must both be JPEG or WebP files, no larger than 5 MB each."},400);
+  if(!await signatureValid(featured)||!await signatureValid(thumbnail))return json({ok:false,error:"The uploaded image data does not match its declared file type."},400);
   const extension=featured.type==="image/webp"?"webp":"jpg",base="blogs/"+crypto.randomUUID()+"/",meta={uploadedBy:user.email};
-  const put=(file,key)=>env.BLOG_MEDIA.put(key,file.stream(),{httpMetadata:{contentType:file.type,cacheControl:"public, max-age=31536000, immutable"},customMetadata:meta});
+  const put=async(file,key)=>env.BLOG_MEDIA.put(key,await file.arrayBuffer(),{httpMetadata:{contentType:file.type,cacheControl:"public, max-age=31536000, immutable"},customMetadata:meta});
   await Promise.all([put(featured,base+"featured."+extension),put(thumbnail,base+"thumbnail."+extension)]);
   return json({ok:true,featuredImageUrl:"/media/"+base+"featured."+extension,thumbnailImageUrl:"/media/"+base+"thumbnail."+extension});
  }
@@ -324,6 +337,16 @@ async function blogImageApi(request,env,url){
   return new Response(object.body,{headers});
  }
  return json({ok:false,error:"Not found."},404);
+}
+
+async function deleteUnreferencedBlogMedia(db,env,urls){
+ if(!env.BLOG_MEDIA)return;
+ const keys=[...new Set((urls||[]).map(value=>String(value||"")).filter(value=>value.startsWith("/media/blogs/")).map(value=>value.slice(7)))];
+ for(const key of keys){
+  const url="/media/"+key;
+  const refs=await db.prepare("SELECT COUNT(*) AS n FROM blog_articles WHERE featured_image_url=? OR thumbnail_image_url=?").bind(url,url).first();
+  if(!refs?.n)await env.BLOG_MEDIA.delete(key);
+ }
 }
 
 async function blogApi(request,env,url){
@@ -356,9 +379,17 @@ async function blogApi(request,env,url){
   if(!title||!body||!author)return json({ok:false,error:"Title, author and content are required."},400);
   if(await db.prepare("SELECT id FROM blog_articles WHERE slug=? AND id<>?").bind(slug,id).first())return json({ok:false,error:"Article URL already exists."},409);
   if(d.pinned&&status==="published")await db.prepare("UPDATE blog_articles SET pinned=0 WHERE id<>?").bind(id).run();
-  await db.prepare("UPDATE blog_articles SET slug=?,title=?,excerpt=?,category=?,author=?,body=?,status=?,pinned=?,updated_at=?,published_at=?,featured_image_url=?,thumbnail_image_url=?,image_alt=?,image_prompt=?,seo_title=?,seo_description=?,seo_keywords=? WHERE id=?").bind(slug,title,excerpt,category,author,body,status,d.pinned&&status==="published"?1:0,now,status==="published"?(a.published_at||now):null,featuredImageUrl,thumbnailImageUrl,imageAlt,imagePrompt,seoTitle,seoDescription,seoKeywords,id).run();return json({ok:true,message:"Article updated."});
+  await db.prepare("UPDATE blog_articles SET slug=?,title=?,excerpt=?,category=?,author=?,body=?,status=?,pinned=?,updated_at=?,published_at=?,featured_image_url=?,thumbnail_image_url=?,image_alt=?,image_prompt=?,seo_title=?,seo_description=?,seo_keywords=? WHERE id=?").bind(slug,title,excerpt,category,author,body,status,d.pinned&&status==="published"?1:0,now,status==="published"?(a.published_at||now):null,featuredImageUrl,thumbnailImageUrl,imageAlt,imagePrompt,seoTitle,seoDescription,seoKeywords,id).run();
+  await deleteUnreferencedBlogMedia(db,env,[a.featured_image_url,a.thumbnail_image_url]);
+  return json({ok:true,message:"Article updated."});
  }
- if(mt&&m==="DELETE"){if(!editor)return json({ok:false,error:"Only authorised editors can delete articles."},403);const article=await db.prepare("SELECT featured_image_url,thumbnail_image_url FROM blog_articles WHERE id=?").bind(+mt[1]).first();await db.prepare("DELETE FROM blog_articles WHERE id=?").bind(+mt[1]).run();if(env.BLOG_MEDIA&&article){const keys=[article.featured_image_url,article.thumbnail_image_url].map(v=>String(v||"").startsWith("/media/")?String(v).slice(7):"").filter(Boolean);if(keys.length)await env.BLOG_MEDIA.delete(keys);}return json({ok:true});}
+ if(mt&&m==="DELETE"){
+  if(!editor)return json({ok:false,error:"Only authorised editors can delete articles."},403);
+  const id=+mt[1],article=await db.prepare("SELECT featured_image_url,thumbnail_image_url FROM blog_articles WHERE id=?").bind(id).first();
+  await db.prepare("DELETE FROM blog_articles WHERE id=?").bind(id).run();
+  if(article)await deleteUnreferencedBlogMedia(db,env,[article.featured_image_url,article.thumbnail_image_url]);
+  return json({ok:true});
+ }
  return json({ok:false,error:"Not found."},404);
 }
 
@@ -426,11 +457,12 @@ async function dashaOverviewApi(request,env){
 async function blogSeoEndpoint(request,env,url){
  const base="https://jupiterastro.in";
  if(url.pathname==="/robots.txt"){
-  return new Response("User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /blog-studio\nSitemap: "+base+"/sitemap.xml\\n",{headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"public, max-age=3600"}});
+  return new Response("User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /blog-studio\nSitemap: "+base+"/sitemap.xml\n",{headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"public, max-age=3600"}});
  }
  if(url.pathname==="/sitemap.xml"){
   if(!env.VISITOR_DB)return new Response("Sitemap unavailable",{status:503});
   await ensureBlogSchema(env.VISITOR_DB);
+  await seedLegacyBlogs(env.VISITOR_DB,request,env);
   const rows=await env.VISITOR_DB.prepare("SELECT slug,updated_at,published_at FROM blog_articles WHERE status='published' ORDER BY published_at DESC").all();
   const urls=[base+"/",base+"/blogs.html",...(rows.results||[]).map(a=>base+"/blogs/"+encodeURIComponent(a.slug)+".html")];
   const xml='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+urls.map((loc,i)=>'<url><loc>'+loc.replace(/&/g,"&amp;")+'</loc>'+(i>1&&rows.results[i-2]?.updated_at?'<lastmod>'+new Date(rows.results[i-2].updated_at).toISOString()+'</lastmod>':'')+'</url>').join("")+'</urlset>';
@@ -441,8 +473,10 @@ async function blogSeoEndpoint(request,env,url){
 
 async function cmsPublishedPage(request,env,url){
  const slug=decodeURIComponent(url.pathname.slice(7).replace(/\.html$/,""));const db=env.VISITOR_DB;if(!db)return null;await ensureBlogSchema(db);await seedLegacyBlogs(db,request,env);
- const a=await db.prepare("SELECT * FROM blog_articles WHERE slug=? AND status='published'").bind(slug).first();
- return a?new Response(renderBlogPage(a),{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"public, max-age=60"}}):new Response("Article not found.",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
+ const a=await db.prepare("SELECT * FROM blog_articles WHERE slug=?").bind(slug).first();
+ if(a)return a.status==="published"?new Response(renderBlogPage(a),{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"public, max-age=60"}}):new Response("Article not found.",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
+ const legacy=await env.ASSETS.fetch(new Request(url.toString(),{method:"GET",headers:request.headers}));
+ return legacy.ok?legacy:new Response("Article not found.",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
 }
 
 export default {
@@ -495,7 +529,7 @@ export default {
   }
   if(url.pathname==="/api/health")return json({ok:true,service:"jupiterastro",environment:env.ENVIRONMENT||"production",visitorLogging:Boolean(env.VISITOR_DB)});
   if(url.pathname==="/api/dasha-overview")return dashaOverviewApi(request,env);
-  if(url.pathname==="/api/drive"||url.pathname==="/api/dropbox"){
+  if(["/api/drive","/api/dropbox","/api/onedrive"].includes(url.pathname)){
    let identity;
    try{identity=await protectedResearchIdentity(request,env);}catch(error){return json({ok:false,error:"Unable to validate workspace session."},503);}
    if(!identity)return json({ok:false,error:"Please log in to continue."},401);
@@ -504,8 +538,15 @@ export default {
   if(url.pathname==="/api/cms/images"||url.pathname.startsWith("/media/blogs/"))return blogImageApi(request,env,url);
   if(url.pathname.startsWith("/api/blogs")||url.pathname.startsWith("/api/cms/"))return blogApi(request,env,url);
   if(url.pathname.startsWith("/api/admin/"))return admin(request,env,url);
-  if(request.method==="GET"&&/^\/blogs\/[a-z0-9-]+\.html$/.test(url.pathname)){const dynamic=await cmsPublishedPage(request,env,url).catch(e=>{console.error("CMS page render failed",e);return null;});if(dynamic)return dynamic;}
   const track=navigation(request,url),id=track?visitorId(request):null;
+  if(request.method==="GET"&&/^\/blogs\/[a-z0-9-]+\.html$/.test(url.pathname)){
+   const dynamic=await cmsPublishedPage(request,env,url).catch(e=>{console.error("CMS page render failed",e);return null;});
+   if(dynamic){
+    if(track&&dynamic.ok&&env.VISITOR_DB)ctx.waitUntil(log(request,env,url,id).catch(e=>console.error("Visitor log failed",e)));
+    if(track&&!hasCookie(request)){const headers=new Headers(dynamic.headers);headers.append("Set-Cookie",`ja_vid=${id}; Path=/; Max-Age=7776000; Secure; HttpOnly; SameSite=Lax`);return new Response(dynamic.body,{status:dynamic.status,statusText:dynamic.statusText,headers});}
+    return dynamic;
+   }
+  }
   // Let the Assets binding resolve clean URLs (for example /24641 -> /24641.html).
   // Rewriting /24641 to /24641.html here makes the static asset layer redirect
   // back to /24641, producing an endless 307 self-redirect.
@@ -521,6 +562,12 @@ export default {
   return response;
  },
  async scheduled(_event,env,ctx){
-  if(env.VISITOR_DB)ctx.waitUntil(env.VISITOR_DB.prepare("DELETE FROM visitor_events WHERE created_at < datetime('now', ?)").bind("-"+RETENTION_DAYS+" days").run());
+  if(env.VISITOR_DB)ctx.waitUntil((async()=>{
+   await env.VISITOR_DB.prepare("CREATE TABLE IF NOT EXISTS admin_auth_attempts (ip_hash TEXT PRIMARY KEY, window_start INTEGER NOT NULL, attempts INTEGER NOT NULL)").run();
+   await Promise.all([
+    env.VISITOR_DB.prepare("DELETE FROM visitor_events WHERE created_at < datetime('now', ?)").bind("-"+RETENTION_DAYS+" days").run(),
+    env.VISITOR_DB.prepare("DELETE FROM admin_auth_attempts WHERE window_start < ?").bind(Math.floor(Date.now()/1000)-86400).run()
+   ]);
+  })().catch(e=>console.error("Scheduled retention cleanup failed",e)));
  }
 };
