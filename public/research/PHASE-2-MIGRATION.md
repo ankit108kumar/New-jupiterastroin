@@ -127,5 +127,8 @@ Static CSS, selected JavaScript and reference JSON have been imported. No Worker
 - Confirmed the original source blob is retrievable by the manifest SHA through the GitHub Git Blobs API.
 - Confirmed the loader now constructs the canonical Git blob header with a NUL separator.
 - Browser test JavaScript syntax check passed.
-- GitHub Actions run **47462558798** was created automatically by the workflow commit and was still running at the time this status was written. Its final Chromium result must be checked before marking the dataset fully verified.
-- Until that workflow completes successfully, do not describe the application-level browser integrity test as passed. No production Cloudflare deployment or live-domain browser test is implied by this CI suite.
+- GitHub Actions run **47462558798** completed successfully. Chromium executed the browser suite; all five test groups passed.
+- The browser requested all 20 chunks exactly once, reconstructed 9,133,017 characters, verified source Git blob SHA-1 **954e75102e99deb515b0bc438c2a49df6cc72579**, and matched the original source's metadata, planet ordering, every division record count, and first/last records for every non-empty series.
+- Fault tests passed for missing (`CHUNK_FETCH_FAILED`), empty/incomplete (`EMPTY_CHUNK`) and corrupted (`SOURCE_HASH_MISMATCH`) chunks. All three recovered successfully after the injected fault was removed.
+- Cache tests passed: repeat loads reused the parsed result, three concurrent callers shared one 20-request load, and `clear()` caused a fresh 20-request reconstruction.
+- This verifies the browser loader against the local static asset server in Chromium. It does not claim a live production Cloudflare-domain test or prove the unrelated feature workflows are fully regression-tested.
