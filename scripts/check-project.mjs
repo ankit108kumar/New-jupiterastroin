@@ -55,6 +55,15 @@ if (!studioSource.includes("function initializeCropEditor()") ||
     !studioSource.includes("let cropCanvas=null")) {
   errors.push("public/blog-studio.html: image editor must initialize lazily when opened");
 }
+const uploadChangeStart = studioSource.indexOf('$("blogImageFile").addEventListener("change"');
+const positionerStart = studioSource.indexOf("async function openPositioner", uploadChangeStart);
+const uploadChangeHandler = studioSource.slice(uploadChangeStart, positionerStart);
+if (uploadChangeStart < 0 || positionerStart < 0 || uploadChangeHandler.includes("createImageBitmap")) {
+  errors.push("public/blog-studio.html: selecting an image must not decode it before an explicit position-editor click");
+}
+if (!studioSource.includes("if(pendingImageFile){openCropEditor(await createImageBitmap(pendingImageFile)")) {
+  errors.push("public/blog-studio.html: pending image should decode only after opening the position editor");
+}
 if (!workerSource.includes("const BLOG_SCHEMA=`") ||
     !workerSource.includes(`DEFAULT '{"x":50,"y":50,"zoom":1}'`)) {
   errors.push("src/worker.js: BLOG_SCHEMA must use a valid template literal and preserve image-position defaults");
