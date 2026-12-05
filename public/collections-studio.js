@@ -15,11 +15,12 @@ function counts(){const count=id=>entries.filter(x=>x.status===id).length;$("col
 function renderList(){
  counts();const list=$("collectionList");
  if(!entries.length){list.innerHTML='<div class="empty">No collection entries yet. Create your first entry.</div>';return;}
- list.innerHTML=entries.map(e=>'<div class="item"><div class="itemtop"><h3>'+esc(e.title)+'</h3><span class="tag '+esc(e.status)+'">'+esc(e.status)+'</span></div><small class="collection-entry-meta">'+esc(labels[e.collection_type]||"Traditional Wisdom")+' · '+esc(e.updated_at?.slice(0,10)||"")+'</small><button type="button" data-collection-edit="'+e.id+'">'+(role==="editor"?"Review / Edit":"View status")+'</button>'+(e.status==="published"&&role==="editor"?' <a href="/collections/'+encodeURIComponent(e.slug)+'.html" target="_blank" rel="noopener">View</a>':"")+'</div>').join("");
+ list.innerHTML=entries.map(e=>'<div class="item"><div class="itemtop"><h3>'+esc(e.title)+'</h3><span class="tag '+esc(e.status)+'">'+esc(e.status)+'</span></div><small class="collection-entry-meta">'+esc(labels[e.collection_type]||"Traditional Wisdom")+' · '+esc(e.updated_at?.slice(0,10)||"")+'</small>'+(role==="editor"?'<button type="button" data-collection-edit="'+e.id+'">Review / Edit</button>':'<small>Submitted for editorial review</small>')+(e.status==="published"&&role==="editor"?' <a href="/collections/'+encodeURIComponent(e.slug)+'.html" target="_blank" rel="noopener">View</a>':"")+'</div>').join("");
  list.querySelectorAll("[data-collection-edit]").forEach(b=>b.addEventListener("click",()=>loadEntry(Number(b.dataset.collectionEdit))));
 }
 async function loadEntries(){const data=await api("/api/cms/collections");role=data.role;entries=data.entries||[];$("collectionRoleTag").textContent=role==="editor"?"Authorised editor":"Contributor";$("collectionListTitle").textContent=role==="editor"?"Editorial queue & collections":"My collection submissions";$("collectionEditorControls").classList.toggle("hidden",role!=="editor");$("collectionBrowseMedia").classList.toggle("hidden",role!=="editor");renderList();}
 function loadEntry(id){
+ if(role!=="editor"){notice("Your collection entry has been submitted. Only authorised editors can modify submitted entries.",true);return;}
  const e=entries.find(x=>x.id===id);if(!e)return;
  let data={};try{data=JSON.parse(e.structured_data||"{}")}catch{}
  editingId=id;$("collectionTitle").value=e.title||"";$("collectionSlug").value=e.slug||"";$("collectionType").value=e.collection_type||"wisdom";$("collectionAuthor").value=e.author||"";$("collectionSummary").value=e.summary||"";$("collectionBody").value=e.body||"";
