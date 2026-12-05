@@ -404,11 +404,17 @@ export default {
   if(request.method==="GET"&&(url.pathname==="/"||url.pathname==="/index.html")){
    try{
     const identity=await protectedResearchIdentity(request,env);
-    if(identity)return new Response(null,{status:302,headers:{
-     Location:"https://jupiterastro.in/24641",
-     "Cache-Control":"no-store, private, max-age=0",
-     "Pragma":"no-cache"
-    }});
+    if(identity){
+     const requested=url.searchParams.get("returnTo")||"";
+     const returnTarget=["/24641","/blog-studio.html","/blog-studio"].includes(requested)
+      ?(requested==="/blog-studio"?"/blog-studio.html":requested)
+      :"/24641";
+     return new Response(null,{status:302,headers:{
+      Location:"https://jupiterastro.in"+returnTarget,
+      "Cache-Control":"no-store, private, max-age=0",
+      "Pragma":"no-cache"
+     }});
+    }
    }catch(error){
     // Keep the public login gateway available if authorization services
     // are temporarily unavailable; never grant workspace access on error.
