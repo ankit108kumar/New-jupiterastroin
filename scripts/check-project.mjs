@@ -61,6 +61,22 @@ if (imageUploadStart < 0 || imageUploadEnd < 0 ||
 if (!studioSource.includes('function loadArticle(id){const a=articles.find(x=>x.id===id);if(!a)return;pendingImageFile=null;$("blogImageFile").value="";')) {
   errors.push("public/blog-studio.html: loading an article must clear any pending image from the previous article");
 }
+const articleCssSource = fs.readFileSync(path.join(publicDir, "blogs/article.css"), "utf8");
+const articleTemplateStart = workerSource.indexOf("function renderBlogPage(a){");
+const articleTemplateEnd = workerSource.indexOf("\\n}\\n\\nasync function seedLegacyBlogs", articleTemplateStart);
+const articleTemplate = workerSource.slice(articleTemplateStart, articleTemplateEnd);
+if (articleTemplateStart < 0 ||
+    !articleTemplate.includes('<link rel="stylesheet" href="/footer.css?v=1">') ||
+    !articleTemplate.includes('class="ja-site-footer"') ||
+    !articleTemplate.includes('class="ja-footer-copy"') ||
+    !articleTemplate.includes('class="ja-footer-links"')) {
+  errors.push("src/worker.js: dynamically generated blog articles must load the shared footer stylesheet and use the shared footer markup");
+}
+if (!articleCssSource.includes("background:rgba(255,250,244,.72)") ||
+    !articleCssSource.includes("position:sticky;top:0;z-index:100") ||
+    !articleCssSource.includes("backdrop-filter:blur(18px) saturate(135%)")) {
+  errors.push("public/blogs/article.css: all article pages must use the shared translucent sticky header stripe");
+}
 const blogsSource = fs.readFileSync(path.join(publicDir, "blogs.html"), "utf8");
 if (!blogsSource.includes("a.featured_image_position") ||
     !blogsSource.includes("transform:scale('+fp.zoom+')") ||
