@@ -41,6 +41,24 @@ if (/Sitemap: .*\\\\n/.test(workerSource)) errors.push("src/worker.js: robots.tx
 if (!workerSource.includes("path:url.pathname,")) errors.push("src/worker.js: visitor paths should not persist query strings");
 if (!workerSource.includes("MAX_MEDIA_OBJECTS")) errors.push("src/worker.js: media library pagination guard is missing");
 if (!workerSource.includes("signatureValid")) errors.push("src/worker.js: image signature validation is missing");
+if (!workerSource.includes('crypto.subtle.digest("SHA-256",bytes)') ||
+    !workerSource.includes('env.BLOG_MEDIA.head(key)') ||
+    !workerSource.includes('reused:!!existing')) {
+  errors.push("src/worker.js: identical optimized blog uploads must reuse the existing content-addressed R2 object");
+}
+if (!workerSource.includes('request.method==="DELETE"') ||
+    !workerSource.includes('!BLOG_EDITORS.has(String(user.email||"").toLowerCase())') ||
+    !workerSource.includes('Only authorised editors can delete shared media.') ||
+    !workerSource.includes('featured_image_url IN (?,?) OR thumbnail_image_url IN (?,?)')) {
+  errors.push("src/worker.js: media deletion must be editor-only and blocked while any article references the image");
+}
+if (!studioSource.includes('data-media-delete=') ||
+    !studioSource.includes('method:"DELETE"') ||
+    !studioSource.includes('featuredImageUrl:im.featuredImageUrl') ||
+    !studioSource.includes('confirm("Delete this image')) {
+  errors.push("public/blog-studio.html: shared media deletion controls must require explicit confirmation and call the protected Worker endpoint");
+}
+
 if (!workerSource.includes("Only authorised editors")) errors.push("src/worker.js: CMS editor authorization guard is missing");
 const studioSource = fs.readFileSync(path.join(publicDir, "blog-studio.html"), "utf8");
 if (!workerSource.includes("featuredPosition=JSON.stringify(parseImagePosition(d.featured_image_position??a.featured_image_position))") ||
