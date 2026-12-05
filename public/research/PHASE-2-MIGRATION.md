@@ -110,3 +110,22 @@ Static CSS, selected JavaScript and reference JSON have been imported. No Worker
 - Execute the loader in a browser served by the Cloudflare Worker and confirm its runtime diagnostics report `verified: true`.
 - Exercise representative Saturn, Jupiter, Rahu and Ketu corrections through the actual transit workflow.
 - Run the application-level regression checks for protected session access, logout, and the research workspace entry route.
+
+
+## Phase 4 — Correction v4 dataset integrity
+
+### Implemented in `main`
+- Corrected the Git blob SHA-1 header in `planetary-correction-v4-loader.js`: the hash input now uses the required NUL byte after `blob <byte-length>`, rather than the two-character sequence backslash-zero. This is essential for matching Git's canonical blob object ID.
+- Added `tests/correction-v4-browser-integrity.js`. It launches Chromium, serves the real `public/` files over localhost, loads the production browser loader, and exercises the actual manifest and all 20 chunk URLs.
+- The browser test retrieves the original source blob from the source repository using the manifest's exact blob SHA. It compares reconstructed metadata, planet ordering, every planet/division record count, and first/last records for every non-empty series against the original parsed JSON.
+- Added explicit browser fault-injection tests for a missing chunk (HTTP 404), an empty/incomplete chunk, and a non-empty corrupted chunk. Each case must fail closed; after removing the injected fault, a fresh load must succeed.
+- Added tests for parsed-result caching, concurrent load coalescing, and explicit cache clearing.
+- Added `.github/workflows/correction-v4-integrity.yml` to run the Chromium suite on relevant dataset/loader/test changes and by manual dispatch.
+
+### Validation / execution status
+- Confirmed all 20 chunk files exist in the repository in Phase 3; the new browser test independently requests each numbered chunk and asserts exactly one request per chunk during initial reconstruction.
+- Confirmed the original source blob is retrievable by the manifest SHA through the GitHub Git Blobs API.
+- Confirmed the loader now constructs the canonical Git blob header with a NUL separator.
+- Browser test JavaScript syntax check passed.
+- GitHub Actions run **47462558798** was created automatically by the workflow commit and was still running at the time this status was written. Its final Chromium result must be checked before marking the dataset fully verified.
+- Until that workflow completes successfully, do not describe the application-level browser integrity test as passed. No production Cloudflare deployment or live-domain browser test is implied by this CI suite.
