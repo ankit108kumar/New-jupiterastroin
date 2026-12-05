@@ -208,8 +208,8 @@ $("newBtn").addEventListener("click",clearForm);$("bodyEditor").addEventListener
 document.querySelectorAll(".toolbar [data-command]").forEach(b=>b.addEventListener("click",()=>{const editor=$("bodyEditor");editor.focus();const command=b.dataset.command;if(command==="createLink"){const url=prompt("Enter the link URL (https://…)");if(url&&/^https?:\/\//i.test(url))document.execCommand("createLink",false,url);}else document.execCommand(command,false,b.dataset.value||null);syncEditor();}));
 function updateSeoCounts(){$("seoTitleCount").textContent=$("seoTitle").value.length;$("seoDescriptionCount").textContent=$("seoDescription").value.length;}
 ["seoTitle","seoDescription"].forEach(id=>$(id).addEventListener("input",updateSeoCounts));
-let cropBitmap=null,cropScale=1,cropOffsetX=0,cropOffsetY=0,cropDragging=false,cropLastX=0,cropLastY=0,cropSourceFile=null,cropSourceBlob=null,cropMode="featured",cropRectHeight=cropCanvas.height/4.1,cropRectTop=(cropCanvas.height-cropRectHeight)/2;
 const cropCanvas=$("cropCanvas"),cropCtx=cropCanvas.getContext("2d"),cropStage=document.querySelector(".crop-stage");
+let cropBitmap=null,cropScale=1,cropOffsetX=0,cropOffsetY=0,cropDragging=false,cropLastX=0,cropLastY=0,cropSourceFile=null,cropSourceBlob=null,cropMode="featured",cropRectHeight=cropCanvas.height/4.1,cropRectTop=(cropCanvas.height-cropRectHeight)/2;
 function cropBaseScale(){return Math.max(cropCanvas.width/cropBitmap.width,cropRectHeight/cropBitmap.height)*cropScale;}
 function clampCropOffsets(){
  const scale=cropBaseScale(),w=cropBitmap.width*scale,h=cropBitmap.height*scale;
