@@ -1,3 +1,4 @@
+import { ensureCollectionSchema, seedCollectionSamples, collectionsApi, collectionPageRoute } from "./collections.js";
 const RETENTION_DAYS = 90;
 const JSON_HEADERS = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
 const AUTH_CHECK_URL = "https://script.google.com/macros/s/AKfycbx02wG3xKMKegEYNYMI-pQbmXhnPiielVJbYtPIXs0waU7150qys4Y1psaulXX1U4qx/exec";
@@ -347,7 +348,7 @@ async function blogImageApi(request,env,url){
   const thumbnailKey=folder+"thumbnail."+extension,thumbnailUrl="/media/"+thumbnailKey;
   const image=await env.BLOG_MEDIA.head(key);
   if(!image)return json({ok:false,error:"This image is no longer present in the shared library."},404);
-  const references=await env.VISITOR_DB.prepare("SELECT COUNT(*) AS n FROM blog_articles WHERE featured_image_url IN (?,?) OR thumbnail_image_url IN (?,?)").bind(featuredImageUrl,thumbnailUrl,featuredImageUrl,thumbnailUrl).first();
+  await ensureCollectionSchema(env.VISITOR_DB);const references=await env.VISITOR_DB.prepare("SELECT (SELECT COUNT(*) FROM blog_articles WHERE featured_image_url IN (?,?) OR thumbnail_image_url IN (?,?)) + (SELECT COUNT(*) FROM collection_entries WHERE featured_image_url IN (?,?)) AS n").bind(featuredImageUrl,thumbnailUrl,featuredImageUrl,thumbnailUrl,featuredImageUrl,thumbnailUrl).first();
   if(Number(references?.n||0)>0)return json({ok:false,error:"This image is still used by one or more articles. Remove it from those articles before deleting it from the shared library."},409);
   await env.BLOG_MEDIA.delete([key,thumbnailKey]);
   return json({ok:true,deleted:true});
@@ -363,10 +364,11 @@ async function blogImageApi(request,env,url){
 
 async function deleteUnreferencedBlogMedia(db,env,urls){
  if(!env.BLOG_MEDIA)return;
+ await ensureCollectionSchema(db);
  const keys=[...new Set((urls||[]).map(value=>String(value||"")).filter(value=>value.startsWith("/media/blogs/")).map(value=>value.slice(7)))];
  for(const key of keys){
   const url="/media/"+key;
-  const refs=await db.prepare("SELECT COUNT(*) AS n FROM blog_articles WHERE featured_image_url=? OR thumbnail_image_url=?").bind(url,url).first();
+  const refs=await db.prepare("SELECT (SELECT COUNT(*) FROM blog_articles WHERE featured_image_url=? OR thumbnail_image_url=?) + (SELECT COUNT(*) FROM collection_entries WHERE featured_image_url=?) AS n").bind(url,url,url).first();
   if(!refs?.n)await env.BLOG_MEDIA.delete(key);
  }
 }
@@ -374,6 +376,7 @@ async function deleteUnreferencedBlogMedia(db,env,urls){
 async function blogApi(request,env,url){
  const db=env.VISITOR_DB;if(!db)return json({ok:false,error:"Blog database is unavailable."},503);await ensureBlogSchema(db);await seedLegacyBlogs(db,request,env);
  const p=url.pathname,m=request.method;
+ if(p.startsWith("/api/collections")||p.startsWith("/api/cms/collections"))return collectionsApi(request,env,url,{protectedResearchIdentity,BLOG_EDITORS},urls=>deleteUnreferencedBlogMedia(db,env,urls));
  if(p==="/api/blogs"&&m==="GET"){const r=await db.prepare("SELECT id,slug,title,excerpt,category,author,status,pinned,created_at,updated_at,published_at,featured_image_url,thumbnail_image_url,featured_image_position,thumbnail_image_position,image_alt,seo_title,seo_description,seo_keywords FROM blog_articles WHERE status='published' ORDER BY pinned DESC,COALESCE(published_at,created_at) DESC").all();return json({ok:true,articles:r.results||[]});}
  if(p.startsWith("/api/blogs/")&&m==="GET"){const slug=decodeURIComponent(p.slice(11));const a=await db.prepare("SELECT id,slug,title,excerpt,category,author,body,created_at,updated_at,published_at,featured_image_url,thumbnail_image_url,featured_image_position,thumbnail_image_position,image_alt,seo_title,seo_description,seo_keywords FROM blog_articles WHERE slug=? AND status='published'").bind(slug).first();return a?json({ok:true,article:a}):json({ok:false,error:"Article not found."},404);}
  if(!p.startsWith("/api/cms/"))return json({ok:false,error:"Not found."},404);
@@ -485,8 +488,10 @@ async function blogSeoEndpoint(request,env,url){
   if(!env.VISITOR_DB)return new Response("Sitemap unavailable",{status:503});
   await ensureBlogSchema(env.VISITOR_DB);
   await seedLegacyBlogs(env.VISITOR_DB,request,env);
+  await ensureCollectionSchema(env.VISITOR_DB);await seedCollectionSamples(env.VISITOR_DB);
   const rows=await env.VISITOR_DB.prepare("SELECT slug,updated_at,published_at FROM blog_articles WHERE status='published' ORDER BY published_at DESC").all();
-  const urls=[base+"/",base+"/blogs.html",...(rows.results||[]).map(a=>base+"/blogs/"+encodeURIComponent(a.slug)+".html")];
+  const collectionRows=await env.VISITOR_DB.prepare("SELECT slug FROM collection_entries WHERE status='published' ORDER BY published_at DESC").all();
+  const urls=[base+"/",base+"/blogs.html",base+"/collections.html",...(rows.results||[]).map(a=>base+"/blogs/"+encodeURIComponent(a.slug)+".html"),...(collectionRows.results||[]).map(a=>base+"/collections/"+encodeURIComponent(a.slug)+".html")];
   const xml='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+urls.map((loc,i)=>'<url><loc>'+loc.replace(/&/g,"&amp;")+'</loc>'+(i>1&&rows.results[i-2]?.updated_at?'<lastmod>'+new Date(rows.results[i-2].updated_at).toISOString()+'</lastmod>':'')+'</url>').join("")+'</urlset>';
   return new Response(xml,{headers:{"Content-Type":"application/xml; charset=utf-8","Cache-Control":"public, max-age=300"}});
  }
@@ -555,6 +560,7 @@ export default {
   if(url.pathname.startsWith("/api/blogs")||url.pathname.startsWith("/api/cms/"))return blogApi(request,env,url);
   if(url.pathname.startsWith("/api/admin/"))return admin(request,env,url);
   const track=navigation(request,url),id=track?visitorId(request):null;
+  if(request.method==="GET"&&/^\/collections\/[a-z0-9-]+\.html$/.test(url.pathname)){const dynamic=await collectionPageRoute(request,env,url).catch(e=>{console.error("Collection page route failed",e);return new Response("Collection entry unavailable.",{status:503});});if(dynamic){if(track&&dynamic.ok&&env.VISITOR_DB)ctx.waitUntil(log(request,env,url,id).catch(e=>console.error("Visitor log failed",e)));if(track&&!hasCookie(request)){const headers=new Headers(dynamic.headers);headers.append("Set-Cookie",`ja_vid=${id}; Path=/; Max-Age=7776000; Secure; HttpOnly; SameSite=Lax`);return new Response(dynamic.body,{status:dynamic.status,statusText:dynamic.statusText,headers});}return dynamic;}}
   if(request.method==="GET"&&/^\/blogs\/[a-z0-9-]+\.html$/.test(url.pathname)){
    const dynamic=await cmsPublishedPage(request,env,url).catch(e=>{console.error("CMS page render failed",e);return null;});
    if(dynamic){
