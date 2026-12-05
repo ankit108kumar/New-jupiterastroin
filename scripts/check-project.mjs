@@ -62,10 +62,15 @@ if (!studioSource.includes('function loadArticle(id){const a=articles.find(x=>x.
   errors.push("public/blog-studio.html: loading an article must clear any pending image from the previous article");
 }
 const blogsSource = fs.readFileSync(path.join(publicDir, "blogs.html"), "utf8");
-if (!blogsSource.includes("pinned.featured_image_position") ||
+if (!blogsSource.includes("a.featured_image_position") ||
     !blogsSource.includes("transform:scale('+fp.zoom+')") ||
-    !blogsSource.includes("object-position:'+fp.x+'% '+fp.y+'%")) {
-  errors.push("public/blogs.html: pinned featured card must apply its saved banner position and zoom");
+    !blogsSource.includes("object-position:") ||
+    !blogsSource.includes("aspect-ratio:4.1/1") ||
+    blogsSource.includes("thumbnail_image_url") ||
+    blogsSource.includes("card-art:before") ||
+    blogsSource.includes("card-art:after") ||
+    blogsSource.includes('class="featured"')) {
+  errors.push("public/blogs.html: compact cards must use the same wide banner and saved image position, without square thumbnails or a separate featured hero");
 }
 
 if (!studioSource.includes("let cropCanvas=null") ||
@@ -80,10 +85,18 @@ const previewUpdateSource = studioSource.slice(previewUpdateStart, previewUpdate
 if (!studioSource.includes('class="image-display-previews hidden"') ||
     !studioSource.includes('id="removeBlogImage" type="button">Remove image</button>') ||
     !previewUpdateSource.includes('classList.toggle("hidden",!hasImage)') ||
-    !previewUpdateSource.includes('pendingImageFile||featuredImageUrl||thumbnailImageUrl') ||
-    !previewUpdateSource.includes('pendingImageFile?$("blogImagePreview").src:""') ||
-    !studioSource.includes('status.textContent="Image selected. Click Edit banner position or Position square thumbnail to adjust it and upload.";updateSocialPreview();updateImageDisplayPreviews();')) {
-  errors.push("public/blog-studio.html: crop previews and remove action must appear only when an existing or pending image is available, including local pending-image previews");
+    !previewUpdateSource.includes('pendingImageFile||featuredImageUrl') ||
+    !previewUpdateSource.includes('pendingImageFile?$("blogImagePreview").src:featuredImageUrl') ||
+    studioSource.includes("editSquarePosition") ||
+    studioSource.includes("thumbnailPosition") ||
+    studioSource.includes("thumbnail-image-stage") ||
+    studioSource.includes('form.append("thumbnail"')) {
+  errors.push("public/blog-studio.html: only a conditional single-banner preview and single-image upload workflow should remain");
+}
+if (!workerSource.includes('const form=await request.formData(),featured=form.get("featured");') ||
+    !workerSource.includes('await put(featured,base+"featured."+extension);') ||
+    !workerSource.includes('thumbnailImageUrl:featuredImageUrl')) {
+  errors.push("src/worker.js: new blog image uploads must store one banner object and retain only a legacy thumbnail URL alias");
 }
 
 if (!studioSource.includes("function initializeCropEditor()") ||
