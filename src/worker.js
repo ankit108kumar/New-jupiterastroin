@@ -289,6 +289,7 @@ async function seedLegacyBlogs(db,request,env){
   const slugs=["understanding-planetary-transits","reading-a-birth-chart","shadbala-planetary-strength","systematic-transit-analysis","nakshatras-and-padas","technology-in-astrological-practice","introduction-to-divisional-charts"];
  for(const slug of slugs){
   try{
+   const existing=await db.prepare("SELECT id FROM blog_articles WHERE slug=?").bind(slug).first();if(existing)continue;
    const u=new URL("/blogs/"+slug+".html",request.url),res=await env.ASSETS.fetch(new Request(u.toString()));if(!res.ok)continue;
    const html=await res.text(),get=(re)=>{const m=html.match(re);return m?m[1].replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/\s+/g," ").trim():"";};
    const title=get(/<h1>([\s\S]*?)<\/h1>/i),excerpt=get(/<p class="dek">([\s\S]*?)<\/p>/i),category=get(/<p class="eyebrow">[\s\S]*?·\s*([\s\S]*?)<\/p>/i),author=get(/<span class="author">([\s\S]*?)<\/span>/i)||"Author Name";
@@ -472,8 +473,8 @@ async function blogSeoEndpoint(request,env,url){
 
 async function cmsPublishedPage(request,env,url){
  const slug=decodeURIComponent(url.pathname.slice(7).replace(/\.html$/,""));const db=env.VISITOR_DB;if(!db)return null;await ensureBlogSchema(db);await seedLegacyBlogs(db,request,env);
- const a=await db.prepare("SELECT * FROM blog_articles WHERE slug=? AND status='published'").bind(slug).first();
- if(a)return new Response(renderBlogPage(a),{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"public, max-age=60"}});
+ const a=await db.prepare("SELECT * FROM blog_articles WHERE slug=?").bind(slug).first();
+ if(a)return a.status==="published"?new Response(renderBlogPage(a),{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"public, max-age=60"}}):new Response("Article not found.",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
  const legacy=await env.ASSETS.fetch(new Request(url.toString(),{method:"GET",headers:request.headers}));
  return legacy.ok?legacy:new Response("Article not found.",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
 }
