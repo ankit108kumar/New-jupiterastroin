@@ -208,8 +208,8 @@ $("newBtn").addEventListener("click",clearForm);$("bodyEditor").addEventListener
 document.querySelectorAll(".toolbar [data-command]").forEach(b=>b.addEventListener("click",()=>{const editor=$("bodyEditor");editor.focus();const command=b.dataset.command;if(command==="createLink"){const url=prompt("Enter the link URL (https://…)");if(url&&/^https?:\/\//i.test(url))document.execCommand("createLink",false,url);}else document.execCommand(command,false,b.dataset.value||null);syncEditor();}));
 function updateSeoCounts(){$("seoTitleCount").textContent=$("seoTitle").value.length;$("seoDescriptionCount").textContent=$("seoDescription").value.length;}
 ["seoTitle","seoDescription"].forEach(id=>$(id).addEventListener("input",updateSeoCounts));
-const cropCanvas=$("cropCanvas"),cropCtx=cropCanvas.getContext("2d"),cropStage=document.querySelector(".crop-stage");
-let cropBitmap=null,cropScale=1,cropOffsetX=0,cropOffsetY=0,cropDragging=false,cropLastX=0,cropLastY=0,cropSourceFile=null,cropSourceBlob=null,cropMode="featured",cropRectHeight=cropCanvas.height/4.1,cropRectTop=(cropCanvas.height-cropRectHeight)/2;
+let cropCanvas=null,cropCtx=null,cropStage=null;
+let cropBitmap=null,cropScale=1,cropOffsetX=0,cropOffsetY=0,cropDragging=false,cropLastX=0,cropLastY=0,cropSourceFile=null,cropSourceBlob=null,cropMode="featured",cropRectHeight=0,cropRectTop=0,cropEditorInitialized=false;
 function cropBaseScale(){return Math.max(cropCanvas.width/cropBitmap.width,cropRectHeight/cropBitmap.height)*cropScale;}
 function clampCropOffsets(){
  const scale=cropBaseScale(),w=cropBitmap.width*scale,h=cropBitmap.height*scale;
@@ -237,6 +237,12 @@ function unlockCropPageScroll(){
 function cropModalIsOpen(){return !$("cropModal").classList.contains("hidden");}
 /* Capture at document level: the overlay is a custom div, not a native <dialog>,
    so modal semantics alone do not suppress document wheel/keyboard scrolling. */
+
+function initializeCropEditor(){
+ if(cropEditorInitialized)return;
+ cropCanvas=$("cropCanvas");cropCtx=cropCanvas.getContext("2d");cropStage=document.querySelector(".crop-stage");
+ cropRectHeight=cropCanvas.height/4.1;cropRectTop=(cropCanvas.height-cropRectHeight)/2;
+ if(!cropCtx)throw new Error("Your browser could not initialize the image editor.");
 document.addEventListener("wheel",e=>{
  if(!cropModalIsOpen())return;
  e.preventDefault();e.stopImmediatePropagation();
@@ -263,7 +269,24 @@ document.addEventListener("keydown",e=>{
   e.preventDefault();e.stopImmediatePropagation();
  }
 },{capture:true});
+cropStage.addEventListener("pointerdown",cropPointerDown);window.addEventListener("pointermove",cropPointerMove,{passive:false});window.addEventListener("pointerup",cropPointerUp);window.addEventListener("pointercancel",cropPointerUp);cropStage.addEventListener("dragstart",e=>e.preventDefault());
+cropStage.setAttribute("tabindex","0");cropStage.setAttribute("aria-label","Image crop area. Drag to reposition, or use arrow keys.");
+$("cropModal").addEventListener("keydown",e=>{
+ if(e.key==="Escape"){e.preventDefault();e.stopPropagation();closeCropEditor();return;}
+ if(!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key))return;
+ if(e.target instanceof HTMLInputElement&&e.target.type==="range")return;
+ e.preventDefault();e.stopPropagation();if(!cropBitmap)return;
+ const step=e.shiftKey?20:5;
+ if(e.key==="ArrowLeft")cropOffsetX+=step;if(e.key==="ArrowRight")cropOffsetX-=step;
+ if(e.key==="ArrowUp")cropOffsetY+=step;if(e.key==="ArrowDown")cropOffsetY-=step;drawCrop();
+},true);
+$("resetCrop").addEventListener("click",()=>{if(!cropBitmap)return;cropScale=1;$("cropZoom").value="1";const scale=Math.max(cropCanvas.width/cropBitmap.width,cropRectHeight/cropBitmap.height);cropOffsetX=(cropCanvas.width-cropBitmap.width*scale)/2;cropOffsetY=cropRectTop+(cropRectHeight-cropBitmap.height*scale)/2;drawCrop();});
+["closeCropEditor","cancelCrop"].forEach(id=>$(id).addEventListener("click",closeCropEditor));
+$("applyCrop").addEventListener("click",uploadCroppedImage);
+ cropEditorInitialized=true;
+}
 function openCropEditor(bitmap,file=null,mode="featured",sourceBlob=null){
+ initializeCropEditor();
  if(cropBitmap&&cropBitmap!==bitmap)cropBitmap.close?.();cropBitmap=bitmap;cropSourceFile=file;cropSourceBlob=sourceBlob||file||null;cropMode=mode;cropCanvas.height=cropMode==="square"?cropCanvas.width:675;cropStage.style.aspectRatio=cropMode==="square"?"1 / 1":"16 / 9";cropRectHeight=cropMode==="square"?cropCanvas.width:cropCanvas.width/4.1;cropRectTop=(cropCanvas.height-cropRectHeight)/2;const frame=document.querySelector(".crop-frame");frame.style.aspectRatio=cropMode==="square"?"1 / 1":"4.1 / 1";frame.style.width="100%";frame.style.left="0";frame.style.top="50%";frame.style.transform="translateY(-50%)";$("cropTitle").textContent=cropMode==="square"?"Position square thumbnail":"Position banner image";$("cropHelpText").textContent="Drag and zoom to choose what appears in this layout. The original image is never cropped or replaced.";cropScale=1;
  const scale=Math.max(cropCanvas.width/bitmap.width,cropRectHeight/bitmap.height),w=bitmap.width*scale,h=bitmap.height*scale;
  const saved=mode==="square"?thumbnailPosition:featuredPosition;cropScale=saved.zoom;const finalScale=scale*cropScale;cropOffsetX=(cropCanvas.width-bitmap.width*finalScale)*(saved.x/100);cropOffsetY=cropRectTop+(cropRectHeight-bitmap.height*finalScale)*(saved.y/100);
@@ -307,20 +330,7 @@ $("cropZoom").addEventListener("input",()=>{
 function cropPointerDown(e){if(!cropBitmap||e.button!==undefined&&e.button!==0)return;e.preventDefault();cropDragging=true;cropLastX=e.clientX;cropLastY=e.clientY;cropStage.classList.add("is-dragging");if(cropStage.setPointerCapture&&e.pointerId!==undefined){try{cropStage.setPointerCapture(e.pointerId);}catch{}}}
 function cropPointerMove(e){if(!cropDragging||!cropBitmap)return;const r=cropCanvas.getBoundingClientRect();if(!r.width||!r.height)return;cropOffsetX+=(e.clientX-cropLastX)*cropCanvas.width/r.width;cropOffsetY+=(e.clientY-cropLastY)*cropCanvas.height/r.height;cropLastX=e.clientX;cropLastY=e.clientY;drawCrop();}
 function cropPointerUp(){cropDragging=false;cropStage.classList.remove("is-dragging");}
-cropStage.addEventListener("pointerdown",cropPointerDown);window.addEventListener("pointermove",cropPointerMove,{passive:false});window.addEventListener("pointerup",cropPointerUp);window.addEventListener("pointercancel",cropPointerUp);cropStage.addEventListener("dragstart",e=>e.preventDefault());
-cropStage.setAttribute("tabindex","0");cropStage.setAttribute("aria-label","Image crop area. Drag to reposition, or use arrow keys.");
-$("cropModal").addEventListener("keydown",e=>{
- if(e.key==="Escape"){e.preventDefault();e.stopPropagation();closeCropEditor();return;}
- if(!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key))return;
- if(e.target instanceof HTMLInputElement&&e.target.type==="range")return;
- e.preventDefault();e.stopPropagation();if(!cropBitmap)return;
- const step=e.shiftKey?20:5;
- if(e.key==="ArrowLeft")cropOffsetX+=step;if(e.key==="ArrowRight")cropOffsetX-=step;
- if(e.key==="ArrowUp")cropOffsetY+=step;if(e.key==="ArrowDown")cropOffsetY-=step;drawCrop();
-},true);
-$("resetCrop").addEventListener("click",()=>{if(!cropBitmap)return;cropScale=1;$("cropZoom").value="1";const scale=Math.max(cropCanvas.width/cropBitmap.width,cropRectHeight/cropBitmap.height);cropOffsetX=(cropCanvas.width-cropBitmap.width*scale)/2;cropOffsetY=cropRectTop+(cropRectHeight-cropBitmap.height*scale)/2;drawCrop();});
-["closeCropEditor","cancelCrop"].forEach(id=>$(id).addEventListener("click",closeCropEditor));
-$("applyCrop").addEventListener("click",uploadCroppedImage);
+
 $("removeBlogImage").addEventListener("click",()=>{featuredImageUrl="";thumbnailImageUrl="";$("blogImageFile").value="";$("blogImagePreview").src="";$("blogImagePreview").classList.add("hidden");$("editBlogImage").classList.add("hidden");$("editSquarePosition").classList.add("hidden");$("imageStatus").textContent="Image removed from this article. Save the article to apply the change.";updateSocialPreview();updateImageDisplayPreviews();});
 
 
