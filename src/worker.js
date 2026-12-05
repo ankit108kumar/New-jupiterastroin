@@ -504,8 +504,15 @@ export default {
   if(url.pathname==="/api/cms/images"||url.pathname.startsWith("/media/blogs/"))return blogImageApi(request,env,url);
   if(url.pathname.startsWith("/api/blogs")||url.pathname.startsWith("/api/cms/"))return blogApi(request,env,url);
   if(url.pathname.startsWith("/api/admin/"))return admin(request,env,url);
-  if(request.method==="GET"&&/^\/blogs\/[a-z0-9-]+\.html$/.test(url.pathname)){const dynamic=await cmsPublishedPage(request,env,url).catch(e=>{console.error("CMS page render failed",e);return null;});if(dynamic)return dynamic;}
   const track=navigation(request,url),id=track?visitorId(request):null;
+  if(if(request.method==="GET"&&/^\/blogs\/[a-z0-9-]+\.html$/.test(url.pathname))){
+   const dynamic=await cmsPublishedPage(request,env,url).catch(e=>{console.error("CMS page render failed",e);return null;});
+   if(dynamic){
+    if(track&&dynamic.ok&&env.VISITOR_DB)ctx.waitUntil(log(request,env,url,id).catch(e=>console.error("Visitor log failed",e)));
+    if(track&&!hasCookie(request)){const headers=new Headers(dynamic.headers);headers.append("Set-Cookie",`ja_vid=${id}; Path=/; Max-Age=7776000; Secure; HttpOnly; SameSite=Lax`);return new Response(dynamic.body,{status:dynamic.status,statusText:dynamic.statusText,headers});}
+    return dynamic;
+   }
+  }
   // Let the Assets binding resolve clean URLs (for example /24641 -> /24641.html).
   // Rewriting /24641 to /24641.html here makes the static asset layer redirect
   // back to /24641, producing an endless 307 self-redirect.
