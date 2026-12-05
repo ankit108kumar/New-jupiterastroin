@@ -15,11 +15,11 @@
 body:before{content:"";position:fixed;inset:0;z-index:-2;background:url("/welcome-background.webp") center/cover no-repeat}
 body:after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(115deg,rgba(255,246,231,.30),rgba(255,240,219,.12) 55%,rgba(255,247,235,.22))}
 a{color:inherit}
-.site-header{position:sticky;top:0;z-index:100;width:100%;margin:0;padding:14px max(24px,calc((100% - 1320px)/2));min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:24px;background:rgba(34,29,48,.42);border-bottom:1px solid rgba(255,255,255,.28);box-shadow:0 5px 22px rgba(24,20,34,.12);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
-.brand{font:italic 700 37px/1 "Cormorant Garamond",Georgia,serif;letter-spacing:-1.7px;text-decoration:none;color:#fff8ed;text-shadow:0 1px 8px rgba(0,0,0,.34)}
-.header-nav{display:flex;align-items:center;gap:12px}.header-nav a{font-size:13px;font-weight:700;text-decoration:none;color:#fff8ed;padding:10px 13px;border:1px solid transparent;border-radius:999px;text-shadow:0 1px 5px rgba(0,0,0,.28);transition:background .18s ease,border-color .18s ease,color .18s ease}.header-nav a:hover{color:#fff;background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.28)}
-.header-nav .home-link{padding:10px 17px;border:1px solid rgba(255,255,255,.52);border-radius:999px;background:rgba(255,250,244,.92);color:#59402d;text-shadow:none;backdrop-filter:blur(12px)}
-.header-nav .home-link:hover{background:#fff;color:#3d2b20;border-color:#fff}
+.site-header{position:sticky;top:0;z-index:100;width:100%;margin:0;padding:14px max(24px,calc((100% - 1320px)/2));min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:24px;background:rgba(255,250,244,.72);border-bottom:1px solid rgba(255,255,255,.82);box-shadow:0 5px 22px rgba(67,48,30,.07),inset 0 1px 0 rgba(255,255,255,.45);backdrop-filter:blur(18px) saturate(135%);-webkit-backdrop-filter:blur(18px) saturate(135%)}
+.brand{font:italic 700 37px/1 "Cormorant Garamond",Georgia,serif;letter-spacing:-1.7px;text-decoration:none;color:#34251b;text-shadow:0 1px 0 rgba(255,255,255,.7)}
+.header-nav{display:flex;align-items:center;gap:12px}.header-nav a{font-size:13px;font-weight:700;text-decoration:none;color:#34271e;padding:10px 13px;border:1px solid transparent;border-radius:999px;text-shadow:none;transition:background .18s ease,border-color .18s ease,color .18s ease}.header-nav a:hover{color:#8b4a19;background:rgba(189,112,46,.09);border-color:rgba(125,83,48,.18)}
+.header-nav .home-link{padding:10px 17px;border:1px solid rgba(125,83,48,.24);border-radius:999px;background:rgba(255,250,244,.78);color:#59402d;text-shadow:none;backdrop-filter:blur(12px)}
+.header-nav .home-link:hover{background:#fff;color:#3d2b20;border-color:rgba(125,83,48,.32)}
 .page-shell{width:min(1320px,calc(100% - 48px));margin:0 auto 42px}
 .intro{padding:34px 40px 30px;border:1px solid rgba(255,255,255,.82);border-radius:26px 26px 0 0;background:linear-gradient(125deg,rgba(255,251,245,.72),rgba(255,244,228,.49));backdrop-filter:blur(18px);box-shadow:0 16px 48px rgba(93,58,27,.07)}
 .eyebrow{margin:0 0 11px;color:#986b42;font-size:11px;font-weight:800;letter-spacing:2px;text-transform:uppercase}
@@ -67,6 +67,7 @@ h1{margin:0;color:#432b1a;font-size:clamp(36px,5vw,56px);line-height:1.04;letter
 @media(max-width:380px){.blog-grid{grid-template-columns:1fr}.header-nav a:not(.home-link){display:none}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
 .card-art img{display:block;width:100%;height:100%;object-fit:cover}.card-art.has-image{background:#eee5d9}.blog-card{display:flex;flex-direction:column}.blog-card>a{flex:1}.blog-share{display:inline-flex;align-self:flex-end;align-items:center;gap:5px;margin:0 13px 13px;border:1px solid rgba(154,101,54,.28);border-radius:999px;padding:7px 12px;background:rgba(255,250,242,.88);color:#86501f;font:700 11px Inter,Arial,sans-serif;cursor:pointer}.blog-share:hover{background:#f6e6d3}.featured-share{margin:12px 0 0 0}.blog-share:focus-visible{outline:2px solid #b77a3c;outline-offset:3}@media(max-width:700px){.site-header{padding:12px 16px;min-height:66px;gap:10px}.brand{font-size:30px;white-space:nowrap}.header-nav{gap:5px;flex-wrap:wrap;justify-content:flex-end}.header-nav a{font-size:11px;padding:8px 9px}}
+@media(max-width:560px){.site-header{width:100%;margin:0;padding:12px 14px;min-height:64px;gap:8px}.site-header .brand{font-size:29px;white-space:nowrap}.site-header .header-nav{gap:4px;flex-wrap:wrap;justify-content:flex-end}.site-header .header-nav a{font-size:10px;padding:7px 8px}}
 </style>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
 <link rel="stylesheet" href="/footer.css?v=1">
