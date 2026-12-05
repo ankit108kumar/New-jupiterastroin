@@ -162,8 +162,8 @@ h1{margin:0;color:#432b1a;font-size:clamp(36px,5vw,56px);line-height:1.04;letter
   const q=search.value.trim().toLowerCase();
   const list=articles.filter(a=>(category==="all"||a.category.toLowerCase()===category)&&(!q||(a.title+" "+a.excerpt+" "+a.category+" "+a.author).toLowerCase().includes(q)));
   grid.innerHTML=list.map((a,i)=>{
-   const cardImage=a.thumbnail_image_url||a.featured_image_url||"/images/jupiter-astro-blog-default.webp";
-   const visual='<img src="'+esc(cardImage)+'" alt="'+esc(a.image_alt||"Jupiter Astro Blog")+'" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=\'/images/jupiter-astro-blog-default.webp\';">';
+   const cardImage=a.thumbnail_image_url||a.featured_image_url||"/images/jupiter-astro-blog-default.svg";
+   const visual='<img src="'+esc(cardImage)+'" alt="'+esc(a.image_alt||"Jupiter Astro Blog")+'" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=\'/images/jupiter-astro-blog-default.svg\';">';
    return '<article class="blog-card" data-category="'+esc(a.category.toLowerCase())+'" data-search="'+esc((a.title+" "+a.excerpt+" "+a.author).toLowerCase())+'"><a href="/blogs/'+encodeURIComponent(a.slug)+'.html" style="text-decoration:none;display:block"><div class="card-art '+artClasses[i%artClasses.length]+' has-image'+'" aria-hidden="true">'+visual+'</div><div class="card-body"><p class="card-category">'+esc(a.category)+'</p><h3>'+esc(a.title)+'</h3><p>'+esc(a.excerpt)+'</p><p class="card-author">By '+esc(a.author)+'</p><div class="card-footer"><span>'+esc((a.published_at||a.created_at||"").slice(0,10))+'</span><span>Read article ↗</span></div></div></a></article>';
   }).join("");
   grid.querySelectorAll(".blog-card").forEach((card,index)=>{if(!card.querySelector(".blog-share"))addShareButton(card,list[index].title,"/blogs/"+encodeURIComponent(list[index].slug)+".html","Share article");});
@@ -182,7 +182,7 @@ h1{margin:0;color:#432b1a;font-size:clamp(36px,5vw,56px);line-height:1.04;letter
    featured.querySelector(".featured-copy>p:not(.pill)").textContent=pinned.excerpt;
    featured.querySelector(".meta").innerHTML="<span>By "+esc(pinned.author)+"</span><span>"+esc(pinned.category)+"</span><span>"+esc((pinned.published_at||pinned.created_at||"").slice(0,10))+"</span>";
    const featureArt=featured.querySelector(".feature-art");
-   {const featureImage=pinned.featured_image_url||pinned.thumbnail_image_url||"/images/jupiter-astro-blog-default.webp";featureArt.classList.add("has-image");featureArt.innerHTML='<img src="'+esc(featureImage)+'" alt="'+esc(pinned.image_alt||"Jupiter Astro Blog")+'" loading="eager" fetchpriority="high" decoding="async" onerror="this.onerror=null;this.src=\'/images/jupiter-astro-blog-default.webp\';">';}
+   {const featureImage=pinned.featured_image_url||pinned.thumbnail_image_url||"/images/jupiter-astro-blog-default.svg";featureArt.classList.add("has-image");featureArt.innerHTML='<img src="'+esc(featureImage)+'" alt="'+esc(pinned.image_alt||"Jupiter Astro Blog")+'" loading="eager" fetchpriority="high" decoding="async" onerror="this.onerror=null;this.src=\'/images/jupiter-astro-blog-default.svg\';">';}
 
   }
   draw();
