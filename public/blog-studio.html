@@ -86,6 +86,14 @@ body{min-height:100vh;display:flex;flex-direction:column}.top{flex:none}.wrap{fl
 .rich-editor:empty:before{color:#76695d}
 .rich-editor blockquote{color:#65503e}
 @media(max-width:700px){.top{padding:11px 14px;min-height:64px;gap:8px}.brand{font-size:29px;white-space:nowrap}.toplinks{gap:5px;flex-wrap:wrap;justify-content:flex-end}.toplinks a,.toplinks button{font-size:11px;padding:7px 10px}.font-size-controls{margin-left:0;padding-left:0;border-left:0}.toolbar{gap:5px}}
+</style><style>
+.studio-tabs{display:flex;gap:8px;margin:0 0 18px;padding:5px;border:1px solid var(--line);border-radius:13px;background:rgba(255,250,244,.55);width:max-content;max-width:100%}
+.studio-tab{border:0;border-radius:9px;padding:10px 17px;background:transparent;color:var(--muted);font:700 13px var(--sans);cursor:pointer}
+.studio-tab.active{background:rgba(189,112,46,.15);color:#75451f;box-shadow:inset 0 0 0 1px rgba(125,83,48,.12)}
+.studio-tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#collectionBody{font:15px/1.75 Inter,system-ui,sans-serif;color:var(--ink);background:rgba(255,255,255,.94);padding:14px 15px;border:1px solid var(--line);border-radius:12px;width:100%;box-sizing:border-box}
+#collectionBody:focus{outline:2px solid rgba(189,112,46,.25);border-color:var(--accent)}
+.collection-entry-meta{color:var(--muted);font-size:12px}
 </style></head>
 <body>
 <header class="top"><a class="brand ja-brand" href="/" aria-label="Jupiter Astro home"><img class="ja-brand-mark" src="/favicon.svg" alt=""><span class="ja-brand-name">Jupiter Astro</span></a><nav class="toplinks"><a href="/blogs.html">View public blogs</a><a href="/">Home</a><button id="signout" class="hidden">Sign out</button></nav></header>
@@ -100,6 +108,11 @@ body{min-height:100vh;display:flex;flex-direction:column}.top{flex:none}.wrap{fl
   <p class="auth-note">You will return here automatically after signing in.</p>
 </div>
 <div id="studio" class="hidden">
+<div class="studio-tabs" role="tablist" aria-label="Editorial content type">
+ <button type="button" class="studio-tab active" id="blogModeTab" role="tab" aria-selected="true">Blog Articles</button>
+ <button type="button" class="studio-tab" id="collectionModeTab" role="tab" aria-selected="false">Collections</button>
+</div>
+<div id="blogWorkspace">
 <div class="stats"><div class="stat"><strong id="countAll">0</strong><span>Articles in workspace</span></div><div class="stat"><strong id="countPending">0</strong><span>Awaiting approval</span></div><div class="stat"><strong id="countPublished">0</strong><span>Published</span></div><div class="stat"><strong id="countRejected">0</strong><span>Not approved</span></div></div>
 <div class="layout">
 <section class="box"><div class="boxhead"><h2 id="formTitle">Write a new article</h2><span id="roleTag" class="tag">Contributor</span></div><div class="boxbody">
@@ -122,6 +135,43 @@ body{min-height:100vh;display:flex;flex-direction:column}.top{flex:none}.wrap{fl
 </form><div id="preview" class="preview"></div>
 </div></section>
 <aside class="box"><div class="boxhead"><h2 id="listTitle">My submissions</h2><button class="tool" id="refresh" type="button">Refresh</button></div><div class="boxbody"><div id="articleList" class="list"><div class="empty">Loading articles…</div></div></div></aside>
+</div></div><div id="collectionsWorkspace" class="hidden">
+ <div class="stats"><div class="stat"><strong id="collectionCountAll">0</strong><span>Collection entries</span></div><div class="stat"><strong id="collectionCountPending">0</strong><span>Awaiting approval</span></div><div class="stat"><strong id="collectionCountPublished">0</strong><span>Published</span></div><div class="stat"><strong id="collectionCountRejected">0</strong><span>Not approved</span></div></div>
+ <div class="layout">
+  <section class="box"><div class="boxhead"><h2 id="collectionFormTitle">Create a collection entry</h2><span id="collectionRoleTag" class="tag">Contributor</span></div><div class="boxbody">
+   <div id="collectionNotice" class="status"></div>
+   <form id="collectionForm">
+    <div class="field"><label for="collectionTitle">TITLE</label><input id="collectionTitle" maxlength="180" required placeholder="Give this entry a clear title"></div>
+    <div class="field"><label for="collectionSlug">URL SLUG</label><input id="collectionSlug" maxlength="90" placeholder="generated-from-title"></div>
+    <div class="two"><div class="field"><label for="collectionType">CONTENT TYPE</label><select id="collectionType"><option value="mantra">Mantras</option><option value="story">Ancient Stories</option><option value="scripture">Scriptures</option><option value="wisdom">Traditional Wisdom</option></select></div><div class="field"><label for="collectionAuthor">AUTHOR / CONTRIBUTOR (OPTIONAL)</label><input id="collectionAuthor" maxlength="120" placeholder="Leave blank for traditional or anonymous material"></div></div>
+    <div class="field"><label for="collectionSummary">SHORT INTRODUCTION</label><textarea id="collectionSummary" maxlength="420" rows="2" style="min-height:72px" placeholder="A concise introduction shown on the collection card and entry page"></textarea></div>
+    <section class="box" style="margin:14px 0"><div class="boxhead"><h2>Tradition & source details</h2><span class="tag">Optional fields</span></div><div class="boxbody">
+     <div class="two collection-meta-field" data-types="mantra story scripture wisdom"><div class="field"><label for="collectionSource">SOURCE / REFERENCE</label><input id="collectionSource" maxlength="240" placeholder="e.g. Rigveda 3.62.10"></div><div class="field"><label for="collectionTradition">TRADITION</label><input id="collectionTradition" maxlength="180" placeholder="e.g. Vedic tradition"></div></div>
+     <div class="collection-meta-field" data-types="mantra scripture"><div class="field"><label for="collectionSanskrit">ORIGINAL SANSKRIT TEXT</label><textarea id="collectionSanskrit" rows="3" style="min-height:100px" placeholder="Enter the original verse or mantra"></textarea></div><div class="field"><label for="collectionTransliteration">TRANSLITERATION</label><textarea id="collectionTransliteration" rows="2" style="min-height:76px" placeholder="IAST or another chosen transliteration"></textarea></div><div class="field"><label for="collectionTranslation">TRANSLATION / MEANING</label><textarea id="collectionTranslation" rows="3" style="min-height:90px" placeholder="Provide your own translation or a properly attributed translation"></textarea></div><div class="field"><label for="collectionWordMeaning">WORD-BY-WORD MEANING</label><textarea id="collectionWordMeaning" rows="3" style="min-height:90px" placeholder="Optional word-by-word explanation"></textarea></div></div>
+     <div class="collection-meta-field" data-types="story"><div class="field"><label for="collectionCharacters">CHARACTERS</label><textarea id="collectionCharacters" rows="2" placeholder="Principal characters"></textarea></div><div class="field"><label for="collectionLesson">CENTRAL TEACHING / THEME</label><textarea id="collectionLesson" rows="2" placeholder="The theme or teaching explored"></textarea></div></div>
+     <div class="collection-meta-field" data-types="scripture"><div class="two"><div class="field"><label for="collectionScripture">SCRIPTURE</label><input id="collectionScripture" maxlength="240" placeholder="e.g. Bhagavad Gita"></div><div class="field"><label for="collectionChapter">CHAPTER</label><input id="collectionChapter" maxlength="120" placeholder="Chapter and name"></div></div><div class="field"><label for="collectionVerse">VERSE / PASSAGE</label><input id="collectionVerse" maxlength="120" placeholder="Verse or passage reference"></div></div>
+     <div class="collection-meta-field" data-types="wisdom"><div class="field"><label for="collectionLessonWisdom">SUBJECT / KEY IDEA</label><textarea id="collectionLessonWisdom" rows="2" placeholder="Subject or key idea"></textarea></div></div>
+    </div></section>
+    <div class="field"><label for="collectionBody">ENTRY CONTENT</label><textarea id="collectionBody" class="rich-editor" rows="12" maxlength="100000" style="min-height:280px;height:42vh;max-height:75vh;resize:vertical" placeholder="Write the explanation, narrative, commentary or supporting notes. Markdown headings and lists are supported."></textarea><p class="hint">Maximum 100,000 characters. Use Markdown headings, bold text, lists and links.</p></div>
+    <section class="box" style="margin:14px 0"><div class="boxhead"><h2>Featured image</h2><span class="tag">Shared media library</span></div><div class="boxbody">
+     <div class="field"><label for="collectionImageFile">UPLOAD IMAGE</label><input id="collectionImageFile" type="file" accept="image/jpeg,image/webp"><p class="hint">JPEG or WebP, maximum 5 MB. Identical uploads are reused in the shared media library.</p></div>
+     <img id="collectionImagePreview" class="hidden" alt="Collection image preview" style="width:100%;max-height:260px;object-fit:contain;border:1px solid var(--line);border-radius:12px;background:#fff;margin:10px 0">
+     <p id="collectionImageStatus" class="hint">No image selected.</p>
+     <div class="field"><label for="collectionImageAlt">IMAGE ALT TEXT</label><input id="collectionImageAlt" maxlength="240" placeholder="Describe the image for accessibility"></div>
+     <button class="btn secondary" type="button" id="collectionBrowseMedia">Browse shared media library</button>
+     <div id="collectionMediaGrid" class="hidden" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px"></div>
+    </div></section>
+    <details class="box" style="margin:14px 0"><summary style="padding:16px 18px;cursor:pointer;font-weight:700">SEO settings</summary><div class="boxbody">
+     <div class="field"><label for="collectionSeoTitle">SEO TITLE</label><input id="collectionSeoTitle" maxlength="180" placeholder="Leave blank to use entry title"></div>
+     <div class="field"><label for="collectionSeoDescription">META DESCRIPTION</label><textarea id="collectionSeoDescription" rows="2" maxlength="320" placeholder="Leave blank to use the short introduction"></textarea></div>
+     <div class="field"><label for="collectionSeoKeywords">KEYWORDS</label><input id="collectionSeoKeywords" maxlength="500" placeholder="Optional search keywords"></div>
+    </div></details>
+    <div id="collectionEditorControls" class="hidden"><div class="field"><label for="collectionStatus">PUBLICATION STATUS</label><select id="collectionStatus"><option value="pending">Pending review</option><option value="published">Published</option><option value="rejected">Not approved</option></select></div></div>
+    <div class="actions"><button class="btn" id="collectionSave" type="submit">Submit for approval</button><button class="btn secondary hidden" id="collectionNew" type="button">New entry</button><button class="btn danger hidden" id="collectionDelete" type="button">Delete entry</button></div>
+   </form>
+  </div></section>
+  <aside class="box"><div class="boxhead"><h2 id="collectionListTitle">My collection submissions</h2><button class="tool" id="collectionRefresh" type="button">Refresh</button></div><div class="boxbody"><div id="collectionList" class="list"><div class="empty">Loading collections…</div></div></div></aside>
+ </div>
 </div></div></section><div id="cropModal" class="crop-modal hidden" role="dialog" aria-modal="true" aria-labelledby="cropTitle">
  <div class="crop-dialog">
   <div class="crop-dialog-head"><div><h2 id="cropTitle">Edit featured image</h2><p>Drag to reposition · Zoom to adjust · The frame shows exactly what will appear in the article</p></div><button type="button" class="btn secondary" id="closeCropEditor">Cancel</button></div>
@@ -377,4 +427,4 @@ $("signout").addEventListener("click",async()=>{const button=$("signout");button
 async function initialiseStudio(){try{const response=await fetch("/api/session",{method:"GET",credentials:"same-origin",cache:"no-store"});const session=await response.json().catch(()=>({}));if(!response.ok||!session.ok){showSignedOut();return;}accountEmail=session.email||"";$("signedout").classList.add("hidden");$("studio").classList.remove("hidden");$("signout").classList.remove("hidden");$("welcome").textContent="Signed in as "+accountEmail+".";await loadArticles();clearForm();}catch(error){showSignedOut();$("welcome").textContent=error.message||"Unable to verify your Jupiter Astro session.";}}
 applyEditorFontSize();
 initialiseStudio();
-</script></body></html>
+</script><script type="module" src="/collections-studio.js?v=1"></script></body></html>
