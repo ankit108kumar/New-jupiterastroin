@@ -88,12 +88,14 @@ let lastSyncedUid = "";
 
 function protectedReturnTarget() {
   const queryTarget = new URLSearchParams(window.location.search).get("returnTo");
-  if (queryTarget === "/24641" || queryTarget === "/24641.html") return "/24641";
-  const cookieMatch = document.cookie.match(/(?:^|;\s*)ja_return_to=([^;]+)/);
+  const allowedTargets = new Set(["/24641", "/24641.html", "/blog-studio", "/blog-studio.html"]);
+  const normalizeTarget = target => target === "/blog-studio" ? "/blog-studio.html" : target === "/24641.html" ? "/24641" : target;
+  if (allowedTargets.has(queryTarget)) return normalizeTarget(queryTarget);
+  const cookieMatch = document.cookie.match(/(?:^|;\\s*)ja_return_to=([^;]+)/);
   if (!cookieMatch) return "";
   try {
     const cookieTarget = decodeURIComponent(cookieMatch[1]);
-    return cookieTarget === "/24641" || cookieTarget === "/24641.html" ? "/24641" : "";
+    return allowedTargets.has(cookieTarget) ? normalizeTarget(cookieTarget) : "";
   } catch (_) {
     return "";
   }
