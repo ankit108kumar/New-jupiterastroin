@@ -86,7 +86,7 @@ if (!studioSource.includes('class="image-display-previews hidden"') ||
     !studioSource.includes('id="removeBlogImage" type="button">Remove image</button>') ||
     !previewUpdateSource.includes('classList.toggle("hidden",!hasImage)') ||
     !previewUpdateSource.includes('pendingImageFile||featuredImageUrl') ||
-    !previewUpdateSource.includes('pendingImageFile?$("blogImagePreview").src:""') ||
+    !previewUpdateSource.includes('pendingImageFile?$("blogImagePreview").src:featuredImageUrl') ||
     studioSource.includes("editSquarePosition") ||
     studioSource.includes("thumbnailPosition") ||
     studioSource.includes("thumbnail-image-stage") ||
