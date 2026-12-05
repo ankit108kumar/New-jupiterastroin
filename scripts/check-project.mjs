@@ -63,7 +63,8 @@ if (!studioSource.includes('function loadArticle(id){const a=articles.find(x=>x.
 }
 const blogsSource = fs.readFileSync(path.join(publicDir, "blogs.html"), "utf8");
 if (!blogsSource.includes("pinned.featured_image_position") ||
-    !blogsSource.includes("transform-origin:'+fp.x+'% '+fp.y+'%'")) {
+    !blogsSource.includes("transform:scale('+fp.zoom+')") ||
+    !blogsSource.includes("object-position:'+fp.x+'% '+fp.y+'%")) {
   errors.push("public/blogs.html: pinned featured card must apply its saved banner position and zoom");
 }
 
