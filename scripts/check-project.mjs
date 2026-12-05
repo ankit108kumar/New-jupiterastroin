@@ -52,6 +52,9 @@ if (!workerSource.includes('request.method==="DELETE"') ||
     !workerSource.includes('featured_image_url IN (?,?) OR thumbnail_image_url IN (?,?)')) {
   errors.push("src/worker.js: media deletion must be editor-only and blocked while any article references the image");
 }
+
+if (!workerSource.includes("Only authorised editors")) errors.push("src/worker.js: CMS editor authorization guard is missing");
+const studioSource = fs.readFileSync(path.join(publicDir, "blog-studio.html"), "utf8");
 if (!studioSource.includes('data-media-delete=') ||
     !studioSource.includes('method:"DELETE"') ||
     !studioSource.includes('featuredImageUrl:im.featuredImageUrl') ||
@@ -59,8 +62,6 @@ if (!studioSource.includes('data-media-delete=') ||
   errors.push("public/blog-studio.html: shared media deletion controls must require explicit confirmation and call the protected Worker endpoint");
 }
 
-if (!workerSource.includes("Only authorised editors")) errors.push("src/worker.js: CMS editor authorization guard is missing");
-const studioSource = fs.readFileSync(path.join(publicDir, "blog-studio.html"), "utf8");
 if (!workerSource.includes("featuredPosition=JSON.stringify(parseImagePosition(d.featured_image_position??a.featured_image_position))") ||
     !workerSource.includes("thumbnailPosition=JSON.stringify(parseImagePosition(d.thumbnail_image_position??a.thumbnail_image_position))")) {
   errors.push("src/worker.js: PUT must validate and persist both image-position settings");
