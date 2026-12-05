@@ -302,7 +302,7 @@ async function blogImageApi(request,env,url){
   const email=String(user.email||"").toLowerCase(),editors=new Set(["consult@jupiterastrology108.com","ankit.onlinemeetings@gmail.com","rosstriebbiani@gmail.com"]);
   if(!editors.has(email))return json({ok:false,error:"Only authorised editors can browse the shared media library."},403);
   const objects=await env.BLOG_MEDIA.list({prefix:"blogs/",limit:1000}),groups=new Map();
-  for(const object of objects.objects||[]){const match=object.key.match(/^(blogs\\/[^/]+\\/)(featured|thumbnail)\\.webp$/);if(!match)continue;const group=groups.get(match[1])||{};group[match[2]]=object;groups.set(match[1],group);}
+  for(const object of objects.objects||[]){const parts=object.key.split("/");if(parts.length!==3||parts[0]!=="blogs"||!["featured.webp","thumbnail.webp"].includes(parts[2]))continue;const prefix=parts[0]+"/"+parts[1]+"/",kind=parts[2].slice(0,-5);const group=groups.get(prefix)||{};group[kind]=object;groups.set(prefix,group);}
   const items=[...groups.entries()].filter(([,g])=>g.featured).map(([prefix,g])=>({featuredImageUrl:"/media/"+g.featured.key,thumbnailImageUrl:g.thumbnail?"/media/"+g.thumbnail.key:"",uploadedAt:g.featured.uploaded?.toISOString?.()||null,size:g.featured.size||0})).sort((a,b)=>String(b.uploadedAt).localeCompare(String(a.uploadedAt)));
   return json({ok:true,images:items,truncated:!!objects.truncated});
  }
