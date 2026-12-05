@@ -91,8 +91,8 @@ async function main() {
       }
     }
     const countBeforeCacheHit = requested.length;
-    const second = await page.evaluate(() => window.JupiterAstroCorrectionV4.load());
-    assert.equal(second.diagnostics.verified, true);
+    const second = await page.evaluate(async () => (await window.JupiterAstroCorrectionV4.load()).diagnostics.verified);
+    assert.equal(second, true);
     assert.equal(requested.length, countBeforeCacheHit, 'Parsed in-memory cache made additional network requests');
     report.tests.push({ name: 'browser reconstruction, Git SHA-1, source comparison and parsed cache', status: 'passed', chunkRequests: requested.length, planetCount: loaded.planets.length, recordCounts: loaded.counts });
     await page.close();
