@@ -132,3 +132,11 @@ Static CSS, selected JavaScript and reference JSON have been imported. No Worker
 - Fault tests passed for missing (`CHUNK_FETCH_FAILED`), empty/incomplete (`EMPTY_CHUNK`) and corrupted (`SOURCE_HASH_MISMATCH`) chunks. All three recovered successfully after the injected fault was removed.
 - Cache tests passed: repeat loads reused the parsed result, three concurrent callers shared one 20-request load, and `clear()` caused a fresh 20-request reconstruction.
 - This verifies the browser loader against the local static asset server in Chromium. It does not claim a live production Cloudflare-domain test or prove the unrelated feature workflows are fully regression-tested.
+
+
+## Phase 5 — Complete workspace integration audit
+
+- Full static inventory and dependency audit completed; see [`PHASE-5-AUDIT.md`](./PHASE-5-AUDIT.md).
+- No feature activation was performed. The audit identified the missing legacy chart bootstrap, absent feature mount sequence, staged CSS and third-party dependencies, incomplete Saved Records provider, and unconfigured Drive/Dropbox backends.
+- The audit also identified that the Worker currently protects the research entry HTML route but does not session-gate direct `/research/**` static asset requests. Resolve the intended data-access policy before release.
+- Phase 5 is complete as an audit. Feature integration remains pending and must follow the dependency order documented in the audit.
