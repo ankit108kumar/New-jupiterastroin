@@ -225,7 +225,7 @@ async function knowledgeApi(request,env,url){
   const now=new Date().toISOString(),next=current.revision+1,note=String(body.note||"Updated in Knowledge Studio").slice(0,240);
   const result=await db.prepare("UPDATE knowledge_documents SET content=?,revision=?,updated_by=?,updated_at=? WHERE dataset_id=? AND revision=?").bind(body.content,next,user.email,now,id,current.revision).run();
   if(!result.meta||result.meta.changes!==1)return json({ok:false,error:"A concurrent edit was detected. Reload before saving."},409);
-  await db.prepare("INSERT INTO knowledge_revisions(dataset_id,revision,content,updated_by,updated_at,change_note) VALUES(?,?,?,?,?,?)").bind(id,next,current.content,user.email,now,note).run();
+  await db.prepare("INSERT INTO knowledge_revisions(dataset_id,revision,content,updated_by,updated_at,change_note) VALUES(?,?,?,?,?,?)").bind(id,current.revision,current.content,user.email,now,note).run();
   return json({ok:true,revision:next,updatedBy:user.email,updatedAt:now,message:"Saved. Changes are now active for application requests."});
  }
  if(action==="history"&&request.method==="GET"){
@@ -241,7 +241,7 @@ async function knowledgeApi(request,env,url){
   if(!historical||!current)return json({ok:false,error:"Revision not found."},404);
   const now=new Date().toISOString(),next=current.revision+1;
   await db.prepare("UPDATE knowledge_documents SET content=?,revision=?,updated_by=?,updated_at=? WHERE dataset_id=? AND revision=?").bind(historical.content,next,user.email,now,id,current.revision).run();
-  await db.prepare("INSERT INTO knowledge_revisions(dataset_id,revision,content,updated_by,updated_at,change_note) VALUES(?,?,?,?,?,?)").bind(id,next,current.content,user.email,now,"Restored revision "+target).run();
+  await db.prepare("INSERT INTO knowledge_revisions(dataset_id,revision,content,updated_by,updated_at,change_note) VALUES(?,?,?,?,?,?)").bind(id,current.revision,current.content,user.email,now,"Before restoring revision "+target).run();
   return json({ok:true,revision:next,message:"Historical content restored as a new revision."});
  }
  return json({ok:false,error:"Method not allowed or unknown action."},405);
