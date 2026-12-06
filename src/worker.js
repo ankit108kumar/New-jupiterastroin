@@ -619,6 +619,12 @@ export default {
   const canonicalPath=normalizedPath.toLowerCase().replace(/\/+$/,"")||"/";
   const isProtectedWorkspace=canonicalPath==="/24641.html"||canonicalPath==="/24641";
   if(url.pathname==="/api/session")return sessionEndpoint(request,env);
+  if(url.pathname==="/api/cms/knowledge")return knowledgeApi(request,env,url);
+  if(url.pathname==="/knowledge-studio.html"||url.pathname==="/knowledge-studio"){
+   const access=await requireKnowledgeAdmin(request,env);
+   if(access.error)return access.error;
+   return env.ASSETS.fetch(new Request(new URL("/knowledge-studio.html",request.url),request));
+  }
   if(url.pathname==="/robots.txt"||url.pathname==="/sitemap.xml"){const seoResponse=await blogSeoEndpoint(request,env,url);if(seoResponse)return seoResponse;}
   // The welcome route is only the authentication gateway. A valid server
   // session always lands on the protected workspace, in this same tab.
@@ -674,6 +680,7 @@ export default {
   // Let the Assets binding resolve clean URLs (for example /24641 -> /24641.html).
   // Rewriting /24641 to /24641.html here makes the static asset layer redirect
   // back to /24641, producing an endless 307 self-redirect.
+  const knowledgeResponse=await knowledgeAsset(request,env,url);if(knowledgeResponse)return knowledgeResponse;
   let response=await env.ASSETS.fetch(request);
   if(isProtectedWorkspace){
    const headers=new Headers(response.headers);
