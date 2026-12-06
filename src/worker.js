@@ -181,6 +181,26 @@ const KNOWLEDGE_BY_ID=new Map(KNOWLEDGE_DATASETS.map(item=>[item.id,item]));
 const KNOWLEDGE_SCHEMA=`CREATE TABLE IF NOT EXISTS knowledge_documents (dataset_id TEXT PRIMARY KEY,path TEXT NOT NULL,format TEXT NOT NULL,content TEXT NOT NULL,revision INTEGER NOT NULL DEFAULT 1,updated_by TEXT NOT NULL,updated_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS knowledge_revisions (id INTEGER PRIMARY KEY AUTOINCREMENT,dataset_id TEXT NOT NULL,revision INTEGER NOT NULL,content TEXT NOT NULL,updated_by TEXT NOT NULL,updated_at TEXT NOT NULL,change_note TEXT NOT NULL DEFAULT '',UNIQUE(dataset_id,revision));
 CREATE INDEX IF NOT EXISTS idx_knowledge_revisions_dataset ON knowledge_revisions(dataset_id,revision DESC);`;
+
+function validateKnowledgeShape(previous,next,path="root"){
+ if(previous===null||previous===undefined)return;
+ const where=path||"root";
+ if(Array.isArray(previous)){
+  if(!Array.isArray(next))throw new Error(where+" must remain an array.");
+  for(let i=0;i<Math.min(previous.length,next.length);i++)validateKnowledgeShape(previous[i],next[i],where+"["+i+"]");
+  return;
+ }
+ if(typeof previous==="object"){
+  if(!next||typeof next!=="object"||Array.isArray(next))throw new Error(where+" must remain an object.");
+  for(const key of Object.keys(previous)){
+   if(!Object.prototype.hasOwnProperty.call(next,key))throw new Error("Existing field "+where+"."+key+" cannot be removed.");
+   validateKnowledgeShape(previous[key],next[key],where+"."+key);
+  }
+  return;
+ }
+ if(typeof previous!==typeof next)throw new Error(where+" must retain its original "+typeof previous+" type.");
+}
+
 async function ensureKnowledgeSchema(db){for(const statement of KNOWLEDGE_SCHEMA.split(";").map(s=>s.trim()).filter(Boolean))await db.prepare(statement).run();}
 async function requireKnowledgeAdmin(request,env){
  let user;try{user=await protectedResearchIdentity(request,env);}catch(error){console.error("Knowledge Studio session check failed",error);return {error:json({ok:false,error:"Unable to validate your Jupiter Astro session."},503)};}
@@ -218,6 +238,7 @@ async function knowledgeApi(request,env,url){
    if(!row||row.revision!==Number(body.revision))return json({ok:false,error:"This dataset changed after you opened it. Reload and reapply your edits."},409);
    let old;try{old=JSON.parse(row.content);}catch{old=null;}
    if(Array.isArray(old)!==Array.isArray(parsed))return json({ok:false,error:"JSON root type cannot be changed."},400);
+   try{validateKnowledgeShape(old,parsed,id);}catch(error){return json({ok:false,error:error.message},400);}
    body.content=JSON.stringify(parsed,null,2)+"\n";
   }
   const current=await db.prepare("SELECT revision,content FROM knowledge_documents WHERE dataset_id=?").bind(id).first();
