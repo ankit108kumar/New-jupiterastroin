@@ -627,7 +627,7 @@ export default {
     const identity=await protectedResearchIdentity(request,env);
     if(identity){
      const requested=url.searchParams.get("returnTo")||"";
-     const returnTarget=["/24641","/blog-studio.html","/blog-studio"].includes(requested)
+     const returnTarget=["/24641","/blog-studio.html","/blog-studio","/knowledge-studio.html","/knowledge-studio"].includes(requested)
       ?(requested==="/blog-studio"?"/blog-studio.html":requested)
       :"/24641";
      return new Response(null,{status:302,headers:{
