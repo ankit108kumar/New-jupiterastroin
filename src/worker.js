@@ -155,6 +155,108 @@ async function admin(request,env,url) {
   return json({ok:false,error:"Not found"},404);
 }
 
+
+const KNOWLEDGE_ADMINS=new Set(["ankitraj.kumar64@gmail.com","rosstriebbiani@gmail.com","ankit.onlinemeetings@gmail.com","consult@jupiterastrology108.com"]);
+const KNOWLEDGE_DATASETS=[
+ {id:"bav-transit-results",name:"BAV Transit Results",category:"Transit Analysis",format:"json",path:"/research/data/transit/bav-transit-results.json",description:"Score-wise planetary transit interpretations."},
+ {id:"divisional-chart-descriptions",name:"Divisional Chart Descriptions",category:"Chart References",format:"json",path:"/research/data/planetary/divisional-chart-descriptions.json",description:"Divisional chart descriptions from the source reference."},
+ {id:"house-significations",name:"House Significations",category:"Chart References",format:"json",path:"/research/data/planetary/house-significations.json",description:"Significations of the twelve houses."},
+ {id:"lal-kitab-fundamental-rules",name:"Lal Kitab Fundamental Rules",category:"Lal Kitab",format:"json",path:"/research/data/lal-kitab/lal-kitab-fundamental-rules.json",description:"Fundamental Lal Kitab planetary placement rules."},
+ {id:"lal-kitab-planet-in-house-varshphal",name:"Planet in House — Varshphal",category:"Lal Kitab",format:"json",path:"/research/data/lal-kitab/lal-kitab-planet-in-house-varshphal.json",description:"Planet-house Varshphal interpretations."},
+ {id:"lal-kitab-planetary-significations",name:"Lal Kitab Planetary Significations",category:"Lal Kitab",format:"json",path:"/research/data/lal-kitab/lal-kitab-planetary-significations.json",description:"Planetary significations used in Lal Kitab analysis."},
+ {id:"lal-kitab-remedies-planet-in-houses",name:"Lal Kitab Remedies — JSON",category:"Lal Kitab",format:"json",path:"/research/data/lal-kitab/lal-kitab-remedies-planet-in-houses.json",description:"Structured remedies and precautions by planet and house."},
+ {id:"lal-kitab-varshphal-house-sign-activation",name:"Varshphal House / Sign Activation",category:"Lal Kitab",format:"json",path:"/research/data/lal-kitab/lal-kitab-varshphal-house-sign-activation.json",description:"House, sign and age activation reference."},
+ {id:"lal-kitab-varshphal-planet-in-houses",name:"Varshphal Planet in Houses",category:"Lal Kitab",format:"json",path:"/research/data/lal-kitab/lal-kitab-varshphal-planet-in-houses.json",description:"Lal Kitab Varshphal planet-in-house interpretations."},
+ {id:"lal-kitab-remedies-planet-in-houses-md",name:"Lal Kitab Remedies — Markdown",category:"Lal Kitab",format:"md",path:"/research/data/lal-kitab/lal-kitab-remedies-planet-in-houses.md",description:"Readable source/reference remedies document."},
+ {id:"moon-nakshatra-transit-matrix",name:"Moon Nakshatra Transit Matrix",category:"Transit Analysis",format:"json",path:"/research/data/transit/moon_nakshatra_transit_matrix.json",description:"Moon transit matrix indexed by birth Nakshatra."},
+ {id:"nakshatra-deity-stories",name:"Nakshatra Deity Stories",category:"Nakshatra & Panchang",format:"json",path:"/research/data/nakshatra/nakshatra-deity-stories.json",description:"Deity stories and reference material for Nakshatras."},
+ {id:"panchang-reference",name:"Panchang Reference",category:"Nakshatra & Panchang",format:"json",path:"/research/data/panchang/panchang-reference.json",description:"Tithi, Nakshatra, planetary deity and related references."},
+ {id:"planet-signification-reference",name:"Planet Signification Reference",category:"Planetary References",format:"json",path:"/research/data/planetary/planet-signification-reference.json",description:"Planetary significations and good/bad result references."},
+ {id:"planet-significations",name:"Planet Significations",category:"Planetary References",format:"json",path:"/research/data/planetary/planet-significations.json",description:"Planet-wise signification text and emphasized terms."},
+ {id:"transit-over-natal-planet-results",name:"Transit over Natal Planet",category:"Transit Analysis",format:"json",path:"/research/data/transit/transit-over-natal-planet-results.json",description:"Interpretations for transiting planets over natal planets."},
+ {id:"transit-planet-house-results",name:"Transit Planet in Houses",category:"Transit Analysis",format:"json",path:"/research/data/transit/transit-planet-house-results.json",description:"House-wise transit interpretations."}
+];
+const KNOWLEDGE_BY_PATH=new Map(KNOWLEDGE_DATASETS.map(item=>[item.path,item]));
+const KNOWLEDGE_BY_ID=new Map(KNOWLEDGE_DATASETS.map(item=>[item.id,item]));
+const KNOWLEDGE_SCHEMA=`CREATE TABLE IF NOT EXISTS knowledge_documents (dataset_id TEXT PRIMARY KEY,path TEXT NOT NULL,format TEXT NOT NULL,content TEXT NOT NULL,revision INTEGER NOT NULL DEFAULT 1,updated_by TEXT NOT NULL,updated_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS knowledge_revisions (id INTEGER PRIMARY KEY AUTOINCREMENT,dataset_id TEXT NOT NULL,revision INTEGER NOT NULL,content TEXT NOT NULL,updated_by TEXT NOT NULL,updated_at TEXT NOT NULL,change_note TEXT NOT NULL DEFAULT '',UNIQUE(dataset_id,revision));
+CREATE INDEX IF NOT EXISTS idx_knowledge_revisions_dataset ON knowledge_revisions(dataset_id,revision DESC);`;
+async function ensureKnowledgeSchema(db){for(const statement of KNOWLEDGE_SCHEMA.split(";").map(s=>s.trim()).filter(Boolean))await db.prepare(statement).run();}
+async function requireKnowledgeAdmin(request,env){
+ let user;try{user=await protectedResearchIdentity(request,env);}catch(error){console.error("Knowledge Studio session check failed",error);return {error:json({ok:false,error:"Unable to validate your Jupiter Astro session."},503)};}
+ if(!user)return {error:json({ok:false,error:"Please sign in to Jupiter Astro first."},401)};
+ if(!KNOWLEDGE_ADMINS.has(String(user.email||"").toLowerCase()))return {error:json({ok:false,error:"This account is not authorised to access Knowledge Studio."},403)};
+ return {user};
+}
+async function knowledgeApi(request,env,url){
+ const db=env.VISITOR_DB;if(!db)return json({ok:false,error:"Knowledge database is unavailable."},503);
+ const access=await requireKnowledgeAdmin(request,env);if(access.error)return access.error;
+ await ensureKnowledgeSchema(db);
+ const id=url.searchParams.get("id")||"",dataset=KNOWLEDGE_BY_ID.get(id),action=url.searchParams.get("action")||"catalog",user=access.user;
+ if(action==="catalog"&&request.method==="GET")return json({ok:true,datasets:KNOWLEDGE_DATASETS.map(({id,name,category,format,path,description})=>({id,name,category,format,path,description}))});
+ if(!dataset)return json({ok:false,error:"Unknown knowledge dataset."},404);
+ if(action==="read"&&request.method==="GET"){
+  let row=await db.prepare("SELECT content,revision,updated_by,updated_at FROM knowledge_documents WHERE dataset_id=?").bind(id).first();
+  if(!row){
+   const asset=await env.ASSETS.fetch(new Request(new URL(dataset.path,request.url)));
+   if(!asset.ok)return json({ok:false,error:"Source knowledge file could not be loaded."},404);
+   const content=await asset.text(),now=new Date().toISOString();
+   await db.prepare("INSERT OR IGNORE INTO knowledge_documents(dataset_id,path,format,content,revision,updated_by,updated_at) VALUES(?,?,?,?,1,?,?)").bind(id,dataset.path,dataset.format,content,"source-import",now).run();
+   row=await db.prepare("SELECT content,revision,updated_by,updated_at FROM knowledge_documents WHERE dataset_id=?").bind(id).first();
+  }
+  return json({ok:true,dataset,content:row.content,revision:row.revision,updatedBy:row.updated_by,updatedAt:row.updated_at});
+ }
+ if(action==="save"&&request.method==="PUT"){
+  const body=await request.json().catch(()=>null);
+  if(!body||typeof body.content!=="string")return json({ok:false,error:"Content is required."},400);
+  if(new TextEncoder().encode(body.content).length>500000)return json({ok:false,error:"This file exceeds the 500 KB editing limit."},413);
+  if(!Number.isInteger(Number(body.revision))||Number(body.revision)<1)return json({ok:false,error:"Reload the document before saving; revision token is missing."},400);
+  if(dataset.format==="json"){
+   let parsed;try{parsed=JSON.parse(body.content);}catch(error){return json({ok:false,error:"Invalid JSON: "+error.message},400);}
+   if(!parsed||typeof parsed!=="object")return json({ok:false,error:"JSON root must be an object or array."},400);
+   const row=await db.prepare("SELECT content,revision FROM knowledge_documents WHERE dataset_id=?").bind(id).first();
+   if(!row||row.revision!==Number(body.revision))return json({ok:false,error:"This dataset changed after you opened it. Reload and reapply your edits."},409);
+   let old;try{old=JSON.parse(row.content);}catch{old=null;}
+   if(Array.isArray(old)!==Array.isArray(parsed))return json({ok:false,error:"JSON root type cannot be changed."},400);
+   body.content=JSON.stringify(parsed,null,2)+"\n";
+  }
+  const current=await db.prepare("SELECT revision,content FROM knowledge_documents WHERE dataset_id=?").bind(id).first();
+  if(!current||current.revision!==Number(body.revision))return json({ok:false,error:"This dataset changed after you opened it. Reload before saving."},409);
+  const now=new Date().toISOString(),next=current.revision+1,note=String(body.note||"Updated in Knowledge Studio").slice(0,240);
+  const result=await db.prepare("UPDATE knowledge_documents SET content=?,revision=?,updated_by=?,updated_at=? WHERE dataset_id=? AND revision=?").bind(body.content,next,user.email,now,id,current.revision).run();
+  if(!result.meta||result.meta.changes!==1)return json({ok:false,error:"A concurrent edit was detected. Reload before saving."},409);
+  await db.prepare("INSERT INTO knowledge_revisions(dataset_id,revision,content,updated_by,updated_at,change_note) VALUES(?,?,?,?,?,?)").bind(id,next,current.content,user.email,now,note).run();
+  return json({ok:true,revision:next,updatedBy:user.email,updatedAt:now,message:"Saved. Changes are now active for application requests."});
+ }
+ if(action==="history"&&request.method==="GET"){
+  const rows=await db.prepare("SELECT revision,updated_by,updated_at,change_note FROM knowledge_revisions WHERE dataset_id=? ORDER BY revision DESC LIMIT 50").bind(id).all();
+  const current=await db.prepare("SELECT revision,updated_by,updated_at FROM knowledge_documents WHERE dataset_id=?").bind(id).first();
+  return json({ok:true,current,history:rows.results||[]});
+ }
+ if(action==="restore"&&request.method==="POST"){
+  const body=await request.json().catch(()=>null),target=Number(body&&body.revision);
+  if(!Number.isInteger(target)||target<1)return json({ok:false,error:"A valid revision is required."},400);
+  const historical=await db.prepare("SELECT content FROM knowledge_revisions WHERE dataset_id=? AND revision=?").bind(id,target).first();
+  const current=await db.prepare("SELECT revision,content FROM knowledge_documents WHERE dataset_id=?").bind(id).first();
+  if(!historical||!current)return json({ok:false,error:"Revision not found."},404);
+  const now=new Date().toISOString(),next=current.revision+1;
+  await db.prepare("UPDATE knowledge_documents SET content=?,revision=?,updated_by=?,updated_at=? WHERE dataset_id=? AND revision=?").bind(historical.content,next,user.email,now,id,current.revision).run();
+  await db.prepare("INSERT INTO knowledge_revisions(dataset_id,revision,content,updated_by,updated_at,change_note) VALUES(?,?,?,?,?,?)").bind(id,next,current.content,user.email,now,"Restored revision "+target).run();
+  return json({ok:true,revision:next,message:"Historical content restored as a new revision."});
+ }
+ return json({ok:false,error:"Method not allowed or unknown action."},405);
+}
+async function knowledgeAsset(request,env,url){
+ const dataset=KNOWLEDGE_BY_PATH.get(url.pathname);if(!dataset||request.method!=="GET")return null;
+ if(!env.VISITOR_DB)return null;
+ try{
+  await ensureKnowledgeSchema(env.VISITOR_DB);
+  const row=await env.VISITOR_DB.prepare("SELECT content,revision FROM knowledge_documents WHERE dataset_id=?").bind(dataset.id).first();
+  if(!row)return null;
+  return new Response(row.content,{status:200,headers:{"Content-Type":dataset.format==="json"?"application/json; charset=utf-8":"text/markdown; charset=utf-8","Cache-Control":"no-store","X-Knowledge-Revision":String(row.revision),"X-Content-Type-Options":"nosniff"}});
+ }catch(error){console.error("Knowledge asset overlay failed",error);return null;}
+}
+
 const BLOG_EDITORS=new Set(["consult@jupiterastrology108.com","ankit.onlinemeetings@gmail.com","rosstriebbiani@gmail.com"]);
 let firebaseCertCache={expires:0,keys:null};
 const BLOG_SCHEMA=`CREATE TABLE IF NOT EXISTS blog_articles (id INTEGER PRIMARY KEY AUTOINCREMENT,slug TEXT NOT NULL UNIQUE,title TEXT NOT NULL,excerpt TEXT NOT NULL DEFAULT '',category TEXT NOT NULL DEFAULT 'General',author TEXT NOT NULL,body TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','published','rejected')),pinned INTEGER NOT NULL DEFAULT 0,created_by_email TEXT NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,published_at TEXT,featured_image_url TEXT NOT NULL DEFAULT '',thumbnail_image_url TEXT NOT NULL DEFAULT '',image_alt TEXT NOT NULL DEFAULT '',image_prompt TEXT NOT NULL DEFAULT '',seo_title TEXT NOT NULL DEFAULT '',seo_description TEXT NOT NULL DEFAULT '',seo_keywords TEXT NOT NULL DEFAULT '',featured_image_position TEXT NOT NULL DEFAULT '{"x":50,"y":50,"zoom":1}',thumbnail_image_position TEXT NOT NULL DEFAULT '{"x":50,"y":50,"zoom":1}')`;
