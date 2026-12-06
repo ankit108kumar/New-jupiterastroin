@@ -95,7 +95,7 @@ h1{margin:0;color:#432b1a;font-size:clamp(36px,5vw,56px);line-height:1.04;letter
   <section class="intro">
     <p class="eyebrow">Jupiter Astro · Collections</p>
     <h1>Explore ancient wisdom and timeless knowledge.</h1>
-    <p class="intro-copy">A curated library of mantras, ancient stories, scriptures and traditional knowledge.</p>
+    <p class="intro-copy">A curated library of mantras, aartis, chalisas, stotrams, ashtakams, scriptures, puja vidhi, ancient stories and traditional wisdom.</p>
   </section>
   <section class="content-panel" aria-label="Jupiter Astro collections">
     <section class="explore" id="explore">
@@ -107,6 +107,12 @@ h1{margin:0;color:#432b1a;font-size:clamp(36px,5vw,56px);line-height:1.04;letter
           <button class="filter" type="button" data-filter="story">Ancient Stories</button>
           <button class="filter" type="button" data-filter="scripture">Scriptures</button>
           <button class="filter" type="button" data-filter="wisdom">Traditional Wisdom</button>
+          <button class="filter" type="button" data-filter="aarti">Aarti</button>
+          <button class="filter" type="button" data-filter="chalisa">Chalisa</button>
+          <button class="filter" type="button" data-filter="stotram">Stotram</button>
+          <button class="filter" type="button" data-filter="ashtakam">Ashtakam</button>
+          <button class="filter" type="button" data-filter="puja-vidhi">Puja Vidhi</button>
+          <button class="filter" type="button" data-filter="other">Other</button>
         </div>
         <input class="search" id="blogSearch" type="search" placeholder="Search collections…" aria-label="Search collections">
       </div>
@@ -125,7 +131,7 @@ h1{margin:0;color:#432b1a;font-size:clamp(36px,5vw,56px);line-height:1.04;letter
  const grid=document.getElementById("blogGrid"),buttons=[...document.querySelectorAll(".filter")],search=document.getElementById("blogSearch"),empty=document.getElementById("emptyState");
  let entries=[],category="all";
  const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
- const labels={mantra:"Mantras",story:"Ancient Stories",scripture:"Scriptures",wisdom:"Traditional Wisdom"};
+ const labels={mantra:"Mantras",story:"Ancient Stories",scripture:"Scriptures",wisdom:"Traditional Wisdom",aarti:"Aarti",chalisa:"Chalisa",stotram:"Stotram",ashtakam:"Ashtakam","puja-vidhi":"Puja Vidhi",other:"Other"};
  const artClasses=["art-two","art-three","art-four","art-five","art-six",""];
  function formatDate(value){if(!value)return "";const date=new Date(value);if(Number.isNaN(date.getTime()))return "";const year=date.getFullYear(),now=new Date().getFullYear();const day=new Intl.DateTimeFormat("en-GB",{weekday:"short",day:"numeric",month:"short"}).format(date);return day+(year<now?" "+year:"");}
  function draw(){
