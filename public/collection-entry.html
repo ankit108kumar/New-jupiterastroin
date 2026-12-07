@@ -14,6 +14,9 @@
 .collection-loading,.collection-error{padding:35px;text-align:center;color:#78685a}
 <style>
 .reader-size-controls{position:fixed;z-index:999;top:50%;right:18px;display:flex;flex-direction:column;gap:6px;padding:7px;border:1.5px solid #171717;border-radius:14px;background:rgba(255,255,255,.3);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 5px 18px rgba(0,0,0,.12);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.reader-size-controls{display:flex!important;flex-direction:column!important;flex-flow:column nowrap!important;align-items:stretch!important;justify-content:flex-start!important;width:max-content!important;min-width:0!important;height:auto!important;right:18px}
+.reader-size-controls button{display:flex!important;flex:0 0 42px!important;align-items:center!important;justify-content:center!important;width:42px!important;min-width:42px!important;max-width:42px!important;height:42px!important;margin:0!important;writing-mode:horizontal-tb!important}
+@media(max-width:560px){.reader-size-controls button{flex-basis:36px!important;width:36px!important;min-width:36px!important;max-width:36px!important;height:36px!important}}
 .reader-size-controls:active{cursor:grabbing}
 .reader-size-controls button{width:42px;height:42px;border:1.5px solid #171717;border-radius:10px;background:rgba(255,255,255,.88);color:#111;font:750 14px/1 Inter,Arial,sans-serif;cursor:pointer;touch-action:manipulation;transition:background .15s,transform .15s}
 .reader-size-controls button:hover{background:#fff;transform:translateY(-1px)}
