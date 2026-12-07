@@ -106,25 +106,13 @@ async function log(request,env,url,id) {
   (visitor_id,ip_address,country,region,city,postal_code,latitude,longitude,timezone,asn,colo,page_path,referrer,user_agent,browser,operating_system,device,created_at)
   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(v.id,v.ip,v.country,v.region,v.city,v.postal,v.lat,v.lon,v.timezone,v.asn,v.colo,v.path,v.referrer,v.ua,v.browser,v.os,v.device,v.created).run();
 }
-function isAdmin(request,env) {
-  const h=request.headers.get("Authorization")||"";
-  if(!h.startsWith("Basic ")||!env.VISITOR_ADMIN_USER||!env.VISITOR_ADMIN_PASSWORD)return false;
-  try { const raw=atob(h.slice(6)), i=raw.indexOf(":"); return i>0&&raw.slice(0,i)===env.VISITOR_ADMIN_USER&&raw.slice(i+1)===env.VISITOR_ADMIN_PASSWORD; } catch { return false; }
-}
-async function adminRateLimited(request,env){
- const ip=request.headers.get("CF-Connecting-IP")||"unknown";
- const hash=await hashSessionToken("ja-admin:"+ip);
- const now=Math.floor(Date.now()/1000),windowStart=Math.floor(now/60)*60;
- await env.VISITOR_DB.prepare("CREATE TABLE IF NOT EXISTS admin_auth_attempts (ip_hash TEXT PRIMARY KEY, window_start INTEGER NOT NULL, attempts INTEGER NOT NULL)").run();
- await env.VISITOR_DB.prepare("INSERT INTO admin_auth_attempts(ip_hash,window_start,attempts) VALUES(?,?,1) ON CONFLICT(ip_hash) DO UPDATE SET attempts=CASE WHEN window_start=excluded.window_start THEN attempts+1 ELSE 1 END,window_start=excluded.window_start").bind(hash,windowStart).run();
- const row=await env.VISITOR_DB.prepare("SELECT attempts FROM admin_auth_attempts WHERE ip_hash=?").bind(hash).first();
- return Number(row?.attempts||0)>20;
-}
-const unauthorized=()=>new Response("Administrator authentication required.",{status:401,headers:{"WWW-Authenticate":'Basic realm="Jupiter Astro Visitor Analytics", charset="UTF-8"',"Cache-Control":"no-store"}});
 async function admin(request,env,url) {
   if(!env.VISITOR_DB)return json({ok:false,error:"Visitor database is not configured."},503);
-  if(await adminRateLimited(request,env))return json({ok:false,error:"Too many administrator requests. Wait one minute and try again."},429,{"Retry-After":"60"});
-  if(!isAdmin(request,env))return unauthorized();
+  let identity;
+  try{identity=await protectedResearchIdentity(request,env);}
+  catch(error){console.error("Visitor analytics session validation failed",error);return json({ok:false,error:"Unable to validate your Jupiter Astro session. Please try again."},503);}
+  if(!identity)return json({ok:false,error:"Please sign in to continue."},401);
+  if(!BLOG_EDITORS.has(String(identity.email||"").trim().toLowerCase()))return json({ok:false,error:"Visitor Analytics is restricted to authorised editors."},403);
   if(url.pathname==="/api/admin/visitor-stats"){
     const [totals,countries]=await Promise.all([
       env.VISITOR_DB.prepare(`SELECT COUNT(*) total_visits,COUNT(DISTINCT visitor_id) unique_visitors,COUNT(DISTINCT country) countries,COUNT(DISTINCT CASE WHEN visitor_id IN (SELECT visitor_id FROM visitor_events GROUP BY visitor_id HAVING COUNT(*)>1) THEN visitor_id END) returning_visitors FROM visitor_events`).first(),
@@ -518,6 +506,14 @@ export default {
   const isProtectedWorkspace=canonicalPath==="/24641.html"||canonicalPath==="/24641";
   if(url.pathname==="/api/session")return sessionEndpoint(request,env);
   if(url.pathname==="/robots.txt"||url.pathname==="/sitemap.xml"){const seoResponse=await blogSeoEndpoint(request,env,url);if(seoResponse)return seoResponse;}
+  const isVisitorDashboard=canonicalPath==="/admin-visitors"||canonicalPath==="/admin-visitors.html";
+  if(isVisitorDashboard&&request.method==="GET"){
+   let identity;
+   try{identity=await protectedResearchIdentity(request,env);}
+   catch(error){console.error("Visitor dashboard access validation failed",error);return new Response("Account authorization is temporarily unavailable. Please try again.",{status:503,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
+   if(!identity)return new Response(null,{status:302,headers:{"Location":"/?returnTo=/admin-visitors.html","Cache-Control":"no-store"}});
+   if(!BLOG_EDITORS.has(String(identity.email||"").trim().toLowerCase()))return new Response("Visitor Analytics is restricted to authorised editors.",{status:403,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
+  }
   // The welcome route is only the authentication gateway. A valid server
   // session always lands on the protected workspace, in this same tab.
   if(request.method==="GET"&&(url.pathname==="/"||url.pathname==="/index.html")){
@@ -525,8 +521,8 @@ export default {
     const identity=await protectedResearchIdentity(request,env);
     if(identity){
      const requested=url.searchParams.get("returnTo")||"";
-     const returnTarget=["/24641","/blog-studio.html","/blog-studio"].includes(requested)
-      ?(requested==="/blog-studio"?"/blog-studio.html":requested)
+     const returnTarget=["/24641","/blog-studio.html","/blog-studio","/admin-visitors.html","/admin-visitors"].includes(requested)
+      ?(requested==="/blog-studio"?"/blog-studio.html":requested==="/admin-visitors"?"/admin-visitors.html":requested)
       :"/24641";
      return new Response(null,{status:302,headers:{
       Location:"https://jupiterastro.in"+returnTarget,
@@ -584,12 +580,9 @@ export default {
   return response;
  },
  async scheduled(_event,env,ctx){
-  if(env.VISITOR_DB)ctx.waitUntil((async()=>{
-   await env.VISITOR_DB.prepare("CREATE TABLE IF NOT EXISTS admin_auth_attempts (ip_hash TEXT PRIMARY KEY, window_start INTEGER NOT NULL, attempts INTEGER NOT NULL)").run();
-   await Promise.all([
-    env.VISITOR_DB.prepare("DELETE FROM visitor_events WHERE created_at < datetime('now', ?)").bind("-"+RETENTION_DAYS+" days").run(),
-    env.VISITOR_DB.prepare("DELETE FROM admin_auth_attempts WHERE window_start < ?").bind(Math.floor(Date.now()/1000)-86400).run()
-   ]);
-  })().catch(e=>console.error("Scheduled retention cleanup failed",e)));
+  if(env.VISITOR_DB)ctx.waitUntil(
+   env.VISITOR_DB.prepare("DELETE FROM visitor_events WHERE created_at < datetime('now', ?)").bind("-"+RETENTION_DAYS+" days").run()
+    .catch(e=>console.error("Scheduled retention cleanup failed",e))
+  );
  }
 };
