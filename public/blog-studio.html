@@ -213,7 +213,7 @@ const JA_ALLOWED_TAGS=new Set(["p","div","span","h1","h2","h3","strong","b","em"
 function jaRichNode(node){
  if(node.nodeType===3)return escapeHtml(node.nodeValue);
  if(node.nodeType!==1)return "";
- const tag=node.tagName.toLowerCase();if(!JA_ALLOWED_TAGS.has(tag))return [...node.childNodes].map(jaRichNode).join("");
+ let tag=node.tagName.toLowerCase();if(tag==="font"){const span=document.createElement("span");span.style.fontFamily=node.getAttribute("face")||"";span.style.color=node.getAttribute("color")||"";while(node.firstChild)span.append(node.firstChild);return jaRichNode(span);}if(!JA_ALLOWED_TAGS.has(tag))return [...node.childNodes].map(jaRichNode).join("");
  let attrs="";
  if(tag==="span"){
   const style=node.style,parts=[];
