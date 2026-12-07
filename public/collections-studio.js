@@ -8,7 +8,7 @@ const COLLECTION_RICH_PREFIX="JA-RICH-1:";
 const COLLECTION_RICH_TAGS=new Set(["p","div","span","h1","h2","h3","strong","b","em","i","u","s","ul","ol","li","blockquote","br","a"]);
 function collectionHexColor(value){const m=String(value||"").match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);return m?"#"+[m[1],m[2],m[3]].map(v=>Number(v).toString(16).padStart(2,"0")).join(""):value;}
 function collectionIsOrphanRichBlock(node){
- const text=String(node?.textContent??node?.nodeValue??"").replace(/\\u00a0/g," ").trim();
+ const text=String(node?.textContent??node?.nodeValue??"").replace(/\u00a0/g," ").trim();
  return !text||/^[,،，;؛.·]+$/.test(text);
 }
 function collectionRichNode(node){
@@ -39,7 +39,7 @@ function collectionEditorHtml(source){
   holder.innerHTML=first.innerHTML;
  }
  const clean=parent=>{[...parent.childNodes].forEach(node=>{
-  if(node.nodeType===3){if(!node.nodeValue.trim()||/^[,،，;؛.·\\s]+$/.test(node.nodeValue))node.remove();return;}
+  if(node.nodeType===3){if(!node.nodeValue.trim()||/^[,،，;؛.·\s]+$/.test(node.nodeValue))node.remove();return;}
   if(node.nodeType!==1)return;clean(node);
   if(["P","DIV","H1","H2","H3","LI","BLOCKQUOTE"].includes(node.tagName)&&collectionIsOrphanRichBlock(node))node.remove();
  });};
