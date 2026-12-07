@@ -319,7 +319,7 @@ const readerControlsMarkup = `<style>
 .reader-content{--reader-font-scale:1}
 .reader-content p,.reader-content li,.reader-content blockquote{font-size:calc(15px * var(--reader-font-scale,1))}
 @media(max-width:560px){.reader-size-controls{right:10px;padding:5px;gap:5px;border-radius:12px}.reader-size-controls button{width:36px;height:36px;border-radius:9px;font-size:12px}}
-</style><aside class="reader-size-controls" aria-label="Reading text size"><button type="button" data-reader-increase aria-label="Increase content text size" title="Increase text size">A+</button><button type="button" data-reader-reset aria-label="Reset content text size" title="Reset text size">A</button><button type="button" data-reader-decrease aria-label="Decrease content text size" title="Decrease text size">-A</button></aside><script>(function(){const KEY="ja_reader_content_font_scale_v1",MIN=.8,MAX=1.8,STEP=.1;let scale=1;try{const saved=Number(localStorage.getItem(KEY));if(Number.isFinite(saved)&&saved>=MIN&&saved<=MAX)scale=saved;}catch{}const content=document.querySelector(".reader-content");if(!content)return;function apply(){content.style.setProperty("--reader-font-scale",String(scale.toFixed(2)));try{localStorage.setItem(KEY,String(scale.toFixed(2)));}catch{}}document.querySelector("[data-reader-increase]")?.addEventListener("click",()=>{scale=Math.min(MAX,Math.round((scale+STEP)*100)/100);apply();});document.querySelector("[data-reader-decrease]")?.addEventListener("click",()=>{scale=Math.max(MIN,Math.round((scale-STEP)*100)/100);apply();});document.querySelector("[data-reader-reset]")?.addEventListener("click",()=>{scale=1;apply();});apply();function makeReaderControlsDraggable(){
+</style><aside class="reader-size-controls" aria-label="Reading text size"><button type="button" data-reader-increase aria-label="Increase content text size" title="Increase text size">A+</button><button type="button" data-reader-reset aria-label="Reset content text size" title="Reset text size">A</button><button type="button" data-reader-decrease aria-label="Decrease content text size" title="Decrease text size">-A</button></aside><script>(function(){document.addEventListener("contextmenu",function(event){event.preventDefault();},true);const KEY="ja_reader_content_font_scale_v1",MIN=.8,MAX=1.8,STEP=.1;let scale=1;try{const saved=Number(localStorage.getItem(KEY));if(Number.isFinite(saved)&&saved>=MIN&&saved<=MAX)scale=saved;}catch{}const content=document.querySelector(".reader-content");if(!content)return;function apply(){content.style.setProperty("--reader-font-scale",String(scale.toFixed(2)));try{localStorage.setItem(KEY,String(scale.toFixed(2)));}catch{}}document.querySelector("[data-reader-increase]")?.addEventListener("click",()=>{scale=Math.min(MAX,Math.round((scale+STEP)*100)/100);apply();});document.querySelector("[data-reader-decrease]")?.addEventListener("click",()=>{scale=Math.max(MIN,Math.round((scale-STEP)*100)/100);apply();});document.querySelector("[data-reader-reset]")?.addEventListener("click",()=>{scale=1;apply();});apply();function makeReaderControlsDraggable(){
  const panel=document.querySelector(".reader-size-controls");if(!panel)return;
  const POS_KEY="ja_reader_controls_position_v1";let saved=null;
  try{saved=JSON.parse(localStorage.getItem(POS_KEY)||"null");}catch{}
@@ -440,7 +440,7 @@ async function deleteUnreferencedBlogMedia(db,env,urls){
 }
 
 async function blogApi(request,env,url){
- const db=env.VISITOR_DB;if(!db)return json({ok:false,error:"Blog database is unavailable."},503);await ensureBlogSchema(db);await seedLegacyBlogs(db,request,env);
+ const db=env.VISITOR_DB;if(!db)return json({ok:false,error:"Blog database is unavailable."},503);await ensureBlogSchema(db);
  const p=url.pathname,m=request.method;
  if(p.startsWith("/api/collections")||p.startsWith("/api/cms/collections"))return collectionsApi(request,env,url,{protectedResearchIdentity,BLOG_EDITORS},urls=>deleteUnreferencedBlogMedia(db,env,urls));
  if(p==="/api/blogs"&&m==="GET"){const r=await db.prepare("SELECT id,slug,title,excerpt,category,author,status,pinned,created_at,updated_at,published_at,featured_image_url,thumbnail_image_url,featured_image_position,thumbnail_image_position,image_alt,seo_title,seo_description,seo_keywords FROM blog_articles WHERE status='published' ORDER BY pinned DESC,COALESCE(published_at,created_at) DESC").all();return json({ok:true,articles:r.results||[]});}
@@ -565,7 +565,7 @@ async function blogSeoEndpoint(request,env,url){
 }
 
 async function cmsPublishedPage(request,env,url){
- const slug=decodeURIComponent(url.pathname.slice(7).replace(/\.html$/,""));const db=env.VISITOR_DB;if(!db)return null;await ensureBlogSchema(db);await seedLegacyBlogs(db,request,env);
+ const slug=decodeURIComponent(url.pathname.slice(7).replace(/\.html$/,""));const db=env.VISITOR_DB;if(!db)return null;await ensureBlogSchema(db);
  const a=await db.prepare("SELECT * FROM blog_articles WHERE slug=?").bind(slug).first();
  if(a)return a.status==="published"?new Response(renderBlogPage(a),{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"public, max-age=60"}}):new Response("Article not found.",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
  const legacy=await env.ASSETS.fetch(new Request(url.toString(),{method:"GET",headers:request.headers}));
@@ -645,9 +645,9 @@ export default {
   if(request.method==="GET"&&/^\/collections\/[a-z0-9-]+\.html$/.test(url.pathname)){const dynamic=await collectionPageRoute(request,env,url).catch(e=>{console.error("Collection page route failed",e);return new Response("Collection entry unavailable.",{status:503});});if(dynamic){const guardedDynamic=await disableSiteContextMenu(dynamic);if(track&&dynamic.ok&&env.VISITOR_DB)ctx.waitUntil(log(request,env,url,id).catch(e=>console.error("Visitor log failed",e)));if(track&&!hasCookie(request)){const headers=new Headers(dynamic.headers);headers.append("Set-Cookie",`ja_vid=${id}; Path=/; Max-Age=7776000; Secure; HttpOnly; SameSite=Lax`);return new Response(guardedDynamic.body,{status:guardedDynamic.status,statusText:guardedDynamic.statusText,headers});}return guardedDynamic;}}
   if(request.method==="GET"&&/^\/blogs\/[a-z0-9-]+\.html$/.test(url.pathname)){
    const dynamic=await cmsPublishedPage(request,env,url).catch(e=>{console.error("CMS page render failed",e);return null;});
-   if(dynamic){const guardedDynamic=await disableSiteContextMenu(dynamic);
+   if(dynamic){const isRenderedBlog=dynamic.headers.get("content-type")?.toLowerCase().includes("text/html")&&dynamic.headers.get("cache-control")?.includes("max-age=60");const guardedDynamic=isRenderedBlog?dynamic:await disableSiteContextMenu(dynamic);
     if(track&&dynamic.ok&&env.VISITOR_DB)ctx.waitUntil(log(request,env,url,id).catch(e=>console.error("Visitor log failed",e)));
-    if(track&&!hasCookie(request)){const headers=new Headers(dynamic.headers);headers.append("Set-Cookie",`ja_vid=${id}; Path=/; Max-Age=7776000; Secure; HttpOnly; SameSite=Lax`);return new Response(guardedDynamic.body,{status:guardedDynamic.status,statusText:guardedDynamic.statusText,headers});}
+    if(track&&!hasCookie(request)){const headers=new Headers(guardedDynamic.headers);headers.append("Set-Cookie",`ja_vid=${id}; Path=/; Max-Age=7776000; Secure; HttpOnly; SameSite=Lax`);return new Response(guardedDynamic.body,{status:guardedDynamic.status,statusText:guardedDynamic.statusText,headers});}
     return guardedDynamic;
    }
   }
