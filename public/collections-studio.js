@@ -30,12 +30,14 @@ function collectionRichNode(node){
  if(tag==="a"){const href=node.getAttribute("href")||"";if(/^https?:\/\//i.test(href))attrs+=' href="'+collectionEscapeHtml(href)+'" rel="noopener noreferrer"';}
  return "<"+tag+attrs+">"+[...node.childNodes].map(collectionRichNode).join()+"</"+tag+">";
 }
-function collectionRichBody(root){const lang=["en","hi","sa"].includes(root.lang)?' lang="'+root.lang+'"':"";return COLLECTION_RICH_PREFIX+"<div"+lang+">"+[...root.childNodes].filter(node=>!collectionIsOrphanRichBlock(node)).map(collectionRichNode).join()+"</div>";}
+function collectionRichBody(root){const lang=["en","hi","sa"].includes(root.lang)?' lang="'+root.lang+'"':"";const family=(root.style.fontFamily||"").replace(/["']/g,"").split(",")[0].trim();const style=/^[a-z0-9 -]{2,40}$/i.test(family)?' style="font-family:'+collectionEscapeHtml(family)+'"':"";return COLLECTION_RICH_PREFIX+"<div"+lang+style+">"+[...root.childNodes].filter(node=>!collectionIsOrphanRichBlock(node)).map(collectionRichNode).join()+"</div>";}
 function collectionEditorHtml(source,editor){
  const holder=document.createElement("div");holder.innerHTML=String(source||"");
  const first=holder.firstElementChild;
- if(holder.childElementCount===1&&first?.tagName==="DIV"&&!first.hasAttribute("style")){
+ if(holder.childElementCount===1&&first?.tagName==="DIV"&&(!first.hasAttribute("style")||/^font-family\s*:/i.test(first.getAttribute("style")||""))){
   if(["en","hi","sa"].includes(first.getAttribute("lang"))&&editor)editor.lang=first.getAttribute("lang");
+  const family=(first.style.fontFamily||"").replace(/["']/g,"").split(",")[0].trim();
+  if(editor&&/^[a-z0-9 -]{2,40}$/i.test(family))editor.style.fontFamily='"'+family+'", "Noto Serif Devanagari", "Noto Sans Devanagari", serif';
   holder.innerHTML=first.innerHTML;
  }
  const clean=parent=>{[...parent.childNodes].forEach(node=>{
