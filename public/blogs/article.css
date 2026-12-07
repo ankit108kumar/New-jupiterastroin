@@ -29,5 +29,4 @@
 .reader-content th{background:rgba(247,231,212,.72);font-weight:700;color:#593719}
 .reader-content sup,.reader-content sub{font-size:.75em;line-height:0}
 .reader-content hr{border:0;border-top:1px solid rgba(125,83,48,.28);margin:28px 0}
-.reader-content [style*="text-align"]{text-align:inherit}
 .collection-academic-toolbar{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
