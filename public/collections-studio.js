@@ -4,12 +4,71 @@ const labels={mantra:"Mantras",story:"Ancient Stories",scripture:"Scriptures",wi
 const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function api(path,options={}){const response=await fetch(path,{...options,credentials:"same-origin",cache:"no-store",headers:options.body instanceof FormData?options.headers:{"Content-Type":"application/json",...options.headers}});const data=await response.json().catch(()=>({error:"Unexpected server response."}));if(response.status===401)throw new Error(data.error||"Your session has expired. Sign in again.");if(!response.ok)throw new Error(data.error||"Request failed.");return data;}
 function notice(text,error=false){$("collectionNotice").textContent=text;$("collectionNotice").className="status show"+(error?" error":"");}
+function collectionEscapeHtml(value){return String(value||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function collectionInlineHtml(value){return value.replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>").replace(/&lt;u&gt;(.*?)&lt;\/u&gt;/g,"<u>$1</u>").replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" rel="noopener noreferrer">$1</a>');}
+function collectionMarkdownToHtml(source){
+ return collectionEscapeHtml(source||"").replace(/\r\n?/g,"\n").split(/\n{2,}/).map(block=>{
+  const lines=block.split("\n"),first=lines[0],heading=first.match(/^(#{1,3})\s+(.+)$/);
+  if(heading){const tag=heading[1].length===3?"h3":"h2";return "<"+tag+">"+collectionInlineHtml(heading[2])+"</"+tag+">"+(lines.slice(1).join("<br>").trim()?"<p>"+collectionInlineHtml(lines.slice(1).join("<br>"))+"</p>":"");}
+  if(lines.every(x=>/^[-*]\s+/.test(x)))return "<ul>"+lines.map(x=>"<li>"+collectionInlineHtml(x.replace(/^[-*]\s+/,""))+"</li>").join("")+"</ul>";
+  if(lines.every(x=>/^\d+\.\s+/.test(x)))return "<ol>"+lines.map(x=>"<li>"+collectionInlineHtml(x.replace(/^\d+\.\s+/,""))+"</li>").join("")+"</ol>";
+  if(/^\>\s?/.test(first))return "<blockquote>"+collectionInlineHtml(lines.map(x=>x.replace(/^>\s?/,"")).join("<br>"))+"</blockquote>";
+  return "<p>"+collectionInlineHtml(lines.join("<br>"))+"</p>";
+ }).join("");
+}
+function collectionEditorInline(node){
+ if(node.nodeType===3)return node.nodeValue;
+ if(node.nodeType!==1)return "";
+ const tag=node.tagName.toLowerCase(),inner=[...node.childNodes].map(collectionEditorInline).join("");
+ if(tag==="strong"||tag==="b")return "**"+inner+"**";
+ if(tag==="em"||tag==="i")return "*"+inner+"*";
+ if(tag==="u")return "<u>"+inner+"</u>";
+ if(tag==="a"){const href=node.getAttribute("href")||"";return /^https?:\/\//i.test(href)?"["+inner+"]("+href+")":inner;}
+ return inner;
+}
+function collectionEditorToMarkdown(root){
+ const blocks=[];
+ for(const child of root.childNodes){
+  if(child.nodeType===3){const value=child.nodeValue.trim();if(value)blocks.push(value);continue;}
+  if(child.nodeType!==1)continue;
+  const tag=child.tagName.toLowerCase(),inline=[...child.childNodes].map(collectionEditorInline).join("").trim();
+  if(tag==="ul"||tag==="ol"){const items=[...child.children].filter(x=>x.tagName==="LI").map((li,i)=>(tag==="ol"?(i+1)+". ":"- ")+[...li.childNodes].map(collectionEditorInline).join("").trim());blocks.push(items.join("\n"));}
+  else if(tag==="blockquote")blocks.push("> "+inline);
+  else if(/^h[1-6]$/.test(tag))blocks.push("#".repeat(tag==="h1"?1:tag==="h2"?2:3)+" "+inline);
+  else if(tag==="div"||tag==="p")blocks.push(inline);
+  else if(inline)blocks.push(inline);
+ }
+ return blocks.filter(Boolean).join("\n\n").replace(/\n{3,}/g,"\n\n").trim();
+}
+function updateCollectionEditorCounts(){const value=$("collectionBody").value,words=value.trim()?value.trim().split(/\s+/).length:0;$("collectionWordCount").textContent=words+" "+(words===1?"word":"words");$("collectionCharCount").textContent=value.length.toLocaleString("en-IN")+" "+(value.length===1?"character":"characters");}
+function syncCollectionEditor(){$("collectionBody").value=collectionEditorToMarkdown($("collectionBodyEditor"));updateCollectionEditorCounts();}
+const COLLECTION_EDITOR_FONT_KEY="ja_collection_editor_font_size_v1";let collectionEditorFontSize=16;
+try{const saved=Number(localStorage.getItem(COLLECTION_EDITOR_FONT_KEY));if(Number.isFinite(saved)&&saved>=14&&saved<=22)collectionEditorFontSize=saved;}catch{}
+function applyCollectionEditorFontSize(){const editor=$("collectionBodyEditor");editor.style.fontSize=collectionEditorFontSize+"px";$("collectionFontSmaller").disabled=collectionEditorFontSize<=14;$("collectionFontLarger").disabled=collectionEditorFontSize>=22;}
+$("collectionFontSmaller").addEventListener("click",()=>{collectionEditorFontSize=Math.max(14,collectionEditorFontSize-1);applyCollectionEditorFontSize();try{localStorage.setItem(COLLECTION_EDITOR_FONT_KEY,String(collectionEditorFontSize));}catch{}});
+$("collectionFontLarger").addEventListener("click",()=>{collectionEditorFontSize=Math.min(22,collectionEditorFontSize+1);applyCollectionEditorFontSize();try{localStorage.setItem(COLLECTION_EDITOR_FONT_KEY,String(collectionEditorFontSize));}catch{}});
+$("collectionBodyEditor").addEventListener("input",syncCollectionEditor);
+$("collectionBodyEditor").addEventListener("paste",event=>{event.preventDefault();document.execCommand("insertText",false,event.clipboardData?.getData("text/plain")||"");});
+$("collectionBodyEditor").addEventListener("keydown",event=>{
+ if(!(event.ctrlKey||event.metaKey))return;const key=event.key.toLowerCase();
+ if(["b","i","u"].includes(key)){event.preventDefault();document.execCommand(({b:"bold",i:"italic",u:"underline"})[key],false);syncCollectionEditor();}
+ else if(key==="k"){event.preventDefault();const selected=window.getSelection()?.toString()||"",url=prompt("Enter the link URL (https://…)");if(!url)return;if(!/^https?:\/\//i.test(url)){notice("Please enter a valid URL beginning with http:// or https://.",true);return;}if(selected)document.execCommand("createLink",false,url);else{const label=prompt("Enter the text to display for this link:",url);if(label)document.execCommand("insertHTML",false,'<a href="'+collectionEscapeHtml(url)+'" rel="noopener noreferrer">'+collectionEscapeHtml(label)+'</a>');}syncCollectionEditor();}
+});
+document.querySelectorAll("[data-collection-command]").forEach(button=>button.addEventListener("click",()=>{
+ const editor=$("collectionBodyEditor");editor.focus();const command=button.dataset.collectionCommand;
+ if(command==="createLink"){const url=prompt("Enter the link URL (https://…)");if(url&&/^https?:\/\//i.test(url))document.execCommand("createLink",false,url);}
+ else document.execCommand(command,false,button.dataset.value||null);
+ syncCollectionEditor();
+}));
+$("collectionPreviewBtn").addEventListener("click",()=>{syncCollectionEditor();$("collectionPreview").innerHTML="<h1>"+collectionEscapeHtml($("collectionTitle").value)+"</h1>"+collectionMarkdownToHtml($("collectionBody").value);$("collectionPreview").classList.add("show");});
+applyCollectionEditorFontSize();updateCollectionEditorCounts();
+
 function structuredFromForm(){return {source:$("collectionSource").value,tradition:$("collectionTradition").value,sanskrit:$("collectionSanskrit").value,transliteration:$("collectionTransliteration").value,translation:$("collectionTranslation").value,word_meaning:$("collectionWordMeaning").value,characters:$("collectionCharacters").value,lesson:$("collectionLesson").value||$("collectionLessonWisdom").value,scripture:$("collectionScripture").value,chapter:$("collectionChapter").value,verse:$("collectionVerse").value};}
 function setTypeFields(){const type=$("collectionType").value;document.querySelectorAll(".collection-meta-field").forEach(el=>{el.classList.toggle("hidden",!el.dataset.types.split(" ").includes(type));});}
 function syncImagePosition(){}
 function setImage(url){featuredImageUrl=url||"";$("collectionImagePreview").src=featuredImageUrl;$("collectionImagePreview").classList.toggle("hidden",!featuredImageUrl);$("collectionImageStatus").textContent=featuredImageUrl?"Featured image selected from the shared media library.":"No image selected.";syncImagePosition();}
 function clearForm(){
- editingId=null;featuredPosition={x:50,y:50,zoom:1};$("collectionForm").reset();syncImagePosition();$("collectionType").value="mantra";$("collectionImageFile").value="";$("collectionEditImage").disabled=true;$("collectionRemoveImage").disabled=true;$("collectionImageAlt").value="";updateCollectionImagePreview();$("collectionSeoTitle").value="";$("collectionSeoDescription").value="";$("collectionSeoKeywords").value="";$("collectionBody").value="";setImage("");setTypeFields();$("collectionStatus").value="pending";$("collectionFormTitle").textContent="Create a collection entry";$("collectionSave").textContent=role==="editor"?"Publish entry":"Submit for approval";$("collectionNew").classList.add("hidden");$("collectionDelete").classList.add("hidden");$("collectionEditorControls").classList.toggle("hidden",role!=="editor");$("collectionNotice").classList.remove("show");$("collectionMediaGrid").classList.add("hidden");$("collectionImageFile").value="";
+ editingId=null;featuredPosition={x:50,y:50,zoom:1};$("collectionForm").reset();syncImagePosition();$("collectionType").value="mantra";$("collectionImageFile").value="";$("collectionEditImage").disabled=true;$("collectionRemoveImage").disabled=true;$("collectionImageAlt").value="";updateCollectionImagePreview();$("collectionSeoTitle").value="";$("collectionSeoDescription").value="";$("collectionSeoKeywords").value="";$("collectionBody").value="";$("collectionBodyEditor").innerHTML="";updateCollectionEditorCounts();$("collectionPreview").classList.remove("show");setImage("");setTypeFields();$("collectionStatus").value="pending";$("collectionFormTitle").textContent="Create a collection entry";$("collectionSave").textContent=role==="editor"?"Publish entry":"Submit for approval";$("collectionNew").classList.add("hidden");$("collectionDelete").classList.add("hidden");$("collectionEditorControls").classList.toggle("hidden",role!=="editor");$("collectionNotice").classList.remove("show");$("collectionMediaGrid").classList.add("hidden");$("collectionImageFile").value="";
 }
 function counts(){const count=id=>entries.filter(x=>x.status===id).length;$("collectionCountAll").textContent=entries.length;$("collectionCountPending").textContent=count("pending");$("collectionCountPublished").textContent=count("published");$("collectionCountRejected").textContent=count("rejected");}
 function renderList(){
@@ -23,7 +82,7 @@ function loadEntry(id){
  if(role!=="editor"){notice("Your collection entry has been submitted. Only authorised editors can modify submitted entries.",true);return;}
  const e=entries.find(x=>x.id===id);if(!e)return;
  let data={};try{data=JSON.parse(e.structured_data||"{}")}catch{}
- editingId=id;$("collectionTitle").value=e.title||"";$("collectionSlug").value=e.slug||"";$("collectionType").value=e.collection_type||"wisdom";$("collectionAuthor").value=e.author||"";$("collectionSummary").value=e.summary||"";$("collectionBody").value=e.body||"";
+ editingId=id;$("collectionTitle").value=e.title||"";$("collectionSlug").value=e.slug||"";$("collectionType").value=e.collection_type||"wisdom";$("collectionAuthor").value=e.author||"";$("collectionSummary").value=e.summary||"";$("collectionBody").value=e.body||"";$("collectionBodyEditor").innerHTML=collectionMarkdownToHtml(e.body||"");updateCollectionEditorCounts();$("collectionPreview").classList.remove("show");
  $("collectionSource").value=data.source||"";$("collectionTradition").value=data.tradition||"";$("collectionSanskrit").value=data.sanskrit||"";$("collectionTransliteration").value=data.transliteration||"";$("collectionTranslation").value=data.translation||"";$("collectionWordMeaning").value=data.word_meaning||"";$("collectionCharacters").value=data.characters||"";$("collectionLesson").value=data.lesson||"";$("collectionScripture").value=data.scripture||"";$("collectionChapter").value=data.chapter||"";$("collectionVerse").value=data.verse||"";$("collectionLessonWisdom").value=data.lesson||"";
  featuredPosition=(()=>{try{return JSON.parse(e.featured_image_position||'{"x":50,"y":50,"zoom":1}')}catch{return {x:50,y:50,zoom:1}}})();setImage(e.featured_image_url||"");$("collectionEditImage").disabled=!e.featured_image_url;$("collectionRemoveImage").disabled=!e.featured_image_url;updateCollectionImagePreview();$("collectionImageAlt").value=e.image_alt||"";$("collectionSeoTitle").value=e.seo_title||"";$("collectionSeoDescription").value=e.seo_description||"";$("collectionSeoKeywords").value=e.seo_keywords||"";$("collectionStatus").value=e.status||"pending";setTypeFields();
  $("collectionFormTitle").textContent="Review and edit collection entry";$("collectionSave").textContent="Save collection entry";$("collectionNew").classList.remove("hidden");$("collectionDelete").classList.toggle("hidden",role!=="editor");$("collectionEditorControls").classList.toggle("hidden",role!=="editor");window.scrollTo({top:0,behavior:"smooth"});
@@ -71,7 +130,7 @@ $("collectionCropModal").addEventListener("keydown",e=>{if(e.key==="Escape"){e.p
 
 $("collectionBrowseMedia").addEventListener("click",browseMedia);
 $("collectionForm").addEventListener("submit",async event=>{
- event.preventDefault();const title=$("collectionTitle").value.trim(),body=$("collectionBody").value.trim();if(!title||!body){notice("Please enter a title and entry content.",true);return;}
+ event.preventDefault();syncCollectionEditor();const title=$("collectionTitle").value.trim(),body=$("collectionBody").value.trim();if(!title||!body){notice("Please enter a title and entry content.",true);return;}
  const button=$("collectionSave");button.disabled=true;button.textContent="Saving…";
  try{
   await uploadImage();
