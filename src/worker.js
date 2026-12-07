@@ -271,7 +271,7 @@ function sanitizeJaRichBody(value,max=100000){
   const tag=name.toLowerCase();if(!allowed.has(tag))return "";
   if(whole.startsWith("</"))return "</"+tag+">";
   let safe="";
-  if(tag==="span"){
+  if(["span","div","p"].includes(tag)){
    const style=(attrs.match(/\bstyle\s*=\s*["']([^"']*)["']/i)||[])[1]||"",parts=[];
    for(const decl of style.split(";")){const pair=decl.split(":");if(pair.length<2)continue;const key=pair[0].trim().toLowerCase(),val=pair.slice(1).join(":").trim();if(key==="font-family"&&/^[a-z0-9 ,'_-]{2,100}$/i.test(val))parts.push("font-family:"+val);if((key==="color"||key==="background-color")&&/^#[0-9a-f]{6}$/i.test(val))parts.push(key+":"+val);}
    if(parts.length)safe+=' style="'+parts.join(";")+'"';
