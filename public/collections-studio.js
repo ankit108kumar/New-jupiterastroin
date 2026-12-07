@@ -31,11 +31,11 @@ function collectionRichNode(node){
  return "<"+tag+attrs+">"+[...node.childNodes].map(collectionRichNode).join()+"</"+tag+">";
 }
 function collectionRichBody(root){const lang=["en","hi","sa"].includes(root.lang)?' lang="'+root.lang+'"':"";return COLLECTION_RICH_PREFIX+"<div"+lang+">"+[...root.childNodes].filter(node=>!collectionIsOrphanRichBlock(node)).map(collectionRichNode).join()+"</div>";}
-function collectionEditorHtml(source){
+function collectionEditorHtml(source,editor){
  const holder=document.createElement("div");holder.innerHTML=String(source||"");
  const first=holder.firstElementChild;
  if(holder.childElementCount===1&&first?.tagName==="DIV"&&!first.hasAttribute("style")){
-  if(["en","hi","sa"].includes(first.getAttribute("lang")))holder.lang=first.getAttribute("lang");
+  if(["en","hi","sa"].includes(first.getAttribute("lang"))&&editor)editor.lang=first.getAttribute("lang");
   holder.innerHTML=first.innerHTML;
  }
  const clean=parent=>{[...parent.childNodes].forEach(node=>{
@@ -131,7 +131,7 @@ function loadEntry(id){
  if(role!=="editor"){notice("Your collection entry has been submitted. Only authorised editors can modify submitted entries.",true);return;}
  const e=entries.find(x=>x.id===id);if(!e)return;
  let data={};try{data=JSON.parse(e.structured_data||"{}")}catch{}
- editingId=id;$("collectionTitle").value=e.title||"";$("collectionSlug").value=e.slug||"";$("collectionType").value=e.collection_type||"wisdom";$("collectionAuthor").value=e.author||"";$("collectionSummary").value=e.summary||"";$("collectionBody").value=e.body||"";$("collectionBodyEditor").innerHTML=(e.body||"").startsWith(COLLECTION_RICH_PREFIX)?collectionEditorHtml(e.body.slice(COLLECTION_RICH_PREFIX.length)):collectionMarkdownToHtml(e.body||"");updateCollectionEditorCounts();$("collectionPreview").classList.remove("show");
+ editingId=id;$("collectionTitle").value=e.title||"";$("collectionSlug").value=e.slug||"";$("collectionType").value=e.collection_type||"wisdom";$("collectionAuthor").value=e.author||"";$("collectionSummary").value=e.summary||"";$("collectionBody").value=e.body||"";$("collectionBodyEditor").innerHTML=(e.body||"").startsWith(COLLECTION_RICH_PREFIX)?collectionEditorHtml(e.body.slice(COLLECTION_RICH_PREFIX.length),$("collectionBodyEditor")):collectionMarkdownToHtml(e.body||"");updateCollectionEditorCounts();$("collectionPreview").classList.remove("show");
  $("collectionSource").value=data.source||"";$("collectionTradition").value=data.tradition||"";$("collectionSanskrit").value=data.sanskrit||"";$("collectionTransliteration").value=data.transliteration||"";$("collectionTranslation").value=data.translation||"";$("collectionWordMeaning").value=data.word_meaning||"";$("collectionCharacters").value=data.characters||"";$("collectionLesson").value=data.lesson||"";$("collectionScripture").value=data.scripture||"";$("collectionChapter").value=data.chapter||"";$("collectionVerse").value=data.verse||"";$("collectionLessonWisdom").value=data.lesson||"";
  featuredPosition=(()=>{try{return JSON.parse(e.featured_image_position||'{"x":50,"y":50,"zoom":1}')}catch{return {x:50,y:50,zoom:1}}})();setImage(e.featured_image_url||"");$("collectionEditImage").disabled=!e.featured_image_url;$("collectionRemoveImage").disabled=!e.featured_image_url;updateCollectionImagePreview();$("collectionImageAlt").value=e.image_alt||"";$("collectionImagePrompt").value=data.image_prompt||"";$("collectionSeoTitle").value=e.seo_title||"";$("collectionSeoDescription").value=e.seo_description||"";$("collectionSeoKeywords").value=e.seo_keywords||"";$("collectionStatus").value=e.status||"pending";setTypeFields();
  $("collectionFormTitle").textContent="Review and edit collection entry";$("collectionSave").textContent="Save collection entry";$("collectionNew").classList.remove("hidden");$("collectionDelete").classList.toggle("hidden",role!=="editor");$("collectionEditorControls").classList.toggle("hidden",role!=="editor");window.scrollTo({top:0,behavior:"smooth"});
