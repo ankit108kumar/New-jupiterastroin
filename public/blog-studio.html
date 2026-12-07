@@ -348,15 +348,15 @@ function previewMarkdown(source){
  const value=String(source||"");
  if(value.startsWith(JA_RICH_PREFIX))return value.slice(JA_RICH_PREFIX.length);
  // Keep this conversion aligned with renderBlogMarkdown() in src/worker.js.
- const inline=text=>text.replace(/&lt;u&gt;(.*?)&lt;\\/u&gt;/g,"<u>$1</u>").replace(/\\*\\*(.+?)\\*\\*/g,"<strong>$1</strong>").replace(/\\*(.+?)\\*/g,"<em>$1</em>").replace(/\\[([^\\]]+)\\]\\((https?:\\/\\/[^)\\s]+)\\)/g,'<a href="$2" rel="noopener noreferrer">$1</a>');
- return escapeHtml(value).replace(/\\r\\n?/g,"\\n").split(/\\n{2,}/).filter(block=>!/^\\s*[,،，;؛.·]+\\s*$/.test(block)).map(block=>{
-  const lines=block.split("\\n"),first=lines[0];
-  if(lines.every(line=>/^[-*]\\s+/.test(line)))return "<ul>"+lines.map(line=>"<li>"+inline(line.replace(/^[-*]\\s+/,""))+"</li>").join("")+"</ul>";
-  if(lines.every(line=>/^\\d+\\.\\s+/.test(line)))return "<ol>"+lines.map(line=>"<li>"+inline(line.replace(/^\\d+\\.\\s+/,""))+"</li>").join("")+"</ol>";
-  if(/^###\\s/.test(first))return "<h3>"+inline(first.slice(4))+"</h3>";
-  if(/^##\\s/.test(first))return "<h2>"+inline(first.slice(3))+"</h2>";
-  if(/^#\\s/.test(first))return "<h2>"+inline(first.slice(2))+"</h2>";
-  if(/^>\\s/.test(first))return "<blockquote>"+inline(lines.map(line=>line.replace(/^>\\s?/,"")).join("<br>"))+"</blockquote>";
+ const inline=text=>text.replace(/&lt;u&gt;(.*?)&lt;\/u&gt;/g,"<u>$1</u>").replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>").replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" rel="noopener noreferrer">$1</a>');
+ return escapeHtml(value).replace(/\r\n?/g,"\n").split(/\n{2,}/).filter(block=>! /^\s*[,،，;؛.·]+\s*$/.test(block)).map(block=>{
+  const lines=block.split("\n"),first=lines[0];
+  if(lines.every(line=>/^[-*]\s+/.test(line)))return "<ul>"+lines.map(line=>"<li>"+inline(line.replace(/^[-*]\s+/,""))+"</li>").join("")+"</ul>";
+  if(lines.every(line=>/^\d+\.\s+/.test(line)))return "<ol>"+lines.map(line=>"<li>"+inline(line.replace(/^\d+\.\s+/,""))+"</li>").join("")+"</ol>";
+  if(/^###\s/.test(first))return "<h3>"+inline(first.slice(4))+"</h3>";
+  if(/^##\s/.test(first))return "<h2>"+inline(first.slice(3))+"</h2>";
+  if(/^#\s/.test(first))return "<h2>"+inline(first.slice(2))+"</h2>";
+  if(/^>\s/.test(first))return "<blockquote>"+inline(lines.map(line=>line.replace(/^>\s?/,"")).join("<br>"))+"</blockquote>";
   return "<p>"+inline(lines.join("<br>"))+"</p>";
  }).join("");
 }
