@@ -4,6 +4,34 @@ const labels={mantra:"Mantras",story:"Ancient Stories",scripture:"Scriptures",wi
 const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function api(path,options={}){const response=await fetch(path,{...options,credentials:"same-origin",cache:"no-store",headers:options.body instanceof FormData?options.headers:{"Content-Type":"application/json",...options.headers}});const data=await response.json().catch(()=>({error:"Unexpected server response."}));if(response.status===401)throw new Error(data.error||"Your session has expired. Sign in again.");if(!response.ok)throw new Error(data.error||"Request failed.");return data;}
 function notice(text,error=false){$("collectionNotice").textContent=text;$("collectionNotice").className="status show"+(error?" error":"");}
+const COLLECTION_RICH_PREFIX="JA-RICH-1:";
+const COLLECTION_RICH_TAGS=new Set(["p","div","span","h1","h2","h3","strong","b","em","i","u","s","ul","ol","li","blockquote","br","a"]);
+function collectionRichNode(node){
+ if(node.nodeType===3)return collectionEscapeHtml(node.nodeValue);
+ if(node.nodeType!==1)return "";
+ let tag=node.tagName.toLowerCase();
+ if(tag==="font"){const span=document.createElement("span");span.style.fontFamily=node.getAttribute("face")||"";span.style.color=node.getAttribute("color")||"";while(node.firstChild)span.append(node.firstChild);return collectionRichNode(span);}
+ if(!COLLECTION_RICH_TAGS.has(tag))return [...node.childNodes].map(collectionRichNode).join("");
+ let attrs="";
+ if(tag==="span"){
+  const st=node.style,parts=[];
+  if(st.fontFamily){const f=st.fontFamily.replace(/["']/g,"").split(",")[0].trim();if(/^[a-z0-9 -]{2,40}$/i.test(f))parts.push("font-family:"+f);}
+  if(/^#[0-9a-f]{6}$/i.test(st.color))parts.push("color:"+st.color);
+  if(/^#[0-9a-f]{6}$/i.test(st.backgroundColor))parts.push("background-color:"+st.backgroundColor);
+  if(parts.length)attrs+=' style="'+collectionEscapeHtml(parts.join(";"))+'"';
+  if(["en","hi","sa"].includes(node.getAttribute("lang")))attrs+=' lang="'+node.getAttribute("lang")+'"';
+ }
+ if(tag==="a"){const href=node.getAttribute("href")||"";if(/^https?:\/\//i.test(href))attrs+=' href="'+collectionEscapeHtml(href)+'" rel="noopener noreferrer"';}
+ return "<"+tag+attrs+">"+[...node.childNodes].map(collectionRichNode).join()+"</"+tag+">";
+}
+function collectionRichBody(root){return COLLECTION_RICH_PREFIX+[...root.childNodes].map(collectionRichNode).join("");}
+function collectionApplyEditorTools(){
+ const editor=$("collectionBodyEditor"),family=$("collectionFontFamily"),language=$("collectionLanguage"),color=$("collectionTextColor"),highlight=$("collectionHighlightColor");
+ family?.addEventListener("change",()=>{editor.focus();document.execCommand("fontName",false,family.value);});
+ color?.addEventListener("input",()=>{editor.focus();document.execCommand("foreColor",false,color.value);});
+ highlight?.addEventListener("input",()=>{editor.focus();document.execCommand("hiliteColor",false,highlight.value);});
+ language?.addEventListener("change",()=>{if(language.value==="auto")return;editor.focus();const sel=window.getSelection();if(!sel||!sel.rangeCount||sel.isCollapsed)return;const range=sel.getRangeAt(0),span=document.createElement("span");span.lang=language.value;if(language.value!=="en")span.style.fontFamily="'Noto Serif Devanagari', 'Noto Sans Devanagari', serif";try{range.surroundContents(span);}catch{const frag=range.extractContents();span.append(frag);range.insertNode(span);}});
+}
 function collectionEscapeHtml(value){return String(value||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function collectionInlineHtml(value){return value.replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>").replace(/&lt;u&gt;(.*?)&lt;\/u&gt;/g,"<u>$1</u>").replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" rel="noopener noreferrer">$1</a>');}
 function collectionMarkdownToHtml(source){
@@ -41,7 +69,7 @@ function collectionEditorToMarkdown(root){
  return blocks.filter(Boolean).join("\n\n").replace(/\n{3,}/g,"\n\n").trim();
 }
 function updateCollectionEditorCounts(){const value=$("collectionBody").value,words=value.trim()?value.trim().split(/\s+/).length:0;$("collectionWordCount").textContent=words+" "+(words===1?"word":"words");$("collectionCharCount").textContent=value.length.toLocaleString("en-IN")+" "+(value.length===1?"character":"characters");}
-function syncCollectionEditor(){$("collectionBody").value=collectionEditorToMarkdown($("collectionBodyEditor"));updateCollectionEditorCounts();}
+function syncCollectionEditor(){$("collectionBody").value=collectionRichBody($("collectionBodyEditor"));updateCollectionEditorCounts();}
 const COLLECTION_EDITOR_FONT_KEY="ja_collection_editor_font_size_v1";let collectionEditorFontSize=16;
 try{const saved=Number(localStorage.getItem(COLLECTION_EDITOR_FONT_KEY));if(Number.isFinite(saved)&&saved>=14&&saved<=22)collectionEditorFontSize=saved;}catch{}
 function applyCollectionEditorFontSize(){const editor=$("collectionBodyEditor");editor.style.fontSize=collectionEditorFontSize+"px";$("collectionFontSmaller").disabled=collectionEditorFontSize<=14;$("collectionFontLarger").disabled=collectionEditorFontSize>=22;}
@@ -54,6 +82,7 @@ $("collectionBodyEditor").addEventListener("keydown",event=>{
  if(["b","i","u"].includes(key)){event.preventDefault();document.execCommand(({b:"bold",i:"italic",u:"underline"})[key],false);syncCollectionEditor();}
  else if(key==="k"){event.preventDefault();const selected=window.getSelection()?.toString()||"",url=prompt("Enter the link URL (https://…)");if(!url)return;if(!/^https?:\/\//i.test(url)){notice("Please enter a valid URL beginning with http:// or https://.",true);return;}if(selected)document.execCommand("createLink",false,url);else{const label=prompt("Enter the text to display for this link:",url);if(label)document.execCommand("insertHTML",false,'<a href="'+collectionEscapeHtml(url)+'" rel="noopener noreferrer">'+collectionEscapeHtml(label)+'</a>');}syncCollectionEditor();}
 });
+collectionApplyEditorTools();
 document.querySelectorAll("[data-collection-command]").forEach(button=>button.addEventListener("click",()=>{
  const editor=$("collectionBodyEditor");editor.focus();const command=button.dataset.collectionCommand;
  if(command==="createLink"){const url=prompt("Enter the link URL (https://…)");if(url&&/^https?:\/\//i.test(url))document.execCommand("createLink",false,url);}
@@ -82,7 +111,7 @@ function loadEntry(id){
  if(role!=="editor"){notice("Your collection entry has been submitted. Only authorised editors can modify submitted entries.",true);return;}
  const e=entries.find(x=>x.id===id);if(!e)return;
  let data={};try{data=JSON.parse(e.structured_data||"{}")}catch{}
- editingId=id;$("collectionTitle").value=e.title||"";$("collectionSlug").value=e.slug||"";$("collectionType").value=e.collection_type||"wisdom";$("collectionAuthor").value=e.author||"";$("collectionSummary").value=e.summary||"";$("collectionBody").value=e.body||"";$("collectionBodyEditor").innerHTML=collectionMarkdownToHtml(e.body||"");updateCollectionEditorCounts();$("collectionPreview").classList.remove("show");
+ editingId=id;$("collectionTitle").value=e.title||"";$("collectionSlug").value=e.slug||"";$("collectionType").value=e.collection_type||"wisdom";$("collectionAuthor").value=e.author||"";$("collectionSummary").value=e.summary||"";$("collectionBody").value=e.body||"";$("collectionBodyEditor").innerHTML=(e.body||"").startsWith(COLLECTION_RICH_PREFIX)?e.body.slice(COLLECTION_RICH_PREFIX.length):collectionMarkdownToHtml(e.body||"");updateCollectionEditorCounts();$("collectionPreview").classList.remove("show");
  $("collectionSource").value=data.source||"";$("collectionTradition").value=data.tradition||"";$("collectionSanskrit").value=data.sanskrit||"";$("collectionTransliteration").value=data.transliteration||"";$("collectionTranslation").value=data.translation||"";$("collectionWordMeaning").value=data.word_meaning||"";$("collectionCharacters").value=data.characters||"";$("collectionLesson").value=data.lesson||"";$("collectionScripture").value=data.scripture||"";$("collectionChapter").value=data.chapter||"";$("collectionVerse").value=data.verse||"";$("collectionLessonWisdom").value=data.lesson||"";
  featuredPosition=(()=>{try{return JSON.parse(e.featured_image_position||'{"x":50,"y":50,"zoom":1}')}catch{return {x:50,y:50,zoom:1}}})();setImage(e.featured_image_url||"");$("collectionEditImage").disabled=!e.featured_image_url;$("collectionRemoveImage").disabled=!e.featured_image_url;updateCollectionImagePreview();$("collectionImageAlt").value=e.image_alt||"";$("collectionSeoTitle").value=e.seo_title||"";$("collectionSeoDescription").value=e.seo_description||"";$("collectionSeoKeywords").value=e.seo_keywords||"";$("collectionStatus").value=e.status||"pending";setTypeFields();
  $("collectionFormTitle").textContent="Review and edit collection entry";$("collectionSave").textContent="Save collection entry";$("collectionNew").classList.remove("hidden");$("collectionDelete").classList.toggle("hidden",role!=="editor");$("collectionEditorControls").classList.toggle("hidden",role!=="editor");window.scrollTo({top:0,behavior:"smooth"});
