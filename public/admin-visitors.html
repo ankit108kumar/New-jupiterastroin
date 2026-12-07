@@ -12,7 +12,7 @@
 <script>
 const $=id=>document.getElementById(id),esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const PAGE_SIZE=50;let offset=0,hasMore=false,loading=false;
-async function api(url){const r=await fetch(url,{credentials:"same-origin",cache:"no-store"});if(r.status===401)throw Error("Admin sign-in required. Configure the Visitor Analytics credentials in Worker secrets.");if(!r.ok)throw Error("Request failed ("+r.status+")");return r.json()}
+async function api(url){const r=await fetch(url,{credentials:"same-origin",cache:"no-store"});if(r.status===401){location.replace("/?returnTo=/admin-visitors.html");throw Error("Redirecting to sign in…");}if(r.status===403)throw Error("Your signed-in email is not authorised to access Visitor Analytics.");if(!r.ok)throw Error("Request failed ("+r.status+")");return r.json()}
 function updatePager(count){const first=count?offset+1:0,last=offset+count;$("pageInfo").textContent="Showing "+first+"–"+last+" visitors · Page "+(Math.floor(offset/PAGE_SIZE)+1);$("prev").disabled=offset===0||loading;$("next").disabled=!hasMore||loading;}
 async function load(reset=false){if(loading)return;if(reset)offset=0;loading=true;$("prev").disabled=$("next").disabled=true;$("pageInfo").textContent="Loading visitor list…";try{
 const s=await api("/api/admin/visitor-stats");$("total").textContent=s.totals.total_visits??0;$("unique").textContent=s.totals.unique_visitors??0;$("countries").textContent=s.totals.countries??0;$("returning").textContent=s.totals.returning_visitors??0;
