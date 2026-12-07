@@ -301,6 +301,7 @@ function jaRichNode(node){
  if(["p","div","h1","h2","h3","li","blockquote"].includes(tag)&&jaIsOrphanRichBlock(node))return "";
  if(tag==="font"){const span=document.createElement("span");span.style.fontFamily=node.getAttribute("face")||"";span.style.color=node.getAttribute("color")||"";while(node.firstChild)span.append(node.firstChild);return jaRichNode(span);}
  if(!JA_ALLOWED_TAGS.has(tag))return [...node.childNodes].map(jaRichNode).join("");
+ if(tag==="hr")return "<hr>";
  let attrs="";
  if(["span","p","div","h1","h2","h3","blockquote","li","td","th"].includes(tag)){
   const style=node.style,parts=[];
@@ -313,6 +314,7 @@ function jaRichNode(node){
   if(["td","th"].includes(tag)){for(const key of ["colspan","rowspan"]){const value=Number(node.getAttribute(key));if(Number.isInteger(value)&&value>=1&&value<=20)attrs+=" "+key+'="'+value+'"';}}
  }
  if(tag==="a"){const href=node.getAttribute("href")||"";if(/^https?:\/\//i.test(href))attrs+=' href="'+escapeHtml(href)+'" rel="noopener noreferrer"';}
+ if(["br","hr"].includes(tag))return "<"+tag+attrs+">";
  return "<"+tag+attrs+">"+[...node.childNodes].map(jaRichNode).join()+"</"+tag+">";
 }
 function jaRichBody(root){
