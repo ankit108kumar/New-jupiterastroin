@@ -280,13 +280,31 @@ function sanitizeJaRichBody(value,max=100000){
   if(tag==="a"){const href=(attrs.match(/\bhref\s*=\s*["'](https?:\/\/[^"']+)["']/i)||[])[1];if(href)safe+=' href="'+href.replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'" rel="noopener noreferrer"';}
   return "<"+tag+safe+">";
  });
+ // Remove accidental punctuation-only blocks/text separators created by pasted rich text.
+ // Preserve punctuation inside normal sentences and paragraphs.
+ html=html.replace(/<(p|div|h1|h2|h3|li|blockquote)\b[^>]*>\s*[,،，;؛.·]+\s*<\/\1>/gi,"");
+ html=html.replace(/<\/(p|div|h1|h2|h3|li|blockquote)>\s*[,،，;؛.·]+\s*(?=<(?:p|div|h1|h2|h3|ul|ol|li|blockquote)\b)/gi,"</$1>");
+ html=html.replace(/<(p|div|h1|h2|h3|li|blockquote)\b[^>]*>\s*<\/\1>/gi,"");
  return JA_RICH_PREFIX+html;
 }
 const cleanBlog=(v,n)=>String(v??"").trim().slice(0,n);
 const slugBlog=s=>String(s||"article").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,90)||"article";
 const escBlog=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function inlineBlog(s){return s.replace(/&lt;u&gt;(.*?)&lt;\/u&gt;/g,"<u>$1</u>").replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>").replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" rel="noopener noreferrer">$1</a>');}
-function renderBlogMarkdown(md){if(String(md||"").startsWith(JA_RICH_PREFIX))return String(md).slice(JA_RICH_PREFIX.length);return escBlog(md).split(/\n{2,}/).map(b=>{const ls=b.split("\n"),first=ls[0];if(ls.every(x=>/^[-*]\s+/.test(x)))return "<ul>"+ls.map(x=>"<li>"+inlineBlog(x.replace(/^[-*]\s+/,""))+"</li>").join("")+"</ul>";if(ls.every(x=>/^\d+\.\s+/.test(x)))return "<ol>"+ls.map(x=>"<li>"+inlineBlog(x.replace(/^\d+\.\s+/,""))+"</li>").join("")+"</ol>";if(/^###\s/.test(first))return "<h3>"+inlineBlog(first.slice(4))+"</h3>";if(/^##\s/.test(first))return "<h2>"+inlineBlog(first.slice(3))+"</h2>";if(/^#\s/.test(first))return "<h2>"+inlineBlog(first.slice(2))+"</h2>";if(/^>\s/.test(first))return "<blockquote>"+inlineBlog(ls.join(" "))+"</blockquote>";return "<p>"+inlineBlog(ls.join("<br>"))+"</p>";}).join("");}
+function renderBlogMarkdown(md){
+ const source=String(md||"");
+ if(source.startsWith(JA_RICH_PREFIX))return sanitizeJaRichBody(source).slice(JA_RICH_PREFIX.length);
+ return escBlog(source).replace(/\r\n?/g,"\n").split(/\n{2,}/).filter(block=>! /^\s*[,،，;؛.·]+\s*$/.test(block)).map(b=>{
+  const ls=b.split("\n"),first=ls[0];
+  if(ls.every(x=>/^[-*]\s+/.test(x)))return "<ul>"+ls.map(x=>"<li>"+inlineBlog(x.replace(/^[-*]\s+/,""))+"</li>").join("")+"</ul>";
+  if(ls.every(x=>/^\d+\.\s+/.test(x)))return "<ol>"+ls.map(x=>"<li>"+inlineBlog(x.replace(/^\d+\.\s+/,""))+"</li>").join("")+"</ol>";
+  if(/^###\s/.test(first))return "<h3>"+inlineBlog(first.slice(4))+"</h3>";
+  if(/^##\s/.test(first))return "<h2>"+inlineBlog(first.slice(3))+"</h2>";
+  if(/^#\s/.test(first))return "<h2>"+inlineBlog(first.slice(2))+"</h2>";
+  if(/^>\s/.test(first))return "<blockquote>"+inlineBlog(ls.join(" "))+"</blockquote>";
+  return "<p>"+inlineBlog(ls.join("<br>"))+"</p>";
+ }).join("");
+}
 function parseImagePosition(value){try{const p=typeof value==="string"?JSON.parse(value):value,n=(v,d)=>Number.isFinite(Number(v))?Number(v):d;return {x:Math.max(0,Math.min(100,n(p?.x,50))),y:Math.max(0,Math.min(100,n(p?.y,50))),zoom:Math.max(1,Math.min(3,n(p?.zoom,1)))}}catch{return {x:50,y:50,zoom:1}}}
 const readerControlsMarkup = `<style>
 .reader-size-controls{position:fixed;z-index:999;top:50%;right:18px;display:flex;flex-direction:column;gap:6px;padding:7px;border:1.5px solid #171717;border-radius:14px;background:rgba(255,255,255,.3);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 5px 18px rgba(0,0,0,.12);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
