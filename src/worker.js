@@ -510,7 +510,7 @@ export default {
   if(isVisitorDashboard&&request.method==="GET"){
    let identity;
    try{identity=await protectedResearchIdentity(request,env);}
-   catch(error){console.error("Visitor dashboard access validation failed",error);return new Response("Account authorization is temporarily unavailable. Please try again.",{status:503,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
+   catch(error){console.error("Visitor dashboard access validation failed",error);return new Response("Account authorization is temporarily unavailable. Please try again.",{status:503,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});}
    if(!identity)return new Response(null,{status:302,headers:{"Location":"/?returnTo=/admin-visitors.html","Cache-Control":"no-store"}});
    if(!BLOG_EDITORS.has(String(identity.email||"").trim().toLowerCase()))return new Response("Visitor Analytics is restricted to authorised editors.",{status:403,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
   }
