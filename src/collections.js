@@ -5,6 +5,17 @@ export async function ensureCollectionSchema(db) {
   if (!ready) ready = (async()=>{await db.prepare(SCHEMA).run();await db.prepare("CREATE TABLE IF NOT EXISTS collection_seed_state (seed_key TEXT PRIMARY KEY, seeded_at TEXT NOT NULL)").run();})().catch(error => { ready = null; throw error; });
   await ready;
 }
+const JA_RICH_PREFIX="JA-RICH-1:";
+function sanitizeCollectionRichBody(value,max=100000){
+ let raw=String(value??"").trim().slice(0,max);if(!raw.startsWith(JA_RICH_PREFIX))return raw;
+ let html=raw.slice(JA_RICH_PREFIX.length).replace(/<!--[\s\S]*?-->/g,"").replace(/<(script|style|iframe|object|svg|math)[^>]*>[\s\S]*?<\/\1\s*>/gi,"");
+ const allowed=new Set(["p","div","span","h1","h2","h3","strong","b","em","i","u","s","ul","ol","li","blockquote","br","a"]);
+ html=html.replace(/<\/?([a-z0-9]+)\b([^>]*)>/gi,(whole,name,attrs)=>{const tag=name.toLowerCase();if(!allowed.has(tag))return "";if(whole.startsWith("</"))return "</"+tag+">";let safe="";
+ if(tag==="span"){const style=(attrs.match(/\bstyle\s*=\s*["']([^"']*)["']/i)||[])[1]||"",parts=[];for(const decl of style.split(";")){const pair=decl.split(":");if(pair.length<2)continue;const key=pair[0].trim().toLowerCase(),val=pair.slice(1).join(":").trim();if(key==="font-family"&&/^[a-z0-9 ,'_-]{2,100}$/i.test(val))parts.push("font-family:"+val);if((key==="color"||key==="background-color")&&/^#[0-9a-f]{6}$/i.test(val))parts.push(key+":"+val);}if(parts.length)safe+=' style="'+parts.join(";")+'"';const lang=(attrs.match(/\blang\s*=\s*["'](en|hi|sa)["']/i)||[])[1];if(lang)safe+=' lang="'+lang.toLowerCase()+'"';}
+ if(tag==="a"){const href=(attrs.match(/\bhref\s*=\s*["'](https?:\/\/[^"']+)["']/i)||[])[1];if(href)safe+=' href="'+href.replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'" rel="noopener noreferrer"';}
+ return "<"+tag+safe+">";});
+ return JA_RICH_PREFIX+html;
+}
 const clean = (v,n) => String(v ?? "").trim().slice(0,n);
 const slugify = v => String(v || "entry").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,90) || "entry";
 const reply = (data,status=200) => new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
@@ -39,7 +50,7 @@ export async function collectionsApi(request,env,url,auth,cleanupMedia) {
   if(p==="/api/cms/collections"&&m==="GET"){const r=editor?await db.prepare("SELECT * FROM collection_entries ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'published' THEN 1 ELSE 2 END,updated_at DESC").all():await db.prepare("SELECT * FROM collection_entries WHERE created_by_email=? ORDER BY updated_at DESC").bind(user.email).all();return reply({ok:true,role:editor?"editor":"contributor",entries:r.results||[]});}
   if(p==="/api/cms/collections"&&m==="POST"){
     const d=await request.json().catch(()=>null);if(!d)return reply({ok:false,error:"Invalid request."},400);
-    const title=clean(d.title,180),body=clean(d.body,100000),type=TYPES.has(d.collection_type)?d.collection_type:"wisdom",summary=clean(d.summary,420),data=structured(d.structured_data),author=clean(d.author,120),image=clean(d.featured_image_url,500),position=JSON.stringify(d.featured_image_position||{x:50,y:50,zoom:1}),alt=clean(d.image_alt,240),seoTitle=clean(d.seo_title,180),seoDescription=clean(d.seo_description,320),seoKeywords=clean(d.seo_keywords,500);
+    const title=clean(d.title,180),body=sanitizeCollectionRichBody(d.body,100000),type=TYPES.has(d.collection_type)?d.collection_type:"wisdom",summary=clean(d.summary,420),data=structured(d.structured_data),author=clean(d.author,120),image=clean(d.featured_image_url,500),position=JSON.stringify(d.featured_image_position||{x:50,y:50,zoom:1}),alt=clean(d.image_alt,240),seoTitle=clean(d.seo_title,180),seoDescription=clean(d.seo_description,320),seoKeywords=clean(d.seo_keywords,500);
     if(!title||!body)return reply({ok:false,error:"Title and content are required."},400);
     let slug=slugify(d.slug||title),base=slug,n=1;while(await db.prepare("SELECT id FROM collection_entries WHERE slug=?").bind(slug).first())slug=base+"-"+(++n);
     const now=new Date().toISOString(),status=editor&&d.publish===true?"published":"pending";
