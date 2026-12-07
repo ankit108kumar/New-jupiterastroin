@@ -72,7 +72,7 @@ export async function visitorAnalyticsApi(request,env,url){
   const conditions=[PUBLIC_FILTER+filter.sql],values=[...filter.values];
   if(category==="all")conditions.splice(0,1,"1=1"+filter.sql);else if(["internal","automated","excluded"].includes(category)){conditions.splice(0,1,"COALESCE(c.traffic_type,"+LEGACY_TYPE+") = ?"+filter.sql);values.unshift(category);}
   if(ip){conditions.push("e.ip_address LIKE ?");values.push("%"+ip+"%");}
-  const result=await db.prepare(`SELECT e.id,e.visitor_id,e.ip_address,e.country,e.region,e.city,e.asn,e.colo,e.page_path,e.referrer,e.browser,e.operating_system,e.device,e.created_at,COALESCE(c.traffic_type,${LEGACY_TYPE}) traffic_type,COALESCE(c.reason,'legacy_record_classified_from_path_and_user_agent') classification_reason ${CLASSIFIED} WHERE ${conditions.join(" AND ")} ORDER BY e.id DESC LIMIT ? OFFSET ?`).bind(...values,limit+1,offset).all();
+  const result=await db.prepare(`SELECT e.id,e.country,e.region,e.city,e.asn,e.colo,e.page_path,e.referrer,e.browser,e.operating_system,e.device,e.created_at,COALESCE(c.traffic_type,${LEGACY_TYPE}) traffic_type,COALESCE(c.reason,'legacy_record_classified_from_path_and_user_agent') classification_reason ${CLASSIFIED} WHERE ${conditions.join(" AND ")} ORDER BY e.id DESC LIMIT ? OFFSET ?`).bind(...values,limit+1,offset).all();
   const rows=result.results||[];return json({ok:true,visitors:rows.slice(0,limit),limit,offset,hasMore:rows.length>limit});
  }
  if(url.pathname==="/api/admin/visitors.csv"){
