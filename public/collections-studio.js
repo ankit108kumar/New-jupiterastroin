@@ -34,7 +34,7 @@ function collectionApplyEditorTools(){
 }
 function collectionEscapeHtml(value){return String(value||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function collectionInlineHtml(value){return value.replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>").replace(/&lt;u&gt;(.*?)&lt;\/u&gt;/g,"<u>$1</u>").replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" rel="noopener noreferrer">$1</a>');}
-function collectionMarkdownToHtml(source){
+function collectionMarkdownToHtml(source){if(String(source||"").startsWith(COLLECTION_RICH_PREFIX))return String(source).slice(COLLECTION_RICH_PREFIX.length);
  return collectionEscapeHtml(source||"").replace(/\r\n?/g,"\n").split(/\n{2,}/).map(block=>{
   const lines=block.split("\n"),first=lines[0],heading=first.match(/^(#{1,3})\s+(.+)$/);
   if(heading){const tag=heading[1].length===3?"h3":"h2";return "<"+tag+">"+collectionInlineHtml(heading[2])+"</"+tag+">"+(lines.slice(1).join("<br>").trim()?"<p>"+collectionInlineHtml(lines.slice(1).join("<br>"))+"</p>":"");}
