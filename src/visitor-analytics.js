@@ -62,7 +62,7 @@ export async function visitorAnalyticsApi(request,env,url){
   return json({ok:true,totals:{...row,...sessions},traffic:classified,countries:countries.results||[],pages:pages.results||[],trend:trend.results||[],session_definition:"A session is a sequence of public page views by one browser ID with no gap greater than 30 minutes."});
  }
  if(url.pathname==="/api/admin/visitor-pages"){
-  const result=await db.prepare(`WITH p AS (SELECT e.visitor_id,e.page_path,e.created_at,e.id,ROW_NUMBER() OVER(PARTITION BY e.visitor_id ORDER BY e.created_at,e.id) first_page,ROW_NUMBER() OVER(PARTITION BY e.visitor_id ORDER BY e.created_at DESC,e.id DESC) last_page FROM visitor_events e LEFT JOIN visitor_event_classification c ON c.event_id=e.id WHERE ${PUBLIC_FILTER}${filter.sql}) SELECT 'landing' page_path,COUNT(*) visits FROM p WHERE first_page=1 GROUP BY page_path UNION ALL SELECT 'exit' page_path,COUNT(*) visits FROM p WHERE last_page=1 GROUP BY page_path ORDER BY visits DESC LIMIT 30`).bind(...filter.values).all();
+  const result=await db.prepare(`WITH p AS (SELECT e.visitor_id,e.page_path,e.created_at,e.id,ROW_NUMBER() OVER(PARTITION BY e.visitor_id ORDER BY e.created_at,e.id) first_page,ROW_NUMBER() OVER(PARTITION BY e.visitor_id ORDER BY e.created_at DESC,e.id DESC) last_page FROM visitor_events e LEFT JOIN visitor_event_classification c ON c.event_id=e.id WHERE ${PUBLIC_FILTER}${filter.sql}) SELECT 'landing' type,page_path,COUNT(*) visits FROM p WHERE first_page=1 GROUP BY page_path UNION ALL SELECT 'exit' type,page_path,COUNT(*) visits FROM p WHERE last_page=1 GROUP BY page_path ORDER BY visits DESC LIMIT 30`).bind(...filter.values).all();
   return json({ok:true,rows:result.results||[]});
  }
  if(url.pathname==="/api/admin/visitors"){
