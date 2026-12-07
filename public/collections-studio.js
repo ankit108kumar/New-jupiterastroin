@@ -6,6 +6,7 @@ async function api(path,options={}){const response=await fetch(path,{...options,
 function notice(text,error=false){$("collectionNotice").textContent=text;$("collectionNotice").className="status show"+(error?" error":"");}
 const COLLECTION_RICH_PREFIX="JA-RICH-1:";
 const COLLECTION_RICH_TAGS=new Set(["p","div","span","h1","h2","h3","strong","b","em","i","u","s","ul","ol","li","blockquote","br","a"]);
+function collectionHexColor(value){const m=String(value||"").match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);return m?"#"+[m[1],m[2],m[3]].map(v=>Number(v).toString(16).padStart(2,"0")).join(""):value;}
 function collectionRichNode(node){
  if(node.nodeType===3)return collectionEscapeHtml(node.nodeValue);
  if(node.nodeType!==1)return "";
@@ -16,21 +17,21 @@ function collectionRichNode(node){
  if(tag==="span"){
   const st=node.style,parts=[];
   if(st.fontFamily){const f=st.fontFamily.replace(/["']/g,"").split(",")[0].trim();if(/^[a-z0-9 -]{2,40}$/i.test(f))parts.push("font-family:"+f);}
-  if(/^#[0-9a-f]{6}$/i.test(st.color))parts.push("color:"+st.color);
-  if(/^#[0-9a-f]{6}$/i.test(st.backgroundColor))parts.push("background-color:"+st.backgroundColor);
+  const fg=collectionHexColor(st.color),bg=collectionHexColor(st.backgroundColor);if(/^#[0-9a-f]{6}$/i.test(fg))parts.push("color:"+fg);
+  if(/^#[0-9a-f]{6}$/i.test(bg))parts.push("background-color:"+bg);
   if(parts.length)attrs+=' style="'+collectionEscapeHtml(parts.join(";"))+'"';
   if(["en","hi","sa"].includes(node.getAttribute("lang")))attrs+=' lang="'+node.getAttribute("lang")+'"';
  }
  if(tag==="a"){const href=node.getAttribute("href")||"";if(/^https?:\/\//i.test(href))attrs+=' href="'+collectionEscapeHtml(href)+'" rel="noopener noreferrer"';}
  return "<"+tag+attrs+">"+[...node.childNodes].map(collectionRichNode).join()+"</"+tag+">";
 }
-function collectionRichBody(root){return COLLECTION_RICH_PREFIX+[...root.childNodes].map(collectionRichNode).join("");}
+function collectionRichBody(root){const lang=["en","hi","sa"].includes(root.lang)?' lang="'+root.lang+'"':"";return COLLECTION_RICH_PREFIX+"<div"+lang+">"+[...root.childNodes].map(collectionRichNode).join()+"</div>";}
 function collectionApplyEditorTools(){
  const editor=$("collectionBodyEditor"),family=$("collectionFontFamily"),language=$("collectionLanguage"),color=$("collectionTextColor"),highlight=$("collectionHighlightColor");
  family?.addEventListener("change",()=>{editor.focus();document.execCommand("fontName",false,family.value);});
  color?.addEventListener("input",()=>{editor.focus();document.execCommand("foreColor",false,color.value);});
  highlight?.addEventListener("input",()=>{editor.focus();document.execCommand("hiliteColor",false,highlight.value);});
- language?.addEventListener("change",()=>{if(language.value==="auto")return;editor.focus();const sel=window.getSelection();if(!sel||!sel.rangeCount||sel.isCollapsed)return;const range=sel.getRangeAt(0),span=document.createElement("span");span.lang=language.value;if(language.value!=="en")span.style.fontFamily="'Noto Serif Devanagari', 'Noto Sans Devanagari', serif";try{range.surroundContents(span);}catch{const frag=range.extractContents();span.append(frag);range.insertNode(span);}});
+ language?.addEventListener("change",()=>{if(language.value==="auto"){editor.removeAttribute("lang");editor.style.fontFamily="";return;}editor.lang=language.value;editor.style.fontFamily=language.value==="hi"||language.value==="sa"?"Noto Serif Devanagari, Noto Sans Devanagari, serif":"Inter, sans-serif";editor.focus();const sel=window.getSelection();if(!sel||!sel.rangeCount||sel.isCollapsed)return;const range=sel.getRangeAt(0),span=document.createElement("span");span.lang=language.value;if(language.value!=="en")span.style.fontFamily="'Noto Serif Devanagari', 'Noto Sans Devanagari', serif";try{range.surroundContents(span);}catch{const frag=range.extractContents();span.append(frag);range.insertNode(span);}});
 }
 function collectionEscapeHtml(value){return String(value||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function collectionInlineHtml(value){return value.replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>").replace(/&lt;u&gt;(.*?)&lt;\/u&gt;/g,"<u>$1</u>").replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" rel="noopener noreferrer">$1</a>');}
