@@ -235,7 +235,7 @@ function jaApplyEditorTools(prefix,editor){
  highlight?.addEventListener("input",()=>apply("hiliteColor",highlight.value));
  language?.addEventListener("change",()=>{if(language.value==="auto")return;editor.focus();const selected=window.getSelection();if(!selected||selected.rangeCount===0||selected.isCollapsed)return;const range=selected.getRangeAt(0),span=document.createElement("span");span.lang=language.value;span.style.fontFamily=language.value==="hi"||language.value==="sa"?"'Noto Serif Devanagari', 'Noto Sans Devanagari', serif":"";try{range.surroundContents(span);}catch{const fragment=range.extractContents();span.append(fragment);range.insertNode(span);} });
 }
-function previewMarkdown(source){
+function previewMarkdown(source){if(String(source||"").startsWith(JA_RICH_PREFIX))return String(source).slice(JA_RICH_PREFIX.length);
  const inline=text=>text.replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>").replace(/&lt;u&gt;(.*?)&lt;\/u&gt;/g,"<u>$1</u>").replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" rel="noopener noreferrer">$1</a>');
  return escapeHtml(source||"").replace(/\r\n?/g,"\n").split(/\n{2,}/).map(block=>{
   const lines=block.split("\n"),first=lines[0],rest=lines.slice(1).join("<br>");
