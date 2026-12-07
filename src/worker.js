@@ -513,6 +513,14 @@ async function cmsPublishedPage(request,env,url){
  return legacy.ok?legacy:new Response("Article not found.",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
 }
 
+async function disableSiteContextMenu(response){
+ if(!response||!response.headers.get("content-type")?.toLowerCase().includes("text/html"))return response;
+ const html=await response.text();
+ const script='<script>(function(){document.addEventListener("contextmenu",function(event){event.preventDefault();},true);})();</script>';
+ const updated=html.includes("</body>")?html.replace(/<\/body>/i,script+"</body>"):html+script;
+ const headers=new Headers(response.headers);headers.delete("Content-Length");headers.delete("Content-Encoding");headers.delete("ETag");
+ return new Response(updated,{status:response.status,statusText:response.statusText,headers});
+}
 export default {
  async fetch(request,env,ctx){
   const url=new URL(request.url);
@@ -575,19 +583,20 @@ export default {
   if(url.pathname.startsWith("/api/blogs")||url.pathname.startsWith("/api/collections")||url.pathname.startsWith("/api/cms/"))return blogApi(request,env,url);
   if(url.pathname.startsWith("/api/admin/"))return admin(request,env,url);
   const track=navigation(request,url),id=track?visitorId(request):null;
-  if(request.method==="GET"&&/^\/collections\/[a-z0-9-]+\.html$/.test(url.pathname)){const dynamic=await collectionPageRoute(request,env,url).catch(e=>{console.error("Collection page route failed",e);return new Response("Collection entry unavailable.",{status:503});});if(dynamic){if(track&&dynamic.ok&&env.VISITOR_DB)ctx.waitUntil(log(request,env,url,id).catch(e=>console.error("Visitor log failed",e)));if(track&&!hasCookie(request)){const headers=new Headers(dynamic.headers);headers.append("Set-Cookie",`ja_vid=${id}; Path=/; Max-Age=7776000; Secure; HttpOnly; SameSite=Lax`);return new Response(dynamic.body,{status:dynamic.status,statusText:dynamic.statusText,headers});}return dynamic;}}
+  if(request.method==="GET"&&/^\/collections\/[a-z0-9-]+\.html$/.test(url.pathname)){const dynamic=await collectionPageRoute(request,env,url).catch(e=>{console.error("Collection page route failed",e);return new Response("Collection entry unavailable.",{status:503});});if(dynamic){const guardedDynamic=await disableSiteContextMenu(dynamic);if(track&&dynamic.ok&&env.VISITOR_DB)ctx.waitUntil(log(request,env,url,id).catch(e=>console.error("Visitor log failed",e)));if(track&&!hasCookie(request)){const headers=new Headers(dynamic.headers);headers.append("Set-Cookie",`ja_vid=${id}; Path=/; Max-Age=7776000; Secure; HttpOnly; SameSite=Lax`);return new Response(guardedDynamic.body,{status:guardedDynamic.status,statusText:guardedDynamic.statusText,headers});}return guardedDynamic;}}
   if(request.method==="GET"&&/^\/blogs\/[a-z0-9-]+\.html$/.test(url.pathname)){
    const dynamic=await cmsPublishedPage(request,env,url).catch(e=>{console.error("CMS page render failed",e);return null;});
    if(dynamic){
     if(track&&dynamic.ok&&env.VISITOR_DB)ctx.waitUntil(log(request,env,url,id).catch(e=>console.error("Visitor log failed",e)));
-    if(track&&!hasCookie(request)){const headers=new Headers(dynamic.headers);headers.append("Set-Cookie",`ja_vid=${id}; Path=/; Max-Age=7776000; Secure; HttpOnly; SameSite=Lax`);return new Response(dynamic.body,{status:dynamic.status,statusText:dynamic.statusText,headers});}
-    return dynamic;
+    if(track&&!hasCookie(request)){const headers=new Headers(dynamic.headers);headers.append("Set-Cookie",`ja_vid=${id}; Path=/; Max-Age=7776000; Secure; HttpOnly; SameSite=Lax`);return new Response(guardedDynamic.body,{status:guardedDynamic.status,statusText:guardedDynamic.statusText,headers});}
+    return guardedDynamic;
    }
   }
   // Let the Assets binding resolve clean URLs (for example /24641 -> /24641.html).
   // Rewriting /24641 to /24641.html here makes the static asset layer redirect
   // back to /24641, producing an endless 307 self-redirect.
   let response=await env.ASSETS.fetch(request);
+  response=await disableSiteContextMenu(response);
   if(isProtectedWorkspace){
    const headers=new Headers(response.headers);
    headers.set("Cache-Control","no-store, private, max-age=0");
