@@ -22,3 +22,12 @@
 .reader-content{font-family:"Noto Serif Devanagari","Noto Sans Devanagari","Nirmala UI","Mangal",Inter,serif}
 .reader-content :lang(en){font-family:Inter,"Noto Sans",Arial,sans-serif}
 .reader-content :lang(hi),.reader-content :lang(sa){font-family:"Noto Serif Devanagari","Noto Sans Devanagari","Nirmala UI","Mangal",serif}
+
+/* Academic rich-text output shared by published blogs and collections. */
+.reader-content table{width:100%;border-collapse:collapse;margin:20px 0;font-size:14px;line-height:1.65;display:table;overflow-x:auto}
+.reader-content th,.reader-content td{border:1px solid rgba(125,83,48,.24);padding:9px 12px;text-align:left;vertical-align:top}
+.reader-content th{background:rgba(247,231,212,.72);font-weight:700;color:#593719}
+.reader-content sup,.reader-content sub{font-size:.75em;line-height:0}
+.reader-content hr{border:0;border-top:1px solid rgba(125,83,48,.28);margin:28px 0}
+.reader-content [style*="text-align"]{text-align:inherit}
+.collection-academic-toolbar{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
