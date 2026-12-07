@@ -14,6 +14,10 @@ function sanitizeCollectionRichBody(value,max=100000){
  if(["span","div","p"].includes(tag)){const style=(attrs.match(/\bstyle\s*=\s*["']([^"']*)["']/i)||[])[1]||"",parts=[];for(const decl of style.split(";")){const pair=decl.split(":");if(pair.length<2)continue;const key=pair[0].trim().toLowerCase(),val=pair.slice(1).join(":").trim();if(key==="font-family"&&/^[a-z0-9 ,'_-]{2,100}$/i.test(val))parts.push("font-family:"+val);if((key==="color"||key==="background-color")&&/^#[0-9a-f]{6}$/i.test(val))parts.push(key+":"+val);}if(parts.length)safe+=' style="'+parts.join(";")+'"';const lang=(attrs.match(/\blang\s*=\s*["'](en|hi|sa)["']/i)||[])[1];if(lang)safe+=' lang="'+lang.toLowerCase()+'"';}
  if(tag==="a"){const href=(attrs.match(/\bhref\s*=\s*["'](https?:\/\/[^"']+)["']/i)||[])[1];if(href)safe+=' href="'+href.replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'" rel="noopener noreferrer"';}
  return "<"+tag+safe+">";});
+ // Match Blog Studio's orphan-block cleanup without removing punctuation inside sentences.
+ html=html.replace(/<(p|div|h1|h2|h3|li|blockquote)\\b[^>]*>\\s*[,،，;؛.·]+\\s*<\\/\\1>/gi,"");
+ html=html.replace(/<\\/(p|div|h1|h2|h3|li|blockquote)>\\s*[,،，;؛.·]+\\s*(?=<(?:p|div|h1|h2|h3|ul|ol|li|blockquote)\\b)/gi,"</$1>");
+ html=html.replace(/<(p|div|h1|h2|h3|li|blockquote)\\b[^>]*>\\s*<\\/\\1>/gi,"");
  return JA_RICH_PREFIX+html;
 }
 const clean = (v,n) => String(v ?? "").trim().slice(0,n);
