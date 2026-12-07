@@ -23,7 +23,7 @@
  const root=document.getElementById("collectionArticle"),slug=new URLSearchParams(location.search).get("slug")||location.pathname.split("/").pop().replace(/\.html$/,"");
  const labels={mantra:"Mantras",story:"Ancient Stories",scripture:"Scriptures",wisdom:"Traditional Wisdom"};
  const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
- function markdown(md){
+ function markdown(md){if(String(md||"").startsWith("JA-RICH-1:"))return String(md).slice("JA-RICH-1:".length);
   const inline=s=>s.replace(/&lt;u&gt;(.*?)&lt;\/u&gt;/g,"<u>$1</u>").replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>").replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" rel="noopener noreferrer">$1</a>');
   return esc(md||"").split(/\n{2,}/).map(block=>{const lines=block.split("\n"),first=lines[0];if(lines.every(x=>/^[-*]\s+/.test(x)))return "<ul>"+lines.map(x=>"<li>"+inline(x.replace(/^[-*]\s+/,""))+"</li>").join("")+"</ul>";if(lines.every(x=>/^\d+\.\s+/.test(x)))return "<ol>"+lines.map(x=>"<li>"+inline(x.replace(/^\d+\.\s+/,""))+"</li>").join("")+"</ol>";if(/^###\s/.test(first))return "<h3>"+inline(first.slice(4))+"</h3>";if(/^##\s/.test(first))return "<h2>"+inline(first.slice(3))+"</h2>";if(/^#\s/.test(first))return "<h2>"+inline(first.slice(2))+"</h2>";if(/^>\s?/.test(first))return "<blockquote>"+inline(lines.map(x=>x.replace(/^>\s?/,"")).join("<br>"))+"</blockquote>";return "<p>"+inline(lines.join("<br>"))+"</p>";}).join("");
  }
