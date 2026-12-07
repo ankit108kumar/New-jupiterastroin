@@ -308,7 +308,8 @@ function renderBlogPage(a){
  document.querySelector("[data-reader-reset]")?.addEventListener("click",()=>{scale=1;apply();});
  apply();
 })();
-</script></body></html>';\n}
+</script></body></html>';
+}
 
 async function seedLegacyBlogs(db,request,env){
   const slugs=["understanding-planetary-transits","reading-a-birth-chart","shadbala-planetary-strength","systematic-transit-analysis","nakshatras-and-padas","technology-in-astrological-practice","introduction-to-divisional-charts"];
