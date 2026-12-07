@@ -5,7 +5,7 @@ const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 async function api(path,options={}){const response=await fetch(path,{...options,credentials:"same-origin",cache:"no-store",headers:options.body instanceof FormData?options.headers:{"Content-Type":"application/json",...options.headers}});const data=await response.json().catch(()=>({error:"Unexpected server response."}));if(response.status===401)throw new Error(data.error||"Your session has expired. Sign in again.");if(!response.ok)throw new Error(data.error||"Request failed.");return data;}
 function notice(text,error=false){$("collectionNotice").textContent=text;$("collectionNotice").className="status show"+(error?" error":"");}
 const COLLECTION_RICH_PREFIX="JA-RICH-1:";
-const COLLECTION_RICH_TAGS=new Set(["p","div","span","h1","h2","h3","strong","b","em","i","u","s","ul","ol","li","blockquote","br","a"]);
+const COLLECTION_RICH_TAGS=new Set(["p","div","span","h1","h2","h3","strong","b","em","i","u","s","sup","sub","ul","ol","li","blockquote","br","a","hr","table","thead","tbody","tfoot","tr","th","td"]);
 function collectionHexColor(value){const m=String(value||"").match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);return m?"#"+[m[1],m[2],m[3]].map(v=>Number(v).toString(16).padStart(2,"0")).join(""):value;}
 function collectionIsOrphanRichBlock(node){
  const text=String(node?.textContent??node?.nodeValue??"").replace(/\u00a0/g," ").trim();
@@ -19,13 +19,15 @@ function collectionRichNode(node){
  if(tag==="font"){const span=document.createElement("span");span.style.fontFamily=node.getAttribute("face")||"";span.style.color=node.getAttribute("color")||"";while(node.firstChild)span.append(node.firstChild);return collectionRichNode(span);}
  if(!COLLECTION_RICH_TAGS.has(tag))return [...node.childNodes].map(collectionRichNode).join("");
  let attrs="";
- if(tag==="span"){
+ if(["span","p","div","h1","h2","h3","blockquote","li","td","th"].includes(tag)){
   const st=node.style,parts=[];
+  if(["left","center","right","justify"].includes(st.textAlign))parts.push("text-align:"+st.textAlign);
   if(st.fontFamily){const f=st.fontFamily.replace(/["']/g,"").split(",")[0].trim();if(/^[a-z0-9 -]{2,40}$/i.test(f))parts.push("font-family:"+f);}
   const fg=collectionHexColor(st.color),bg=collectionHexColor(st.backgroundColor);if(/^#[0-9a-f]{6}$/i.test(fg))parts.push("color:"+fg);
   if(/^#[0-9a-f]{6}$/i.test(bg))parts.push("background-color:"+bg);
   if(parts.length)attrs+=' style="'+collectionEscapeHtml(parts.join(";"))+'"';
   if(["en","hi","sa"].includes(node.getAttribute("lang")))attrs+=' lang="'+node.getAttribute("lang")+'"';
+  if(["td","th"].includes(tag)){for(const key of ["colspan","rowspan"]){const value=Number(node.getAttribute(key));if(Number.isInteger(value)&&value>=1&&value<=20)attrs+=" "+key+'="'+value+'"';}}
  }
  if(tag==="a"){const href=node.getAttribute("href")||"";if(/^https?:\/\//i.test(href))attrs+=' href="'+collectionEscapeHtml(href)+'" rel="noopener noreferrer"';}
  return "<"+tag+attrs+">"+[...node.childNodes].map(collectionRichNode).join()+"</"+tag+">";
@@ -84,6 +86,7 @@ function collectionEditorToMarkdown(root){
   const tag=child.tagName.toLowerCase(),inline=[...child.childNodes].map(collectionEditorInline).join("").trim();
   if(tag==="ul"||tag==="ol"){const items=[...child.children].filter(x=>x.tagName==="LI").map((li,i)=>(tag==="ol"?(i+1)+". ":"- ")+[...li.childNodes].map(collectionEditorInline).join("").trim());blocks.push(items.join("\n"));}
   else if(tag==="blockquote")blocks.push("> "+inline);
+  else if(tag==="hr")blocks.push("---");
   else if(/^h[1-6]$/.test(tag))blocks.push("#".repeat(tag==="h1"?1:tag==="h2"?2:3)+" "+inline);
   else if(tag==="div"||tag==="p")blocks.push(inline);
   else if(inline)blocks.push(inline);
@@ -97,6 +100,9 @@ try{const saved=Number(localStorage.getItem(COLLECTION_EDITOR_FONT_KEY));if(Numb
 function applyCollectionEditorFontSize(){const editor=$("collectionBodyEditor");editor.style.fontSize=collectionEditorFontSize+"px";$("collectionFontSmaller").disabled=collectionEditorFontSize<=14;$("collectionFontLarger").disabled=collectionEditorFontSize>=22;}
 $("collectionFontSmaller").addEventListener("click",()=>{collectionEditorFontSize=Math.max(14,collectionEditorFontSize-1);applyCollectionEditorFontSize();try{localStorage.setItem(COLLECTION_EDITOR_FONT_KEY,String(collectionEditorFontSize));}catch{}});
 $("collectionFontLarger").addEventListener("click",()=>{collectionEditorFontSize=Math.min(22,collectionEditorFontSize+1);applyCollectionEditorFontSize();try{localStorage.setItem(COLLECTION_EDITOR_FONT_KEY,String(collectionEditorFontSize));}catch{}});
+function collectionInsertTable(editor){const rows=Math.max(1,Math.min(12,Number(prompt("Number of rows (1–12):","3"))||0));if(!rows)return;const cols=Math.max(1,Math.min(8,Number(prompt("Number of columns (1–8):","3"))||0));if(!cols)return;const table=document.createElement("table"),body=document.createElement("tbody");for(let r=0;r<rows;r++){const tr=document.createElement("tr");for(let col=0;col<cols;col++){const cell=document.createElement(r===0?"th":"td");cell.append(document.createElement("br"));tr.append(cell);}body.append(tr);}table.append(body);const sel=window.getSelection();if(sel&&sel.rangeCount){const range=sel.getRangeAt(0);range.deleteContents();range.insertNode(table);range.setStartAfter(table);range.collapse(true);sel.removeAllRanges();sel.addRange(range);}else editor.append(table);}
+function installCollectionToolbar(){const editor=$("collectionBodyEditor");if(!editor||$("collectionAcademicToolbar"))return;const toolbar=document.createElement("div");toolbar.id="collectionAcademicToolbar";toolbar.className="toolbar collection-academic-toolbar";toolbar.setAttribute("role","toolbar");toolbar.setAttribute("aria-label","Academic formatting");const items=[ ["superscript","x²","Superscript"],["subscript","x₂","Subscript"],["insertHorizontalRule","―","Horizontal divider"],["justifyLeft","⇤","Align left"],["justifyCenter","↔","Align centre"],["justifyRight","⇥","Align right"],["justifyFull","☰","Justify"],["insertTable","▦","Insert table"],["undo","↶","Undo"],["redo","↷","Redo"] ];for(const [command,label,title] of items){const button=document.createElement("button");button.type="button";button.className="tool";button.dataset.academicCommand=command;button.title=title;button.setAttribute("aria-label",title);button.textContent=label;toolbar.append(button);}editor.parentNode.insertBefore(toolbar,editor);toolbar.addEventListener("click",event=>{const button=event.target.closest("button[data-academic-command]");if(!button)return;editor.focus();const command=button.dataset.academicCommand;if(command==="insertTable")collectionInsertTable(editor);else document.execCommand(command,false);syncCollectionEditor();});}
+installCollectionToolbar();
 $("collectionBodyEditor").addEventListener("input",syncCollectionEditor);
 $("collectionBodyEditor").addEventListener("paste",event=>{event.preventDefault();document.execCommand("insertText",false,event.clipboardData?.getData("text/plain")||"");});
 $("collectionBodyEditor").addEventListener("keydown",event=>{
