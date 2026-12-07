@@ -301,7 +301,7 @@ function renderBlogMarkdown(md){
   if(/^###\s/.test(first))return "<h3>"+inlineBlog(first.slice(4))+"</h3>";
   if(/^##\s/.test(first))return "<h2>"+inlineBlog(first.slice(3))+"</h2>";
   if(/^#\s/.test(first))return "<h2>"+inlineBlog(first.slice(2))+"</h2>";
-  if(/^>\s/.test(first))return "<blockquote>"+inlineBlog(ls.join(" "))+"</blockquote>";
+  if(/^>\s/.test(first))return "<blockquote>"+inlineBlog(ls.map(line=>line.replace(/^>\s?/,"")).join("<br>"))+"</blockquote>";
   return "<p>"+inlineBlog(ls.join("<br>"))+"</p>";
  }).join("");
 }

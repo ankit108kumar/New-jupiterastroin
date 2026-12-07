@@ -7,10 +7,15 @@ function notice(text,error=false){$("collectionNotice").textContent=text;$("coll
 const COLLECTION_RICH_PREFIX="JA-RICH-1:";
 const COLLECTION_RICH_TAGS=new Set(["p","div","span","h1","h2","h3","strong","b","em","i","u","s","ul","ol","li","blockquote","br","a"]);
 function collectionHexColor(value){const m=String(value||"").match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);return m?"#"+[m[1],m[2],m[3]].map(v=>Number(v).toString(16).padStart(2,"0")).join(""):value;}
+function collectionIsOrphanRichBlock(node){
+ const text=String(node?.textContent??node?.nodeValue??"").replace(/\u00a0/g," ").trim();
+ return !text||/^[,،，;؛.·]+$/.test(text);
+}
 function collectionRichNode(node){
  if(node.nodeType===3)return collectionEscapeHtml(node.nodeValue);
  if(node.nodeType!==1)return "";
  let tag=node.tagName.toLowerCase();
+ if(["p","div","h1","h2","h3","li","blockquote"].includes(tag)&&collectionIsOrphanRichBlock(node))return "";
  if(tag==="font"){const span=document.createElement("span");span.style.fontFamily=node.getAttribute("face")||"";span.style.color=node.getAttribute("color")||"";while(node.firstChild)span.append(node.firstChild);return collectionRichNode(span);}
  if(!COLLECTION_RICH_TAGS.has(tag))return [...node.childNodes].map(collectionRichNode).join("");
  let attrs="";
@@ -25,7 +30,21 @@ function collectionRichNode(node){
  if(tag==="a"){const href=node.getAttribute("href")||"";if(/^https?:\/\//i.test(href))attrs+=' href="'+collectionEscapeHtml(href)+'" rel="noopener noreferrer"';}
  return "<"+tag+attrs+">"+[...node.childNodes].map(collectionRichNode).join()+"</"+tag+">";
 }
-function collectionRichBody(root){const lang=["en","hi","sa"].includes(root.lang)?' lang="'+root.lang+'"':"";return COLLECTION_RICH_PREFIX+"<div"+lang+">"+[...root.childNodes].map(collectionRichNode).join()+"</div>";}
+function collectionRichBody(root){const lang=["en","hi","sa"].includes(root.lang)?' lang="'+root.lang+'"':"";return COLLECTION_RICH_PREFIX+"<div"+lang+">"+[...root.childNodes].filter(node=>!collectionIsOrphanRichBlock(node)).map(collectionRichNode).join()+"</div>";}
+function collectionEditorHtml(source,editor){
+ const holder=document.createElement("div");holder.innerHTML=String(source||"");
+ const first=holder.firstElementChild;
+ if(holder.childElementCount===1&&first?.tagName==="DIV"&&!first.hasAttribute("style")){
+  if(["en","hi","sa"].includes(first.getAttribute("lang"))&&editor)editor.lang=first.getAttribute("lang");
+  holder.innerHTML=first.innerHTML;
+ }
+ const clean=parent=>{[...parent.childNodes].forEach(node=>{
+  if(node.nodeType===3){if(!node.nodeValue.trim()||/^[,،，;؛.·\s]+$/.test(node.nodeValue))node.remove();return;}
+  if(node.nodeType!==1)return;clean(node);
+  if(["P","DIV","H1","H2","H3","LI","BLOCKQUOTE"].includes(node.tagName)&&collectionIsOrphanRichBlock(node))node.remove();
+ });};
+ clean(holder);return holder.innerHTML;
+}
 function collectionApplyEditorTools(){
  const editor=$("collectionBodyEditor"),family=$("collectionFontFamily"),language=$("collectionLanguage"),color=$("collectionTextColor"),highlight=$("collectionHighlightColor");
  family?.addEventListener("change",()=>{editor.focus();document.execCommand("fontName",false,family.value);});
@@ -112,7 +131,7 @@ function loadEntry(id){
  if(role!=="editor"){notice("Your collection entry has been submitted. Only authorised editors can modify submitted entries.",true);return;}
  const e=entries.find(x=>x.id===id);if(!e)return;
  let data={};try{data=JSON.parse(e.structured_data||"{}")}catch{}
- editingId=id;$("collectionTitle").value=e.title||"";$("collectionSlug").value=e.slug||"";$("collectionType").value=e.collection_type||"wisdom";$("collectionAuthor").value=e.author||"";$("collectionSummary").value=e.summary||"";$("collectionBody").value=e.body||"";$("collectionBodyEditor").innerHTML=(e.body||"").startsWith(COLLECTION_RICH_PREFIX)?e.body.slice(COLLECTION_RICH_PREFIX.length):collectionMarkdownToHtml(e.body||"");updateCollectionEditorCounts();$("collectionPreview").classList.remove("show");
+ editingId=id;$("collectionTitle").value=e.title||"";$("collectionSlug").value=e.slug||"";$("collectionType").value=e.collection_type||"wisdom";$("collectionAuthor").value=e.author||"";$("collectionSummary").value=e.summary||"";$("collectionBody").value=e.body||"";$("collectionBodyEditor").innerHTML=(e.body||"").startsWith(COLLECTION_RICH_PREFIX)?collectionEditorHtml(e.body.slice(COLLECTION_RICH_PREFIX.length),$("collectionBodyEditor")):collectionMarkdownToHtml(e.body||"");updateCollectionEditorCounts();$("collectionPreview").classList.remove("show");
  $("collectionSource").value=data.source||"";$("collectionTradition").value=data.tradition||"";$("collectionSanskrit").value=data.sanskrit||"";$("collectionTransliteration").value=data.transliteration||"";$("collectionTranslation").value=data.translation||"";$("collectionWordMeaning").value=data.word_meaning||"";$("collectionCharacters").value=data.characters||"";$("collectionLesson").value=data.lesson||"";$("collectionScripture").value=data.scripture||"";$("collectionChapter").value=data.chapter||"";$("collectionVerse").value=data.verse||"";$("collectionLessonWisdom").value=data.lesson||"";
  featuredPosition=(()=>{try{return JSON.parse(e.featured_image_position||'{"x":50,"y":50,"zoom":1}')}catch{return {x:50,y:50,zoom:1}}})();setImage(e.featured_image_url||"");$("collectionEditImage").disabled=!e.featured_image_url;$("collectionRemoveImage").disabled=!e.featured_image_url;updateCollectionImagePreview();$("collectionImageAlt").value=e.image_alt||"";$("collectionImagePrompt").value=data.image_prompt||"";$("collectionSeoTitle").value=e.seo_title||"";$("collectionSeoDescription").value=e.seo_description||"";$("collectionSeoKeywords").value=e.seo_keywords||"";$("collectionStatus").value=e.status||"pending";setTypeFields();
  $("collectionFormTitle").textContent="Review and edit collection entry";$("collectionSave").textContent="Save collection entry";$("collectionNew").classList.remove("hidden");$("collectionDelete").classList.toggle("hidden",role!=="editor");$("collectionEditorControls").classList.toggle("hidden",role!=="editor");window.scrollTo({top:0,behavior:"smooth"});
