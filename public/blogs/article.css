@@ -19,8 +19,8 @@
 @media(max-width:560px){.reader-content p,.reader-content li,.reader-content blockquote{font-size:calc(16px * var(--reader-font-scale,1))}}
 
 /* Shared Blog and Collection reader typography: reliable Devanagari fallback without overriding saved inline formatting. */
-.reader-content{font-family:"Noto Serif Devanagari","Noto Sans Devanagari","Nirmala UI","Mangal",Inter,serif}
-.reader-content :lang(en){font-family:Inter,"Noto Sans",Arial,sans-serif}
+.reader-content{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+/* English content inherits the saved editor font-family; Devanagari gets a script-appropriate fallback only. */
 .reader-content :lang(hi),.reader-content :lang(sa){font-family:"Noto Serif Devanagari","Noto Sans Devanagari","Nirmala UI","Mangal",serif}
 
 /* Academic rich-text output shared by published blogs and collections. */
