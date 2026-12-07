@@ -289,16 +289,43 @@ function inlineBlog(s){return s.replace(/&lt;u&gt;(.*?)&lt;\/u&gt;/g,"<u>$1</u>"
 function renderBlogMarkdown(md){if(String(md||"").startsWith(JA_RICH_PREFIX))return String(md).slice(JA_RICH_PREFIX.length);return escBlog(md).split(/\n{2,}/).map(b=>{const ls=b.split("\n"),first=ls[0];if(ls.every(x=>/^[-*]\s+/.test(x)))return "<ul>"+ls.map(x=>"<li>"+inlineBlog(x.replace(/^[-*]\s+/,""))+"</li>").join("")+"</ul>";if(ls.every(x=>/^\d+\.\s+/.test(x)))return "<ol>"+ls.map(x=>"<li>"+inlineBlog(x.replace(/^\d+\.\s+/,""))+"</li>").join("")+"</ol>";if(/^###\s/.test(first))return "<h3>"+inlineBlog(first.slice(4))+"</h3>";if(/^##\s/.test(first))return "<h2>"+inlineBlog(first.slice(3))+"</h2>";if(/^#\s/.test(first))return "<h2>"+inlineBlog(first.slice(2))+"</h2>";if(/^>\s/.test(first))return "<blockquote>"+inlineBlog(ls.join(" "))+"</blockquote>";return "<p>"+inlineBlog(ls.join("<br>"))+"</p>";}).join("");}
 function parseImagePosition(value){try{const p=typeof value==="string"?JSON.parse(value):value,n=(v,d)=>Number.isFinite(Number(v))?Number(v):d;return {x:Math.max(0,Math.min(100,n(p?.x,50))),y:Math.max(0,Math.min(100,n(p?.y,50))),zoom:Math.max(1,Math.min(3,n(p?.zoom,1)))}}catch{return {x:50,y:50,zoom:1}}}
 const readerControlsMarkup = `<style>
-.reader-size-controls{position:fixed;z-index:30;top:56%;left:calc(50% + 462px);transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;padding:6px;border:1px solid rgba(105,79,59,.2);border-radius:14px;background:rgba(255,255,255,.28);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 5px 18px rgba(50,35,24,.08)}
-.reader-size-controls button{width:42px;height:42px;border:1px solid rgba(80,65,53,.2);border-radius:10px;background:rgba(255,255,255,.76);color:#30271f;font:700 14px/1 Inter,Arial,sans-serif;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
-.reader-size-controls button:hover{background:rgba(255,255,255,.96);border-color:rgba(80,65,53,.4);transform:translateY(-1px)}
+.reader-size-controls{position:fixed;z-index:999;top:50%;right:18px;display:flex;flex-direction:column;gap:6px;padding:7px;border:1.5px solid #171717;border-radius:14px;background:rgba(255,255,255,.3);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 5px 18px rgba(0,0,0,.12);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.reader-size-controls:active{cursor:grabbing}
+.reader-size-controls button{width:42px;height:42px;border:1.5px solid #171717;border-radius:10px;background:rgba(255,255,255,.88);color:#111;font:750 14px/1 Inter,Arial,sans-serif;cursor:pointer;touch-action:manipulation;transition:background .15s,transform .15s}
+.reader-size-controls button:hover{background:#fff;transform:translateY(-1px)}
 .reader-size-controls button:focus-visible{outline:2px solid #a96d35;outline-offset:2px}
-.reader-size-controls button[data-reader-reset]{font-size:12px;background:rgba(45,39,34,.76);color:#fff;border-color:rgba(255,255,255,.28)}
+.reader-size-controls button[data-reader-reset]{font-size:12px;background:rgba(255,255,255,.94);color:#111;border:1.5px solid #171717}
 .reader-content{--reader-font-scale:1}
 .reader-content p,.reader-content li,.reader-content blockquote{font-size:calc(15px * var(--reader-font-scale,1))}
-@media(max-width:1200px){.reader-size-controls{left:auto;right:12px;top:50%}}
-@media(max-width:560px){.reader-size-controls{right:7px;padding:4px;gap:4px;border-radius:11px}.reader-size-controls button{width:34px;height:34px;border-radius:8px;font-size:12px}.reader-size-controls button[data-reader-reset]{font-size:10px}}
-</style><aside class="reader-size-controls" aria-label="Reading text size"><button type="button" data-reader-increase aria-label="Increase content text size" title="Increase text size">+A</button><button type="button" data-reader-reset aria-label="Reset content text size" title="Reset text size">A</button><button type="button" data-reader-decrease aria-label="Decrease content text size" title="Decrease text size">-A</button></aside><script>(function(){const KEY="ja_reader_content_font_scale_v1",MIN=.8,MAX=1.8,STEP=.1;let scale=1;try{const saved=Number(localStorage.getItem(KEY));if(Number.isFinite(saved)&&saved>=MIN&&saved<=MAX)scale=saved;}catch{}const content=document.querySelector(".reader-content");if(!content)return;function apply(){content.style.setProperty("--reader-font-scale",String(scale.toFixed(2)));try{localStorage.setItem(KEY,String(scale.toFixed(2)));}catch{}}document.querySelector("[data-reader-increase]")?.addEventListener("click",()=>{scale=Math.min(MAX,Math.round((scale+STEP)*100)/100);apply();});document.querySelector("[data-reader-decrease]")?.addEventListener("click",()=>{scale=Math.max(MIN,Math.round((scale-STEP)*100)/100);apply();});document.querySelector("[data-reader-reset]")?.addEventListener("click",()=>{scale=1;apply();});apply();})();</script>`;
+@media(max-width:560px){.reader-size-controls{right:10px;padding:5px;gap:5px;border-radius:12px}.reader-size-controls button{width:36px;height:36px;border-radius:9px;font-size:12px}}
+</style><aside class="reader-size-controls" aria-label="Reading text size"><button type="button" data-reader-increase aria-label="Increase content text size" title="Increase text size">A+</button><button type="button" data-reader-reset aria-label="Reset content text size" title="Reset text size">A</button><button type="button" data-reader-decrease aria-label="Decrease content text size" title="Decrease text size">-A</button></aside><script>(function(){const KEY="ja_reader_content_font_scale_v1",MIN=.8,MAX=1.8,STEP=.1;let scale=1;try{const saved=Number(localStorage.getItem(KEY));if(Number.isFinite(saved)&&saved>=MIN&&saved<=MAX)scale=saved;}catch{}const content=document.querySelector(".reader-content");if(!content)return;function apply(){content.style.setProperty("--reader-font-scale",String(scale.toFixed(2)));try{localStorage.setItem(KEY,String(scale.toFixed(2)));}catch{}}document.querySelector("[data-reader-increase]")?.addEventListener("click",()=>{scale=Math.min(MAX,Math.round((scale+STEP)*100)/100);apply();});document.querySelector("[data-reader-decrease]")?.addEventListener("click",()=>{scale=Math.max(MIN,Math.round((scale-STEP)*100)/100);apply();});document.querySelector("[data-reader-reset]")?.addEventListener("click",()=>{scale=1;apply();});apply();function makeReaderControlsDraggable(){
+ const panel=document.querySelector(".reader-size-controls");if(!panel)return;
+ const POS_KEY="ja_reader_controls_position_v1";let saved=null;
+ try{saved=JSON.parse(localStorage.getItem(POS_KEY)||"null");}catch{}
+ const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+ function place(x,y,persist=true){
+  const rect=panel.getBoundingClientRect(),left=clamp(x,0,Math.max(0,innerWidth-rect.width)),top=clamp(y,0,Math.max(0,innerHeight-rect.height));
+  panel.style.left=left+"px";panel.style.top=top+"px";panel.style.right="auto";panel.style.bottom="auto";panel.style.transform="none";
+  if(persist){try{localStorage.setItem(POS_KEY,JSON.stringify({x:left,y:top}));}catch{}}
+ }
+ if(saved&&Number.isFinite(saved.x)&&Number.isFinite(saved.y))place(saved.x,saved.y,false);
+ else {panel.style.left="auto";panel.style.right="18px";panel.style.top="50%";panel.style.transform="translateY(-50%)";}
+ let pointer=null,moved=false;
+ panel.addEventListener("pointerdown",e=>{
+  if(e.target.closest("button"))return;
+  const r=panel.getBoundingClientRect();pointer={id:e.pointerId,startX:e.clientX,startY:e.clientY,left:r.left,top:r.top};moved=false;
+  panel.setPointerCapture?.(e.pointerId);
+ });
+ panel.addEventListener("pointermove",e=>{
+  if(!pointer||pointer.id!==e.pointerId)return;
+  const dx=e.clientX-pointer.startX,dy=e.clientY-pointer.startY;
+  if(Math.abs(dx)+Math.abs(dy)>3)moved=true;
+  if(moved){e.preventDefault();place(pointer.left+dx,pointer.top+dy);}
+ });
+ const finish=e=>{if(pointer&&pointer.id===e.pointerId){pointer=null;}};
+ panel.addEventListener("pointerup",finish);panel.addEventListener("pointercancel",finish);
+ addEventListener("resize",()=>{const r=panel.getBoundingClientRect();if(panel.style.left!=="auto")place(r.left,r.top);});
+}makeReaderControlsDraggable();})();</script>`;
 function renderBlogPage(a){
  const pageTitle=escBlog(a.seo_title||a.title),description=escBlog(a.seo_description||a.excerpt),image=escBlog(a.featured_image_url||a.thumbnail_image_url||""),alt=escBlog(a.image_alt||"Jupiter Astro Blog"),featuredPos=parseImagePosition(a.featured_image_position),keywords=escBlog(a.seo_keywords||""),canonical="https://jupiterastro.in/blogs/"+encodeURIComponent(a.slug)+".html",dateValue=a.published_at||a.created_at||new Date().toISOString(),published=new Date(dateValue).toISOString(),modified=new Date(a.updated_at||dateValue).toISOString(),imageAbs=image?new URL(image,"https://jupiterastro.in").href:"",jsonLd=JSON.stringify({"@context":"https://schema.org","@type":"BlogPosting","headline":a.seo_title||a.title,"description":a.seo_description||a.excerpt,"image":imageAbs,"author":{"@type":"Person","name":a.author},"publisher":{"@type":"Organization","name":"Jupiter Astro","url":"https://jupiterastro.in"},"datePublished":published,"dateModified":modified,"mainEntityOfPage":canonical,"articleSection":a.category}).replace(/</g,"\\u003c");
  const dateParts=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date(dateValue)),dateMap=Object.fromEntries(dateParts.map(p=>[p.type,p.value])),date=escBlog(dateMap.day+"-"+dateMap.month+"-"+dateMap.year+" · "+dateMap.hour+":"+dateMap.minute),updated=!!(a.published_at&&a.updated_at&&a.updated_at>a.published_at);
