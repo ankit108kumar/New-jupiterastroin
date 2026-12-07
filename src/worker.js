@@ -556,9 +556,15 @@ async function blogSeoEndpoint(request,env,url){
   await seedLegacyBlogs(env.VISITOR_DB,request,env);
   await ensureCollectionSchema(env.VISITOR_DB);await seedCollectionSamples(env.VISITOR_DB);
   const rows=await env.VISITOR_DB.prepare("SELECT slug,updated_at,published_at FROM blog_articles WHERE status='published' ORDER BY published_at DESC").all();
-  const collectionRows=await env.VISITOR_DB.prepare("SELECT slug FROM collection_entries WHERE status='published' ORDER BY published_at DESC").all();
-  const urls=[base+"/",base+"/blogs.html",base+"/collections.html",...(rows.results||[]).map(a=>base+"/blogs/"+encodeURIComponent(a.slug)+".html"),...(collectionRows.results||[]).map(a=>base+"/collections/"+encodeURIComponent(a.slug)+".html")];
-  const xml='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+urls.map((loc,i)=>'<url><loc>'+loc.replace(/&/g,"&amp;")+'</loc>'+(i>1&&rows.results[i-2]?.updated_at?'<lastmod>'+new Date(rows.results[i-2].updated_at).toISOString()+'</lastmod>':'')+'</url>').join("")+'</urlset>';
+  const collectionRows=await env.VISITOR_DB.prepare("SELECT slug,updated_at,published_at FROM collection_entries WHERE status='published' ORDER BY published_at DESC").all();
+  const sitemapEntries=[
+   {loc:base+"/",lastmod:null},
+   {loc:base+"/blogs.html",lastmod:null},
+   {loc:base+"/collections.html",lastmod:null},
+   ...(rows.results||[]).map(a=>({loc:base+"/blogs/"+encodeURIComponent(a.slug)+".html",lastmod:a.updated_at||a.published_at})),
+   ...(collectionRows.results||[]).map(a=>({loc:base+"/collections/"+encodeURIComponent(a.slug)+".html",lastmod:a.updated_at||a.published_at}))
+  ];
+  const xml='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+sitemapEntries.map(entry=>'<url><loc>'+entry.loc.replace(/&/g,"&amp;")+'</loc>'+(entry.lastmod&&!Number.isNaN(Date.parse(entry.lastmod))?'<lastmod>'+new Date(entry.lastmod).toISOString()+'</lastmod>':'')+'</url>').join("")+'</urlset>';
   return new Response(xml,{headers:{"Content-Type":"application/xml; charset=utf-8","Cache-Control":"public, max-age=300"}});
  }
  return null;
