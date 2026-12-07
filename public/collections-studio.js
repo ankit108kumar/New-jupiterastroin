@@ -30,12 +30,14 @@ function collectionRichNode(node){
  if(tag==="a"){const href=node.getAttribute("href")||"";if(/^https?:\/\//i.test(href))attrs+=' href="'+collectionEscapeHtml(href)+'" rel="noopener noreferrer"';}
  return "<"+tag+attrs+">"+[...node.childNodes].map(collectionRichNode).join()+"</"+tag+">";
 }
-function collectionRichBody(root){const lang=["en","hi","sa"].includes(root.lang)?' lang="'+root.lang+'"':"";return COLLECTION_RICH_PREFIX+"<div"+lang+">"+[...root.childNodes].filter(node=>!collectionIsOrphanRichBlock(node)).map(collectionRichNode).join()+"</div>";}
+function collectionRichBody(root){const lang=["en","hi","sa"].includes(root.lang)?' lang="'+root.lang+'"':"";const family=(root.style.fontFamily||"").replace(/["']/g,"").split(",")[0].trim();const style=/^[a-z0-9 -]{2,40}$/i.test(family)?' style="font-family:'+collectionEscapeHtml(family)+'"':"";return COLLECTION_RICH_PREFIX+"<div"+lang+style+">"+[...root.childNodes].filter(node=>!collectionIsOrphanRichBlock(node)).map(collectionRichNode).join()+"</div>";}
 function collectionEditorHtml(source,editor){
  const holder=document.createElement("div");holder.innerHTML=String(source||"");
  const first=holder.firstElementChild;
- if(holder.childElementCount===1&&first?.tagName==="DIV"&&!first.hasAttribute("style")){
+ if(holder.childElementCount===1&&first?.tagName==="DIV"&&(!first.hasAttribute("style")||/^font-family\s*:/i.test(first.getAttribute("style")||""))){
   if(["en","hi","sa"].includes(first.getAttribute("lang"))&&editor)editor.lang=first.getAttribute("lang");
+  const family=(first.style.fontFamily||"").replace(/["']/g,"").split(",")[0].trim();
+  if(editor&&/^[a-z0-9 -]{2,40}$/i.test(family))editor.style.fontFamily='"'+family+'", "Noto Serif Devanagari", "Noto Sans Devanagari", serif';
   holder.innerHTML=first.innerHTML;
  }
  const clean=parent=>{[...parent.childNodes].forEach(node=>{
@@ -47,10 +49,10 @@ function collectionEditorHtml(source,editor){
 }
 function collectionApplyEditorTools(){
  const editor=$("collectionBodyEditor"),family=$("collectionFontFamily"),language=$("collectionLanguage"),color=$("collectionTextColor"),highlight=$("collectionHighlightColor");
- family?.addEventListener("change",()=>{editor.focus();const selection=window.getSelection();if(!selection||!selection.rangeCount||selection.isCollapsed){editor.style.fontFamily='"'+family.value+'", "Noto Serif Devanagari", "Noto Sans Devanagari", serif';return;}const range=selection.getRangeAt(0),span=document.createElement("span");span.style.fontFamily='"'+family.value+'"';try{range.surroundContents(span);}catch{const fragment=range.extractContents();span.append(fragment);range.insertNode(span);}syncCollectionEditor();});
+ family?.addEventListener("change",()=>{editor.focus();const selection=window.getSelection();if(!selection||!selection.rangeCount||selection.isCollapsed){editor.style.fontFamily='"'+family.value+'", "Noto Serif Devanagari", "Noto Sans Devanagari", serif';syncCollectionEditor();return;}const range=selection.getRangeAt(0),span=document.createElement("span");span.style.fontFamily='"'+family.value+'"';try{range.surroundContents(span);}catch{const fragment=range.extractContents();span.append(fragment);range.insertNode(span);}syncCollectionEditor();});
  color?.addEventListener("input",()=>{editor.focus();document.execCommand("foreColor",false,color.value);});
  highlight?.addEventListener("input",()=>{editor.focus();document.execCommand("hiliteColor",false,highlight.value);});
- language?.addEventListener("change",()=>{if(language.value==="auto"){editor.removeAttribute("lang");editor.style.fontFamily="";return;}editor.lang=language.value;editor.style.fontFamily=language.value==="hi"||language.value==="sa"?"Noto Serif Devanagari, Noto Sans Devanagari, serif":"Inter, sans-serif";editor.focus();const sel=window.getSelection();if(!sel||!sel.rangeCount||sel.isCollapsed)return;const range=sel.getRangeAt(0),span=document.createElement("span");span.lang=language.value;if(language.value!=="en")span.style.fontFamily="'Noto Serif Devanagari', 'Noto Sans Devanagari', serif";try{range.surroundContents(span);}catch{const frag=range.extractContents();span.append(frag);range.insertNode(span);}});
+ language?.addEventListener("change",()=>{if(language.value==="auto"){editor.removeAttribute("lang");editor.style.fontFamily="";syncCollectionEditor();return;}editor.lang=language.value;editor.style.fontFamily=language.value==="hi"||language.value==="sa"?"Noto Serif Devanagari, Noto Sans Devanagari, serif":"Inter, sans-serif";editor.focus();const sel=window.getSelection();if(!sel||!sel.rangeCount||sel.isCollapsed)return;const range=sel.getRangeAt(0),span=document.createElement("span");span.lang=language.value;if(language.value!=="en")span.style.fontFamily="'Noto Serif Devanagari', 'Noto Sans Devanagari', serif";try{range.surroundContents(span);}catch{const frag=range.extractContents();span.append(frag);range.insertNode(span);}syncCollectionEditor();});
 }
 function collectionEscapeHtml(value){return String(value||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function collectionInlineHtml(value){return value.replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>").replace(/&lt;u&gt;(.*?)&lt;\/u&gt;/g,"<u>$1</u>").replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" rel="noopener noreferrer">$1</a>');}

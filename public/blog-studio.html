@@ -67,7 +67,7 @@ body{min-height:100vh;display:flex;flex-direction:column}.top{flex:none}.wrap{fl
 @media(max-width:700px){.collection-crop-modal{padding:0;place-items:stretch}.collection-crop-dialog{width:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0}.collection-crop-head,.collection-crop-foot{padding:13px 14px;gap:10px}.collection-crop-head h2{font-size:17px}.collection-crop-head p{font-size:11px}.collection-crop-workspace{justify-content:flex-start;gap:12px;padding:12px}.collection-crop-stage{flex:0 0 auto;max-height:62dvh}.collection-crop-controls{flex-wrap:wrap;gap:10px}.collection-crop-controls label{width:42px}.collection-crop-controls input{flex:1 1 calc(100% - 60px)}.collection-crop-foot{padding-bottom:max(13px,env(safe-area-inset-bottom))}}
 .editor-select-label,.editor-color-label{display:inline-flex;align-items:center;gap:5px;padding:3px 6px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.86);font:600 11px Inter,system-ui,sans-serif;color:var(--ink)}.editor-select-label select{max-width:155px;border:0;background:transparent;color:inherit;font:600 12px Inter,system-ui,sans-serif;outline:none}.editor-color-label input{width:24px;height:22px;padding:0;border:0;background:transparent;cursor:pointer}.editor-color-label span{font-weight:800;font-size:14px}.toolbar{flex-wrap:wrap;align-items:center;gap:6px}.editor-select-label select option{font-family:inherit}
 /* Consistent article editor typography; font-size is controlled by the editor, not pasted inline markup. */
-.rich-editor{font-size:16px!important;line-height:1.8!important;font-family:Inter,"Noto Sans Devanagari",system-ui,sans-serif}
+.rich-editor{line-height:1.8!important;font-family:Inter,"Noto Sans Devanagari",system-ui,sans-serif}
 .rich-editor p,.rich-editor li,.rich-editor blockquote{font-size:1em!important;line-height:1.8!important}
 .rich-editor h1{font-size:1.8em!important;line-height:1.25!important;margin:.9em 0 .45em!important}
 .rich-editor h2{font-size:1.5em!important;line-height:1.3!important;margin:.9em 0 .45em!important}
@@ -315,14 +315,18 @@ function jaRichNode(node){
 }
 function jaRichBody(root){
  const lang=["en","hi","sa"].includes(root.lang)?' lang="'+root.lang+'"':"";
- return JA_RICH_PREFIX+"<div"+lang+">"+[...root.childNodes].filter(node=>!jaIsOrphanRichBlock(node)).map(jaRichNode).join()+"</div>";
+ const family=(root.style.fontFamily||"").replace(/["']/g,"").split(",")[0].trim();
+ const style=/^[a-z0-9 -]{2,40}$/i.test(family)?' style="font-family:'+escapeHtml(family)+'"':"";
+ return JA_RICH_PREFIX+"<div"+lang+style+">"+[...root.childNodes].filter(node=>!jaIsOrphanRichBlock(node)).map(jaRichNode).join()+"</div>";
 }
 function jaEditorHtml(source,editor){
  const holder=document.createElement("div");
  holder.innerHTML=String(source||"");
  const first=holder.firstElementChild;
- if(holder.childElementCount===1&&first?.tagName==="DIV"&&!first.hasAttribute("style")){
+ if(holder.childElementCount===1&&first?.tagName==="DIV"&&(!first.hasAttribute("style")||/^font-family\s*:/i.test(first.getAttribute("style")||""))){
   if(["en","hi","sa"].includes(first.getAttribute("lang")))editor.lang=first.getAttribute("lang");
+  const family=(first.style.fontFamily||"").replace(/["']/g,"").split(",")[0].trim();
+  if(/^[a-z0-9 -]{2,40}$/i.test(family))editor.style.fontFamily='"'+family+'", "Noto Serif Devanagari", "Noto Sans Devanagari", serif';
   holder.innerHTML=first.innerHTML;
  }
  const clean=parent=>{
@@ -339,10 +343,10 @@ function jaEditorHtml(source,editor){
 function jaApplyEditorTools(prefix,editor){
  const family=$(prefix+"FontFamily"),language=$(prefix+"Language"),textColor=$(prefix+"TextColor"),highlight=$(prefix+"HighlightColor");
  const apply=(command,value)=>{editor.focus();document.execCommand(command,false,value);};
- family?.addEventListener("change",()=>{editor.focus();const selection=window.getSelection();if(!selection||!selection.rangeCount||selection.isCollapsed){editor.style.fontFamily='"'+family.value+'", "Noto Serif Devanagari", "Noto Sans Devanagari", serif';return;}const range=selection.getRangeAt(0),span=document.createElement("span");span.style.fontFamily='"'+family.value+'"';try{range.surroundContents(span);}catch{const fragment=range.extractContents();span.append(fragment);range.insertNode(span);}syncEditor();});
+ family?.addEventListener("change",()=>{editor.focus();const selection=window.getSelection();if(!selection||!selection.rangeCount||selection.isCollapsed){editor.style.fontFamily='"'+family.value+'", "Noto Serif Devanagari", "Noto Sans Devanagari", serif';syncEditor();return;}const range=selection.getRangeAt(0),span=document.createElement("span");span.style.fontFamily='"'+family.value+'"';try{range.surroundContents(span);}catch{const fragment=range.extractContents();span.append(fragment);range.insertNode(span);}syncEditor();});
  textColor?.addEventListener("input",()=>apply("foreColor",textColor.value));
  highlight?.addEventListener("input",()=>apply("hiliteColor",highlight.value));
- language?.addEventListener("change",()=>{if(language.value==="auto"){editor.removeAttribute("lang");editor.style.fontFamily="";return;}editor.lang=language.value;editor.style.fontFamily=language.value==="hi"||language.value==="sa"?"Noto Serif Devanagari, Noto Sans Devanagari, serif":"Inter, sans-serif";editor.focus();const selected=window.getSelection();if(!selected||selected.rangeCount===0||selected.isCollapsed)return;const range=selected.getRangeAt(0),span=document.createElement("span");span.lang=language.value;span.style.fontFamily=language.value==="hi"||language.value==="sa"?"'Noto Serif Devanagari', 'Noto Sans Devanagari', serif":"";try{range.surroundContents(span);}catch{const fragment=range.extractContents();span.append(fragment);range.insertNode(span);} });
+ language?.addEventListener("change",()=>{if(language.value==="auto"){editor.removeAttribute("lang");editor.style.fontFamily="";syncEditor();return;}editor.lang=language.value;editor.style.fontFamily=language.value==="hi"||language.value==="sa"?"Noto Serif Devanagari, Noto Sans Devanagari, serif":"Inter, sans-serif";editor.focus();const selected=window.getSelection();if(!selected||selected.rangeCount===0||selected.isCollapsed)return;const range=selected.getRangeAt(0),span=document.createElement("span");span.lang=language.value;span.style.fontFamily=language.value==="hi"||language.value==="sa"?"'Noto Serif Devanagari', 'Noto Sans Devanagari', serif":"";try{range.surroundContents(span);}catch{const fragment=range.extractContents();span.append(fragment);range.insertNode(span);}syncEditor(); });
 }
 function previewMarkdown(source){
  const value=String(source||"");
