@@ -1,4 +1,5 @@
 import { ensureCollectionSchema, seedCollectionSamples, collectionsApi, collectionPageRoute } from "./collections.js";
+import { logVisitorEvent, visitorAnalyticsApi } from "./visitor-analytics.js";
 const RETENTION_DAYS = 90;
 const JSON_HEADERS = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
 const AUTH_CHECK_URL = "https://script.google.com/macros/s/AKfycbx02wG3xKMKegEYNYMI-pQbmXhnPiielVJbYtPIXs0waU7150qys4Y1psaulXX1U4qx/exec";
@@ -100,12 +101,7 @@ function record(request,url,id) {
     device:tablet?"tablet":mobile?"mobile":"desktop", created:new Date().toISOString()
   };
 }
-async function log(request,env,url,id) {
-  const v=record(request,url,id);
-  await env.VISITOR_DB.prepare(`INSERT INTO visitor_events
-  (visitor_id,ip_address,country,region,city,postal_code,latitude,longitude,timezone,asn,colo,page_path,referrer,user_agent,browser,operating_system,device,created_at)
-  VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(v.id,v.ip,v.country,v.region,v.city,v.postal,v.lat,v.lon,v.timezone,v.asn,v.colo,v.path,v.referrer,v.ua,v.browser,v.os,v.device,v.created).run();
-}
+async function log(request,env,url,id) { return logVisitorEvent(request,env,url,id); }
 async function admin(request,env,url) {
   if(!env.VISITOR_DB)return json({ok:false,error:"Visitor database is not configured."},503);
   let identity;
@@ -113,6 +109,8 @@ async function admin(request,env,url) {
   catch(error){console.error("Visitor analytics session validation failed",error);return json({ok:false,error:"Unable to validate your Jupiter Astro session. Please try again."},503);}
   if(!identity)return json({ok:false,error:"Please sign in to continue."},401);
   if(!BLOG_EDITORS.has(String(identity.email||"").trim().toLowerCase()))return json({ok:false,error:"Visitor Analytics is restricted to authorised editors."},403);
+  const analyticsResponse=await visitorAnalyticsApi(request,env,url);
+  if(analyticsResponse)return analyticsResponse;
   if(url.pathname==="/api/admin/visitor-stats"){
     const [totals,countries]=await Promise.all([
       env.VISITOR_DB.prepare(`SELECT COUNT(*) total_visits,COUNT(DISTINCT visitor_id) unique_visitors,COUNT(DISTINCT country) countries,COUNT(DISTINCT CASE WHEN visitor_id IN (SELECT visitor_id FROM visitor_events GROUP BY visitor_id HAVING COUNT(*)>1) THEN visitor_id END) returning_visitors FROM visitor_events`).first(),
