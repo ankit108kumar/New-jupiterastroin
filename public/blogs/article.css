@@ -4,3 +4,15 @@
 .article-hero{width:100%;margin:0;overflow:hidden}
 .article-hero img{display:block;width:100%;height:auto;aspect-ratio:4.1/1;object-fit:cover;object-position:center 50%;border-radius:0}
 @media(max-width:560px){.article-hero img{aspect-ratio:4.1/1}}
+
+/* Unified reader typography: body text remains consistent while the reader controls scale it. */
+.reader-content{font-size:16px;line-height:1.8}
+.reader-content p,.reader-content li,.reader-content blockquote{font-size:calc(16px * var(--reader-font-scale,1));line-height:1.8}
+.reader-content h2{font-size:calc(24px * var(--reader-font-scale,1));line-height:1.35;margin:1.55em 0 .55em}
+.reader-content h3{font-size:calc(20px * var(--reader-font-scale,1));line-height:1.4;margin:1.3em 0 .5em}
+.reader-content h2:first-child,.reader-content h3:first-child{margin-top:0}
+.reader-content ul,.reader-content ol{margin:.55em 0 1.1em;padding-left:1.65em}
+.reader-content li{padding-left:.15em;margin:.25em 0}
+.reader-content strong,.reader-content b{font-weight:750}
+.reader-content a{color:#94551f;text-decoration:underline;text-underline-offset:2px}
+@media(max-width:560px){.reader-content p,.reader-content li,.reader-content blockquote{font-size:calc(16px * var(--reader-font-scale,1))}}
