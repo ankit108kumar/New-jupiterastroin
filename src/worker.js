@@ -261,11 +261,32 @@ async function sessionEndpoint(request,env){
  return json({ok:false,error:"Method not allowed."},405);
 }
 
+const JA_RICH_PREFIX="JA-RICH-1:";
+function sanitizeJaRichBody(value,max=100000){
+ let raw=String(value??"").trim().slice(0,max);
+ if(!raw.startsWith(JA_RICH_PREFIX))return raw;
+ let html=raw.slice(JA_RICH_PREFIX.length).replace(/<!--[\s\S]*?-->/g,"").replace(/<(script|style|iframe|object|svg|math)[^>]*>[\s\S]*?<\/\1\s*>/gi,"");
+ const allowed=new Set(["p","div","span","h1","h2","h3","strong","b","em","i","u","s","ul","ol","li","blockquote","br","a"]);
+ html=html.replace(/<\/?([a-z0-9]+)\b([^>]*)>/gi,(whole,name,attrs)=>{
+  const tag=name.toLowerCase();if(!allowed.has(tag))return "";
+  if(whole.startsWith("</"))return "</"+tag+">";
+  let safe="";
+  if(tag==="span"){
+   const style=(attrs.match(/\bstyle\s*=\s*["']([^"']*)["']/i)||[])[1]||"",parts=[];
+   for(const decl of style.split(";")){const pair=decl.split(":");if(pair.length<2)continue;const key=pair[0].trim().toLowerCase(),val=pair.slice(1).join(":").trim();if(key==="font-family"&&/^[a-z0-9 ,'_-]{2,100}$/i.test(val))parts.push("font-family:"+val);if((key==="color"||key==="background-color")&&/^#[0-9a-f]{6}$/i.test(val))parts.push(key+":"+val);}
+   if(parts.length)safe+=' style="'+parts.join(";")+'"';
+   const lang=(attrs.match(/\blang\s*=\s*["'](en|hi|sa)["']/i)||[])[1];if(lang)safe+=' lang="'+lang.toLowerCase()+'"';
+  }
+  if(tag==="a"){const href=(attrs.match(/\bhref\s*=\s*["'](https?:\/\/[^"']+)["']/i)||[])[1];if(href)safe+=' href="'+href.replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'" rel="noopener noreferrer"';}
+  return "<"+tag+safe+">";
+ });
+ return JA_RICH_PREFIX+html;
+}
 const cleanBlog=(v,n)=>String(v??"").trim().slice(0,n);
 const slugBlog=s=>String(s||"article").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,90)||"article";
 const escBlog=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function inlineBlog(s){return s.replace(/&lt;u&gt;(.*?)&lt;\/u&gt;/g,"<u>$1</u>").replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>").replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" rel="noopener noreferrer">$1</a>');}
-function renderBlogMarkdown(md){return escBlog(md).split(/\n{2,}/).map(b=>{const ls=b.split("\n"),first=ls[0];if(ls.every(x=>/^[-*]\s+/.test(x)))return "<ul>"+ls.map(x=>"<li>"+inlineBlog(x.replace(/^[-*]\s+/,""))+"</li>").join("")+"</ul>";if(ls.every(x=>/^\d+\.\s+/.test(x)))return "<ol>"+ls.map(x=>"<li>"+inlineBlog(x.replace(/^\d+\.\s+/,""))+"</li>").join("")+"</ol>";if(/^###\s/.test(first))return "<h3>"+inlineBlog(first.slice(4))+"</h3>";if(/^##\s/.test(first))return "<h2>"+inlineBlog(first.slice(3))+"</h2>";if(/^#\s/.test(first))return "<h2>"+inlineBlog(first.slice(2))+"</h2>";if(/^>\s/.test(first))return "<blockquote>"+inlineBlog(ls.join(" "))+"</blockquote>";return "<p>"+inlineBlog(ls.join("<br>"))+"</p>";}).join("");}
+function renderBlogMarkdown(md){if(String(md||"").startsWith(JA_RICH_PREFIX))return String(md).slice(JA_RICH_PREFIX.length);return escBlog(md).split(/\n{2,}/).map(b=>{const ls=b.split("\n"),first=ls[0];if(ls.every(x=>/^[-*]\s+/.test(x)))return "<ul>"+ls.map(x=>"<li>"+inlineBlog(x.replace(/^[-*]\s+/,""))+"</li>").join("")+"</ul>";if(ls.every(x=>/^\d+\.\s+/.test(x)))return "<ol>"+ls.map(x=>"<li>"+inlineBlog(x.replace(/^\d+\.\s+/,""))+"</li>").join("")+"</ol>";if(/^###\s/.test(first))return "<h3>"+inlineBlog(first.slice(4))+"</h3>";if(/^##\s/.test(first))return "<h2>"+inlineBlog(first.slice(3))+"</h2>";if(/^#\s/.test(first))return "<h2>"+inlineBlog(first.slice(2))+"</h2>";if(/^>\s/.test(first))return "<blockquote>"+inlineBlog(ls.join(" "))+"</blockquote>";return "<p>"+inlineBlog(ls.join("<br>"))+"</p>";}).join("");}
 function parseImagePosition(value){try{const p=typeof value==="string"?JSON.parse(value):value,n=(v,d)=>Number.isFinite(Number(v))?Number(v):d;return {x:Math.max(0,Math.min(100,n(p?.x,50))),y:Math.max(0,Math.min(100,n(p?.y,50))),zoom:Math.max(1,Math.min(3,n(p?.zoom,1)))}}catch{return {x:50,y:50,zoom:1}}}
 function renderBlogPage(a){
  const pageTitle=escBlog(a.seo_title||a.title),description=escBlog(a.seo_description||a.excerpt),image=escBlog(a.featured_image_url||a.thumbnail_image_url||""),alt=escBlog(a.image_alt||"Jupiter Astro Blog"),featuredPos=parseImagePosition(a.featured_image_position),keywords=escBlog(a.seo_keywords||""),canonical="https://jupiterastro.in/blogs/"+encodeURIComponent(a.slug)+".html",dateValue=a.published_at||a.created_at||new Date().toISOString(),published=new Date(dateValue).toISOString(),modified=new Date(a.updated_at||dateValue).toISOString(),imageAbs=image?new URL(image,"https://jupiterastro.in").href:"",jsonLd=JSON.stringify({"@context":"https://schema.org","@type":"BlogPosting","headline":a.seo_title||a.title,"description":a.seo_description||a.excerpt,"image":imageAbs,"author":{"@type":"Person","name":a.author},"publisher":{"@type":"Organization","name":"Jupiter Astro","url":"https://jupiterastro.in"},"datePublished":published,"dateModified":modified,"mainEntityOfPage":canonical,"articleSection":a.category}).replace(/</g,"\\u003c");
@@ -374,7 +395,7 @@ async function blogApi(request,env,url){
  if(p==="/api/cms/blogs"&&m==="GET"){const r=editor?await db.prepare("SELECT * FROM blog_articles ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'published' THEN 1 ELSE 2 END,updated_at DESC").all():await db.prepare("SELECT * FROM blog_articles WHERE created_by_email=? ORDER BY updated_at DESC").bind(user.email).all();return json({ok:true,role:editor?"editor":"contributor",articles:r.results||[]});}
  if(p==="/api/cms/blogs"&&m==="POST"){
   const d=await request.json().catch(()=>null);if(!d)return json({ok:false,error:"Invalid request."},400);
-  const title=cleanBlog(d.title,180),body=cleanBlog(d.body,100000),author=cleanBlog(d.author||user.name,120),excerpt=cleanBlog(d.excerpt,420),category=cleanBlog(d.category||"General",60),featuredImageUrl=cleanBlog(d.featured_image_url,500),thumbnailImageUrl=cleanBlog(d.thumbnail_image_url,500),featuredPosition=cleanBlog(d.featured_image_position,200),thumbnailPosition=cleanBlog(d.thumbnail_image_position,200),imageAlt=cleanBlog(d.image_alt,240),imagePrompt=cleanBlog(d.image_prompt,2000),seoTitle=cleanBlog(d.seo_title,180),seoDescription=cleanBlog(d.seo_description,320),seoKeywords=cleanBlog(d.seo_keywords,500);
+  const title=cleanBlog(d.title,180),body=sanitizeJaRichBody(d.body,100000),author=cleanBlog(d.author||user.name,120),excerpt=cleanBlog(d.excerpt,420),category=cleanBlog(d.category||"General",60),featuredImageUrl=cleanBlog(d.featured_image_url,500),thumbnailImageUrl=cleanBlog(d.thumbnail_image_url,500),featuredPosition=cleanBlog(d.featured_image_position,200),thumbnailPosition=cleanBlog(d.thumbnail_image_position,200),imageAlt=cleanBlog(d.image_alt,240),imagePrompt=cleanBlog(d.image_prompt,2000),seoTitle=cleanBlog(d.seo_title,180),seoDescription=cleanBlog(d.seo_description,320),seoKeywords=cleanBlog(d.seo_keywords,500);
   if(!title||!body||!author)return json({ok:false,error:"Title, author and content are required."},400);
   let slug=slugBlog(d.slug||title),base=slug,n=1;while(await db.prepare("SELECT id FROM blog_articles WHERE slug=?").bind(slug).first())slug=base+"-"+(++n);
   const now=new Date().toISOString(),status=editor&&d.publish===true?"published":"pending";
