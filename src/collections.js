@@ -78,7 +78,7 @@ export async function collectionsApi(request,env,url,auth,cleanupMedia) {
     if(!title||!body)return reply({ok:false,error:"Title and content are required."},400);
     if(await db.prepare("SELECT id FROM collection_entries WHERE slug=? AND id<>?").bind(slug,id).first())return reply({ok:false,error:"Collection URL already exists."},409);
     await db.prepare("INSERT INTO collection_entry_revisions(entry_id,title,summary,body,structured_data,author,seo_title,seo_description,seo_keywords,actor_email,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind(id,entry.title,entry.summary,entry.body,entry.structured_data,entry.author,entry.seo_title,entry.seo_description,entry.seo_keywords,user.email,now).run();await db.prepare("UPDATE collection_entries SET slug=?,title=?,collection_type=?,summary=?,body=?,structured_data=?,author=?,status=?,is_draft=?,updated_at=?,published_at=?,featured_image_url=?,featured_image_position=?,image_alt=?,seo_title=?,seo_description=?,seo_keywords=? WHERE id=?").bind(slug,title,type,summary,body,JSON.stringify(data),author,status,isDraft?1:0,now,status==="published"?(entry.published_at||now):null,image,position,alt,seoTitle,seoDescription,seoKeywords,id).run();await db.prepare("INSERT INTO cms_audit_log(entity_type,entity_id,action,actor_email,previous_status,current_status,created_at,summary) VALUES(?,?,?,?,?,?,?,?)").bind("collection",id,isDraft?"save_draft":status==="published"?"publish":status==="rejected"?"reject":"update",user.email,Number(entry.is_draft)?"draft":entry.status,isDraft?"draft":status,now,editor?clean(d.review_note,1000)||title:title).run();
-    await cleanupMedia([entry.featured_image_url]);return reply({ok:true,message:"Collection entry updated."});
+    await cleanupMedia([entry.featured_image_url]);return reply({ok:true,status:isDraft?"draft":status,updated_at:now,message:"Collection entry updated."});
   }
   if(match&&m==="DELETE"){
     if(!editor)return reply({ok:false,error:"Only authorised editors can delete collection entries."},403);
@@ -115,7 +115,7 @@ export async function collectionPageRoute(request,env,url) {
   const title=String(entry.seo_title||entry.title||"Collection").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const description=String(entry.seo_description||entry.summary||"Explore traditional knowledge at Jupiter Astro.").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const canonical="https://jupiterastro.in/collections/"+encodeURIComponent(entry.slug)+".html";
-  const image=entry.featured_image_url?new URL(entry.featured_image_url,"https://jupiterastro.in").href:"";
+  const image=new URL(entry.featured_image_url||"/images/jupiter-astro-blog-default.svg","https://jupiterastro.in").href;
   const structured=JSON.stringify({"@context":"https://schema.org","@type":"Article","headline":entry.seo_title||entry.title,"description":entry.seo_description||entry.summary,"image":image||undefined,"author":entry.author?{"@type":"Person","name":entry.author}:undefined,"publisher":{"@type":"Organization","name":"Jupiter Astro","url":"https://jupiterastro.in"},"datePublished":entry.published_at||entry.created_at,"dateModified":entry.updated_at||entry.published_at||entry.created_at,"mainEntityOfPage":canonical}).replace(/</g,"\\u003c");
   const safeEntry={...entry,body:sanitizeCollectionRichBody(entry.body)};
   const payload=JSON.stringify(safeEntry).replace(/</g,"\\u003c").replace(/\u2028/g,"\\u2028").replace(/\u2029/g,"\\u2029");
