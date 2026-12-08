@@ -83,6 +83,10 @@ if (imageUploadStart < 0 || imageUploadEnd < 0 ||
 if (!studioSource.includes('function loadArticle(id){const a=articles.find(x=>x.id===id);if(!a)return;pendingImageFile=null;$("blogImageFile").value="";')) {
   errors.push("public/blog-studio.html: loading an article must clear any pending image from the previous article");
 }
+const collectionStudioSource = fs.readFileSync(path.join(publicDir, "collections-studio.js"), "utf8");
+if (collectionStudioSource.includes("node.nodeValue.trim()||/^[,،，;؛.·\\s]+$/")) {
+  errors.push("public/collections-studio.js: loading collection content must not discard punctuation-only text nodes");
+}
 const articleCssSource = fs.readFileSync(path.join(publicDir, "blogs/article.css"), "utf8");
 const articleTemplateStart = workerSource.indexOf("function renderBlogPage(a){");
 const articleTemplateEnd = workerSource.indexOf("\\n}\\n\\nasync function seedLegacyBlogs", articleTemplateStart);
