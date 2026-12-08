@@ -403,6 +403,9 @@ async function blogImageApi(request,env,url){
   const existing=await env.BLOG_MEDIA.head(key),existingThumbnail=await env.BLOG_MEDIA.head(thumbnailKey);
   if(!existing)await env.BLOG_MEDIA.put(key,bytes,{httpMetadata:{contentType:featured.type,cacheControl:"public, max-age=31536000, immutable"},customMetadata:{uploadedBy:String(user.email||"").toLowerCase(),sha256:hash}});
   if(!existingThumbnail)await env.BLOG_MEDIA.put(thumbnailKey,thumbnailBytes,{httpMetadata:{contentType:"image/webp",cacheControl:"public, max-age=31536000, immutable"},customMetadata:{uploadedBy:String(user.email||"").toLowerCase(),sha256:hash,role:"thumbnail"}});
+  await ensureBlogSchema(env.VISITOR_DB);await ensureCollectionSchema(env.VISITOR_DB);
+  await env.VISITOR_DB.prepare("UPDATE blog_articles SET thumbnail_image_url=? WHERE featured_image_url=? AND (thumbnail_image_url='' OR thumbnail_image_url=featured_image_url)").bind(thumbnailImageUrl,featuredImageUrl).run();
+  await env.VISITOR_DB.prepare("UPDATE collection_entries SET thumbnail_image_url=? WHERE featured_image_url=? AND (thumbnail_image_url='' OR thumbnail_image_url=featured_image_url)").bind(thumbnailImageUrl,featuredImageUrl).run();
   return json({ok:true,featuredImageUrl,thumbnailImageUrl,reused:!!existing,thumbnailCreated:!existingThumbnail,sha256:hash});
  }
  if(url.pathname==="/api/cms/images/thumbnail"&&request.method==="POST"){
