@@ -69,7 +69,7 @@ async function uploadInlineImage(file){
 export function installRichContentEnhancements(editor,onChange){
  if(!editor||editor.dataset.jaRichEnhancements==="1")return;
  const field=editor.closest(".field")||editor.parentElement;
- const toolbar=field?.querySelector(".editor-toolbar-row .ribbon-extras")||field?.querySelector(".editor-toolbar-row .toolbar")||field?.querySelector(".toolbar")||editor.parentElement?.querySelector(".toolbar");
+ const toolbar=field?.querySelector(".editor-toolbar-row .ribbon-toolbar")||field?.querySelector(".editor-toolbar-row .toolbar")||field?.querySelector(".toolbar")||editor.parentElement?.querySelector(".toolbar");
  if(!toolbar)return;
  editor.dataset.jaRichEnhancements="1";
  addButton(toolbar,"H₁","Heading 1",()=>{editor.focus();document.execCommand("formatBlock",false,"H1");onChange();});
