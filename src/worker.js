@@ -608,7 +608,7 @@ async function blogSeoEndpoint(request,env,url){
 }
 
 async function cmsPublishedPage(request,env,url){
- const slug=decodeURIComponent(url.pathname.slice(7).replace(/\.html$/,""));const generated=await readGeneratedPage(request,env,"blogs",slug);if(generated)return generated;const renderStartedAt=Date.now();const db=env.VISITOR_DB;if(!db)return null;await ensureBlogSchema(db);
+ const slug=decodeURIComponent(url.pathname.slice(7).replace(/\.html$/,""));let generated=null;try{generated=await readGeneratedPage(request,env,"blogs",slug);}catch(error){console.error("Generated blog HTML read failed; using D1 renderer",slug,error);}if(generated)return generated;const renderStartedAt=Date.now();const db=env.VISITOR_DB;if(!db)return null;await ensureBlogSchema(db);
  const a=await db.prepare("SELECT * FROM blog_articles WHERE slug=?").bind(slug).first();
  if(a){if(a.status!=="published")return new Response("Article not found.",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});const html=renderBlogPage(a);try{await storeGeneratedPage(env,"blogs",slug,html,{updatedAt:a.updated_at});}catch(error){console.error("Legacy blog HTML backfill failed",slug,error);}return withPublicEtag(request,new Response(html,{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":PUBLIC_REVALIDATION,"X-JA-Page-Source":"worker-render","Server-Timing":"d1-render;dur="+Math.max(0,Date.now()-renderStartedAt)}}));}
  const retired=await db.prepare("SELECT slug FROM blog_slug_tombstones WHERE slug=?").bind(slug).first();if(retired)return new Response("Article not found.",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
