@@ -14,7 +14,8 @@ function tableAction(editor,action,onChange){
  if(action==="row-delete"){if(rows.length===1){alert("A table must contain at least one row.");return;}row.remove();}
  if(action==="column-right"){for(const tr of rows){const ref=tr.children[index];const fresh=$(ref?.tagName==="TH"?"th":"td");fresh.innerHTML="<br>";if(ref)ref.after(fresh);else tr.append(fresh);}}
  if(action==="column-delete"){if(!rows.length||rows[0].children.length===1){alert("A table must contain at least one column.");return;}for(const tr of rows)tr.children[index]?.remove();}
- if(action==="merge-right"){const right=row.children[index+1];if(!right){alert("There is no adjacent cell to merge.");return;}const span=Number(cell.getAttribute("colspan")||1)+Number(right.getAttribute("colspan")||1);cell.setAttribute("colspan",String(Math.min(20,span)));while(right.firstChild)cell.append(right.firstChild);right.remove();}\n if(action==="split-right"){const span=Number(cell.getAttribute("colspan")||1);if(span<2){alert("This cell is not horizontally merged.");return;}cell.setAttribute("colspan",String(span-1));const fresh=$(cell.tagName==="TH"?"th":"td");fresh.innerHTML="<br>";cell.after(fresh);}
+ if(action==="merge-right"){const right=row.children[index+1];if(!right){alert("There is no adjacent cell to merge.");return;}const span=Number(cell.getAttribute("colspan")||1)+Number(right.getAttribute("colspan")||1);cell.setAttribute("colspan",String(Math.min(20,span)));while(right.firstChild)cell.append(right.firstChild);right.remove();}
+ if(action==="split-right"){const span=Number(cell.getAttribute("colspan")||1);if(span<2){alert("This cell is not horizontally merged.");return;}cell.setAttribute("colspan",String(span-1));const fresh=$(cell.tagName==="TH"?"th":"td");fresh.innerHTML="<br>";cell.after(fresh);}
  if(action==="header"){const next=$(cell.tagName==="TH"?"td":"th");next.innerHTML=cell.innerHTML;for(const attr of ["colspan","rowspan","style"])if(cell.hasAttribute(attr))next.setAttribute(attr,cell.getAttribute(attr));cell.replaceWith(next);}
  editor.focus();onChange();
 }
@@ -52,7 +53,8 @@ export function installRichContentEnhancements(editor,onChange){
  addButton(toolbar,"↦","Add table column right",()=>tableAction(editor,"column-right",onChange));
  addButton(toolbar,"×r","Delete table row",()=>tableAction(editor,"row-delete",onChange));
  addButton(toolbar,"×c","Delete table column",()=>tableAction(editor,"column-delete",onChange));
- addButton(toolbar,"⇥","Merge cell right",()=>tableAction(editor,"merge-right",onChange));\n addButton(toolbar,"⇤","Split merged cell",()=>tableAction(editor,"split-right",onChange));
+ addButton(toolbar,"⇥","Merge cell right",()=>tableAction(editor,"merge-right",onChange));
+ addButton(toolbar,"⇤","Split merged cell",()=>tableAction(editor,"split-right",onChange));
  addButton(toolbar,"TH","Toggle header cell",()=>tableAction(editor,"header",onChange));
  const referenceDetails=editor.querySelector("details[data-ja-references]");if(referenceDetails)referenceDetails.open=false;
  const size=$("select",{"aria-label":"Selected text size",title:"Apply saved font size"});size.append($("option",{value:"",text:"Size"}));for(const n of [12,13,14,15,16,18,20,22,24,28,32])size.append($("option",{value:String(n),text:n+" px"}));size.addEventListener("change",()=>{const n=Number(size.value);if(!n)return;const range=selectionRange(editor);if(!range||range.collapsed){alert("Select text before applying a custom font size.");size.value="";return;}const span=$("span");span.style.fontSize=n+"px";span.append(range.extractContents());range.insertNode(span);editor.focus();size.value="";onChange();});toolbar.append(size);
