@@ -16,9 +16,7 @@ function sanitizeCollectionRichBody(value,max=100000){
  if(["td","th"].includes(tag)){for(const key of ["colspan","rowspan"]){const value=Number((attrs.match(new RegExp("\\b"+key+"\\s*=\\s*['\\\"](\\d+)['\\\"]","i"))||[])[1]);if(Number.isInteger(value)&&value>=1&&value<=20)safe+=" "+key+'="'+value+'"';}}
  if(tag==="a"){const href=(attrs.match(/\bhref\s*=\s*["'](https?:\/\/[^"']+)["']/i)||[])[1];if(href)safe+=' href="'+href.replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'" rel="noopener noreferrer"';}
  return "<"+tag+safe+">";});
- // Match Blog Studio's orphan-block cleanup without removing punctuation inside sentences.
- html=html.replace(/<(p|div|h1|h2|h3|li|blockquote)\b[^>]*>\s*[,،，;؛.·]+\s*<\/\1>/gi,"");
- html=html.replace(/<\/(p|div|h1|h2|h3|li|blockquote)>\s*[,،，;؛.·]+\s*(?=<(?:p|div|h1|h2|h3|ul|ol|li|blockquote)\b)/gi,"</$1>");
+ // Remove only genuinely empty structural blocks. Preserve punctuation-only text and blocks.
  html=html.replace(/<(p|div|h1|h2|h3|li|blockquote)\b[^>]*>\s*<\/\1>/gi,"");
  return JA_RICH_PREFIX+html;
 }
