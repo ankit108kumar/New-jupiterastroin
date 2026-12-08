@@ -19,7 +19,9 @@ export function serializeRichNode(node){
   const fg=hexColor(st.color),bg=hexColor(st.backgroundColor);
   if(/^#[0-9a-f]{6}$/i.test(fg))parts.push("color:"+fg);
   if(/^#[0-9a-f]{6}$/i.test(bg))parts.push("background-color:"+bg);
-  if(/^(\\d+(?:\\.\\d+)?)(px|pt|em|rem|%)$/.test(st.fontSize||""))parts.push("font-size:"+st.fontSize);\n  if(/^(?:1(?:\\.\\d+)?|2(?:\\.\\d+)?)$/.test(st.lineHeight||""))parts.push("line-height:"+st.lineHeight);\n  if(parts.length)attrs+=' style="'+esc(parts.join(";"))+'"';
+  if(/^(\\d+(?:\\.\\d+)?)(px|pt|em|rem|%)$/.test(st.fontSize||""))parts.push("font-size:"+st.fontSize);
+  if(/^(?:1(?:\\.\\d+)?|2(?:\\.\\d+)?)$/.test(st.lineHeight||""))parts.push("line-height:"+st.lineHeight);
+  if(parts.length)attrs+=' style="'+esc(parts.join(";"))+'"';
   const lang=node.getAttribute("lang");if(JA_RICH_LANGUAGES.includes(lang))attrs+=' lang="'+lang+'"';
   if(tag==="td"||tag==="th")for(const key of ["colspan","rowspan"]){const n=Number(node.getAttribute(key));if(Number.isInteger(n)&&n>=1&&n<=JA_RICH_CELL_SPAN_MAX)attrs+=" "+key+'="'+n+'"';}
  }
