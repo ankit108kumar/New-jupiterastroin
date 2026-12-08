@@ -419,8 +419,8 @@ async function blogApi(request,env,url){
  const db=env.VISITOR_DB;if(!db)return json({ok:false,error:"Blog database is unavailable."},503);await ensureBlogSchema(db);
  const p=url.pathname,m=request.method;
  if(p.startsWith("/api/collections")||p.startsWith("/api/cms/collections"))return collectionsApi(request,env,url,{protectedResearchIdentity,BLOG_EDITORS},urls=>deleteUnreferencedBlogMedia(db,env,urls));
- if(p==="/api/blogs"&&m==="GET"){const r=await db.prepare("SELECT id,slug,title,excerpt,category,author,status,pinned,created_at,updated_at,published_at,featured_image_url,thumbnail_image_url,featured_image_position,thumbnail_image_position,image_alt,seo_title,seo_description,seo_keywords FROM blog_articles WHERE status='published' ORDER BY pinned DESC,COALESCE(published_at,created_at) DESC").all();return json({ok:true,articles:r.results||[]});}
- if(p.startsWith("/api/blogs/")&&m==="GET"){const slug=decodeURIComponent(p.slice(11));const a=await db.prepare("SELECT id,slug,title,excerpt,category,author,body,created_at,updated_at,published_at,featured_image_url,thumbnail_image_url,featured_image_position,thumbnail_image_position,image_alt,seo_title,seo_description,seo_keywords FROM blog_articles WHERE slug=? AND status='published'").bind(slug).first();return a?json({ok:true,article:a}):json({ok:false,error:"Article not found."},404);}
+ if(p==="/api/blogs"&&m==="GET"){const r=await db.prepare("SELECT id,slug,title,excerpt,category,author,status,pinned,created_at,updated_at,published_at,featured_image_url,thumbnail_image_url,featured_image_position,thumbnail_image_position,image_alt,seo_title,seo_description,seo_keywords FROM blog_articles WHERE status='published' ORDER BY pinned DESC,COALESCE(published_at,created_at) DESC").all();return json({ok:true,articles:r.results||[]},200,{"Cache-Control":"public, max-age=60, stale-while-revalidate=300"});}
+ if(p.startsWith("/api/blogs/")&&m==="GET"){const slug=decodeURIComponent(p.slice(11));const a=await db.prepare("SELECT id,slug,title,excerpt,category,author,body,created_at,updated_at,published_at,featured_image_url,thumbnail_image_url,featured_image_position,thumbnail_image_position,image_alt,seo_title,seo_description,seo_keywords FROM blog_articles WHERE slug=? AND status='published'").bind(slug).first();return a?json({ok:true,article:a},200,{"Cache-Control":"public, max-age=60, stale-while-revalidate=300"}):json({ok:false,error:"Article not found."},404);}
  if(!p.startsWith("/api/cms/"))return json({ok:false,error:"Not found."},404);
  let user;
  try{user=await protectedResearchIdentity(request,env);}
@@ -549,7 +549,7 @@ async function blogSeoEndpoint(request,env,url){
 async function cmsPublishedPage(request,env,url){
  const slug=decodeURIComponent(url.pathname.slice(7).replace(/\.html$/,""));const db=env.VISITOR_DB;if(!db)return null;await ensureBlogSchema(db);
  const a=await db.prepare("SELECT * FROM blog_articles WHERE slug=?").bind(slug).first();
- if(a)return a.status==="published"?new Response(renderBlogPage(a),{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"public, max-age=60"}}):new Response("Article not found.",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
+ if(a)return a.status==="published"?new Response(renderBlogPage(a),{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"public, max-age=60, stale-while-revalidate=300"}}):new Response("Article not found.",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
  const legacy=await env.ASSETS.fetch(new Request(url.toString(),{method:"GET",headers:request.headers}));
  return legacy.ok?legacy:new Response("Article not found.",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
 }
