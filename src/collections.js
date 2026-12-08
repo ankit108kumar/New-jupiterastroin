@@ -1,3 +1,4 @@
+import { sanitizeRichBody as sanitizeCollectionRichBody } from "./rich-content.js";
 const TYPES = new Set(["mantra","story","scripture","wisdom","aarti","chalisa","stotram","ashtakam","puja-vidhi","other"]);
 const SCHEMA = "CREATE TABLE IF NOT EXISTS collection_entries (id INTEGER PRIMARY KEY AUTOINCREMENT,slug TEXT NOT NULL UNIQUE,title TEXT NOT NULL,collection_type TEXT NOT NULL DEFAULT 'wisdom',summary TEXT NOT NULL DEFAULT '',body TEXT NOT NULL,structured_data TEXT NOT NULL DEFAULT '{}',author TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','published','rejected')),created_by_email TEXT NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,published_at TEXT,featured_image_url TEXT NOT NULL DEFAULT '',featured_image_position TEXT NOT NULL DEFAULT '{\"x\":50,\"y\":50,\"zoom\":1}',image_alt TEXT NOT NULL DEFAULT '',seo_title TEXT NOT NULL DEFAULT '',seo_description TEXT NOT NULL DEFAULT '',seo_keywords TEXT NOT NULL DEFAULT '')";
 let ready = null;
@@ -5,20 +6,6 @@ let seedSamplesReady = null;
 export async function ensureCollectionSchema(db) {
   if (!ready) ready = (async()=>{await db.prepare(SCHEMA).run();await db.prepare("CREATE TABLE IF NOT EXISTS collection_seed_state (seed_key TEXT PRIMARY KEY, seeded_at TEXT NOT NULL)").run();})().catch(error => { ready = null; throw error; });
   await ready;
-}
-const JA_RICH_PREFIX="JA-RICH-1:";
-function sanitizeCollectionRichBody(value,max=100000){
- let raw=String(value??"").trim().slice(0,max);if(!raw.startsWith(JA_RICH_PREFIX))return raw;
- let html=raw.slice(JA_RICH_PREFIX.length).replace(/<!--[\s\S]*?-->/g,"").replace(/<(script|style|iframe|object|svg|math)[^>]*>[\s\S]*?<\/\1\s*>/gi,"");
- const allowed=new Set(["p","div","span","h1","h2","h3","strong","b","em","i","u","s","sup","sub","ul","ol","li","blockquote","br","a","hr","table","thead","tbody","tfoot","tr","th","td"]);
- html=html.replace(/<\/?([a-z0-9]+)\b([^>]*)>/gi,(whole,name,attrs)=>{const tag=name.toLowerCase();if(!allowed.has(tag))return "";if(whole.startsWith("</"))return "</"+tag+">";let safe="";
- if(["span","div","p","h1","h2","h3","li","blockquote","td","th"].includes(tag)){const style=(attrs.match(/\bstyle\s*=\s*["']([^"']*)["']/i)||[])[1]||"",parts=[];for(const decl of style.split(";")){const pair=decl.split(":");if(pair.length<2)continue;const key=pair[0].trim().toLowerCase(),val=pair.slice(1).join(":").trim();if(key==="font-family"&&/^[a-z0-9 ,'_-]{2,100}$/i.test(val))parts.push("font-family:"+val);if(key==="text-align"&&/^(left|center|right|justify)$/i.test(val))parts.push("text-align:"+val.toLowerCase());if((key==="color"||key==="background-color")&&/^#[0-9a-f]{6}$/i.test(val))parts.push(key+":"+val);}if(parts.length)safe+=' style="'+parts.join(";")+'"';const lang=(attrs.match(/\blang\s*=\s*["'](en|hi|sa)["']/i)||[])[1];if(lang)safe+=' lang="'+lang.toLowerCase()+'"';}
- if(["td","th"].includes(tag)){for(const key of ["colspan","rowspan"]){const value=Number((attrs.match(new RegExp("\\b"+key+"\\s*=\\s*['\\\"](\\d+)['\\\"]","i"))||[])[1]);if(Number.isInteger(value)&&value>=1&&value<=20)safe+=" "+key+'="'+value+'"';}}
- if(tag==="a"){const href=(attrs.match(/\bhref\s*=\s*["'](https?:\/\/[^"']+)["']/i)||[])[1];if(href)safe+=' href="'+href.replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'" rel="noopener noreferrer"';}
- return "<"+tag+safe+">";});
- // Remove only genuinely empty structural blocks. Preserve punctuation-only text and blocks.
- html=html.replace(/<(p|div|h1|h2|h3|li|blockquote)\b[^>]*>\s*<\/\1>/gi,"");
- return JA_RICH_PREFIX+html;
 }
 const clean = (v,n) => String(v ?? "").trim().slice(0,n);
 const slugify = v => String(v || "entry").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,90) || "entry";
@@ -97,7 +84,8 @@ export async function collectionPageRoute(request,env,url) {
   const canonical="https://jupiterastro.in/collections/"+encodeURIComponent(entry.slug)+".html";
   const image=entry.featured_image_url?new URL(entry.featured_image_url,"https://jupiterastro.in").href:"";
   const structured=JSON.stringify({"@context":"https://schema.org","@type":"Article","headline":entry.seo_title||entry.title,"description":entry.seo_description||entry.summary,"image":image||undefined,"author":entry.author?{"@type":"Person","name":entry.author}:undefined,"publisher":{"@type":"Organization","name":"Jupiter Astro","url":"https://jupiterastro.in"},"datePublished":entry.published_at||entry.created_at,"dateModified":entry.updated_at||entry.published_at||entry.created_at,"mainEntityOfPage":canonical}).replace(/</g,"\\u003c");
-  const payload=JSON.stringify(entry).replace(/</g,"\\u003c").replace(/\u2028/g,"\\u2028").replace(/\u2029/g,"\\u2029");
+  const safeEntry={...entry,body:sanitizeCollectionRichBody(entry.body)};
+  const payload=JSON.stringify(safeEntry).replace(/</g,"\\u003c").replace(/\u2028/g,"\\u2028").replace(/\u2029/g,"\\u2029");
   html=html.replace(/<title>[^<]*<\/title>/i,"<title>"+title+" | Jupiter Astro</title>");
   html=html.replace(/<meta name="description" content="[^"]*">/i,'<meta name="description" content="'+description+'">');
   html=html.replace("</head>",'<link rel="canonical" href="'+canonical+'"><meta property="og:type" content="article"><meta property="og:site_name" content="Jupiter Astro"><meta property="og:title" content="'+title+'"><meta property="og:description" content="'+description+'"><meta property="og:url" content="'+canonical+'">'+(image?'<meta property="og:image" content="'+image+'"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="'+image+'">':'<meta name="twitter:card" content="summary">')+'<meta name="twitter:title" content="'+title+'"><meta name="twitter:description" content="'+description+'"><script type="application/ld+json">'+structured+'</script><script id="collection-entry-data" type="application/json">'+payload+'</script></head>');
