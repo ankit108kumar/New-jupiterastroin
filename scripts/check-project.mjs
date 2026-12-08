@@ -57,6 +57,13 @@ if (!workerSource.includes('request.method==="DELETE"') ||
 }
 
 if (!workerSource.includes("Only authorised editors")) errors.push("src/worker.js: CMS editor authorization guard is missing");
+if (!workerSource.includes("blog_legacy_migration_items") ||
+    !workerSource.includes('previous.status!=="failed"') ||
+    !workerSource.includes("parseLegacyBlogHtml") ||
+    !workerSource.includes("/api/admin/published-page-inventory")) {
+  errors.push("legacy blog migration must track each slug, retry failures, preserve rich HTML and expose the protected D1/R2 inventory");
+}
+
 const generatedPagesSource = fs.readFileSync(path.join(srcDir, "published-pages.js"), "utf8");
 if (!workerSource.includes('readGeneratedPage(request,env,"blogs",slug)') ||
     !workerSource.includes('storeGeneratedPage(env,"blogs",slug,renderBlogPage(published)') ||
@@ -222,7 +229,7 @@ if (!Object.prototype.hasOwnProperty.call(wranglerConfig, "previews")) {
   errors.push("wrangler.jsonc: Cloudflare preview configuration is missing");
 }
 
-const richContentTests = spawnSync(process.execPath, ["--experimental-default-type=module", "--test", "tests/rich-content.test.mjs", "tests/rich-content-table-grid.test.mjs", "tests/published-pages.test.mjs"], { encoding: "utf8" });
+const richContentTests = spawnSync(process.execPath, ["--experimental-default-type=module", "--test", "tests/rich-content.test.mjs", "tests/rich-content-table-grid.test.mjs", "tests/published-pages.test.mjs", "tests/legacy-blog-migration.test.mjs"], { encoding: "utf8" });
 if (richContentTests.status !== 0) errors.push("rich-content regression tests: " + (richContentTests.stderr || richContentTests.stdout).trim());
 
 console.log("Checked " + checked.length + " source files.");
