@@ -405,6 +405,24 @@ async function blogImageApi(request,env,url){
   if(!existingThumbnail)await env.BLOG_MEDIA.put(thumbnailKey,thumbnailBytes,{httpMetadata:{contentType:"image/webp",cacheControl:"public, max-age=31536000, immutable"},customMetadata:{uploadedBy:String(user.email||"").toLowerCase(),sha256:hash,role:"thumbnail"}});
   return json({ok:true,featuredImageUrl,thumbnailImageUrl,reused:!!existing,thumbnailCreated:!existingThumbnail,sha256:hash});
  }
+ if(url.pathname==="/api/cms/images/thumbnail"&&request.method==="POST"){
+  let user;try{user=await protectedResearchIdentity(request,env);}catch{return json({ok:false,error:"Unable to validate session."},503);}
+  if(!user)return json({ok:false,error:"Please sign in."},401);
+  if(!BLOG_EDITORS.has(String(user.email||"").toLowerCase()))return json({ok:false,error:"Only authorised editors can generate shared-media thumbnails."},403);
+  const form=await request.formData(),featuredImageUrl=String(form.get("featuredImageUrl")||""),thumbnail=form.get("thumbnail"),parts=featuredImageUrl.split("/");
+  if(parts.length!==5||parts[1]!=="media"||parts[2]!=="blogs"||!/^[a-f0-9]{64}$/.test(parts[3])||!["featured.webp","featured.jpg"].includes(parts[4]))return json({ok:false,error:"Invalid original image reference."},400);
+  if(!thumbnail||typeof thumbnail!=="object"||thumbnail.size<=0||thumbnail.size>512*1024||thumbnail.type!=="image/webp")return json({ok:false,error:"A WebP thumbnail no larger than 512 KB is required."},400);
+  const thumbnailBytes=await thumbnail.arrayBuffer(),thumbnailData=new Uint8Array(thumbnailBytes);
+  if(thumbnailData.length<12||String.fromCharCode(...thumbnailData.slice(0,4))!=="RIFF"||String.fromCharCode(...thumbnailData.slice(8,12))!=="WEBP")return json({ok:false,error:"Thumbnail data is not a valid WebP image."},400);
+  const dimensions=inspectUploadedImageDimensions(thumbnailData,"image/webp");if(!dimensions||!dimensions.width||!dimensions.height||dimensions.width>1600||dimensions.height>1600||dimensions.width*dimensions.height>2000000)return json({ok:false,error:"Thumbnail dimensions are invalid or exceed the 2-megapixel safety limit."},400);
+  const original=await env.BLOG_MEDIA.head(parts.slice(2).join("/"));if(!original)return json({ok:false,error:"The original image no longer exists."},404);
+  const thumbnailKey="blogs/"+parts[3]+"/thumbnail.webp",thumbnailUrl="/media/"+thumbnailKey;
+  await env.BLOG_MEDIA.put(thumbnailKey,thumbnailBytes,{httpMetadata:{contentType:"image/webp",cacheControl:"public, max-age=31536000, immutable"},customMetadata:{uploadedBy:String(user.email||"").toLowerCase(),sha256:parts[3],role:"thumbnail"}});
+  await ensureBlogSchema(env.VISITOR_DB);await ensureCollectionSchema(env.VISITOR_DB);
+  await env.VISITOR_DB.prepare("UPDATE blog_articles SET thumbnail_image_url=? WHERE featured_image_url=? AND (thumbnail_image_url='' OR thumbnail_image_url=featured_image_url)").bind(thumbnailUrl,featuredImageUrl).run();
+  await env.VISITOR_DB.prepare("UPDATE collection_entries SET thumbnail_image_url=? WHERE featured_image_url=? AND (thumbnail_image_url='' OR thumbnail_image_url=featured_image_url)").bind(thumbnailUrl,featuredImageUrl).run();
+  return json({ok:true,thumbnailImageUrl:thumbnailUrl});
+ }
  if(url.pathname==="/api/cms/images"&&request.method==="DELETE"){
   let user;try{user=await protectedResearchIdentity(request,env);}catch{return json({ok:false,error:"Unable to validate session."},503);}
   if(!user)return json({ok:false,error:"Please sign in."},401);
@@ -658,7 +676,7 @@ export default {
   }
   if(url.pathname==="/api/health")return json({ok:true,service:"jupiterastro",environment:env.ENVIRONMENT||"production",visitorLogging:Boolean(env.VISITOR_DB)});
   if(url.pathname==="/api/dasha-overview")return dashaOverviewApi(request,env);
-  if(url.pathname==="/api/cms/images"||url.pathname.startsWith("/media/blogs/"))return blogImageApi(request,env,url);
+  if(url.pathname.startsWith("/api/cms/images")||url.pathname.startsWith("/media/blogs/"))return blogImageApi(request,env,url);
   if(url.pathname.startsWith("/api/blogs")||url.pathname.startsWith("/api/collections")||url.pathname.startsWith("/api/cms/"))return blogApi(request,env,url);
   if(url.pathname.startsWith("/api/admin/"))return admin(request,env,url);
   const track=navigation(request,url),id=track?visitorId(request):null;
