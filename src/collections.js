@@ -17,7 +17,7 @@ export async function ensureCollectionSchema(db) {
   await ready;
 }
 const clean = (v,n) => String(v ?? "").trim().slice(0,n);
-function safeCollectionThumbnailUrl(featuredUrl,thumbnailUrl){const featured=String(featuredUrl||"").match(/^\\/media\\/blogs\\/([A-Za-z0-9_-]{8,80})\\/featured\\.(?:webp|jpg)$/),thumbnail=String(thumbnailUrl||"").match(/^\\/media\\/blogs\\/([A-Za-z0-9_-]{8,80})\\/thumbnail\\.webp$/);return featured&&thumbnail&&featured[1]===thumbnail[1]?String(thumbnailUrl):"";}
+function safeCollectionThumbnailUrl(featuredUrl,thumbnailUrl){const featured=String(featuredUrl||"").split("/"),thumbnail=String(thumbnailUrl||"").split("/");return featured.length===5&&thumbnail.length===5&&featured[1]==="media"&&thumbnail[1]==="media"&&featured[2]==="blogs"&&thumbnail[2]==="blogs"&&/^[A-Za-z0-9_-]{8,80}$/.test(featured[3])&&featured[3]===thumbnail[3]&&/^featured\.(?:webp|jpg)$/.test(featured[4])&&thumbnail[4]==="thumbnail.webp"?String(thumbnailUrl):"";}
 const slugify = v => String(v || "entry").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,90) || "entry";
 const reply = (data,status=200,extraHeaders={}) => new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store",...extraHeaders}});
 const PUBLIC_REVALIDATION = "public, max-age=0, must-revalidate";
