@@ -27,6 +27,7 @@ export function sanitizeRichBody(value,max=100000){
    if(lang)safe+=' lang="'+lang.toLowerCase()+'"';
   }
   if(tag==="img"){const src=(attrs.match(/\bsrc\s*=\s*["']([^"']+)["']/i)||[])[1]||"";const alt=(attrs.match(/\balt\s*=\s*["']([^"']*)["']/i)||[])[1]||"";if(!/^\/media\/blogs\/[A-Za-z0-9_-]{8,80}\/featured\.(?:webp|jpg)$/i.test(src))return "";safe+=' src="'+src.replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'" alt="'+alt.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;")+'" loading="lazy" decoding="async"';}
+  if(tag==="a"){
    const href=(attrs.match(/\bhref\s*=\s*["']((?:https?:\/\/|#ja-fn-)[^"']+)["']/i)||[])[1];
    if(href)safe+=' href="'+href.replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'" rel="noopener noreferrer"';
   }
