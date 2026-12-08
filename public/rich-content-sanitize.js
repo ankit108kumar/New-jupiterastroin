@@ -18,7 +18,8 @@ export function sanitizeRichBody(value,max=100000){
     const key=pair[0].trim().toLowerCase(),val=pair.slice(1).join(":").trim();
     if(key==="font-family"&&/^[a-z0-9 ,'_-]{2,120}$/i.test(val))parts.push("font-family:"+val);
     if(key==="text-align"&&/^(left|center|right|justify)$/i.test(val))parts.push("text-align:"+val.toLowerCase());
-    if((key==="color"||key==="background-color")&&/^#[0-9a-f]{3,8}$/i.test(val))parts.push(key+":"+val);\n    if(key==="font-size"&&/^\\d+(?:\\.\\d+)?(?:px|pt|em|rem|%)$/i.test(val))parts.push(key+":"+val);
+    if((key==="color"||key==="background-color")&&/^#[0-9a-f]{3,8}$/i.test(val))parts.push(key+":"+val);
+    if(key==="font-size"&&/^\\d+(?:\\.\\d+)?(?:px|pt|em|rem|%)$/i.test(val))parts.push(key+":"+val);
     if(key==="line-height"&&/^(?:1(?:\\.\\d+)?|2(?:\\.\\d+)?)$/.test(val))parts.push(key+":"+val);
    }
    if(parts.length)safe+=' style="'+parts.join(";")+'"';
