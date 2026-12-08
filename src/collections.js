@@ -20,7 +20,7 @@ async function withPublicEtag(request,response){
   headers.set("Cache-Control",PUBLIC_REVALIDATION);
   headers.set("ETag",etag);
   const supplied=(request.headers.get("If-None-Match")||"").split(",").map(value=>value.trim());
-  if(supplied.includes("*")||supplied.some(value=>value===etag||value.replace(/^W\\//,"")===etag)){
+  if(supplied.includes("*")||supplied.some(value=>value===etag||(value.startsWith("W/")?value.slice(2):value)===etag)){
     headers.delete("Content-Length");
     return new Response(null,{status:304,headers});
   }
