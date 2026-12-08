@@ -48,7 +48,7 @@ function collectionEditorHtml(source,editor){
   holder.innerHTML=first.innerHTML;
  }
  const clean=parent=>{[...parent.childNodes].forEach(node=>{
-  if(node.nodeType===3){if(!node.nodeValue.trim())node.remove();return;}
+  if(node.nodeType===3){if(node.nodeValue==="")node.remove();return;}
   if(node.nodeType!==1)return;clean(node);
   if(["P","DIV","H1","H2","H3","LI","BLOCKQUOTE"].includes(node.tagName)&&collectionIsOrphanRichBlock(node))node.remove();
  });};
@@ -103,7 +103,8 @@ function installCollectionToolbar(){const editor=$("collectionBodyEditor");if(!e
 installCollectionToolbar();
 $("collectionBodyEditor").addEventListener("input",syncCollectionEditor);
 $("collectionBodyEditor").addEventListener("paste",event=>{event.preventDefault();const clipboard=event.clipboardData,html=clipboard?.getData("text/html")||"",plain=clipboard?.getData("text/plain")||"";if(html){const holder=document.createElement("div");holder.innerHTML=html;const safe=[...holder.childNodes].map(collectionRichNode).join("");document.execCommand("insertHTML",false,safe);}else document.execCommand("insertText",false,plain);syncCollectionEditor();});
-$("collectionBodyEditor").addEventListener("keydown",event=>{
+document.execCommand("defaultParagraphSeparator",false,"p");$("collectionBodyEditor").addEventListener("keydown",event=>{
+ if(event.key==="Enter"){event.preventDefault();document.execCommand(event.shiftKey?"insertLineBreak":"insertParagraph",false);syncCollectionEditor();return;}
  if(!(event.ctrlKey||event.metaKey))return;const key=event.key.toLowerCase();
  if(["b","i","u"].includes(key)){event.preventDefault();document.execCommand(({b:"bold",i:"italic",u:"underline"})[key],false);syncCollectionEditor();}
  else if(key==="k"){event.preventDefault();const selected=window.getSelection()?.toString()||"",url=prompt("Enter the link URL (https://…)");if(!url)return;if(!/^https?:\/\//i.test(url)){notice("Please enter a valid URL beginning with http:// or https://.",true);return;}if(selected)document.execCommand("createLink",false,url);else{const label=prompt("Enter the text to display for this link:",url);if(label)document.execCommand("insertHTML",false,'<a href="'+collectionEscapeHtml(url)+'" rel="noopener noreferrer">'+collectionEscapeHtml(label)+'</a>');}syncCollectionEditor();}
