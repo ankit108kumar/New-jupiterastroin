@@ -1,59 +1,14 @@
 import { renderMarkdownSource } from "./rich-content.js";
+import { serializeRichBody, deserializeRichBody } from "./rich-content-core.js";
 const $=id=>document.getElementById(id);
 let role="contributor",entries=[],editingId=null,expectedUpdatedAt=null,saveDraftRequested=false,currentEmail="",featuredImageUrl="",thumbnailImageUrl="",featuredPosition={x:50,y:50,zoom:1},activeMode="blog";
 const labels={mantra:"Mantras",story:"Ancient Stories",scripture:"Scriptures",wisdom:"Traditional Wisdom",aarti:"Aarti",chalisa:"Chalisa",stotram:"Stotram",ashtakam:"Ashtakam","puja-vidhi":"Puja Vidhi",other:"Other"};
 const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function api(path,options={}){const response=await fetch(path,{...options,credentials:"same-origin",cache:"no-store",headers:options.body instanceof FormData?options.headers:{"Content-Type":"application/json",...options.headers}});const data=await response.json().catch(()=>({error:"Unexpected server response."}));if(response.status===401)throw new Error(data.error||"Your session has expired. Sign in again.");if(!response.ok)throw new Error(data.error||"Request failed.");return data;}
 function notice(text,error=false){$("collectionNotice").textContent=text;$("collectionNotice").className="status show"+(error?" error":"");}
-const COLLECTION_RICH_PREFIX="JA-RICH-1:";
-const COLLECTION_RICH_TAGS=new Set(["p","div","span","h1","h2","h3","strong","b","em","i","u","s","sup","sub","ul","ol","li","blockquote","br","a","hr","table","thead","tbody","tfoot","tr","th","td"]);
-function collectionHexColor(value){const m=String(value||"").match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);return m?"#"+[m[1],m[2],m[3]].map(v=>Number(v).toString(16).padStart(2,"0")).join(""):value;}
-function collectionIsOrphanRichBlock(node){
- const text=String(node?.textContent??node?.nodeValue??"").replace(/\u00a0/g," ").trim();
- // Punctuation is content, not an orphan. Remove only genuinely empty blocks.
- return !text;
-}
-function collectionRichNode(node){
- if(node.nodeType===1&&node.hasAttribute("data-ja-ws"))return collectionEscapeHtml(node.textContent||"");
- if(node.nodeType===3)return collectionEscapeHtml(node.nodeValue);
- if(node.nodeType!==1)return "";
- let tag=node.tagName.toLowerCase();
- if(["p","div","h1","h2","h3","li","blockquote"].includes(tag)&&collectionIsOrphanRichBlock(node))return "";
- if(tag==="font"){const span=document.createElement("span");span.style.fontFamily=node.getAttribute("face")||"";span.style.color=node.getAttribute("color")||"";while(node.firstChild)span.append(node.firstChild);return collectionRichNode(span);}
- if(!COLLECTION_RICH_TAGS.has(tag))return [...node.childNodes].map(collectionRichNode).join("");
- if(tag==="hr")return "<hr>";
- let attrs="";
- if(["span","p","div","h1","h2","h3","blockquote","li","td","th"].includes(tag)){
-  const st=node.style,parts=[];
-  if(["left","center","right","justify"].includes(st.textAlign))parts.push("text-align:"+st.textAlign);
-  if(st.fontFamily){const f=st.fontFamily.replace(/["']/g,"").split(",")[0].trim();if(/^[a-z0-9 -]{2,40}$/i.test(f))parts.push("font-family:"+f);}
-  const fg=collectionHexColor(st.color),bg=collectionHexColor(st.backgroundColor);if(/^#[0-9a-f]{6}$/i.test(fg))parts.push("color:"+fg);
-  if(/^#[0-9a-f]{6}$/i.test(bg))parts.push("background-color:"+bg);
-  if(parts.length)attrs+=' style="'+collectionEscapeHtml(parts.join(";"))+'"';
-  if(["en","hi","sa"].includes(node.getAttribute("lang")))attrs+=' lang="'+node.getAttribute("lang")+'"';
-  if(["td","th"].includes(tag)){for(const key of ["colspan","rowspan"]){const value=Number(node.getAttribute(key));if(Number.isInteger(value)&&value>=1&&value<=20)attrs+=" "+key+'="'+value+'"';}}
- }
- if(tag==="a"){const href=node.getAttribute("href")||"";if(/^https?:\/\//i.test(href))attrs+=' href="'+collectionEscapeHtml(href)+'" rel="noopener noreferrer"';}
- if(["br","hr"].includes(tag))return "<"+tag+attrs+">";
- return "<"+tag+attrs+">"+[...node.childNodes].map(collectionRichNode).join("")+"</"+tag+">";
-}
-function collectionRichBody(root){const lang=["en","hi","sa"].includes(root.lang)?' lang="'+root.lang+'"':"";const family=(root.style.fontFamily||"").replace(/["']/g,"").split(",")[0].trim();const style=/^[a-z0-9 -]{2,40}$/i.test(family)?' style="font-family:'+collectionEscapeHtml(family)+'"':"";return COLLECTION_RICH_PREFIX+"<div"+lang+style+">"+[...root.childNodes].filter(node=>!collectionIsOrphanRichBlock(node)).map(collectionRichNode).join("")+"</div>";}
-function collectionEditorHtml(source,editor){
- const holder=document.createElement("div");holder.innerHTML=String(source||"");
- const first=holder.firstElementChild;
- if(holder.childElementCount===1&&first?.tagName==="DIV"&&(!first.hasAttribute("style")||/^font-family\s*:/i.test(first.getAttribute("style")||""))){
-  if(["en","hi","sa"].includes(first.getAttribute("lang"))&&editor)editor.lang=first.getAttribute("lang");
-  const family=(first.style.fontFamily||"").replace(/["']/g,"").split(",")[0].trim();
-  if(editor&&/^[a-z0-9 -]{2,40}$/i.test(family))editor.style.fontFamily='"'+family+'", "Noto Serif Devanagari", "Noto Sans Devanagari", serif';
-  holder.innerHTML=first.innerHTML;
- }
- const clean=parent=>{[...parent.childNodes].forEach(node=>{
-  if(node.nodeType===3){if(node.nodeValue==="")node.remove();return;}
-  if(node.nodeType!==1)return;clean(node);
-  if(["P","DIV","H1","H2","H3","LI","BLOCKQUOTE"].includes(node.tagName)&&collectionIsOrphanRichBlock(node))node.remove();
- });};
- clean(holder);return holder.innerHTML;
-}
+function collectionRichBody(root){return serializeRichBody(root);}
+function collectionEditorHtml(source,editor){return deserializeRichBody(source,editor);}
+
 function collectionApplyEditorTools(){
  const editor=$("collectionBodyEditor"),family=$("collectionFontFamily"),language=$("collectionLanguage"),color=$("collectionTextColor"),highlight=$("collectionHighlightColor");
  family?.addEventListener("change",()=>{editor.focus();const selection=window.getSelection();if(!selection||!selection.rangeCount||selection.isCollapsed){editor.style.fontFamily='"'+family.value+'", "Noto Serif Devanagari", "Noto Sans Devanagari", serif';syncCollectionEditor();return;}const range=selection.getRangeAt(0),span=document.createElement("span");span.style.fontFamily='"'+family.value+'"';try{range.surroundContents(span);}catch{const fragment=range.extractContents();span.append(fragment);range.insertNode(span);}syncCollectionEditor();});
