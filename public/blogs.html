@@ -149,7 +149,7 @@ h1{margin:0;color:#432b1a;font-size:clamp(36px,5vw,56px);line-height:1.04;letter
   if(!value)return "";
   const raw=String(value).trim();
   let date;
-  const match=raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  const match=raw.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);
   if(match) date=new Date(Number(match[1]),Number(match[2])-1,Number(match[3]));
   else date=new Date(raw);
   if(Number.isNaN(date.getTime()))return "";

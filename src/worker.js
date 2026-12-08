@@ -168,6 +168,7 @@ async function ensureBlogSchema(db){
   await db.prepare(BLOG_SCHEMA).run();
   await db.prepare("CREATE TABLE IF NOT EXISTS blog_slug_tombstones (slug TEXT PRIMARY KEY, retired_at TEXT NOT NULL)").run();
   await db.prepare("CREATE TABLE IF NOT EXISTS blog_migration_state (migration_key TEXT PRIMARY KEY, completed_at TEXT NOT NULL)").run();
+  await db.prepare("CREATE TABLE IF NOT EXISTS blog_media_deletion_queue (object_key TEXT PRIMARY KEY, scheduled_at TEXT NOT NULL)").run();
   const columns=[["featured_image_url","TEXT NOT NULL DEFAULT ''"],["thumbnail_image_url","TEXT NOT NULL DEFAULT ''"],["image_alt","TEXT NOT NULL DEFAULT ''"],["image_prompt","TEXT NOT NULL DEFAULT ''"],["seo_title","TEXT NOT NULL DEFAULT ''"],["seo_description","TEXT NOT NULL DEFAULT ''"],["seo_keywords","TEXT NOT NULL DEFAULT ''"],["featured_image_position","TEXT NOT NULL DEFAULT '{\"x\":50,\"y\":50,\"zoom\":1}'"],["thumbnail_image_position","TEXT NOT NULL DEFAULT '{\"x\":50,\"y\":50,\"zoom\":1}'"]];
   for(const [name,type] of columns){try{await db.prepare("ALTER TABLE blog_articles ADD COLUMN "+name+" "+type).run();}catch(error){if(!String(error).toLowerCase().includes("duplicate column"))throw error;}}
  })().catch(error=>{blogSchemaReady=null;throw error;});
@@ -348,8 +349,10 @@ function renderBlogPage(a){
 }
 
 async function seedLegacyBlogs(db,request,env){
+  const completed=await db.prepare("SELECT migration_key FROM blog_migration_state WHERE migration_key=?").bind("legacy-static-blogs-v1").first();if(completed)return;
   const slugs=["understanding-planetary-transits","reading-a-birth-chart","shadbala-planetary-strength","systematic-transit-analysis","nakshatras-and-padas","technology-in-astrological-practice","introduction-to-divisional-charts"];
  for(const slug of slugs){
+  if(await db.prepare("SELECT slug FROM blog_slug_tombstones WHERE slug=?").bind(slug).first())continue;
   try{
    const existing=await db.prepare("SELECT id FROM blog_articles WHERE slug=?").bind(slug).first();if(existing)continue;
    const u=new URL("/blogs/"+slug+".html",request.url),res=await env.ASSETS.fetch(new Request(u.toString()));if(!res.ok)continue;
@@ -363,6 +366,7 @@ async function seedLegacyBlogs(db,request,env){
    await db.prepare("INSERT OR IGNORE INTO blog_articles(slug,title,excerpt,category,author,body,status,pinned,created_by_email,created_at,updated_at,published_at) VALUES(?,?,?,?,?,?, 'published',0,'migration@jupiterastro.in',?,?,?)").bind(slug,title,excerpt,category||"General",author,body,now,now,now).run();
   }catch(e){console.error("Legacy blog import skipped",slug,e);}
  }
+ await db.prepare("INSERT OR IGNORE INTO blog_migration_state(migration_key,completed_at) VALUES(?,?)").bind("legacy-static-blogs-v1",new Date().toISOString()).run();
 }
 
 async function blogImageApi(request,env,url){
@@ -436,6 +440,8 @@ async function deleteUnreferencedBlogMedia(db,env,urls){
 async function blogApi(request,env,url){
  const db=env.VISITOR_DB;if(!db)return json({ok:false,error:"Blog database is unavailable."},503);await ensureBlogSchema(db);
  const p=url.pathname,m=request.method;
+ await seedLegacyBlogs(db,request,env);
+ await processPendingBlogMediaDeletions(db,env);
  if(p.startsWith("/api/collections")||p.startsWith("/api/cms/collections"))return collectionsApi(request,env,url,{protectedResearchIdentity,BLOG_EDITORS},urls=>deleteUnreferencedBlogMedia(db,env,urls));
  if(p==="/api/blogs"&&m==="GET"){const r=await db.prepare("SELECT id,slug,title,excerpt,category,author,status,pinned,created_at,updated_at,published_at,featured_image_url,thumbnail_image_url,featured_image_position,thumbnail_image_position,image_alt,seo_title,seo_description,seo_keywords FROM blog_articles WHERE status='published' ORDER BY pinned DESC,COALESCE(published_at,created_at) DESC").all();return withPublicEtag(request,json({ok:true,articles:r.results||[]},200,{"Cache-Control":PUBLIC_REVALIDATION}));}
  if(p.startsWith("/api/blogs/")&&m==="GET"){const slug=decodeURIComponent(p.slice(11));const a=await db.prepare("SELECT id,slug,title,excerpt,category,author,body,created_at,updated_at,published_at,featured_image_url,thumbnail_image_url,featured_image_position,thumbnail_image_position,image_alt,seo_title,seo_description,seo_keywords FROM blog_articles WHERE slug=? AND status='published'").bind(slug).first();return a?withPublicEtag(request,json({ok:true,article:a},200,{"Cache-Control":PUBLIC_REVALIDATION})):json({ok:false,error:"Article not found."},404);}
@@ -465,12 +471,14 @@ async function blogApi(request,env,url){
   if(await db.prepare("SELECT id FROM blog_articles WHERE slug=? AND id<>?").bind(slug,id).first())return json({ok:false,error:"Article URL already exists."},409);
   if(d.pinned&&status==="published")await db.prepare("UPDATE blog_articles SET pinned=0 WHERE id<>?").bind(id).run();
   await db.prepare("UPDATE blog_articles SET slug=?,title=?,excerpt=?,category=?,author=?,body=?,status=?,pinned=?,updated_at=?,published_at=?,featured_image_url=?,thumbnail_image_url=?,featured_image_position=?,thumbnail_image_position=?,image_alt=?,image_prompt=?,seo_title=?,seo_description=?,seo_keywords=? WHERE id=?").bind(slug,title,excerpt,category,author,body,status,d.pinned&&status==="published"?1:0,now,status==="published"?(a.published_at||now):null,featuredImageUrl,thumbnailImageUrl,featuredPosition,thumbnailPosition,imageAlt,imagePrompt,seoTitle,seoDescription,seoKeywords,id).run();
+  if(slug!==a.slug)await db.prepare("INSERT OR REPLACE INTO blog_slug_tombstones(slug,retired_at) VALUES(?,?)").bind(a.slug,now).run();
   await deleteUnreferencedBlogMedia(db,env,[a.featured_image_url,a.thumbnail_image_url]);
   return json({ok:true,message:"Article updated."});
  }
  if(mt&&m==="DELETE"){
   if(!editor)return json({ok:false,error:"Only authorised editors can delete articles."},403);
-  const id=+mt[1],article=await db.prepare("SELECT featured_image_url,thumbnail_image_url FROM blog_articles WHERE id=?").bind(id).first();
+  const id=+mt[1],article=await db.prepare("SELECT slug,featured_image_url,thumbnail_image_url FROM blog_articles WHERE id=?").bind(id).first();
+  if(article)await db.prepare("INSERT OR REPLACE INTO blog_slug_tombstones(slug,retired_at) VALUES(?,?)").bind(article.slug,new Date().toISOString()).run();
   await db.prepare("DELETE FROM blog_articles WHERE id=?").bind(id).run();
   if(article)await deleteUnreferencedBlogMedia(db,env,[article.featured_image_url,article.thumbnail_image_url]);
   return json({ok:true});
@@ -568,6 +576,8 @@ async function cmsPublishedPage(request,env,url){
  const slug=decodeURIComponent(url.pathname.slice(7).replace(/\.html$/,""));const db=env.VISITOR_DB;if(!db)return null;await ensureBlogSchema(db);
  const a=await db.prepare("SELECT * FROM blog_articles WHERE slug=?").bind(slug).first();
  if(a)return a.status==="published"?withPublicEtag(request,new Response(renderBlogPage(a),{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":PUBLIC_REVALIDATION}})):new Response("Article not found.",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
+ const retired=await db.prepare("SELECT slug FROM blog_slug_tombstones WHERE slug=?").bind(slug).first();
+ if(retired)return new Response("Article not found.",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
  const legacy=await env.ASSETS.fetch(new Request(url.toString(),{method:"GET",headers:request.headers}));
  return legacy.ok?legacy:new Response("Article not found.",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
 }

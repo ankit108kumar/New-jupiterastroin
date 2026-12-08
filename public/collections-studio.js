@@ -46,7 +46,7 @@ function collectionEditorHtml(source,editor){
   holder.innerHTML=first.innerHTML;
  }
  const clean=parent=>{[...parent.childNodes].forEach(node=>{
-  if(node.nodeType===3){if(!node.nodeValue.trim())node.remove();return;}
+  if(node.nodeType===3){if(!node.nodeValue.trim()||/^[,،，;؛.·\s]+$/.test(node.nodeValue))node.remove();return;}
   if(node.nodeType!==1)return;clean(node);
   if(["P","DIV","H1","H2","H3","LI","BLOCKQUOTE"].includes(node.tagName)&&collectionIsOrphanRichBlock(node))node.remove();
  });};

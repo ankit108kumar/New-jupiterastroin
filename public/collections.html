@@ -133,7 +133,7 @@ h1{margin:0;color:#432b1a;font-size:clamp(36px,5vw,56px);line-height:1.04;letter
  const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const labels={mantra:"Mantras",story:"Ancient Stories",scripture:"Scriptures",wisdom:"Traditional Wisdom",aarti:"Aarti",chalisa:"Chalisa",stotram:"Stotram",ashtakam:"Ashtakam","puja-vidhi":"Puja Vidhi",other:"Other"};
  const artClasses=["art-two","art-three","art-four","art-five","art-six",""];
- function formatDate(value){if(!value)return "";const date=new Date(value);if(Number.isNaN(date.getTime()))return "";const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",weekday:"short",day:"numeric",month:"short",year:"numeric"}).formatToParts(date),m=Object.fromEntries(parts.map(p=>[p.type,p.value]));const now=Number(new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",year:"numeric"}).format(new Date()));return m.weekday+", "+m.day+" "+m.month+(Number(m.year)<now?" "+m.year:"");}
+ function formatDate(value){if(!value)return "";const date=new Date(value);if(Number.isNaN(date.getTime()))return "";const year=date.getFullYear(),now=new Date().getFullYear();const day=new Intl.DateTimeFormat("en-GB",{weekday:"short",day:"numeric",month:"short"}).format(date);return day+(year<now?" "+year:"");}
  function draw(){
   const q=search.value.trim().toLowerCase();
   const list=entries.filter(a=>(category==="all"||a.collection_type===category)&&(!q||(a.title+" "+a.summary+" "+a.collection_type+" "+(a.structured_data||"")).toLowerCase().includes(q)));

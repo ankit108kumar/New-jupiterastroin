@@ -27,7 +27,7 @@ async function withPublicEtag(request,response){
   return new Response(body,{status:response.status,statusText:response.statusText,headers});
 }
 function structured(value) {
-  const input=value&&typeof value==="object"&&!Array.isArray(value)?value:{}, limits={source:240,tradition:180,sanskrit:12000,transliteration:6000,translation:6000,word_meaning:10000,characters:2000,lesson:4000,scripture:240,chapter:120,verse:120,image_prompt:2000},out={};
+  const input=value&&typeof value==="object"&&!Array.isArray(value)?value:{}, limits={source:240,tradition:180,sanskrit:12000,transliteration:6000,translation:6000,word_meaning:10000,characters:2000,lesson:4000,scripture:240,chapter:120,verse:120},out={};
   for(const [key,max] of Object.entries(limits)){const v=clean(input[key],max);if(v)out[key]=v;}
   return out;
 }
