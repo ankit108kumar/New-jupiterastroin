@@ -1,6 +1,7 @@
 import { ensureCollectionSchema, seedCollectionSamples, collectionsApi, collectionPageRoute } from "./collections.js";
 import { logVisitorEvent, visitorAnalyticsApi } from "./visitor-analytics.js";
 import { sanitizeRichBody as sanitizeJaRichBody } from "./rich-content.js";
+const JA_RICH_PREFIX="JA-RICH-1:";
 const RETENTION_DAYS = 90;
 const JSON_HEADERS = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
 const AUTH_CHECK_URL = "https://script.google.com/macros/s/AKfycbx02wG3xKMKegEYNYMI-pQbmXhnPiielVJbYtPIXs0waU7150qys4Y1psaulXX1U4qx/exec";
