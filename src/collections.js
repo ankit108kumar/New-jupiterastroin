@@ -143,7 +143,7 @@ async function buildCollectionPageHtml(entry,env,url,requestHeaders=new Headers(
 
 export async function collectionPageRoute(request,env,url) {
   const slug=decodeURIComponent(url.pathname.slice("/collections/".length).replace(/\.html$/,""));
-  const generated=await readGeneratedPage(request,env,"collections",slug);
+  let generated=null;try{generated=await readGeneratedPage(request,env,"collections",slug);}catch(error){console.error("Generated collection HTML read failed; using D1 renderer",slug,error);}
   if(generated)return generated;
   const renderStartedAt=Date.now();const db=env.VISITOR_DB;if(!db)return null;await ensureCollectionSchema(db);await seedCollectionSamples(db);
   const entry=await db.prepare("SELECT * FROM collection_entries WHERE slug=? AND status='published'").bind(slug).first();
