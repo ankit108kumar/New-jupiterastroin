@@ -9,7 +9,7 @@ export function serializeRichNode(node){
  const tag=node.tagName.toLowerCase();
  if(JA_RICH_BLOCK_TAGS.includes(tag)&&orphan(node))return "";
  if(tag==="font"){const span=document.createElement("span");span.style.fontFamily=node.getAttribute("face")||"";span.style.color=node.getAttribute("color")||"";while(node.firstChild)span.append(node.firstChild);return serializeRichNode(span);}
- if(!JA_RICH_TAG_SET.has(tag))return [...node.childNodes].map(serializeNode).join("");
+ if(!JA_RICH_TAG_SET.has(tag))return [...node.childNodes].map(serializeRichNode).join("");
  if(tag==="hr")return "<hr>";
  let attrs="";
  if(JA_RICH_STYLE_TAGS.includes(tag)){
@@ -25,13 +25,13 @@ export function serializeRichNode(node){
  }
  if(tag==="a"){const href=node.getAttribute("href")||"";if(/^https?:\/\//i.test(href))attrs+=' href="'+esc(href)+'" rel="noopener noreferrer"';}
  if(tag==="br"||tag==="hr")return "<"+tag+attrs+">";
- return "<"+tag+attrs+">"+[...node.childNodes].map(serializeNode).join("")+"</"+tag+">";
+ return "<"+tag+attrs+">"+[...node.childNodes].map(serializeRichNode).join("")+"</"+tag+">";
 }
 export function serializeRichBody(root){
  const lang=JA_RICH_LANGUAGES.includes(root.lang)?' lang="'+root.lang+'"':"";
  const family=(root.style.fontFamily||"").replace(/["']/g,"").split(",")[0].trim();
  const style=/^[a-z0-9 -]{2,40}$/i.test(family)?' style="font-family:'+esc(family)+'"':"";
- return JA_RICH_PREFIX+"<div"+lang+style+">"+[...root.childNodes].filter(n=>!orphan(n)).map(serializeNode).join("")+"</div>";
+ return JA_RICH_PREFIX+"<div"+lang+style+">"+[...root.childNodes].filter(n=>!orphan(n)).map(serializeRichNode).join("")+"</div>";
 }
 export function deserializeRichBody(source,editor){
  const holder=document.createElement("div");holder.innerHTML=String(source||"");
