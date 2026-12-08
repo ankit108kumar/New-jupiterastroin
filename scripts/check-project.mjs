@@ -100,6 +100,19 @@ if (!articleCssSource.includes("background:rgba(255,250,244,.72)") ||
   errors.push("public/blogs/article.css: all article pages must use the shared translucent sticky header stripe");
 }
 const blogsSource = fs.readFileSync(path.join(publicDir, "blogs.html"), "utf8");
+const collectionsSource = fs.readFileSync(path.join(srcDir, "collections.js"), "utf8");
+const collectionsListingSource = fs.readFileSync(path.join(publicDir, "collections.html"), "utf8");
+if (!collectionsSource.includes("thumbnail_image_url TEXT NOT NULL DEFAULT") ||
+    !collectionsSource.includes("thumbnail_image_url,featured_image_position") ||
+    !collectionsListingSource.includes("a.thumbnail_image_url||a.featured_image_url")) {
+  errors.push("collection entries and public collection cards must persist and prefer a separate thumbnail URL");
+}
+if (!workerSource.includes('thumbnailKey="blogs/"+hash+"/thumbnail.webp"') ||
+    !workerSource.includes('thumbnail_image_url IN (?,?,?)') ||
+    !workerSource.includes('gracePeriodHours:24')) {
+  errors.push("src/worker.js: R2 thumbnail objects must be included in reference-aware delayed deletion");
+}
+
 if (!blogsSource.includes("a.featured_image_position") ||
     !blogsSource.includes("transform:scale('+fp.zoom+')") ||
     !blogsSource.includes("object-position:") ||
