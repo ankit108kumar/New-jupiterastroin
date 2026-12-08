@@ -23,7 +23,11 @@ export function serializeRichNode(node){
   const lang=node.getAttribute("lang");if(JA_RICH_LANGUAGES.includes(lang))attrs+=' lang="'+lang+'"';
   if(tag==="td"||tag==="th")for(const key of ["colspan","rowspan"]){const n=Number(node.getAttribute(key));if(Number.isInteger(n)&&n>=1&&n<=JA_RICH_CELL_SPAN_MAX)attrs+=" "+key+'="'+n+'"';}
  }
- if(tag==="a"){const href=node.getAttribute("href")||"";if(/^https?:\/\//i.test(href))attrs+=' href="'+esc(href)+'" rel="noopener noreferrer"';}
+ if(tag==="a"){const href=node.getAttribute("href")||"";if(/^https?:\/\//i.test(href)||/^#ja-fn-[a-z0-9-]+(?:-ref)?$/i.test(href))attrs+=' href="'+esc(href)+'" rel="noopener noreferrer"';}
+ if(tag==="div"&&["note","important","warning"].includes(node.getAttribute("data-ja-callout")))attrs+=' data-ja-callout="'+node.getAttribute("data-ja-callout")+'"';
+ if(tag==="ol"&&node.hasAttribute("data-ja-footnotes"))attrs+=' data-ja-footnotes="1"';
+ if(tag==="li"&&node.hasAttribute("data-ja-footnote"))attrs+=' data-ja-footnote="1"';
+ const id=node.getAttribute("id")||"";if(/^ja-fn-[a-z0-9-]+$/i.test(id))attrs+=' id="'+id+'"';
  if(tag==="br"||tag==="hr")return "<"+tag+attrs+">";
  return "<"+tag+attrs+">"+[...node.childNodes].map(serializeRichNode).join("")+"</"+tag+">";
 }
