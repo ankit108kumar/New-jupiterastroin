@@ -306,12 +306,14 @@ body{min-height:100vh;display:flex;flex-direction:column}.top{flex:none}.wrap{fl
 </footer>
 <script type="module">
 import { renderMarkdownSource } from "./rich-content.js";
-import { serializeRichBody, deserializeRichBody } from "./rich-content-core.js";
+import { serializeRichBody, deserializeRichBody, serializeRichNode } from "./rich-content-core.js";
+import { JA_RICH_PREFIX } from "./rich-content-spec.js";
 const $=id=>document.getElementById(id);let accountEmail="",role="contributor",articles=[],editingId=null,expectedUpdatedAt=null,saveDraftRequested=false,seoIssues=[];
 const fields=["title","slug","category","author","excerpt","body"];let featuredImageUrl="",thumbnailImageUrl="",pendingImageFile=null,featuredPosition={x:50,y:50,zoom:1};
 function msg(text,error=false){$("notice").textContent=text;$("notice").className="status show"+(error?" error":"");}
 async function api(path,options={}){const res=await fetch(path,{...options,credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json",...options.headers}});const data=await res.json().catch(()=>({error:"Unexpected server response."}));if(res.status===401){showSignedOut();throw new Error(data.error||"Your Jupiter Astro session has expired. Please sign in again.");}if(!res.ok)throw new Error(data.error||"Request failed.");return data;}
 function escapeHtml(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function jaRichNode(node){return serializeRichNode(node);}
 function jaRichBody(root){return serializeRichBody(root);}
 function jaEditorHtml(source,editor){return deserializeRichBody(source,editor);}
 
