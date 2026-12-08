@@ -73,6 +73,7 @@ collectionApplyEditorTools();
 document.querySelectorAll("[data-collection-command]").forEach(button=>{button.addEventListener("mousedown",event=>event.preventDefault());button.addEventListener("click",()=>{
  const editor=$("collectionBodyEditor");editor.focus();const command=button.dataset.collectionCommand;
  if(command==="createLink"){const url=prompt("Enter the link URL (https://…)");if(url&&/^https?:\/\//i.test(url))document.execCommand("createLink",false,url);}
+ else if(command==="insertTable")collectionInsertTable(editor);
  else document.execCommand(command,false,button.dataset.value||null);
  syncCollectionEditor();
 });});
