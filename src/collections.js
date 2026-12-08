@@ -9,7 +9,7 @@ export async function ensureCollectionSchema(db) {
 }
 const clean = (v,n) => String(v ?? "").trim().slice(0,n);
 const slugify = v => String(v || "entry").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,90) || "entry";
-const reply = (data,status=200) => new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
+const reply = (data,status=200,extraHeaders={}) => new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store",...extraHeaders}});
 function structured(value) {
   const input=value&&typeof value==="object"&&!Array.isArray(value)?value:{}, limits={source:240,tradition:180,sanskrit:12000,transliteration:6000,translation:6000,word_meaning:10000,characters:2000,lesson:4000,scripture:240,chapter:120,verse:120},out={};
   for(const [key,max] of Object.entries(limits)){const v=clean(input[key],max);if(v)out[key]=v;}
@@ -38,8 +38,8 @@ export async function collectionsApi(request,env,url,auth,cleanupMedia) {
   const db=env.VISITOR_DB;if(!db)return reply({ok:false,error:"Collections database is unavailable."},503);
   await ensureCollectionSchema(db);await seedCollectionSamples(db);
   const p=url.pathname,m=request.method;
-  if(p==="/api/collections"&&m==="GET"){const r=await db.prepare("SELECT id,slug,title,collection_type,summary,structured_data,author,status,created_at,updated_at,published_at,featured_image_url,featured_image_position,image_alt FROM collection_entries WHERE status='published' ORDER BY published_at DESC,created_at DESC").all();return reply({ok:true,entries:r.results||[]});}
-  if(p.startsWith("/api/collections/")&&m==="GET"){const slug=decodeURIComponent(p.slice("/api/collections/".length));const a=await db.prepare("SELECT * FROM collection_entries WHERE slug=? AND status='published'").bind(slug).first();return a?reply({ok:true,entry:{...a,body:sanitizeCollectionRichBody(a.body)}}):reply({ok:false,error:"Collection entry not found."},404);}
+  if(p==="/api/collections"&&m==="GET"){const r=await db.prepare("SELECT id,slug,title,collection_type,summary,structured_data,author,status,created_at,updated_at,published_at,featured_image_url,featured_image_position,image_alt FROM collection_entries WHERE status='published' ORDER BY published_at DESC,created_at DESC").all();return reply({ok:true,entries:r.results||[]},200,{"Cache-Control":"public, max-age=60, stale-while-revalidate=300"});}
+  if(p.startsWith("/api/collections/")&&m==="GET"){const slug=decodeURIComponent(p.slice("/api/collections/".length));const a=await db.prepare("SELECT * FROM collection_entries WHERE slug=? AND status='published'").bind(slug).first();return a?reply({ok:true,entry:{...a,body:sanitizeCollectionRichBody(a.body)}},200,{"Cache-Control":"public, max-age=60, stale-while-revalidate=300"}):reply({ok:false,error:"Collection entry not found."},404);}
   if(!p.startsWith("/api/cms/collections"))return reply({ok:false,error:"Not found."},404);
   let user;try{user=await auth.protectedResearchIdentity(request,env);}catch(e){console.error("Collections session validation failed",e);return reply({ok:false,error:"Unable to validate your Jupiter Astro session."},503);}
   if(!user)return reply({ok:false,error:"Your Jupiter Astro session has expired. Please sign in again."},401);
@@ -89,6 +89,6 @@ export async function collectionPageRoute(request,env,url) {
   html=html.replace(/<title>[^<]*<\/title>/i,"<title>"+title+" | Jupiter Astro</title>");
   html=html.replace(/<meta name="description" content="[^"]*">/i,'<meta name="description" content="'+description+'">');
   html=html.replace("</head>",'<link rel="canonical" href="'+canonical+'"><meta property="og:type" content="article"><meta property="og:site_name" content="Jupiter Astro"><meta property="og:title" content="'+title+'"><meta property="og:description" content="'+description+'"><meta property="og:url" content="'+canonical+'">'+(image?'<meta property="og:image" content="'+image+'"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="'+image+'">':'<meta name="twitter:card" content="summary">')+'<meta name="twitter:title" content="'+title+'"><meta name="twitter:description" content="'+description+'"><script type="application/ld+json">'+structured+'</script><script id="collection-entry-data" type="application/json">'+payload+'</script></head>');
-  const headers=new Headers(asset.headers);headers.set("Content-Type","text/html; charset=utf-8");headers.set("Cache-Control","public, max-age=60");
+  const headers=new Headers(asset.headers);headers.set("Content-Type","text/html; charset=utf-8");headers.set("Cache-Control","public, max-age=60, stale-while-revalidate=300");
   return new Response(html,{status:200,headers});
 }
