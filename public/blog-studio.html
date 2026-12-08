@@ -501,7 +501,7 @@ function openCropEditor(bitmap,file=null,sourceBlob=null){
 }
 function closeCropEditor(){$("cropModal").classList.add("hidden");unlockCropPageScroll();if(cropBitmap){cropBitmap.close?.();cropBitmap=null;}cropSourceFile=null;cropSourceBlob=null;cropDragging=false;}
 async function blobFromCanvas(canvas,type="image/webp",quality=.86){let blob=await new Promise(resolve=>canvas.toBlob(resolve,type,quality));if(!blob||blob.type!==type)blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.88));if(!blob)throw new Error("Could not prepare the cropped image.");return blob;}
-async function createCmsThumbnail(bitmap){for(const maxSide of [960,720,560]){const scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));canvas.getContext("2d",{alpha:false}).drawImage(bitmap,0,0,canvas.width,canvas.height);for(const quality of [.76,.64]){const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",quality));if(blob&&blob.type==="image/webp"&&blob.size<=512*1024)return blob;}}throw new Error("Could not create a WebP thumbnail within the 512 KB limit.");}
+async function createCmsThumbnail(bitmap){for(const maxSide of [960,720,560]){const scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));canvas.getContext("2d").drawImage(bitmap,0,0,canvas.width,canvas.height);for(const quality of [.76,.64]){const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",quality));if(blob&&blob.type==="image/webp"&&blob.size<=512*1024)return blob;}}throw new Error("Could not create a WebP thumbnail within the 512 KB limit.");}
 async function uploadCroppedImage(){
  if(!cropBitmap||!cropSourceBlob)return;const status=$("imageStatus");$("applyCrop").disabled=true;
  try{
@@ -509,7 +509,7 @@ async function uploadCroppedImage(){
   const baseScale=Math.max(cropCanvas.width/cropBitmap.width,cropRectHeight/cropBitmap.height)*cropScale;
   const imageW=cropBitmap.width*baseScale,imageH=cropBitmap.height*baseScale;
   const pos={x:Math.max(0,Math.min(100,(cropOffsetX/(cropCanvas.width-imageW||1))*100)),y:Math.max(0,Math.min(100,((cropOffsetY-cropRectTop)/(cropRectHeight-imageH||1))*100)),zoom:cropScale};
-  featuredPosition=pos;thumbnailImageUrl=featuredImageUrl;
+  featuredPosition=pos;
   if(pendingImageFile){
    const sourceCanvas=document.createElement("canvas");sourceCanvas.width=cropBitmap.width;sourceCanvas.height=cropBitmap.height;sourceCanvas.getContext("2d").drawImage(cropBitmap,0,0);const original=await blobFromCanvas(sourceCanvas);if(original.size>5*1024*1024)throw new Error("Optimised full-frame image exceeds the 5 MB upload limit.");const thumbnail=await createCmsThumbnail(cropBitmap);const form=new FormData();form.append("featured",original,"featured.webp");form.append("thumbnail",thumbnail,"thumbnail.webp");
    status.textContent="Uploading full-frame image…";
