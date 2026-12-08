@@ -9,9 +9,9 @@ function decodeHtml(value) {
     .replace(/&quot;/gi, '"')
     .replace(/&lt;/gi, "<")
     .replace(/&gt;/gi, ">")
-    .replace(/&#(\\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
     .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
-    .replace(/\\s+/g, " ")
+    .replace(/\s+/g, " ")
     .trim();
 }
 
@@ -21,10 +21,14 @@ function textMatch(html, expression) {
 }
 
 function metaContent(html, key) {
-  const escaped = key.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\$&");
-  const match = String(html).match(new RegExp('<meta\\b(?=[^>]*(?:name|property)=["\\']' + escaped + '["\\'])[^>]*content=["\\']([^"\\']*)["\\'][^>]*>', "i"))
-    || String(html).match(new RegExp('<meta\\b(?=[^>]*content=["\\']([^"\\']*)["\\'])[^>]*(?:name|property)=["\\']' + escaped + '["\\'][^>]*>', "i"));
-  return match ? decodeHtml(match[1]) : "";
+  for (const match of String(html).matchAll(/<meta\b[^>]*>/gi)) {
+    const tag = match[0];
+    const name = (tag.match(/\b(?:name|property)\s*=\s*["']([^"']+)["']/i) || [])[1] || "";
+    if (name.toLowerCase() !== key.toLowerCase()) continue;
+    const content = (tag.match(/\bcontent\s*=\s*["']([^"']*)["']/i) || [])[1];
+    if (content != null) return decodeHtml(content);
+  }
+  return "";
 }
 
 function parseDate(value) {
@@ -34,8 +38,9 @@ function parseDate(value) {
 }
 
 function bylineDate(html) {
-  const block = (String(html).match(/<[^>]+class=["'][^"']*\\bbyline\\b[^"']*["'][^>]*>([\\s\\S]*?)<\\/[^>]+>/i) || [])[1] || "";
-  const spans = [...block.matchAll(/<span\\b[^>]*>([\\s\\S]*?)<\\/span>/gi)].map(match => decodeHtml(match[1].replace(/<[^>]*>/g, " ")));
+  const block = (String(html).match(/<div\b[^>]*class=["'][^"']*\bbyline\b[^"']*["'][^>]*>([\s\S]*?)<\/div>/i) || [])[1] || "";
+  const spans = [...block.matchAll(/<span\b[^>]*>([\s\S]*?)<\/span>/gi)]
+    .map(match => decodeHtml(match[1].replace(/<[^>]*>/g, " ")));
   for (const value of spans) {
     const parsed = parseDate(value);
     if (parsed) return parsed;
@@ -44,29 +49,29 @@ function bylineDate(html) {
 }
 
 function internalBlogImage(html) {
-  const candidate = metaContent(html, "og:image") || textMatch(html, /<img\\b[^>]*src=["']([^"']+)["']/i);
-  if (/^\\/media\\/blogs\\/[A-Za-z0-9_-]{8,80}\\/featured\\.(?:webp|jpg)$/i.test(candidate)) return candidate;
+  const candidate = metaContent(html, "og:image") || textMatch(html, /<img\b[^>]*src=["']([^"']+)["']/i);
+  if (/^\/media\/blogs\/[A-Za-z0-9_-]{8,80}\/featured\.(?:webp|jpg)$/i.test(candidate)) return candidate;
   return "";
 }
 
 export function parseLegacyBlogHtml(html, slug, now = new Date().toISOString()) {
   const source = String(html ?? "");
-  const title = textMatch(source, /<h1\\b[^>]*>([\\s\\S]*?)<\\/h1>/i);
+  const title = textMatch(source, /<h1\b[^>]*>([\s\S]*?)<\/h1>/i);
   if (!title) throw new Error("Legacy article has no H1 title.");
-  const excerpt = textMatch(source, /<p\\b[^>]*class=["'][^"']*\\bdek\\b[^"']*["'][^>]*>([\\s\\S]*?)<\\/p>/i)
+  const excerpt = textMatch(source, /<p\b[^>]*class=["'][^"']*\bdek\b[^"']*["'][^>]*>([\s\S]*?)<\/p>/i)
     || metaContent(source, "description");
-  const eyebrow = textMatch(source, /<p\\b[^>]*class=["'][^"']*\\beyebrow\\b[^"']*["'][^>]*>([\\s\\S]*?)<\\/p>/i);
+  const eyebrow = textMatch(source, /<p\b[^>]*class=["'][^"']*\beyebrow\b[^"']*["'][^>]*>([\s\S]*?)<\/p>/i);
   const category = eyebrow.includes("·") ? eyebrow.split("·").slice(1).join("·").trim() : "General";
-  const author = textMatch(source, /<span\\b[^>]*class=["'][^"']*\\bauthor\\b[^"']*["'][^>]*>([\\s\\S]*?)<\\/span>/i) || "Author Name";
+  const author = textMatch(source, /<span\b[^>]*class=["'][^"']*\bauthor\b[^"']*["'][^>]*>([\s\S]*?)<\/span>/i) || "Author Name";
 
-  const contentStart = source.search(/<div\\b[^>]*class=["'][^"']*\\barticle-content\\b[^"']*["'][^>]*>/i);
+  const contentStart = source.search(/<div\b[^>]*class=["'][^"']*\barticle-content\b[^"']*["'][^>]*>/i);
   if (contentStart < 0) throw new Error("Legacy article content container is missing.");
-  const openTag = source.slice(contentStart).match(/^<div\\b[^>]*>/i)?.[0] || "";
+  const openTag = source.slice(contentStart).match(/^<div\b[^>]*>/i)?.[0] || "";
   const bodyStart = contentStart + openTag.length;
   const bodyEnd = source.toLowerCase().lastIndexOf("</div></article>");
   if (bodyEnd < bodyStart) throw new Error("Legacy article content container is incomplete.");
-  let bodyHtml = source.slice(bodyStart, bodyEnd)
-    .replace(/<div\\b[^>]*class=["'][^"']*\\barticle-bottom\\b[^"']*["'][^>]*>[\\s\\S]*?<\\/div>/i, "")
+  const bodyHtml = source.slice(bodyStart, bodyEnd)
+    .replace(/<div\b[^>]*class=["'][^"']*\barticle-bottom\b[^"']*["'][^>]*>[\s\S]*?<\/div>/i, "")
     .trim();
   if (!bodyHtml) throw new Error("Legacy article body is empty.");
   if (bodyHtml.length > 100000 - JA_RICH_PREFIX.length) throw new Error("Legacy article body exceeds the CMS rich-content limit.");
@@ -80,12 +85,12 @@ export function parseLegacyBlogHtml(html, slug, now = new Date().toISOString()) 
   const updatedAt = parseDate(metaContent(source, "article:modified_time"))
     || parseDate(metaContent(source, "dateModified"))
     || publishedAt;
-  const rawTitle = (source.match(/<title\\b[^>]*>([\\s\\S]*?)<\\/title>/i) || [])[1] || title;
-  const seoTitle = decodeHtml(rawTitle).replace(/\\s*\\|\\s*Jupiter Astro\\s*$/i, "").trim();
+  const rawTitle = (source.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || title;
+  const seoTitle = decodeHtml(rawTitle).replace(/\s*\|\s*Jupiter Astro\s*$/i, "").trim();
   const seoDescription = metaContent(source, "description") || excerpt;
   const seoKeywords = metaContent(source, "keywords");
   const image = internalBlogImage(source);
-  const imageAlt = textMatch(source, /<img\\b[^>]*alt=["']([^"']*)["'][^>]*>/i);
+  const imageAlt = textMatch(source, /<img\b[^>]*alt=["']([^"']*)["'][^>]*>/i);
 
   return {
     slug, title, excerpt, category: category || "General", author, body,
