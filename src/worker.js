@@ -166,6 +166,8 @@ let blogSchemaReady=null;
 async function ensureBlogSchema(db){
  if(!blogSchemaReady)blogSchemaReady=(async()=>{
   await db.prepare(BLOG_SCHEMA).run();
+  await db.prepare("CREATE TABLE IF NOT EXISTS blog_slug_tombstones (slug TEXT PRIMARY KEY, retired_at TEXT NOT NULL)").run();
+  await db.prepare("CREATE TABLE IF NOT EXISTS blog_migration_state (migration_key TEXT PRIMARY KEY, completed_at TEXT NOT NULL)").run();
   const columns=[["featured_image_url","TEXT NOT NULL DEFAULT ''"],["thumbnail_image_url","TEXT NOT NULL DEFAULT ''"],["image_alt","TEXT NOT NULL DEFAULT ''"],["image_prompt","TEXT NOT NULL DEFAULT ''"],["seo_title","TEXT NOT NULL DEFAULT ''"],["seo_description","TEXT NOT NULL DEFAULT ''"],["seo_keywords","TEXT NOT NULL DEFAULT ''"],["featured_image_position","TEXT NOT NULL DEFAULT '{\"x\":50,\"y\":50,\"zoom\":1}'"],["thumbnail_image_position","TEXT NOT NULL DEFAULT '{\"x\":50,\"y\":50,\"zoom\":1}'"]];
   for(const [name,type] of columns){try{await db.prepare("ALTER TABLE blog_articles ADD COLUMN "+name+" "+type).run();}catch(error){if(!String(error).toLowerCase().includes("duplicate column"))throw error;}}
  })().catch(error=>{blogSchemaReady=null;throw error;});
