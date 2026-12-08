@@ -1,3 +1,5 @@
+import { JA_RICH_PREFIX } from "./rich-content-spec.js";
+import { sanitizeRichBody } from "./rich-content-sanitize.js";
 const escapeMarkdownHtml = value => String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function renderInlineMarkdown(value){
  return escapeMarkdownHtml(value)
@@ -9,7 +11,7 @@ function renderInlineMarkdown(value){
 }
 export function renderMarkdownSource(value){
  const source=String(value??"");
- if(source.startsWith("JA-RICH-1:"))return source.slice("JA-RICH-1:".length);
+ if(source.startsWith(JA_RICH_PREFIX))return sanitizeRichBody(source).slice(JA_RICH_PREFIX.length);
  const blocks=source.replace(/\r\n?/g,"\n").trim().split(/\n{2,}/).filter(Boolean);
  return blocks.map(block=>{
   const lines=block.split("\n"),first=lines[0].trim();
