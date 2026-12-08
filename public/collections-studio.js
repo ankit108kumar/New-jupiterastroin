@@ -9,7 +9,8 @@ const COLLECTION_RICH_TAGS=new Set(["p","div","span","h1","h2","h3","strong","b"
 function collectionHexColor(value){const m=String(value||"").match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);return m?"#"+[m[1],m[2],m[3]].map(v=>Number(v).toString(16).padStart(2,"0")).join(""):value;}
 function collectionIsOrphanRichBlock(node){
  const text=String(node?.textContent??node?.nodeValue??"").replace(/\u00a0/g," ").trim();
- return !text||/^[,،，;؛.·]+$/.test(text);
+ // Punctuation is content, not an orphan. Remove only genuinely empty blocks.
+ return !text;
 }
 function collectionRichNode(node){
  if(node.nodeType===3)return collectionEscapeHtml(node.nodeValue);
