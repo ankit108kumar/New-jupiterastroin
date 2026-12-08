@@ -136,6 +136,8 @@ export async function collectionPageRoute(request,env,url) {
   html=html.replace('<article class="article-card" id="collectionArticle"><div class="collection-loading">Loading collection entry…</div></article>','<article class="article-card" id="collectionArticle" data-ssr-rendered="true">'+renderCollectionEntryMarkup(safeEntry)+'</article>');
   html=html.replace(/<meta name="description" content="[^"]*">/i,'<meta name="description" content="'+description+'">');
   html=html.replace("</head>",'<link rel="canonical" href="'+canonical+'"><meta property="og:type" content="article"><meta property="og:site_name" content="Jupiter Astro"><meta property="og:title" content="'+title+'"><meta property="og:description" content="'+description+'"><meta property="og:url" content="'+canonical+'">'+(image?'<meta property="og:image" content="'+image+'"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="'+image+'">':'<meta name="twitter:card" content="summary">')+'<meta name="twitter:title" content="'+title+'"><meta name="twitter:description" content="'+description+'"><script type="application/ld+json">'+structured+'</script><script id="collection-entry-data" type="application/json">'+payload+'</script></head>');
+  const contextMenuScript='<script>(function(){document.addEventListener("contextmenu",function(event){event.preventDefault();},true);})();</script>';
+  html=html.includes("</body>")?html.replace(/<\/body>/i,contextMenuScript+"</body>"):html+contextMenuScript;
   const headers=new Headers(asset.headers);headers.set("Content-Type","text/html; charset=utf-8");headers.set("Cache-Control",PUBLIC_REVALIDATION);
   return withPublicEtag(request,new Response(html,{status:200,headers}));
 }
