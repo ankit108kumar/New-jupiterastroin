@@ -165,7 +165,7 @@ $("collectionForm").addEventListener("submit",async event=>{
   await loadEntries();if(!editingId||role!=="editor")clearForm();else if(result.status==="published"&&result.slug)notice("Published. View: /collections/"+result.slug+".html");
  }catch(error){notice(error.message,true);}finally{button.disabled=false;saveDraftRequested=false;button.textContent=editingId?"Save collection entry":(role==="editor"?"Publish entry":"Submit for approval");}
 });
-$("collectionNew").addEventListener("click",clearForm);
+$("collectionNew").addEventListener("click",()=>{clearForm();clearCollectionRecovery();});
 $("collectionDelete").addEventListener("click",async()=>{
  if(role!=="editor"||!editingId)return;const entry=entries.find(x=>x.id===editingId);if(!entry||!confirm("Delete this collection entry permanently?\n\n"+entry.title+"\n\nThis cannot be undone."))return;
  const button=$("collectionDelete");button.disabled=true;try{await api("/api/cms/collections/"+editingId,{method:"DELETE"});clearForm();await loadEntries();notice("Collection entry deleted.");}catch(error){notice(error.message,true);}finally{button.disabled=false;}
