@@ -59,7 +59,7 @@
  }
  const embedded=document.getElementById("collection-entry-data");
  if(embedded){try{const entry=JSON.parse(embedded.textContent);if(entry&&entry.slug){if(root.dataset.ssrRendered!=="true")render(entry);}else throw new Error("Invalid embedded collection data.");}catch(error){root.innerHTML='<div class="collection-error">This collection entry could not be displayed.<p><a href="/collections.html">Return to Collections</a></p></div>';}}
- else fetch("/api/collections/"+encodeURIComponent(slug),{credentials:"same-origin",cache:"no-store"}).then(r=>r.ok?r.json():Promise.reject(new Error("This collection entry could not be found."))).then(data=>render(data.entry)).catch(error=>{root.innerHTML='<div class="collection-error">'+esc(error.message||"Unable to load this collection entry.")+'<p><a href="/collections.html">Return to Collections</a></p></div>';});
+ else fetch("/api/collections/"+encodeURIComponent(slug),{credentials:"same-origin"}).then(r=>r.ok?r.json():Promise.reject(new Error("This collection entry could not be found."))).then(data=>render(data.entry)).catch(error=>{root.innerHTML='<div class="collection-error">'+esc(error.message||"Unable to load this collection entry.")+'<p><a href="/collections.html">Return to Collections</a></p></div>';});
 })();
 </script>
 </body>
