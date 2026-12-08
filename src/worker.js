@@ -2,6 +2,7 @@ import { ensureCollectionSchema, seedCollectionSamples, collectionsApi, collecti
 import { logVisitorEvent, visitorAnalyticsApi } from "./visitor-analytics.js";
 import { sanitizeRichBody as sanitizeJaRichBody, renderMarkdownBody } from "./rich-content.js";
 import { readGeneratedPage, storeGeneratedPage, deleteGeneratedPage } from "./published-pages.js";
+import { parseLegacyBlogHtml } from "./legacy-blog-migration.js";
 const JA_RICH_PREFIX="JA-RICH-1:";
 const RETENTION_DAYS = 90;
 const JSON_HEADERS = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
@@ -130,6 +131,47 @@ async function admin(request,env,url) {
   if(!BLOG_EDITORS.has(String(identity.email||"").trim().toLowerCase()))return json({ok:false,error:"Visitor Analytics is restricted to authorised editors."},403);
   const analyticsResponse=await visitorAnalyticsApi(request,env,url);
   if(analyticsResponse)return analyticsResponse;
+
+  if(url.pathname==="/api/admin/published-page-inventory"&&request.method==="GET"){
+    if(!env.BLOG_MEDIA)return json({ok:false,error:"BLOG_MEDIA R2 binding is unavailable."},503);
+    try{
+      await ensureBlogSchema(env.VISITOR_DB);await ensureCollectionSchema(env.VISITOR_DB);
+      const [blogs,collections]=await Promise.all([
+        env.VISITOR_DB.prepare("SELECT slug FROM blog_articles WHERE status='published' ORDER BY slug").all(),
+        env.VISITOR_DB.prepare("SELECT slug FROM collection_entries WHERE status='published' ORDER BY slug").all()
+      ]);
+      async function inventory(prefix,rows){
+        const d1Slugs=(rows.results||[]).map(row=>String(row.slug)),d1Set=new Set(d1Slugs),r2Slugs=new Set();
+        let cursor=null,truncated=false,scanned=0;
+        do{
+          const page=await env.BLOG_MEDIA.list({prefix,limit:1000,...(cursor?{cursor}:{})});
+          for(const object of page.objects||[]){
+            const key=String(object.key||"");
+            if(!key.startsWith(prefix)||!key.endsWith(".html"))continue;
+            const slug=key.slice(prefix.length,-5);
+            if(slug&&/^[a-z0-9-]+$/.test(slug))r2Slugs.add(slug);
+          }
+          scanned+=page.objects?.length||0;truncated=!!page.truncated;cursor=page.cursor||null;
+          if(scanned>=10000&&truncated)break;
+        }while(truncated&&cursor);
+        const r2ListComplete=!truncated;
+        const r2Array=[...r2Slugs].sort();
+        return {
+          publishedD1Count:d1Set.size,generatedR2Count:r2Slugs.size,matchedCount:[...d1Set].filter(slug=>r2Slugs.has(slug)).length,
+          missingGeneratedKeys:[...d1Set].filter(slug=>!r2Slugs.has(slug)).sort(),
+          orphanedGeneratedKeys:r2Array.filter(slug=>!d1Set.has(slug)),
+          r2ListComplete,objectsScanned:scanned
+        };
+      }
+      const [blogInventory,collectionInventory]=await Promise.all([
+        inventory("generated-pages/blogs/",blogs),inventory("generated-pages/collections/",collections)
+      ]);
+      return json({ok:true,generatedAt:new Date().toISOString(),blogs:blogInventory,collections:collectionInventory});
+    }catch(error){
+      console.error("Published page inventory failed",error);
+      return json({ok:false,error:"Could not complete the D1/R2 inventory.",detail:String(error&&error.message||error).slice(0,300)},503);
+    }
+  }
   if(url.pathname==="/api/admin/visitor-stats"){
     const [totals,countries]=await Promise.all([
       env.VISITOR_DB.prepare(`SELECT COUNT(*) total_visits,COUNT(DISTINCT visitor_id) unique_visitors,COUNT(DISTINCT country) countries,COUNT(DISTINCT CASE WHEN visitor_id IN (SELECT visitor_id FROM visitor_events GROUP BY visitor_id HAVING COUNT(*)>1) THEN visitor_id END) returning_visitors FROM visitor_events`).first(),
@@ -169,6 +211,7 @@ async function ensureBlogSchema(db){
   await db.prepare(BLOG_SCHEMA).run();
   await db.prepare("CREATE TABLE IF NOT EXISTS blog_slug_tombstones (slug TEXT PRIMARY KEY, retired_at TEXT NOT NULL)").run();
   await db.prepare("CREATE TABLE IF NOT EXISTS blog_migration_state (migration_key TEXT PRIMARY KEY, completed_at TEXT NOT NULL)").run();
+  await db.prepare("CREATE TABLE IF NOT EXISTS blog_legacy_migration_items (slug TEXT PRIMARY KEY,status TEXT NOT NULL CHECK(status IN ('imported','already_present','tombstoned','failed')),attempts INTEGER NOT NULL DEFAULT 0,last_error TEXT NOT NULL DEFAULT '',imported_at TEXT,updated_at TEXT NOT NULL)").run();
   await db.prepare("CREATE TABLE IF NOT EXISTS blog_media_deletion_queue (object_key TEXT PRIMARY KEY, scheduled_at TEXT NOT NULL)").run();
   const columns=[["is_draft","INTEGER NOT NULL DEFAULT 0"],["featured_image_url","TEXT NOT NULL DEFAULT ''"],["thumbnail_image_url","TEXT NOT NULL DEFAULT ''"],["image_alt","TEXT NOT NULL DEFAULT ''"],["image_prompt","TEXT NOT NULL DEFAULT ''"],["seo_title","TEXT NOT NULL DEFAULT ''"],["seo_description","TEXT NOT NULL DEFAULT ''"],["seo_keywords","TEXT NOT NULL DEFAULT ''"],["featured_image_position","TEXT NOT NULL DEFAULT '{\"x\":50,\"y\":50,\"zoom\":1}'"],["thumbnail_image_position","TEXT NOT NULL DEFAULT '{\"x\":50,\"y\":50,\"zoom\":1}'"]];
   for(const [name,type] of columns){try{await db.prepare("ALTER TABLE blog_articles ADD COLUMN "+name+" "+type).run();}catch(error){if(!String(error).toLowerCase().includes("duplicate column"))throw error;}}
@@ -340,26 +383,40 @@ function renderBlogPage(a){
  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="'+canonical+'"><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2"><meta name="description" content="'+description+'"><meta name="keywords" content="'+keywords+'"><title>'+pageTitle+' | Jupiter Astro</title><meta property="og:type" content="article"><meta property="og:site_name" content="Jupiter Astro"><meta property="og:title" content="'+pageTitle+'"><meta property="og:description" content="'+description+'"><meta property="og:url" content="'+canonical+'">'+(imageAbs?'<meta property="og:image" content="'+imageAbs+'"><meta property="og:image:alt" content="'+alt+'">':'')+'<meta name="twitter:card" content="'+(imageAbs?"summary_large_image":"summary")+'"><meta name="twitter:title" content="'+pageTitle+'"><meta name="twitter:description" content="'+description+'">'+(imageAbs?'<meta name="twitter:image" content="'+imageAbs+'">':'')+'<script type="application/ld+json">'+jsonLd+'</script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/header.css?v=2"><link rel="stylesheet" href="/blogs/article.css"><link rel="stylesheet" href="/footer.css?v=1"></head><body><header class="ja-site-header"><a class="ja-brand" href="/" aria-label="Jupiter Astro home"><img class="ja-brand-mark" src="/favicon.svg" alt=""><span class="ja-brand-name">Jupiter Astro</span></a><nav class="ja-header-nav" aria-label="Article navigation"><a href="/blogs.html">Back to Blogs</a></nav></header><main class="article-shell"><article class="article-card"><header class="article-head"><div class="article-meta-row"><p class="eyebrow">Jupiter Astro Journal · '+escBlog(a.category)+' · '+escBlog(a.author)+'</p><p class="date-label">'+(updated?"Last updated":"Published on")+' : '+date+'</p></div><h1>'+escBlog(a.title)+'</h1><p class="dek">'+escBlog(a.excerpt)+'</p></header>'+(image?'<figure class="article-hero"><img style="object-position:'+featuredPos.x+'% '+featuredPos.y+'%;transform:scale('+featuredPos.zoom+');transform-origin:'+featuredPos.x+'% '+featuredPos.y+'%" src="'+image+'" alt="'+alt+'" loading="eager" fetchpriority="high" decoding="async" onerror="this.onerror=null;this.src=\'/images/jupiter-astro-blog-default.svg\';"></figure>':'')+'<div class="article-content"><div class="reader-content">'+renderBlogMarkdown(a.body)+'</div><div class="article-bottom"><a href="/blogs.html">← Back to all articles</a><a href="/blogs.html#explore">Explore more articles →</a></div></div></article></main><footer class="ja-site-footer" aria-label="Jupiter Astro footer"><span class="ja-footer-copy">© 2026 Jupiter Astro. All rights reserved.</span><nav class="ja-footer-links" aria-label="Footer navigation"><a href="/about">About</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/disclaimer">Disclaimer</a><a href="/contact">Contact</a></nav></footer>'+readerControlsMarkup+'</body></html>';
 }
 
+
 async function seedLegacyBlogs(db,request,env){
-  const completed=await db.prepare("SELECT migration_key FROM blog_migration_state WHERE migration_key=?").bind("legacy-static-blogs-v1").first();if(completed)return;
-  const slugs=["understanding-planetary-transits","reading-a-birth-chart","shadbala-planetary-strength","systematic-transit-analysis","nakshatras-and-padas","technology-in-astrological-practice","introduction-to-divisional-charts"];
+ const slugs=["understanding-planetary-transits","reading-a-birth-chart","shadbala-planetary-strength","systematic-transit-analysis","nakshatras-and-padas","technology-in-astrological-practice","introduction-to-divisional-charts"];
  for(const slug of slugs){
-  if(await db.prepare("SELECT slug FROM blog_slug_tombstones WHERE slug=?").bind(slug).first())continue;
+  const previous=await db.prepare("SELECT status,attempts FROM blog_legacy_migration_items WHERE slug=?").bind(slug).first();
+  if(previous&&previous.status!=="failed")continue;
+  const attempts=Number(previous?.attempts||0)+1,now=new Date().toISOString();
+  const record=async(status,error="",importedAt=null)=>{
+   await db.prepare("INSERT INTO blog_legacy_migration_items(slug,status,attempts,last_error,imported_at,updated_at) VALUES(?,?,?,?,?,?) ON CONFLICT(slug) DO UPDATE SET status=excluded.status,attempts=excluded.attempts,last_error=excluded.last_error,imported_at=excluded.imported_at,updated_at=excluded.updated_at")
+    .bind(slug,status,attempts,String(error||"").slice(0,500),importedAt,now).run();
+  };
   try{
-   const existing=await db.prepare("SELECT id FROM blog_articles WHERE slug=?").bind(slug).first();if(existing)continue;
-   const u=new URL("/blogs/"+slug+".html",request.url),res=await env.ASSETS.fetch(new Request(u.toString()));if(!res.ok)continue;
-   const html=await res.text(),get=(re)=>{const m=html.match(re);return m?m[1].replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/\s+/g," ").trim():"";};
-   const title=get(/<h1>([\s\S]*?)<\/h1>/i),excerpt=get(/<p class="dek">([\s\S]*?)<\/p>/i),category=get(/<p class="eyebrow">[\s\S]*?·\s*([\s\S]*?)<\/p>/i),author=get(/<span class="author">([\s\S]*?)<\/span>/i)||"Author Name";
-   const content=(html.match(/<div class="article-content">([\s\S]*?)<div class="article-note">/i)||[])[1]||"";
-   const sections=[...content.matchAll(/<h2>([\s\S]*?)<\/h2>\s*<p>([\s\S]*?)<\/p>/gi)];
-   const body=sections.map(x=>"# "+x[1].replace(/<[^>]*>/g,"").trim()+"\n\n"+x[2].replace(/<[^>]*>/g,"").replace(/&amp;/g,"&").replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&lt;/g,"<").replace(/&gt;/g,">").trim()).join("\n\n");
-   if(!title||!body)continue;
-   const now=new Date().toISOString();
-   await db.prepare("INSERT OR IGNORE INTO blog_articles(slug,title,excerpt,category,author,body,status,pinned,created_by_email,created_at,updated_at,published_at) VALUES(?,?,?,?,?,?, 'published',0,'migration@jupiterastro.in',?,?,?)").bind(slug,title,excerpt,category||"General",author,body,now,now,now).run();
-  }catch(e){console.error("Legacy blog import skipped",slug,e);}
+   if(await db.prepare("SELECT slug FROM blog_slug_tombstones WHERE slug=?").bind(slug).first()){
+    await record("tombstoned");continue;
+   }
+   const existing=await db.prepare("SELECT id FROM blog_articles WHERE slug=?").bind(slug).first();
+   if(existing){await record("already_present","",null);continue;}
+   const assetUrl=new URL("/blogs/"+slug+".html",request.url);
+   const response=await env.ASSETS.fetch(new Request(assetUrl.toString()));
+   if(!response.ok)throw new Error("Legacy static asset returned HTTP "+response.status+".");
+   const article=parseLegacyBlogHtml(await response.text(),slug,now);
+   await db.prepare("INSERT OR IGNORE INTO blog_articles(slug,title,excerpt,category,author,body,status,pinned,created_by_email,created_at,updated_at,published_at,featured_image_url,thumbnail_image_url,image_alt,seo_title,seo_description,seo_keywords) VALUES(?,?,?,?,?,?, 'published',0,'migration@jupiterastro.in',?,?,?,?,?,?,?,?,?)")
+    .bind(article.slug,article.title,article.excerpt,article.category,article.author,article.body,article.created_at,article.updated_at,article.published_at,article.featured_image_url,article.thumbnail_image_url,article.image_alt,article.seo_title,article.seo_description,article.seo_keywords).run();
+   const imported=await db.prepare("SELECT id FROM blog_articles WHERE slug=?").bind(slug).first();
+   if(!imported)throw new Error("D1 did not retain the imported article.");
+   await record("imported","",now);
+  }catch(error){
+   const message=String(error&&error.message||error||"Unknown migration error");
+   console.error("Legacy blog import failed; slug remains retryable",slug,message);
+   try{await record("failed",message,null);}catch(stateError){console.error("Could not persist legacy blog migration failure",slug,stateError);}
+  }
  }
- await db.prepare("INSERT OR IGNORE INTO blog_migration_state(migration_key,completed_at) VALUES(?,?)").bind("legacy-static-blogs-v1",new Date().toISOString()).run();
 }
+
 
 function inspectUploadedImageDimensions(bytes,type){
  const d=new Uint8Array(bytes),u24=i=>d[i]|(d[i+1]<<8)|(d[i+2]<<16);
