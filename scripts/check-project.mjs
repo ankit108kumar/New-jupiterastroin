@@ -156,6 +156,25 @@ if (!workerSource.includes("const BLOG_SCHEMA=`") ||
     !workerSource.includes(`DEFAULT '{"x":50,"y":50,"zoom":1}'`)) {
   errors.push("src/worker.js: BLOG_SCHEMA must use a valid template literal and preserve image-position defaults");
 }
+
+const collectionsPageSource = fs.readFileSync(path.join(publicDir, "collections.html"), "utf8");
+const collectionEntryTemplateSource = fs.readFileSync(path.join(publicDir, "collection-entry.html"), "utf8");
+const collectionsModuleSource = fs.readFileSync(path.join(srcDir, "collections.js"), "utf8");
+if (!workerSource.includes('public, max-age=60, stale-while-revalidate=300') ||
+    !collectionsModuleSource.includes('public, max-age=60, stale-while-revalidate=300')) {
+  errors.push("public content: public blog and collection responses must use short-lived browser caching with stale-while-revalidate");
+}
+if (collectionsPageSource.includes('fetch("/api/collections",{credentials:"same-origin",cache:"no-store"})')) {
+  errors.push("public/collections.html: public collection listing must allow browser HTTP caching");
+}
+if (!collectionsModuleSource.includes('data-ssr-rendered="true"') ||
+    !collectionEntryTemplateSource.includes('root.dataset.ssrRendered!=="true"')) {
+  errors.push("collection pages: article content must be server-rendered and must not be rebuilt on the client");
+}
+if (!collectionsModuleSource.includes('function renderCollectionEntryMarkup(entry)')) {
+  errors.push("src/collections.js: server-side collection article renderer is missing");
+}
+
 const wranglerConfig = JSON.parse(fs.readFileSync(path.join(root, "wrangler.jsonc"), "utf8"));
 if (!Object.prototype.hasOwnProperty.call(wranglerConfig, "previews")) {
   errors.push("wrangler.jsonc: Cloudflare preview configuration is missing");
