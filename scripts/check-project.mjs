@@ -57,8 +57,23 @@ if (!workerSource.includes('request.method==="DELETE"') ||
 }
 
 if (!workerSource.includes("Only authorised editors")) errors.push("src/worker.js: CMS editor authorization guard is missing");
+const generatedPagesSource = fs.readFileSync(path.join(srcDir, "published-pages.js"), "utf8");
+if (!workerSource.includes('readGeneratedPage(request,env,"blogs",slug)') ||
+    !workerSource.includes('storeGeneratedPage(env,"blogs",slug,renderBlogPage(published)') ||
+    !workerSource.includes('deleteGeneratedPage(env,"blogs",a.slug)') ||
+    !generatedPagesSource.includes('generated-pages/') ||
+    !generatedPagesSource.includes('X-JA-Page-Source') ||
+    !generatedPagesSource.includes('If-None-Match')) {
+  errors.push("published blogs: HTML must be generated into R2 at publication/update, served from R2, and safely invalidated");
+}
 const collectionSource = fs.readFileSync(path.join(srcDir, "collections.js"), "utf8");
 if (!collectionSource.includes("rawBody.length>100000") || !collectionSource.includes("Collection content exceeds the 100,000-character limit")) errors.push("src/collections.js: collection API must reject oversized bodies before sanitisation can truncate them");
+if (!collectionSource.includes('readGeneratedPage(request,env,"collections",slug)') ||
+    !collectionSource.includes('storeGeneratedPage(env,"collections",slug,rendered.html') ||
+    !collectionSource.includes('deleteGeneratedPage(env,"collections",entry.slug)') ||
+    !collectionSource.includes('data-ssr-rendered="true"')) {
+  errors.push("published collections: HTML must be generated into R2 at publication/update, served from R2, and safely invalidated");
+}
 const collectionStudioSource = fs.readFileSync(path.join(publicDir, "collections-studio.js"), "utf8");
 if (!collectionStudioSource.includes("editingId,expectedUpdatedAt,featuredImageUrl,thumbnailImageUrl,featuredPosition") || !collectionStudioSource.includes("loadEntry(id);expectedUpdatedAt=d.expectedUpdatedAt")) errors.push("public/collections-studio.js: collection recovery must retain record identity, concurrency token and image metadata");
 const tableActionsSource = fs.readFileSync(path.join(publicDir, "rich-content-actions.js"), "utf8");
@@ -207,7 +222,7 @@ if (!Object.prototype.hasOwnProperty.call(wranglerConfig, "previews")) {
   errors.push("wrangler.jsonc: Cloudflare preview configuration is missing");
 }
 
-const richContentTests = spawnSync(process.execPath, ["--experimental-default-type=module", "--test", "tests/rich-content.test.mjs", "tests/rich-content-table-grid.test.mjs"], { encoding: "utf8" });
+const richContentTests = spawnSync(process.execPath, ["--experimental-default-type=module", "--test", "tests/rich-content.test.mjs", "tests/rich-content-table-grid.test.mjs", "tests/published-pages.test.mjs"], { encoding: "utf8" });
 if (richContentTests.status !== 0) errors.push("rich-content regression tests: " + (richContentTests.stderr || richContentTests.stdout).trim());
 
 console.log("Checked " + checked.length + " source files.");
