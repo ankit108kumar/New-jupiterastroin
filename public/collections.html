@@ -140,7 +140,7 @@ h1{margin:0;color:#432b1a;font-size:clamp(36px,5vw,56px);line-height:1.04;letter
   grid.innerHTML=list.map((a,i)=>{
    let data={};try{data=JSON.parse(a.structured_data||"{}")}catch{}
    let fp={x:50,y:50,zoom:1};try{const p=JSON.parse(a.featured_image_position||"{}"),num=(v,d)=>Number.isFinite(Number(v))?Number(v):d;fp={x:Math.max(0,Math.min(100,num(p.x,50))),y:Math.max(0,Math.min(100,num(p.y,50))),zoom:Math.max(1,Math.min(3,num(p.zoom,1)))};}catch{}
-   const imageUrl=a.featured_image_url||"/images/jupiter-astro-blog-default.svg";const visual='<img style="object-position:'+fp.x+'% '+fp.y+'%;transform:scale('+fp.zoom+');transform-origin:'+fp.x+'% '+fp.y+'%" src="'+esc(imageUrl)+'" alt="'+esc(a.image_alt||"Jupiter Astro collection image")+'" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=\'/images/jupiter-astro-blog-default.svg\'">';
+   const imageUrl=a.thumbnail_image_url||a.featured_image_url||"/images/jupiter-astro-blog-default.svg";const visual='<img style="object-position:'+fp.x+'% '+fp.y+'%;transform:scale('+fp.zoom+');transform-origin:'+fp.x+'% '+fp.y+'%" src="'+esc(imageUrl)+'" alt="'+esc(a.image_alt||"Jupiter Astro collection image")+'" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=\'/images/jupiter-astro-blog-default.svg\'">';
    const source=data.source||data.tradition||data.scripture||"";
    const date=formatDate(a.published_at||a.created_at);
    const meta=(source?esc(source)+(date?' <span class="byline-separator" aria-hidden="true">·</span>':''):"")+(date?'<time datetime="'+esc((a.published_at||a.created_at||"").slice(0,10))+'">'+esc(date)+'</time>':"");

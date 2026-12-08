@@ -100,11 +100,24 @@ if (!articleCssSource.includes("background:rgba(255,250,244,.72)") ||
   errors.push("public/blogs/article.css: all article pages must use the shared translucent sticky header stripe");
 }
 const blogsSource = fs.readFileSync(path.join(publicDir, "blogs.html"), "utf8");
+const collectionsSource = fs.readFileSync(path.join(srcDir, "collections.js"), "utf8");
+const collectionsListingSource = fs.readFileSync(path.join(publicDir, "collections.html"), "utf8");
+if (!collectionsSource.includes("thumbnail_image_url TEXT NOT NULL DEFAULT") ||
+    !collectionsSource.includes("thumbnail_image_url,featured_image_position") ||
+    !collectionsListingSource.includes("a.thumbnail_image_url||a.featured_image_url")) {
+  errors.push("collection entries and public collection cards must persist and prefer a separate thumbnail URL");
+}
+if (!workerSource.includes('thumbnailKey="blogs/"+hash+"/thumbnail.webp"') ||
+    !workerSource.includes('thumbnail_image_url IN (?,?,?)') ||
+    !workerSource.includes('gracePeriodHours:24')) {
+  errors.push("src/worker.js: R2 thumbnail objects must be included in reference-aware delayed deletion");
+}
+
 if (!blogsSource.includes("a.featured_image_position") ||
     !blogsSource.includes("transform:scale('+fp.zoom+')") ||
     !blogsSource.includes("object-position:") ||
     !blogsSource.includes("aspect-ratio:4.1/1") ||
-    blogsSource.includes("thumbnail_image_url") ||
+    !blogsSource.includes("a.thumbnail_image_url||a.featured_image_url") ||
     blogsSource.includes("card-art:before") ||
     blogsSource.includes("card-art:after") ||
     blogsSource.includes('class="featured"')) {
@@ -128,14 +141,17 @@ if (!studioSource.includes('class="image-display-previews hidden"') ||
     studioSource.includes("editSquarePosition") ||
     studioSource.includes("thumbnailPosition") ||
     studioSource.includes("thumbnail-image-stage") ||
-    studioSource.includes('form.append("thumbnail"')) {
+    !studioSource.includes("async function createCmsThumbnail(bitmap)") ||
+    !studioSource.includes('form.append("thumbnail",thumbnail,"thumbnail.webp")')) {
   errors.push("public/blog-studio.html: only a conditional single-banner preview and single-image upload workflow should remain");
 }
-if (!workerSource.includes('const form=await request.formData(),featured=form.get("featured");') ||
+if (!workerSource.includes('const form=await request.formData(),featured=form.get("featured"),thumbnail=form.get("thumbnail");') ||
     !workerSource.includes('key="blogs/"+hash+"/featured."+extension') ||
+    !workerSource.includes('const thumbnailKey="blogs/"+hash+"/thumbnail.webp"') ||
     !workerSource.includes('env.BLOG_MEDIA.put(key,bytes') ||
-    !workerSource.includes('thumbnailImageUrl:featuredImageUrl')) {
-  errors.push("src/worker.js: new blog image uploads must store one banner object and retain only a legacy thumbnail URL alias");
+    !workerSource.includes('env.BLOG_MEDIA.put(thumbnailKey,thumbnailBytes') ||
+    !workerSource.includes('thumbnailImageUrl')) {
+  errors.push("src/worker.js: new blog image uploads must store a separate validated R2 thumbnail object and return its URL");
 }
 
 if (!studioSource.includes("function initializeCropEditor()") ||
