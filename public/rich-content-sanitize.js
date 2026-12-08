@@ -34,6 +34,8 @@ export function sanitizeRichBody(value,max=100000){
   if(tag==="div"||tag==="blockquote"){const callout=(attrs.match(/\bdata-ja-callout\s*=\s*["'](note|important|warning)["']/i)||[])[1];if(callout)safe+=' data-ja-callout="'+callout.toLowerCase()+'"';}
   if(tag==="ol"&&/\bdata-ja-footnotes\b/i.test(attrs))safe+=' data-ja-footnotes="1"';
   if(tag==="li"&&/\bdata-ja-footnote\b/i.test(attrs))safe+=' data-ja-footnote="1"';
+  if(tag==="details"&&/data-ja-references/.test(attrs))safe+=' data-ja-references="1"';
+  if(tag==="div"){const block=(attrs.match(/data-ja-block="(definition|verse|example|takeaway|quotation|source)"/i)||[])[1];if(block)safe+=' data-ja-block="'+block.toLowerCase()+'"';}
   if(tag==="td"||tag==="th"){
    for(const match of attrs.matchAll(/\b(colspan|rowspan)\s*=\s*["']([0-9]+)["']/gi)){
     const number=Number(match[2]);
