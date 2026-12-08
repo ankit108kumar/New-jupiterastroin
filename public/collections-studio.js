@@ -1,6 +1,7 @@
 import { renderMarkdownSource } from "./rich-content.js";
 import { serializeRichBody, deserializeRichBody, serializeRichNode } from "./rich-content-core.js";
-import { JA_RICH_PREFIX } from "./rich-content-spec.js";\nimport { installRichContentEnhancements } from "./rich-content-actions.js";
+import { JA_RICH_PREFIX } from "./rich-content-spec.js";
+import { installRichContentEnhancements } from "./rich-content-actions.js";
 const COLLECTION_RICH_PREFIX=JA_RICH_PREFIX;
 const $=id=>document.getElementById(id);
 let role="contributor",entries=[],editingId=null,expectedUpdatedAt=null,saveDraftRequested=false,currentEmail="",featuredImageUrl="",thumbnailImageUrl="",featuredPosition={x:50,y:50,zoom:1},activeMode="blog";
