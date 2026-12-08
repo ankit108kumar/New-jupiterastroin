@@ -86,6 +86,26 @@ if (!collectionStudioSource.includes("editingId,expectedUpdatedAt,featuredImageU
 const tableActionsSource = fs.readFileSync(path.join(publicDir, "rich-content-actions.js"), "utf8");
 if (!tableActionsSource.includes("buildLogicalTableGrid(rows)") || !tableActionsSource.includes("Array.from(table.rows)") || !tableActionsSource.includes("document.createTextNode(\" \")")) errors.push("public/rich-content-actions.js: table operations must use logical grid positions and preserve merged-cell text separation");
 const studioSource = fs.readFileSync(path.join(publicDir, "blog-studio.html"), "utf8");
+const collectionsStudioSource = fs.readFileSync(path.join(publicDir, "collections-studio.js"), "utf8");
+const richActionsSource = fs.readFileSync(path.join(publicDir, "rich-content-actions.js"), "utf8");
+const articleToolbarStart = studioSource.indexOf('aria-label="Article formatting"');
+const collectionToolbarStart = studioSource.indexOf('aria-label="Collection entry formatting"');
+const articleToolbarEnd = studioSource.indexOf('</div><div class="content-count" aria-live="polite"><span id="wordCount">', articleToolbarStart);
+const collectionToolbarEnd = studioSource.indexOf('</div><div class="content-count" aria-live="polite"><span id="collectionWordCount">', collectionToolbarStart);
+const articleToolbarMarkup = studioSource.slice(articleToolbarStart, articleToolbarEnd);
+const collectionToolbarMarkup = studioSource.slice(collectionToolbarStart, collectionToolbarEnd);
+const toolbarLabels = markup => [...markup.matchAll(/<button[^>]*aria-label="([^"]+)"[^>]*>/g)].map(match => match[1]);
+if (articleToolbarStart < 0 || collectionToolbarStart < 0 ||
+    JSON.stringify(toolbarLabels(articleToolbarMarkup)) !== JSON.stringify(toolbarLabels(collectionToolbarMarkup)) ||
+    !studioSource.includes('.editor-toolbar-row .ribbon-line{display:contents!important}') ||
+    !studioSource.includes('flex-wrap:wrap!important') ||
+    !studioSource.includes('border:1px solid rgba(107,126,153,.25)!important') ||
+    !studioSource.includes('border-color:rgba(69,112,183,.62)') ||
+    !richActionsSource.includes('.editor-toolbar-row .ribbon-toolbar') ||
+    collectionsStudioSource.includes('installCollectionToolbar();')) {
+  errors.push("Blog Studio and Collections Studio must share the same continuous-flow ribbon controls with interactive button borders and no duplicate academic toolbar");
+}
+
 if (!studioSource.includes('data-media-delete=') ||
     !studioSource.includes('method:"DELETE"') ||
     !studioSource.includes('featuredImageUrl:im.featuredImageUrl') ||
