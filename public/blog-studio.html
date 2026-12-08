@@ -203,7 +203,23 @@ body{min-height:100vh;display:flex;flex-direction:column}.top{flex:none}.wrap{fl
 .rich-editor sup,.rich-editor sub{font-size:.75em!important;line-height:0!important}
 .rich-editor hr{border:0;border-top:1px solid rgba(125,83,48,.28);margin:28px 0!important}
 .rich-editor :lang(hi),.rich-editor :lang(sa){font-family:"Noto Serif Devanagari","Noto Sans Devanagari","Nirmala UI","Mangal",serif}
-</style></head>
+</style>
+<style>
+.rich-editor table{width:100%;border-collapse:collapse;margin:16px 0;table-layout:auto}
+.rich-editor th,.rich-editor td{min-width:76px;padding:8px 10px;border:1px solid rgba(125,83,48,.28);vertical-align:top}
+.rich-editor th{background:rgba(247,231,212,.8);font-weight:750}
+.rich-editor figure{margin:18px auto;max-width:100%;text-align:center}
+.rich-editor figure img{display:block;max-width:100%;height:auto;max-height:620px;margin:0 auto;border-radius:10px}
+.rich-editor figcaption{margin-top:7px;color:#806e5d;font-size:11px;text-align:center}
+.rich-editor details{margin:16px 0;padding:12px 14px;border:1px solid rgba(125,83,48,.22);border-radius:10px;background:rgba(255,250,242,.7)}
+.rich-editor details>summary{cursor:pointer;font-weight:750;color:#684522}
+.rich-editor details[open]>summary{margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.rich-editor [data-ja-block]{margin:16px 0;padding:13px 16px;border:1px solid rgba(153,111,66,.25);border-left:4px solid #b77a3d;border-radius:10px;background:rgba(248,239,226,.72)}
+.rich-editor [data-ja-block]>:first-child{margin-top:0}
+.rich-editor [data-ja-block]>:last-child{margin-bottom:0}
+.ja-rich-action{white-space:nowrap}
+</style>
+</head>
 <body>
 <header class="top"><a class="brand ja-brand" href="/" aria-label="Jupiter Astro home"><img class="ja-brand-mark" src="/favicon.svg" alt=""><span class="ja-brand-name">Jupiter Astro</span></a><nav class="toplinks"><a href="/blogs.html">View public blogs</a><a href="/collections.html">View collections</a><a href="/">Home</a><button id="signout" class="hidden">Sign out</button></nav></header>
 <main class="wrap"><section class="panel"><div class="workspace-top"><h3 class="workspace-heading">Editorial Workspace</h3><div id="authorPill" class="author-pill hidden" aria-live="polite"><span class="author-pill-label">Approved Editor</span><span id="authorEmail" class="author-pill-email"></span></div></div><p id="welcome" class="workspace-status hidden" aria-live="polite">Checking your sign-in status…</p>
