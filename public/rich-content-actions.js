@@ -16,7 +16,9 @@ function tableAction(editor,action,onChange){
  if(action==="column-right"){
   const boundary=endColumn;
   for(const tr of rows){
-   const cells=Array.from(tr.cells);let handled=false;
+   const rowIndex=rows.indexOf(tr),cells=Array.from(tr.cells),left=mapping.grid[rowIndex]?.[boundary-1],rightAtBoundary=mapping.grid[rowIndex]?.[boundary];
+   if(left&&left===rightAtBoundary){const p=mapping.placements.get(left);if(p?.row===rowIndex)left.setAttribute("colspan",String(p.colSpan+1));continue;}
+   let handled=false;
    for(const candidate of cells){
     const p=mapping.placements.get(candidate);if(!p)continue;
     const cellEnd=p.column+p.colSpan;
@@ -36,14 +38,14 @@ function tableAction(editor,action,onChange){
  }
  if(action==="merge-right"){
   const right=mapping.grid[rowIndex]?.[endColumn],rightPosition=right&&mapping.placements.get(right);
-  if(!right||!rightPosition||rightPosition.row!==rowIndex||rightPosition.column!==endColumn){alert("There is no unmerged adjacent cell to the right.");return;}
+  if(!right||!rightPosition||rightPosition.row!==rowIndex||rightPosition.column!==endColumn||rightPosition.rowSpan!==position.rowSpan){alert("There is no unmerged adjacent cell with a matching row span to the right.");return;}
   if(cell.textContent.trim()&&right.textContent.trim())cell.append(document.createTextNode(" "));
   while(right.firstChild)cell.append(right.firstChild);
   cell.setAttribute("colspan",String(Math.min(100,position.colSpan+rightPosition.colSpan)));right.remove();
  }
  if(action==="split-right"){
   if(position.colSpan<2){alert("This cell is not horizontally merged.");return;}
-  cell.setAttribute("colspan",String(position.colSpan-1));const fresh=$(cell.tagName==="TH"?"th":"td");fresh.innerHTML="<br>";cell.after(fresh);
+  cell.setAttribute("colspan",String(position.colSpan-1));const fresh=$(cell.tagName==="TH"?"th":"td");fresh.innerHTML="<br>";if(position.rowSpan>1)fresh.setAttribute("rowspan",String(position.rowSpan));cell.after(fresh);
  }
  if(action==="header"){const next=$(cell.tagName==="TH"?"td":"th");next.innerHTML=cell.innerHTML;for(const attr of ["colspan","rowspan","style"])if(cell.hasAttribute(attr))next.setAttribute(attr,cell.getAttribute(attr));cell.replaceWith(next);}
  editor.focus();onChange();
