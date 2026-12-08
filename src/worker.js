@@ -90,7 +90,7 @@ async function withPublicEtag(request,response){
  headers.set("Cache-Control",PUBLIC_REVALIDATION);
  headers.set("ETag",etag);
  const supplied=(request.headers.get("If-None-Match")||"").split(",").map(value=>value.trim());
- if(supplied.includes("*")||supplied.some(value=>value===etag||value.replace(/^W\\//,"")===etag)){
+ if(supplied.includes("*")||supplied.some(value=>value===etag||(value.startsWith("W/")?value.slice(2):value)===etag)){
   headers.delete("Content-Length");
   return new Response(null,{status:304,headers});
  }
@@ -574,6 +574,7 @@ async function disableSiteContextMenu(response){
  if(!response||response.status===304||!response.headers.get("content-type")?.toLowerCase().includes("text/html"))return response;
  const html=await response.text();
  const script='<script>(function(){document.addEventListener("contextmenu",function(event){event.preventDefault();},true);})();</script>';
+ if(html.includes(script))return new Response(html,{status:response.status,statusText:response.statusText,headers:response.headers});
  const updated=html.includes("</body>")?html.replace(/<\/body>/i,script+"</body>"):html+script;
  const headers=new Headers(response.headers);headers.delete("Content-Length");headers.delete("Content-Encoding");headers.delete("ETag");
  return new Response(updated,{status:response.status,statusText:response.statusText,headers});
@@ -640,11 +641,11 @@ export default {
   if(url.pathname.startsWith("/api/blogs")||url.pathname.startsWith("/api/collections")||url.pathname.startsWith("/api/cms/"))return blogApi(request,env,url);
   if(url.pathname.startsWith("/api/admin/"))return admin(request,env,url);
   const track=navigation(request,url),id=track?visitorId(request):null;
-  if(request.method==="GET"&&/^\/collections\/[a-z0-9-]+\.html$/.test(url.pathname)){const dynamic=await collectionPageRoute(request,env,url).catch(e=>{console.error("Collection page route failed",e);return new Response("Collection entry unavailable.",{status:503});});if(dynamic){const guardedDynamic=await disableSiteContextMenu(dynamic);if(track&&dynamic.ok&&env.VISITOR_DB)ctx.waitUntil(log(request,env,url,id).catch(e=>console.error("Visitor log failed",e)));if(track&&!hasCookie(request)){const headers=new Headers(dynamic.headers);headers.append("Set-Cookie",`ja_vid=${id}; Path=/; Max-Age=7776000; Secure; HttpOnly; SameSite=Lax`);return new Response(guardedDynamic.body,{status:guardedDynamic.status,statusText:guardedDynamic.statusText,headers});}return guardedDynamic;}}
+  if(request.method==="GET"&&/^\/collections\/[a-z0-9-]+\.html$/.test(url.pathname)){const dynamic=await collectionPageRoute(request,env,url).catch(e=>{console.error("Collection page route failed",e);return new Response("Collection entry unavailable.",{status:503});});if(dynamic){const guardedDynamic=await disableSiteContextMenu(dynamic);if(track&&(dynamic.ok||dynamic.status===304)&&env.VISITOR_DB)ctx.waitUntil(log(request,env,url,id).catch(e=>console.error("Visitor log failed",e)));if(track&&!hasCookie(request)){const headers=new Headers(dynamic.headers);headers.append("Set-Cookie",`ja_vid=${id}; Path=/; Max-Age=7776000; Secure; HttpOnly; SameSite=Lax`);return new Response(guardedDynamic.body,{status:guardedDynamic.status,statusText:guardedDynamic.statusText,headers});}return guardedDynamic;}}
   if(request.method==="GET"&&/^\/blogs\/[a-z0-9-]+\.html$/.test(url.pathname)){
    const dynamic=await cmsPublishedPage(request,env,url).catch(e=>{console.error("CMS page render failed",e);return null;});
-   if(dynamic){const isRenderedBlog=dynamic.headers.get("content-type")?.toLowerCase().includes("text/html")&&dynamic.headers.get("cache-control")?.includes("max-age=60");const guardedDynamic=isRenderedBlog?dynamic:await disableSiteContextMenu(dynamic);
-    if(track&&dynamic.ok&&env.VISITOR_DB)ctx.waitUntil(log(request,env,url,id).catch(e=>console.error("Visitor log failed",e)));
+   if(dynamic){const isRenderedBlog=dynamic.headers.get("content-type")?.toLowerCase().includes("text/html")&&dynamic.headers.get("cache-control")?.includes("must-revalidate");const guardedDynamic=isRenderedBlog?dynamic:await disableSiteContextMenu(dynamic);
+    if(track&&(dynamic.ok||dynamic.status===304)&&env.VISITOR_DB)ctx.waitUntil(log(request,env,url,id).catch(e=>console.error("Visitor log failed",e)));
     if(track&&!hasCookie(request)){const headers=new Headers(guardedDynamic.headers);headers.append("Set-Cookie",`ja_vid=${id}; Path=/; Max-Age=7776000; Secure; HttpOnly; SameSite=Lax`);return new Response(guardedDynamic.body,{status:guardedDynamic.status,statusText:guardedDynamic.statusText,headers});}
     return guardedDynamic;
    }
