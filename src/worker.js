@@ -285,7 +285,7 @@ async function sessionEndpoint(request,env){
 }
 
 const cleanBlog=(v,n)=>String(v??"").trim().slice(0,n);
-function safeBlogThumbnailUrl(featuredUrl,thumbnailUrl){const featured=String(featuredUrl||"").match(/^\\/media\\/blogs\\/([A-Za-z0-9_-]{8,80})\\/featured\\.(?:webp|jpg)$/),thumbnail=String(thumbnailUrl||"").match(/^\\/media\\/blogs\\/([A-Za-z0-9_-]{8,80})\\/thumbnail\\.webp$/);return featured&&thumbnail&&featured[1]===thumbnail[1]?String(thumbnailUrl):"";}
+function safeBlogThumbnailUrl(featuredUrl,thumbnailUrl){const featured=String(featuredUrl||"").split("/"),thumbnail=String(thumbnailUrl||"").split("/");return featured.length===5&&thumbnail.length===5&&featured[1]==="media"&&thumbnail[1]==="media"&&featured[2]==="blogs"&&thumbnail[2]==="blogs"&&/^[A-Za-z0-9_-]{8,80}$/.test(featured[3])&&featured[3]===thumbnail[3]&&/^featured\.(?:webp|jpg)$/.test(featured[4])&&thumbnail[4]==="thumbnail.webp"?String(thumbnailUrl):"";}
 const slugBlog=s=>String(s||"article").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,90)||"article";
 const escBlog=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function inlineBlog(s){return s.replace(/&lt;u&gt;(.*?)&lt;\/u&gt;/g,"<u>$1</u>").replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>").replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" rel="noopener noreferrer">$1</a>');}
