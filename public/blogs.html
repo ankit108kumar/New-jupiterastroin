@@ -149,7 +149,7 @@ h1{margin:0;color:#432b1a;font-size:clamp(36px,5vw,56px);line-height:1.04;letter
   if(!value)return "";
   const raw=String(value).trim();
   let date;
-  const match=raw.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);
+  const match=raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
   if(match) date=new Date(Number(match[1]),Number(match[2])-1,Number(match[3]));
   else date=new Date(raw);
   if(Number.isNaN(date.getTime()))return "";
@@ -163,9 +163,9 @@ h1{margin:0;color:#432b1a;font-size:clamp(36px,5vw,56px);line-height:1.04;letter
   const q=search.value.trim().toLowerCase();
   const list=articles.filter(a=>(category==="all"||String(a.category||"").toLowerCase()===category)&&(!q||(a.title+" "+a.excerpt+" "+a.category+" "+a.author).toLowerCase().includes(q)));
   grid.innerHTML=list.map((a,i)=>{
-   const cardImage=a.featured_image_url||"";
+   const cardImage=a.featured_image_url||"/images/jupiter-astro-blog-default.svg";
    let fp={x:50,y:50,zoom:1};try{const p=JSON.parse(a.featured_image_position||"{}"),num=(v,d)=>Number.isFinite(Number(v))?Number(v):d;fp={x:Math.max(0,Math.min(100,num(p.x,50))),y:Math.max(0,Math.min(100,num(p.y,50))),zoom:Math.max(1,Math.min(3,num(p.zoom,1)))};}catch{}
-   const visual=cardImage?'<img style="object-position:'+fp.x+'% '+fp.y+'%;transform:scale('+fp.zoom+');transform-origin:'+fp.x+'% '+fp.y+'%" src="'+esc(cardImage)+'" alt="'+esc(a.image_alt||"Jupiter Astro article banner")+'" loading="lazy" decoding="async">' : '';
+   const visual=cardImage?'<img style="object-position:'+fp.x+'% '+fp.y+'%;transform:scale('+fp.zoom+');transform-origin:'+fp.x+'% '+fp.y+'%" src="'+esc(cardImage)+'" alt="'+esc(a.image_alt||"Jupiter Astro article banner")+'" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=\'/images/jupiter-astro-blog-default.svg\'">' : '';
    const date=formatCardDate(a.published_at||a.created_at);
    const byline=esc(a.author)+(date?' <span class="byline-separator" aria-hidden="true">·</span><time datetime="'+esc((a.published_at||a.created_at||"").slice(0,10))+'">'+esc(date)+'</time>':'');
    return '<a class="blog-card" data-category="'+esc(String(a.category||"General").toLowerCase())+'" data-search="'+esc((a.title+" "+a.excerpt+" "+a.category+" "+a.author).toLowerCase())+'" href="/blogs/'+encodeURIComponent(a.slug)+'.html" aria-label="Read '+esc(a.title)+'"><div class="card-art '+artClasses[i%artClasses.length]+' has-image'+'" aria-hidden="true">'+visual+'</div><div class="card-body"><p class="card-category">'+esc(a.category||"General")+'</p><h3>'+esc(a.title)+'</h3><p class="card-byline">'+byline+'</p></div></a>';

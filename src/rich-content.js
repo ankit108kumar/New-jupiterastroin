@@ -40,3 +40,7 @@ export function sanitizeRichBody(value,max=100000){
  html=html.replace(/<(p|div|h1|h2|h3|li|blockquote)\b[^>]*>\s*<\/\1>/gi,"");
  return JA_RICH_PREFIX+html;
 }
+
+
+import { renderMarkdownSource } from "../public/rich-content.js";
+export function renderMarkdownBody(value){const source=String(value??"");if(source.startsWith(JA_RICH_PREFIX))return sanitizeRichBody(source).slice(JA_RICH_PREFIX.length);return renderMarkdownSource(source);}

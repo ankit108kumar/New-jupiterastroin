@@ -33,3 +33,22 @@ test("leaves legacy non-rich text unchanged", () => {
   const input = "A plain-text paragraph.\n\nSecond paragraph.";
   assert.equal(sanitizeRichBody(input), input);
 });
+
+
+test("shared Markdown renderer preserves punctuation and renders horizontal rules and tables", async () => {
+  const { renderMarkdownBody } = await import("../src/rich-content.js");
+  const output = renderMarkdownBody("A punctuation mark: ,\n\n---\n\n| Term | Meaning |\n| --- | --- |\n| Graha | Planet |");
+  assert.match(output, /<p>A punctuation mark: ,<\/p>/);
+  assert.match(output, /<hr>/);
+  assert.match(output, /<table>/);
+  assert.match(output, /<th>Term<\/th>/);
+  assert.match(output, /<td>Planet<\/td>/);
+});
+
+test("shared Markdown renderer retains numbered lists and escapes HTML", async () => {
+  const { renderMarkdownBody } = await import("../src/rich-content.js");
+  const output = renderMarkdownBody("1. First\n2. Second\n\n<script>alert(1)</script>");
+  assert.match(output, /<ol><li>First<\/li><li>Second<\/li><\/ol>/);
+  assert.ok(!output.includes("<script>"));
+  assert.ok(output.includes("&lt;script&gt;"));
+});
