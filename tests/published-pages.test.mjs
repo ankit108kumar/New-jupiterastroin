@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { webcrypto } from "node:crypto";
+globalThis.crypto ??= webcrypto;
 import { generatedPageKey, matchesPageEtag, readGeneratedPage, storeGeneratedPage, deleteGeneratedPage } from "../src/published-pages.js";
 
 test("generated page keys are isolated by content type and slug", () => {
