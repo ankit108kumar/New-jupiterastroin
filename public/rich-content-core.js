@@ -11,6 +11,7 @@ export function serializeRichNode(node){
  if(tag==="font"){const span=document.createElement("span");span.style.fontFamily=node.getAttribute("face")||"";span.style.color=node.getAttribute("color")||"";while(node.firstChild)span.append(node.firstChild);return serializeRichNode(span);}
  if(!JA_RICH_TAG_SET.has(tag))return [...node.childNodes].map(serializeRichNode).join("");
  if(tag==="hr")return "<hr>";
+ if(tag==="img"){const src=node.getAttribute("src")||"";if(!/^\/media\/blogs\/[A-Za-z0-9_-]{8,80}\/featured\.(?:webp|jpg)$/i.test(src))return "";return "<img src=\""+esc(src)+"\" alt=\""+esc(node.getAttribute("alt")||"")+"\">";}
  let attrs="";
  if(JA_RICH_STYLE_TAGS.includes(tag)){
   const st=node.style,parts=[];
@@ -28,9 +29,11 @@ export function serializeRichNode(node){
  if(tag==="a"){const href=node.getAttribute("href")||"";if(/^https?:\/\//i.test(href)||/^#ja-fn-[a-z0-9-]+(?:-ref)?$/i.test(href))attrs+=' href="'+esc(href)+'" rel="noopener noreferrer"';}
  if((tag==="div"||tag==="blockquote")&&["note","important","warning"].includes(node.getAttribute("data-ja-callout")))attrs+=' data-ja-callout="'+node.getAttribute("data-ja-callout")+'"';
  if(tag==="ol"&&node.hasAttribute("data-ja-footnotes"))attrs+=' data-ja-footnotes="1"';
+ if(tag==="details"&&node.hasAttribute("data-ja-references"))attrs+=' data-ja-references="1"';
+ if(tag==="div"&&["definition","verse","example","takeaway","quotation","source"].includes(node.getAttribute("data-ja-block")))attrs+=' data-ja-block="'+node.getAttribute("data-ja-block")+'"';
  if(tag==="li"&&node.hasAttribute("data-ja-footnote"))attrs+=' data-ja-footnote="1"';
  const id=node.getAttribute("id")||"";if(/^ja-fn-[a-z0-9-]+$/i.test(id))attrs+=' id="'+id+'"';
- if(tag==="br"||tag==="hr")return "<"+tag+attrs+">";
+ if(tag==="br"||tag==="hr"||tag==="img")return "<"+tag+attrs+">";
  return "<"+tag+attrs+">"+[...node.childNodes].map(serializeRichNode).join("")+"</"+tag+">";
 }
 export function serializeRichBody(root){
