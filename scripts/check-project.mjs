@@ -160,9 +160,11 @@ if (!workerSource.includes("const BLOG_SCHEMA=`") ||
 const collectionsPageSource = fs.readFileSync(path.join(publicDir, "collections.html"), "utf8");
 const collectionEntryTemplateSource = fs.readFileSync(path.join(publicDir, "collection-entry.html"), "utf8");
 const collectionsModuleSource = fs.readFileSync(path.join(srcDir, "collections.js"), "utf8");
-if (!workerSource.includes('public, max-age=60, stale-while-revalidate=300') ||
-    !collectionsModuleSource.includes('public, max-age=60, stale-while-revalidate=300')) {
-  errors.push("public content: public blog and collection responses must use short-lived browser caching with stale-while-revalidate");
+if (!workerSource.includes('PUBLIC_REVALIDATION = "public, max-age=0, must-revalidate"') ||
+    !collectionsModuleSource.includes('PUBLIC_REVALIDATION = "public, max-age=0, must-revalidate"') ||
+    !workerSource.includes('If-None-Match') || !collectionsModuleSource.includes('If-None-Match') ||
+    !workerSource.includes('status:304') || !collectionsModuleSource.includes('status:304')) {
+  errors.push("public content: published blog and collection responses must support ETag revalidation without serving stale copies");
 }
 if (collectionsPageSource.includes('fetch("/api/collections",{credentials:"same-origin",cache:"no-store"})')) {
   errors.push("public/collections.html: public collection listing must allow browser HTTP caching");
@@ -173,6 +175,9 @@ if (!collectionsModuleSource.includes('data-ssr-rendered="true"') ||
 }
 if (!collectionsModuleSource.includes('function renderCollectionEntryMarkup(entry)')) {
   errors.push("src/collections.js: server-side collection article renderer is missing");
+}
+if (collectionEntryTemplateSource.includes('credentials:"same-origin",cache:"no-store"')) {
+  errors.push("public/collection-entry.html: public collection fallback fetch must permit HTTP cache revalidation");
 }
 
 const wranglerConfig = JSON.parse(fs.readFileSync(path.join(root, "wrangler.jsonc"), "utf8"));
