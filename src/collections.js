@@ -70,6 +70,36 @@ export async function collectionsApi(request,env,url,auth,cleanupMedia) {
   }
   return reply({ok:false,error:"Not found."},404);
 }
+
+const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function renderCollectionBody(value){
+  const source=String(value||"");
+  if(source.startsWith("JA-RICH-1:"))return sanitizeCollectionRichBody(source).slice("JA-RICH-1:".length);
+  const inline=text=>text.replace(/&lt;u&gt;(.*?)&lt;\/u&gt;/g,"<u>$1</u>").replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>").replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" rel="noopener noreferrer">$1</a>');
+  return escapeHtml(source).replace(/\r\n?/g,"\n").split(/\n{2,}/).map(block=>{
+    const lines=block.split("\n"),first=lines[0];
+    if(lines.every(line=>/^[-*]\s+/.test(line)))return "<ul>"+lines.map(line=>"<li>"+inline(line.replace(/^[-*]\s+/,""))+"</li>").join("")+"</ul>";
+    if(lines.every(line=>/^\d+\.\s+/.test(line)))return "<ol>"+lines.map(line=>"<li>"+inline(line.replace(/^\d+\.\s+/,""))+"</li>").join("")+"</ol>";
+    if(/^###\s/.test(first))return "<h3>"+inline(first.slice(4))+"</h3>";
+    if(/^##\s/.test(first))return "<h2>"+inline(first.slice(3))+"</h2>";
+    if(/^#\s/.test(first))return "<h2>"+inline(first.slice(2))+"</h2>";
+    if(/^>\s?/.test(first))return "<blockquote>"+inline(lines.map(line=>line.replace(/^>\s?/,"")).join("<br>"))+"</blockquote>";
+    return "<p>"+inline(lines.join("<br>"))+"</p>";
+  }).join("");
+}
+function renderCollectionEntryMarkup(entry){
+  const data=(()=>{try{return JSON.parse(entry.structured_data||"{}")}catch{return {}}})();
+  const labels={mantra:"Mantras",story:"Ancient Stories",scripture:"Scriptures",wisdom:"Traditional Wisdom",aarti:"Aarti",chalisa:"Chalisa",stotram:"Stotram",ashtakam:"Ashtakam","puja-vidhi":"Puja Vidhi",other:"Other"};
+  const type=labels[entry.collection_type]||"Collections",dateValue=entry.published_at||entry.created_at;
+  let date="";
+  if(dateValue){const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date(dateValue));const values=Object.fromEntries(parts.map(part=>[part.type,part.value]));date=values.day+"-"+values.month+"-"+values.year+" · "+values.hour+":"+values.minute;}
+  const updated=!!(entry.published_at&&entry.updated_at&&entry.updated_at>entry.published_at);
+  const detail=(label,value,extra="")=>value?'<section class="collection-detail"><h2>'+label+'</h2><p class="'+extra+'">'+escapeHtml(value).replace(/\n/g,"<br>")+'</p></section>':"";
+  const image=entry.featured_image_url?(()=>{let pos={x:50,y:50,zoom:1};try{pos=JSON.parse(entry.featured_image_position||"{}")}catch{}const num=(v,d,min,max)=>Math.max(min,Math.min(max,Number.isFinite(Number(v))?Number(v):d));const x=num(pos.x,50,0,100),y=num(pos.y,50,0,100),zoom=num(pos.zoom,1,1,3);return '<figure class="article-hero"><img src="'+escapeHtml(entry.featured_image_url)+'" alt="'+escapeHtml(entry.image_alt||"Jupiter Astro collection image")+'" style="object-position:'+x+'% '+y+'%;transform:scale('+zoom+');transform-origin:'+x+'% '+y+'%" loading="eager" fetchpriority="high" decoding="async"></figure>';})():"";
+  const fields=[["Source",data.source],["Tradition",data.tradition],["Scripture",data.scripture],["Chapter",data.chapter],["Verse",data.verse],["Characters",data.characters],["Central teaching",data.lesson],["Transliteration",data.transliteration],["Translation",data.translation],["Word-by-word meaning",data.word_meaning]];
+  return '<header class="article-head"><div class="article-meta-row"><p class="eyebrow">Jupiter Astro · '+escapeHtml(type)+(entry.author?' · '+escapeHtml(entry.author):"")+'</p><p class="date-label">'+(updated?"Last updated":"Published on")+' : '+escapeHtml(date)+'</p></div><h1>'+escapeHtml(entry.title)+'</h1><p class="dek">'+escapeHtml(entry.summary)+'</p></header>'+image+'<div class="article-content"><div class="reader-content">'+detail("Original text",data.sanskrit,"collection-script")+fields.map(field=>detail(field[0],field[1])).join("")+renderCollectionBody(entry.body)+'</div><div class="article-bottom"><a href="/collections.html">← Back to Collections</a><a href="/collections.html">Explore more collections →</a></div></div>';
+}
+
 export async function collectionPageRoute(request,env,url) {
   const db=env.VISITOR_DB;if(!db)return null;await ensureCollectionSchema(db);await seedCollectionSamples(db);
   const slug=decodeURIComponent(url.pathname.slice("/collections/".length).replace(/\.html$/,""));
@@ -87,6 +117,7 @@ export async function collectionPageRoute(request,env,url) {
   const safeEntry={...entry,body:sanitizeCollectionRichBody(entry.body)};
   const payload=JSON.stringify(safeEntry).replace(/</g,"\\u003c").replace(/\u2028/g,"\\u2028").replace(/\u2029/g,"\\u2029");
   html=html.replace(/<title>[^<]*<\/title>/i,"<title>"+title+" | Jupiter Astro</title>");
+  html=html.replace('<article class="article-card" id="collectionArticle"><div class="collection-loading">Loading collection entry…</div></article>','<article class="article-card" id="collectionArticle" data-ssr-rendered="true">'+renderCollectionEntryMarkup(safeEntry)+'</article>');
   html=html.replace(/<meta name="description" content="[^"]*">/i,'<meta name="description" content="'+description+'">');
   html=html.replace("</head>",'<link rel="canonical" href="'+canonical+'"><meta property="og:type" content="article"><meta property="og:site_name" content="Jupiter Astro"><meta property="og:title" content="'+title+'"><meta property="og:description" content="'+description+'"><meta property="og:url" content="'+canonical+'">'+(image?'<meta property="og:image" content="'+image+'"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="'+image+'">':'<meta name="twitter:card" content="summary">')+'<meta name="twitter:title" content="'+title+'"><meta name="twitter:description" content="'+description+'"><script type="application/ld+json">'+structured+'</script><script id="collection-entry-data" type="application/json">'+payload+'</script></head>');
   const headers=new Headers(asset.headers);headers.set("Content-Type","text/html; charset=utf-8");headers.set("Cache-Control","public, max-age=60, stale-while-revalidate=300");
