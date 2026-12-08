@@ -1,4 +1,5 @@
 // Shared rich-content actions for Blog Studio and Collections Studio.
+import { buildLogicalTableGrid } from "./rich-content-table-grid.js";
 const $=(tag,attrs={})=>{const node=document.createElement(tag);for(const [key,value] of Object.entries(attrs)){if(key==="text")node.textContent=value;else node.setAttribute(key,value);}return node;};
 function selectionRange(editor){const selection=window.getSelection();if(!selection?.rangeCount)return null;const range=selection.getRangeAt(0);return editor.contains(range.commonAncestorContainer)?range:null;}
 function replaceSelection(editor,node){const range=selectionRange(editor);if(range){range.deleteContents();range.insertNode(node);range.setStartAfter(node);range.collapse(true);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);}else editor.append(node);editor.focus();}
