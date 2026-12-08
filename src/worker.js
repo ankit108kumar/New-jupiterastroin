@@ -1,5 +1,7 @@
 import { ensureCollectionSchema, seedCollectionSamples, collectionsApi, collectionPageRoute } from "./collections.js";
 import { logVisitorEvent, visitorAnalyticsApi } from "./visitor-analytics.js";
+import { sanitizeRichBody as sanitizeJaRichBody } from "./rich-content.js";
+const JA_RICH_PREFIX="JA-RICH-1:";
 const RETENTION_DAYS = 90;
 const JSON_HEADERS = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
 const AUTH_CHECK_URL = "https://script.google.com/macros/s/AKfycbx02wG3xKMKegEYNYMI-pQbmXhnPiielVJbYtPIXs0waU7150qys4Y1psaulXX1U4qx/exec";
@@ -261,51 +263,6 @@ async function sessionEndpoint(request,env){
  return json({ok:false,error:"Method not allowed."},405);
 }
 
-const JA_RICH_PREFIX="JA-RICH-1:";
-function sanitizeJaRichBody(value,max=100000){
- let raw=String(value??"").trim().slice(0,max);
- if(!raw.startsWith(JA_RICH_PREFIX))return raw;
- let html=raw.slice(JA_RICH_PREFIX.length)
-  .replace(/<!--[\s\S]*?-->/g,"")
-  .replace(/<(script|style|iframe|object|svg|math)[^>]*>[\s\S]*?<\/\1\s*>/gi,"");
- const allowed=new Set(["p","div","span","h1","h2","h3","strong","b","em","i","u","s","sup","sub","ul","ol","li","blockquote","br","a","hr","table","thead","tbody","tfoot","tr","th","td"]);
- html=html.replace(/<\/?([a-z0-9]+)\b([^>]*)>/gi,(whole,name,attrs)=>{
-  const tag=name.toLowerCase();
-  if(!allowed.has(tag))return "";
-  if(whole.startsWith("</"))return "</"+tag+">";
-  let safe="";
-  if(["span","div","p","h1","h2","h3","blockquote","li","td","th"].includes(tag)){
-   const style=(attrs.match(/\bstyle\s*=\s*["']([^"']*)["']/i)||[])[1]||"",parts=[];
-   for(const decl of style.split(";")){
-    const pair=decl.split(":");if(pair.length<2)continue;
-    const key=pair[0].trim().toLowerCase(),val=pair.slice(1).join(":").trim();
-    if(key==="font-family"&&/^[a-z0-9 ,'_-]{2,120}$/i.test(val))parts.push("font-family:"+val);
-    if(key==="text-align"&&/^(left|center|right|justify)$/i.test(val))parts.push("text-align:"+val.toLowerCase());
-    if((key==="color"||key==="background-color")&&/^#[0-9a-f]{3,8}$/i.test(val))parts.push(key+":"+val);
-   }
-   if(parts.length)safe+=' style="'+parts.join(";")+'"';
-   const lang=(attrs.match(/\blang\s*=\s*["'](en|hi|sa)["']/i)||[])[1];
-   if(lang)safe+=' lang="'+lang.toLowerCase()+'"';
-  }
-  if(tag==="a"){
-   const href=(attrs.match(/\bhref\s*=\s*["'](https?:\/\/[^"']+)["']/i)||[])[1];
-   if(href)safe+=' href="'+href.replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'" rel="noopener noreferrer"';
-  }
-  if(tag==="td"||tag==="th"){
-   for(const match of attrs.matchAll(/\b(colspan|rowspan)\s*=\s*["']([0-9]+)["']/gi)){
-    const number=Number(match[2]);
-    if(Number.isInteger(number)&&number>=1&&number<=20)safe+=" "+match[1].toLowerCase()+'="'+number+'"';
-   }
-  }
-  return "<"+tag+safe+">";
- });
- // Remove punctuation-only inline fragments and standalone separator text between block elements.
- html=html.replace(/<span>\s*[,،，;؛.·]+\s*<\/span>/gi,"");
- html=html.replace(/(<\/(?:p|div|h1|h2|h3|li|blockquote|ul|ol|table)>)(?:\s|&nbsp;|&#160;|&#xA0;|[,،，;؛.·])+?(?=<(?:p|div|h1|h2|h3|li|blockquote|ul|ol|table)\b)/gi,"$1");
- html=html.replace(/<(p|div|h1|h2|h3|li|blockquote)\b[^>]*>\s*[,،，;؛.·]+\s*<\/\1>/gi,"");
- html=html.replace(/<(p|div|h1|h2|h3|li|blockquote)\b[^>]*>\s*<\/\1>/gi,"");
- return JA_RICH_PREFIX+html;
-}
 const cleanBlog=(v,n)=>String(v??"").trim().slice(0,n);
 const slugBlog=s=>String(s||"article").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,90)||"article";
 const escBlog=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -470,7 +427,7 @@ async function blogApi(request,env,url){
  catch(error){console.error("CMS session validation failed",error);return json({ok:false,error:"Unable to validate your Jupiter Astro session. Please try again."},503);}
  if(!user)return json({ok:false,error:"Your Jupiter Astro session has expired. Please sign in again."},401);
  const editor=BLOG_EDITORS.has(user.email);
- if(p==="/api/cms/blogs"&&m==="GET"){const r=editor?await db.prepare("SELECT * FROM blog_articles ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'published' THEN 1 ELSE 2 END,updated_at DESC").all():await db.prepare("SELECT * FROM blog_articles WHERE created_by_email=? ORDER BY updated_at DESC").bind(user.email).all();return json({ok:true,role:editor?"editor":"contributor",articles:r.results||[]});}
+ if(p==="/api/cms/blogs"&&m==="GET"){const r=editor?await db.prepare("SELECT * FROM blog_articles ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'published' THEN 1 ELSE 2 END,updated_at DESC").all():await db.prepare("SELECT * FROM blog_articles WHERE created_by_email=? ORDER BY updated_at DESC").bind(user.email).all();const articles=(r.results||[]).map(article=>({...article,body:sanitizeJaRichBody(article.body)}));return json({ok:true,role:editor?"editor":"contributor",articles});}
  if(p==="/api/cms/blogs"&&m==="POST"){
   const d=await request.json().catch(()=>null);if(!d)return json({ok:false,error:"Invalid request."},400);
   const title=cleanBlog(d.title,180),body=sanitizeJaRichBody(d.body,100000),author=cleanBlog(d.author||user.name,120),excerpt=cleanBlog(d.excerpt,420),category=cleanBlog(d.category||"General",60),featuredImageUrl=cleanBlog(d.featured_image_url,500),thumbnailImageUrl=cleanBlog(d.thumbnail_image_url,500),featuredPosition=cleanBlog(d.featured_image_position,200),thumbnailPosition=cleanBlog(d.thumbnail_image_position,200),imageAlt=cleanBlog(d.image_alt,240),imagePrompt=cleanBlog(d.image_prompt,2000),seoTitle=cleanBlog(d.seo_title,180),seoDescription=cleanBlog(d.seo_description,320),seoKeywords=cleanBlog(d.seo_keywords,500);

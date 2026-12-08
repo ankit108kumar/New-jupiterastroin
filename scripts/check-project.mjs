@@ -4,6 +4,8 @@ import { spawnSync } from "node:child_process";
 
 const root = process.cwd();
 const publicDir = path.join(root, "public");
+const srcDir = path.join(root, "src");
+const testsDir = path.join(root, "tests");
 const errors = [];
 const checked = [];
 function walk(dir) {
@@ -14,8 +16,9 @@ function walk(dir) {
   }
 }
 walk(publicDir);
+walk(srcDir);
+walk(testsDir);
 const worker = path.join(root, "src/worker.js");
-checked.push(worker);
 
 function check(source, label) {
   const result = spawnSync(process.execPath, ["--input-type=module", "--check"], {
@@ -157,6 +160,9 @@ const wranglerConfig = JSON.parse(fs.readFileSync(path.join(root, "wrangler.json
 if (!Object.prototype.hasOwnProperty.call(wranglerConfig, "previews")) {
   errors.push("wrangler.jsonc: Cloudflare preview configuration is missing");
 }
+
+const richContentTests = spawnSync(process.execPath, ["--experimental-default-type=module", "--test", "tests/rich-content.test.mjs"], { encoding: "utf8" });
+if (richContentTests.status !== 0) errors.push("rich-content regression tests: " + (richContentTests.stderr || richContentTests.stdout).trim());
 
 console.log("Checked " + checked.length + " source files.");
 if (errors.length) {
