@@ -148,7 +148,7 @@ h1{margin:0;color:#432b1a;font-size:clamp(36px,5vw,56px);line-height:1.04;letter
   }).join("");
   empty.style.display=list.length?"none":"block";
  }
- fetch("/api/collections",{credentials:"same-origin",cache:"no-store"}).then(r=>r.ok?r.json():Promise.reject()).then(data=>{entries=data.entries||[];draw();}).catch(()=>{entries=[];draw();empty.textContent="Collections are temporarily unavailable. Please try again shortly.";});
+ fetch("/api/collections",{credentials:"same-origin"}).then(r=>r.ok?r.json():Promise.reject()).then(data=>{entries=data.entries||[];draw();}).catch(()=>{entries=[];draw();empty.textContent="Collections are temporarily unavailable. Please try again shortly.";});
  buttons.forEach(button=>button.addEventListener("click",()=>{category=button.dataset.filter;buttons.forEach(b=>b.classList.toggle("active",b===button));draw();}));
  search.addEventListener("input",draw);
 })();
