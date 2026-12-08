@@ -57,3 +57,26 @@
 .reader-content [data-ja-callout="important"]{border-left-color:#8064a8;background:rgba(239,233,249,.72)}
 .reader-content [data-ja-callout="warning"]{border-left-color:#b56a45;background:rgba(250,235,225,.8)}
 .reader-content ol[data-ja-footnotes]{margin-top:28px;padding-top:14px;border-top:1px solid rgba(125,83,48,.25);font-size:.9em}
+
+
+/* Rich-content extensions: responsive tables, inline figures, disclosures and academic blocks. */
+.reader-content table{display:block;width:100%;max-width:100%;overflow-x:auto;border-collapse:collapse;margin:22px 0;font-size:14px}
+.reader-content table th,.reader-content table td{min-width:88px}
+.reader-content figure{margin:22px auto;max-width:100%;text-align:center}
+.reader-content figure img{display:block;max-width:100%;height:auto;max-height:760px;margin:0 auto;border-radius:12px;object-fit:contain}
+.reader-content figure figcaption{margin:8px auto 0;max-width:90%;color:#887565;font-size:12px;line-height:1.6;text-align:center}
+.reader-content details{margin:18px 0;padding:12px 16px;border:1px solid rgba(125,83,48,.2);border-radius:12px;background:rgba(255,250,242,.68)}
+.reader-content details>summary{cursor:pointer;color:#684522;font-weight:750;line-height:1.6}
+.reader-content details[open]>summary{margin-bottom:12px;padding-bottom:9px;border-bottom:1px solid rgba(125,83,48,.16)}
+.reader-content details[data-ja-references]{margin-top:28px;background:rgba(247,231,212,.36)}
+.reader-content details[data-ja-references] ol{margin:0;padding-left:1.7em}
+.reader-content details[data-ja-references] li{padding-left:4px;margin:8px 0}
+.reader-content [data-ja-block]{margin:22px 0;padding:16px 19px;border:1px solid rgba(153,111,66,.22);border-left:4px solid #b77a3d;border-radius:12px;background:rgba(248,239,226,.68)}
+.reader-content [data-ja-block]>:first-child{margin-top:0}
+.reader-content [data-ja-block]>:last-child{margin-bottom:0}
+.reader-content [data-ja-block="definition"]{background:rgba(238,245,239,.72);border-left-color:#64866b}
+.reader-content [data-ja-block="verse"]{background:rgba(247,231,212,.58);border-left-color:#b77a3d}
+.reader-content [data-ja-block="example"]{background:rgba(237,241,250,.7);border-left-color:#7186ad}
+.reader-content [data-ja-block="takeaway"]{background:rgba(250,243,220,.75);border-left-color:#c18a32}
+.reader-content [data-ja-block="quotation"]{background:rgba(245,238,248,.7);border-left-color:#8d72a5}
+.reader-content [data-ja-block="source"]{background:rgba(242,240,235,.78);border-left-color:#8d8376}
