@@ -2,6 +2,7 @@ import { JA_RICH_PREFIX, JA_RICH_TAG_SET, JA_RICH_BLOCK_TAGS, JA_RICH_STYLE_TAGS
 const esc = value => String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hexColor = value => {const m=String(value||"").match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);return m?"#"+[m[1],m[2],m[3]].map(v=>Number(v).toString(16).padStart(2,"0")).join(""):value;};
 const orphan = node => !String(node?.textContent ?? node?.nodeValue ?? "").replace(/\u00a0/g," ").trim();
+const orphanBlock = node => node?.nodeType===1 && JA_RICH_BLOCK_TAGS.includes(node.tagName.toLowerCase()) && orphan(node);
 export function serializeRichNode(node){
  if(node.nodeType===1&&node.hasAttribute("data-ja-ws"))return esc(node.textContent||"");
  if(node.nodeType===3)return esc(node.nodeValue);
@@ -40,7 +41,7 @@ export function serializeRichBody(root){
  const lang=JA_RICH_LANGUAGES.includes(root.lang)?' lang="'+root.lang+'"':"";
  const family=(root.style.fontFamily||"").replace(/["']/g,"").split(",")[0].trim();
  const style=/^[a-z0-9 -]{2,40}$/i.test(family)?' style="font-family:'+esc(family)+'"':"";
- return JA_RICH_PREFIX+"<div"+lang+style+">"+[...root.childNodes].filter(n=>!orphan(n)).map(serializeRichNode).join("")+"</div>";
+ return JA_RICH_PREFIX+"<div"+lang+style+">"+[...root.childNodes].filter(n=>!(n.nodeType===3&&orphan(n))&&!orphanBlock(n)).map(serializeRichNode).join("")+"</div>";
 }
 export function deserializeRichBody(source,editor){
  const holder=document.createElement("div");holder.innerHTML=String(source||"");
