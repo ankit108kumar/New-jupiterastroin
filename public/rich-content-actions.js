@@ -1,4 +1,5 @@
 // Shared rich-content actions for Blog Studio and Collections Studio.
+import { buildLogicalTableGrid } from "./rich-content-table-grid.js";
 const $=(tag,attrs={})=>{const node=document.createElement(tag);for(const [key,value] of Object.entries(attrs)){if(key==="text")node.textContent=value;else node.setAttribute(key,value);}return node;};
 function selectionRange(editor){const selection=window.getSelection();if(!selection?.rangeCount)return null;const range=selection.getRangeAt(0);return editor.contains(range.commonAncestorContainer)?range:null;}
 function replaceSelection(editor,node){const range=selectionRange(editor);if(range){range.deleteContents();range.insertNode(node);range.setStartAfter(node);range.collapse(true);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);}else editor.append(node);editor.focus();}
@@ -8,14 +9,45 @@ function addButton(toolbar,label,title,action){const b=$("button",{type:"button"
 function activeCell(editor){const range=selectionRange(editor);let node=range?.startContainer;if(node?.nodeType===3)node=node.parentElement;const cell=node?.closest("td,th");return cell&&editor.contains(cell)?cell:null;}
 function tableAction(editor,action,onChange){
  const cell=activeCell(editor);if(!cell){alert("Place the cursor inside a table cell first.");return;}
- const row=cell.closest("tr"),table=cell.closest("table"),index=[...row.children].indexOf(cell),rows=[...table.querySelectorAll("tr")];
- if(action==="row-below"){const next=row.cloneNode(true);[...next.children].forEach(c=>c.innerHTML="<br>");row.after(next);}
- if(action==="row-above"){const next=row.cloneNode(true);[...next.children].forEach(c=>c.innerHTML="<br>");row.before(next);}
+ const row=cell.closest("tr"),table=cell.closest("table"),rows=Array.from(table.rows),mapping=buildLogicalTableGrid(rows),position=mapping.placements.get(cell);
+ if(!position){alert("Could not determine this cell's logical table position.");return;}
+ const rowIndex=rows.indexOf(row),column=position.column,endColumn=column+position.colSpan;
+ if(action==="row-below"||action==="row-above"){const next=row.cloneNode(true);for(const c of next.cells)c.innerHTML="<br>";if(action==="row-below")row.after(next);else row.before(next);}
  if(action==="row-delete"){if(rows.length===1){alert("A table must contain at least one row.");return;}row.remove();}
- if(action==="column-right"){for(const tr of rows){const ref=tr.children[index];const fresh=$(ref?.tagName==="TH"?"th":"td");fresh.innerHTML="<br>";if(ref)ref.after(fresh);else tr.append(fresh);}}
- if(action==="column-delete"){if(!rows.length||rows[0].children.length===1){alert("A table must contain at least one column.");return;}for(const tr of rows)tr.children[index]?.remove();}
- if(action==="merge-right"){const right=row.children[index+1];if(!right){alert("There is no adjacent cell to merge.");return;}const span=Number(cell.getAttribute("colspan")||1)+Number(right.getAttribute("colspan")||1);cell.setAttribute("colspan",String(Math.min(20,span)));while(right.firstChild)cell.append(right.firstChild);right.remove();}
- if(action==="split-right"){const span=Number(cell.getAttribute("colspan")||1);if(span<2){alert("This cell is not horizontally merged.");return;}cell.setAttribute("colspan",String(span-1));const fresh=$(cell.tagName==="TH"?"th":"td");fresh.innerHTML="<br>";cell.after(fresh);}
+ if(action==="column-right"){
+  const boundary=endColumn;
+  for(const tr of rows){
+   const rowIndex=rows.indexOf(tr),cells=Array.from(tr.cells),left=mapping.grid[rowIndex]?.[boundary-1],rightAtBoundary=mapping.grid[rowIndex]?.[boundary];
+   if(left&&left===rightAtBoundary){const p=mapping.placements.get(left);if(p?.row===rowIndex)left.setAttribute("colspan",String(p.colSpan+1));continue;}
+   let handled=false;
+   for(const candidate of cells){
+    const p=mapping.placements.get(candidate);if(!p)continue;
+    const cellEnd=p.column+p.colSpan;
+    if(p.column<boundary&&cellEnd>boundary){candidate.setAttribute("colspan",String(p.colSpan+1));handled=true;break;}
+    if(p.column>=boundary){const fresh=$(candidate.tagName==="TH"?"th":"td");fresh.innerHTML="<br>";candidate.before(fresh);handled=true;break;}
+   }
+   if(!handled){const fresh=$(cells.at(-1)?.tagName==="TH"?"th":"td");fresh.innerHTML="<br>";tr.append(fresh);}
+  }
+ }
+ if(action==="column-delete"){
+  if(mapping.width<=1){alert("A table must contain at least one column.");return;}
+  const changed=new Set();
+  for(const tr of rows)for(const candidate of Array.from(tr.cells)){
+   if(changed.has(candidate))continue;const p=mapping.placements.get(candidate);if(!p)continue;
+   if(p.column<=column&&column<p.column+p.colSpan){if(p.colSpan>1)candidate.setAttribute("colspan",String(p.colSpan-1));else candidate.remove();changed.add(candidate);}
+  }
+ }
+ if(action==="merge-right"){
+  const right=mapping.grid[rowIndex]?.[endColumn],rightPosition=right&&mapping.placements.get(right);
+  if(!right||!rightPosition||rightPosition.row!==rowIndex||rightPosition.column!==endColumn||rightPosition.rowSpan!==position.rowSpan){alert("There is no unmerged adjacent cell with a matching row span to the right.");return;}
+  if(cell.textContent.trim()&&right.textContent.trim())cell.append(document.createTextNode(" "));
+  while(right.firstChild)cell.append(right.firstChild);
+  cell.setAttribute("colspan",String(Math.min(100,position.colSpan+rightPosition.colSpan)));right.remove();
+ }
+ if(action==="split-right"){
+  if(position.colSpan<2){alert("This cell is not horizontally merged.");return;}
+  cell.setAttribute("colspan",String(position.colSpan-1));const fresh=$(cell.tagName==="TH"?"th":"td");fresh.innerHTML="<br>";if(position.rowSpan>1)fresh.setAttribute("rowspan",String(position.rowSpan));cell.after(fresh);
+ }
  if(action==="header"){const next=$(cell.tagName==="TH"?"td":"th");next.innerHTML=cell.innerHTML;for(const attr of ["colspan","rowspan","style"])if(cell.hasAttribute(attr))next.setAttribute(attr,cell.getAttribute(attr));cell.replaceWith(next);}
  editor.focus();onChange();
 }
