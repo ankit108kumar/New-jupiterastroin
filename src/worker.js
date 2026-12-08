@@ -465,7 +465,7 @@ async function deleteUnreferencedBlogMedia(db,env,urls){
 async function processPendingBlogMediaDeletions(db,env){
  if(!env.BLOG_MEDIA||!db)return;await ensureBlogSchema(db);await ensureCollectionSchema(db);
  const cutoff=Date.now()-86400000,due=await db.prepare("SELECT object_key,scheduled_at FROM blog_media_deletion_queue").all();
- for(const item of due.results||[]){if(Date.parse(item.scheduled_at)>cutoff)continue;const url="/media/"+item.object_key,refs=await db.prepare("SELECT (SELECT COUNT(*) FROM blog_articles WHERE featured_image_url=? OR thumbnail_image_url=?) + (SELECT COUNT(*) FROM collection_entries WHERE featured_image_url=? OR thumbnail_image_url=?) AS n").bind(url,url,url,url).first();if(!Number(refs?.n||0))await env.BLOG_MEDIA.delete(item.object_key);await db.prepare("DELETE FROM blog_media_deletion_queue WHERE object_key=?").bind(item.object_key).run();}
+ for(const item of due.results||[]){if(Date.parse(item.scheduled_at)>cutoff)continue;const url="/media/"+item.object_key,refs=await db.prepare("SELECT (SELECT COUNT(*) FROM blog_articles WHERE featured_image_url=? OR thumbnail_image_url=? OR instr(body,?)>0) + (SELECT COUNT(*) FROM collection_entries WHERE featured_image_url=? OR thumbnail_image_url=? OR instr(body,?)>0) AS n").bind(url,url,url,url,url,url).first();if(!Number(refs?.n||0))await env.BLOG_MEDIA.delete(item.object_key);await db.prepare("DELETE FROM blog_media_deletion_queue WHERE object_key=?").bind(item.object_key).run();}
 }
 async function queueOrphanedBlogMedia(db,env){
  if(!env.BLOG_MEDIA||!db)return;await ensureBlogSchema(db);await ensureCollectionSchema(db);let cursor,more=true;const cutoff=Date.now()-86400000;
