@@ -195,10 +195,10 @@ $("collectionForm").addEventListener("submit",async event=>{
   await uploadImage();
   const payload={title,slug:$("collectionSlug").value,collection_type:$("collectionType").value,summary:$("collectionSummary").value,body,structured_data:structuredFromForm(),author:$("collectionAuthor").value,review_note:$("collectionReviewNote").value,expected_updated_at:expectedUpdatedAt,save_draft:saveDraftRequested,featured_image_url:featuredImageUrl,featured_image_position:featuredPosition,image_alt:$("collectionImageAlt").value,seo_title:$("collectionSeoTitle").value,seo_description:$("collectionSeoDescription").value,seo_keywords:$("collectionSeoKeywords").value};
   if(role==="editor"){payload.status=$("collectionStatus").value;payload.publish=payload.status==="published";}
-  const result=editingId?await api("/api/cms/collections/"+editingId,{method:"PUT",body:JSON.stringify(payload)}):await api("/api/cms/collections",{method:"POST",body:JSON.stringify(payload)});saveDraftRequested=false;clearCollectionRecovery();
+  const result=editingId?await api("/api/cms/collections/"+editingId,{method:"PUT",body:JSON.stringify(payload)}):await api("/api/cms/collections",{method:"POST",body:JSON.stringify(payload)});expectedUpdatedAt=result.updated_at||expectedUpdatedAt;saveDraftRequested=false;clearCollectionRecovery();
   notice(result.message||"Collection entry saved.");
   await loadEntries();if(!editingId||role!=="editor")clearForm();else if(result.status==="published"&&result.slug)notice("Published. View: /collections/"+result.slug+".html");
- }catch(error){notice(error.message,true);}finally{button.disabled=false;button.textContent=editingId?"Save collection entry":(role==="editor"?"Publish entry":"Submit for approval");}
+ }catch(error){notice(error.message,true);}finally{button.disabled=false;saveDraftRequested=false;button.textContent=editingId?"Save collection entry":(role==="editor"?"Publish entry":"Submit for approval");}
 });
 $("collectionNew").addEventListener("click",clearForm);
 $("collectionDelete").addEventListener("click",async()=>{
