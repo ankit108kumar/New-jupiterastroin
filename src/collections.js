@@ -130,27 +130,27 @@ async function buildCollectionPageHtml(entry,env,url,requestHeaders=new Headers(
   const image=new URL(entry.featured_image_url||"/images/jupiter-astro-blog-default.svg","https://jupiterastro.in").href;
   const structured=JSON.stringify({"@context":"https://schema.org","@type":"Article","headline":entry.seo_title||entry.title,"description":entry.seo_description||entry.summary,"image":image||undefined,"author":entry.author?{"@type":"Person","name":entry.author}:undefined,"publisher":{"@type":"Organization","name":"Jupiter Astro","url":"https://jupiterastro.in"},"datePublished":entry.published_at||entry.created_at,"dateModified":entry.updated_at||entry.published_at||entry.created_at,"mainEntityOfPage":canonical}).replace(/</g,"\\u003c");
   const safeEntry={...entry,body:sanitizeCollectionRichBody(entry.body)};
-  const payload=JSON.stringify(safeEntry).replace(/</g,"\\u003c").replace(/\\u2028/g,"\\\\u2028").replace(/\\u2029/g,"\\\\u2029");
-  html=html.replace(/<title>[^<]*<\\/title>/i,"<title>"+title+" | Jupiter Astro</title>");
+  const payload=JSON.stringify(safeEntry).replace(/</g,"\\u003c").replace(/\u2028/g,"\\u2028").replace(/\u2029/g,"\\u2029");
+  html=html.replace(/<title>[^<]*<\/title>/i,"<title>"+title+" | Jupiter Astro</title>");
   html=html.replace('<article class="article-card" id="collectionArticle"><div class="collection-loading">Loading collection entry…</div></article>','<article class="article-card" id="collectionArticle" data-ssr-rendered="true">'+renderCollectionEntryMarkup(safeEntry)+'</article>');
   html=html.replace(/<meta name="description" content="[^"]*">/i,'<meta name="description" content="'+description+'">');
   html=html.replace("</head>",'<link rel="canonical" href="'+canonical+'"><meta property="og:type" content="article"><meta property="og:site_name" content="Jupiter Astro"><meta property="og:title" content="'+title+'"><meta property="og:description" content="'+description+'"><meta property="og:url" content="'+canonical+'">'+(image?'<meta property="og:image" content="'+image+'"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="'+image+'">':'<meta name="twitter:card" content="summary">')+'<meta name="twitter:title" content="'+title+'"><meta name="twitter:description" content="'+description+'"><script type="application/ld+json">'+structured+'</script><script id="collection-entry-data" type="application/json">'+payload+'</script></head>');
   html=html.replace("</head>",'<meta name="keywords" content="'+escapeHtml(entry.seo_keywords||"")+'></head>');
   const contextMenuScript='<script>(function(){document.addEventListener("contextmenu",function(event){event.preventDefault();},true);})();</script>';
-  html=html.includes("</body>")?html.replace(/<\\/body>/i,contextMenuScript+"</body>"):html+contextMenuScript;
+  html=html.includes("</body>")?html.replace(/<\/body>/i,contextMenuScript+"</body>"):html+contextMenuScript;
   return {html,headers:asset.headers};
 }
 
 export async function collectionPageRoute(request,env,url) {
-  const slug=decodeURIComponent(url.pathname.slice("/collections/".length).replace(/\\.html$/,""));
+  const slug=decodeURIComponent(url.pathname.slice("/collections/".length).replace(/\.html$/,""));
   const generated=await readGeneratedPage(request,env,"collections",slug);
   if(generated)return generated;
-  const db=env.VISITOR_DB;if(!db)return null;await ensureCollectionSchema(db);await seedCollectionSamples(db);
+  const renderStartedAt=Date.now();const db=env.VISITOR_DB;if(!db)return null;await ensureCollectionSchema(db);await seedCollectionSamples(db);
   const entry=await db.prepare("SELECT * FROM collection_entries WHERE slug=? AND status='published'").bind(slug).first();
   if(!entry)return new Response("Collection entry not found.",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
   const rendered=await buildCollectionPageHtml(entry,env,url,request.headers);
   if(!rendered)return new Response("Collection page template is unavailable.",{status:503,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
   try{await storeGeneratedPage(env,"collections",slug,rendered.html,{updatedAt:entry.updated_at});}catch(error){console.error("Legacy collection HTML backfill failed",slug,error);}
   const headers=new Headers(rendered.headers);headers.set("Content-Type","text/html; charset=utf-8");headers.set("Cache-Control",PUBLIC_REVALIDATION);
-  return withPublicEtag(request,new Response(rendered.html,{status:200,headers}));
+  headers.set("X-JA-Page-Source","worker-render");headers.set("Server-Timing","d1-template-render;dur="+Math.max(0,Date.now()-renderStartedAt));return withPublicEtag(request,new Response(rendered.html,{status:200,headers}));
 }
