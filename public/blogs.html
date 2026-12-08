@@ -163,8 +163,8 @@ h1{margin:0;color:#432b1a;font-size:clamp(36px,5vw,56px);line-height:1.04;letter
   const q=search.value.trim().toLowerCase();
   const list=articles.filter(a=>(category==="all"||String(a.category||"").toLowerCase()===category)&&(!q||(a.title+" "+a.excerpt+" "+a.category+" "+a.author).toLowerCase().includes(q)));
   grid.innerHTML=list.map((a,i)=>{
-   const cardImage=a.thumbnail_image_url||a.featured_image_url||"";
-   let fp={x:50,y:50,zoom:1};try{const p=JSON.parse((a.thumbnail_image_url?a.thumbnail_image_position:a.featured_image_position)||"{}"),num=(v,d)=>Number.isFinite(Number(v))?Number(v):d;fp={x:Math.max(0,Math.min(100,num(p.x,50))),y:Math.max(0,Math.min(100,num(p.y,50))),zoom:Math.max(1,Math.min(3,num(p.zoom,1)))};}catch{}
+   const cardImage=a.featured_image_url||"";
+   let fp={x:50,y:50,zoom:1};try{const p=JSON.parse(a.featured_image_position||"{}"),num=(v,d)=>Number.isFinite(Number(v))?Number(v):d;fp={x:Math.max(0,Math.min(100,num(p.x,50))),y:Math.max(0,Math.min(100,num(p.y,50))),zoom:Math.max(1,Math.min(3,num(p.zoom,1)))};}catch{}
    const visual=cardImage?'<img style="object-position:'+fp.x+'% '+fp.y+'%;transform:scale('+fp.zoom+');transform-origin:'+fp.x+'% '+fp.y+'%" src="'+esc(cardImage)+'" alt="'+esc(a.image_alt||"Jupiter Astro article banner")+'" loading="lazy" decoding="async">' : '';
    const date=formatCardDate(a.published_at||a.created_at);
    const byline=esc(a.author)+(date?' <span class="byline-separator" aria-hidden="true">·</span><time datetime="'+esc((a.published_at||a.created_at||"").slice(0,10))+'">'+esc(date)+'</time>':'');
