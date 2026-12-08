@@ -376,6 +376,7 @@ async function blogImageApi(request,env,url){
   if(!user)return json({ok:false,error:"Please sign in."},401);
   const email=String(user.email||"").toLowerCase();
   if(!BLOG_EDITORS.has(email))return json({ok:false,error:"Only authorised editors can browse the shared media library."},403);
+  await queueOrphanedBlogMedia(env.VISITOR_DB,env);await processPendingBlogMediaDeletions(env.VISITOR_DB,env);
   const objects=[],MAX_MEDIA_OBJECTS=10000;let cursor,more=true;
   while(more&&objects.length<MAX_MEDIA_OBJECTS){const page=await env.BLOG_MEDIA.list({prefix:"blogs/",limit:1000,...(cursor?{cursor}:{})});objects.push(...(page.objects||[]));more=!!page.truncated;cursor=page.cursor;}
   const groups=new Map();
@@ -414,8 +415,10 @@ async function blogImageApi(request,env,url){
   if(!image)return json({ok:false,error:"This image is no longer present in the shared library."},404);
   await ensureCollectionSchema(env.VISITOR_DB);const references=await env.VISITOR_DB.prepare("SELECT (SELECT COUNT(*) FROM blog_articles WHERE featured_image_url IN (?,?) OR thumbnail_image_url IN (?,?)) + (SELECT COUNT(*) FROM collection_entries WHERE featured_image_url IN (?,?)) AS n").bind(featuredImageUrl,thumbnailUrl,featuredImageUrl,thumbnailUrl,featuredImageUrl,thumbnailUrl).first();
   if(Number(references?.n||0)>0)return json({ok:false,error:"This image is still used by one or more articles. Remove it from those articles before deleting it from the shared library."},409);
-  await env.BLOG_MEDIA.delete([key,thumbnailKey]);
-  return json({ok:true,deleted:true});
+  const scheduledAt=new Date().toISOString();await ensureBlogSchema(env.VISITOR_DB);
+  await env.VISITOR_DB.prepare("INSERT OR REPLACE INTO blog_media_deletion_queue(object_key,scheduled_at) VALUES(?,?)").bind(key,scheduledAt).run();
+  await env.VISITOR_DB.prepare("INSERT OR REPLACE INTO blog_media_deletion_queue(object_key,scheduled_at) VALUES(?,?)").bind(thumbnailKey,scheduledAt).run();
+  return json({ok:true,scheduled:true,gracePeriodHours:24});
  }
  if(url.pathname.startsWith("/media/blogs/")&&request.method==="GET"){
   const key=url.pathname.slice(7);if(key.includes("..")||key.includes("\\"))return new Response("Not found",{status:404});
@@ -428,12 +431,41 @@ async function blogImageApi(request,env,url){
 
 async function deleteUnreferencedBlogMedia(db,env,urls){
  if(!env.BLOG_MEDIA)return;
- await ensureCollectionSchema(db);
+ await ensureCollectionSchema(db);await ensureBlogSchema(db);
  const keys=[...new Set((urls||[]).map(value=>String(value||"")).filter(value=>value.startsWith("/media/blogs/")).map(value=>value.slice(7)))];
  for(const key of keys){
   const url="/media/"+key;
   const refs=await db.prepare("SELECT (SELECT COUNT(*) FROM blog_articles WHERE featured_image_url=? OR thumbnail_image_url=?) + (SELECT COUNT(*) FROM collection_entries WHERE featured_image_url=?) AS n").bind(url,url,url).first();
-  if(!refs?.n)await env.BLOG_MEDIA.delete(key);
+  if(!Number(refs?.n||0))await db.prepare("INSERT OR IGNORE INTO blog_media_deletion_queue(object_key,scheduled_at) VALUES(?,?)").bind(key,new Date().toISOString()).run();
+  else await db.prepare("DELETE FROM blog_media_deletion_queue WHERE object_key=?").bind(key).run();
+ }
+}
+async function processPendingBlogMediaDeletions(db,env){
+ if(!env.BLOG_MEDIA||!db)return;
+ await ensureBlogSchema(db);await ensureCollectionSchema(db);
+ const cutoff=Date.now()-24*60*60*1000;
+ const due=await db.prepare("SELECT object_key,scheduled_at FROM blog_media_deletion_queue").all();
+ for(const item of due.results||[]){
+  if(Date.parse(item.scheduled_at)>cutoff)continue;
+  const url="/media/"+item.object_key;
+  const refs=await db.prepare("SELECT (SELECT COUNT(*) FROM blog_articles WHERE featured_image_url=? OR thumbnail_image_url=?) + (SELECT COUNT(*) FROM collection_entries WHERE featured_image_url=?) AS n").bind(url,url,url).first();
+  if(!Number(refs?.n||0))await env.BLOG_MEDIA.delete(item.object_key);
+  await db.prepare("DELETE FROM blog_media_deletion_queue WHERE object_key=?").bind(item.object_key).run();
+ }
+}
+async function queueOrphanedBlogMedia(db,env){
+ if(!env.BLOG_MEDIA||!db)return;
+ await ensureBlogSchema(db);await ensureCollectionSchema(db);
+ let cursor,more=true;const cutoff=Date.now()-24*60*60*1000;
+ while(more){
+  const page=await env.BLOG_MEDIA.list({prefix:"blogs/",limit:1000,...(cursor?{cursor}:{})});
+  for(const object of page.objects||[]){
+   if(!/\/featured\.(?:webp|jpg)$/.test(object.key)||!object.uploaded||object.uploaded.getTime()>cutoff)continue;
+   const url="/media/"+object.key;
+   const refs=await db.prepare("SELECT (SELECT COUNT(*) FROM blog_articles WHERE featured_image_url=? OR thumbnail_image_url=?) + (SELECT COUNT(*) FROM collection_entries WHERE featured_image_url=?) AS n").bind(url,url,url).first();
+   if(!Number(refs?.n||0))await db.prepare("INSERT OR IGNORE INTO blog_media_deletion_queue(object_key,scheduled_at) VALUES(?,?)").bind(object.key,new Date().toISOString()).run();
+  }
+  more=!!page.truncated;cursor=page.cursor;
  }
 }
 
