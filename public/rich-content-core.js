@@ -2,13 +2,13 @@ import { JA_RICH_PREFIX, JA_RICH_TAG_SET, JA_RICH_BLOCK_TAGS, JA_RICH_STYLE_TAGS
 const esc = value => String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hexColor = value => {const m=String(value||"").match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);return m?"#"+[m[1],m[2],m[3]].map(v=>Number(v).toString(16).padStart(2,"0")).join(""):value;};
 const orphan = node => !String(node?.textContent ?? node?.nodeValue ?? "").replace(/\u00a0/g," ").trim();
-function serializeNode(node){
+export function serializeRichNode(node){
  if(node.nodeType===1&&node.hasAttribute("data-ja-ws"))return esc(node.textContent||"");
  if(node.nodeType===3)return esc(node.nodeValue);
  if(node.nodeType!==1)return "";
  const tag=node.tagName.toLowerCase();
  if(JA_RICH_BLOCK_TAGS.includes(tag)&&orphan(node))return "";
- if(tag==="font"){const span=document.createElement("span");span.style.fontFamily=node.getAttribute("face")||"";span.style.color=node.getAttribute("color")||"";while(node.firstChild)span.append(node.firstChild);return serializeNode(span);}
+ if(tag==="font"){const span=document.createElement("span");span.style.fontFamily=node.getAttribute("face")||"";span.style.color=node.getAttribute("color")||"";while(node.firstChild)span.append(node.firstChild);return serializeRichNode(span);}
  if(!JA_RICH_TAG_SET.has(tag))return [...node.childNodes].map(serializeNode).join("");
  if(tag==="hr")return "<hr>";
  let attrs="";
