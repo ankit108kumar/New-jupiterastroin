@@ -104,7 +104,7 @@ if (!blogsSource.includes("a.featured_image_position") ||
     !blogsSource.includes("transform:scale('+fp.zoom+')") ||
     !blogsSource.includes("object-position:") ||
     !blogsSource.includes("aspect-ratio:4.1/1") ||
-    blogsSource.includes("thumbnail_image_url") ||
+    !blogsSource.includes("a.thumbnail_image_url||a.featured_image_url") ||
     blogsSource.includes("card-art:before") ||
     blogsSource.includes("card-art:after") ||
     blogsSource.includes('class="featured"')) {
@@ -128,14 +128,17 @@ if (!studioSource.includes('class="image-display-previews hidden"') ||
     studioSource.includes("editSquarePosition") ||
     studioSource.includes("thumbnailPosition") ||
     studioSource.includes("thumbnail-image-stage") ||
-    studioSource.includes('form.append("thumbnail"')) {
+    !studioSource.includes("async function createCmsThumbnail(bitmap)") ||
+    !studioSource.includes('form.append("thumbnail",thumbnail,"thumbnail.webp")')) {
   errors.push("public/blog-studio.html: only a conditional single-banner preview and single-image upload workflow should remain");
 }
-if (!workerSource.includes('const form=await request.formData(),featured=form.get("featured");') ||
+if (!workerSource.includes('const form=await request.formData(),featured=form.get("featured"),thumbnail=form.get("thumbnail");') ||
     !workerSource.includes('key="blogs/"+hash+"/featured."+extension') ||
+    !workerSource.includes('const thumbnailKey="blogs/"+hash+"/thumbnail.webp"') ||
     !workerSource.includes('env.BLOG_MEDIA.put(key,bytes') ||
-    !workerSource.includes('thumbnailImageUrl:featuredImageUrl')) {
-  errors.push("src/worker.js: new blog image uploads must store one banner object and retain only a legacy thumbnail URL alias");
+    !workerSource.includes('env.BLOG_MEDIA.put(thumbnailKey,thumbnailBytes') ||
+    !workerSource.includes('thumbnailImageUrl')) {
+  errors.push("src/worker.js: new blog image uploads must store a separate validated R2 thumbnail object and return its URL");
 }
 
 if (!studioSource.includes("function initializeCropEditor()") ||
