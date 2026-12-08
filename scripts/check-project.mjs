@@ -57,6 +57,12 @@ if (!workerSource.includes('request.method==="DELETE"') ||
 }
 
 if (!workerSource.includes("Only authorised editors")) errors.push("src/worker.js: CMS editor authorization guard is missing");
+const collectionSource = fs.readFileSync(path.join(srcDir, "collections.js"), "utf8");
+if (!collectionSource.includes("rawBody.length>100000") || !collectionSource.includes("Collection content exceeds the 100,000-character limit")) errors.push("src/collections.js: collection API must reject oversized bodies before sanitisation can truncate them");
+const collectionStudioSource = fs.readFileSync(path.join(publicDir, "collections-studio.js"), "utf8");
+if (!collectionStudioSource.includes("editingId,expectedUpdatedAt,featuredImageUrl,thumbnailImageUrl,featuredPosition") || !collectionStudioSource.includes("loadEntry(id);expectedUpdatedAt=d.expectedUpdatedAt")) errors.push("public/collections-studio.js: collection recovery must retain record identity, concurrency token and image metadata");
+const tableActionsSource = fs.readFileSync(path.join(publicDir, "rich-content-actions.js"), "utf8");
+if (!tableActionsSource.includes("buildLogicalTableGrid(rows)") || !tableActionsSource.includes("Array.from(table.rows)") || !tableActionsSource.includes("document.createTextNode(\" \")")) errors.push("public/rich-content-actions.js: table operations must use logical grid positions and preserve merged-cell text separation");
 const studioSource = fs.readFileSync(path.join(publicDir, "blog-studio.html"), "utf8");
 if (!studioSource.includes('data-media-delete=') ||
     !studioSource.includes('method:"DELETE"') ||
@@ -201,7 +207,7 @@ if (!Object.prototype.hasOwnProperty.call(wranglerConfig, "previews")) {
   errors.push("wrangler.jsonc: Cloudflare preview configuration is missing");
 }
 
-const richContentTests = spawnSync(process.execPath, ["--experimental-default-type=module", "--test", "tests/rich-content.test.mjs"], { encoding: "utf8" });
+const richContentTests = spawnSync(process.execPath, ["--experimental-default-type=module", "--test", "tests/rich-content.test.mjs", "tests/rich-content-table-grid.test.mjs"], { encoding: "utf8" });
 if (richContentTests.status !== 0) errors.push("rich-content regression tests: " + (richContentTests.stderr || richContentTests.stdout).trim());
 
 console.log("Checked " + checked.length + " source files.");
