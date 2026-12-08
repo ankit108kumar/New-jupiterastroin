@@ -46,6 +46,7 @@ export async function readGeneratedPage(request, env, type, slug) {
   if (!request || request.method !== "GET") return null;
   const bucket = env && env.BLOG_MEDIA;
   if (!bucket || typeof bucket.get !== "function") return null;
+  const startedAt = Date.now();
   const object = await bucket.get(generatedPageKey(type, slug));
   if (!object) return null;
   const sha256 = object.customMetadata && object.customMetadata.sha256;
@@ -53,8 +54,10 @@ export async function readGeneratedPage(request, env, type, slug) {
   const headers = new Headers({
     "Content-Type": object.httpMetadata && object.httpMetadata.contentType || "text/html; charset=utf-8",
     "Cache-Control": object.httpMetadata && object.httpMetadata.cacheControl || PUBLIC_REVALIDATION,
-    "X-JA-Page-Source": "r2-generated"
+    "X-JA-Page-Source": "r2-generated",
+    "Server-Timing": "r2;dur=" + Math.max(0, Date.now() - startedAt)
   });
+  if (object.customMetadata && object.customMetadata.generatedAt) headers.set("X-JA-Generated-At", object.customMetadata.generatedAt);
   if (etag) headers.set("ETag", etag);
   if (object.uploaded instanceof Date && !Number.isNaN(object.uploaded.getTime())) {
     headers.set("Last-Modified", object.uploaded.toUTCString());
