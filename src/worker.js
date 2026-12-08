@@ -383,20 +383,26 @@ async function blogImageApi(request,env,url){
  if(url.pathname==="/api/cms/images"&&request.method==="POST"){
   let user;try{user=await protectedResearchIdentity(request,env);}catch{return json({ok:false,error:"Unable to validate session."},503);}
   if(!user)return json({ok:false,error:"Please sign in."},401);
-  const form=await request.formData(),featured=form.get("featured");
+  const form=await request.formData(),featured=form.get("featured"),thumbnail=form.get("thumbnail");
   const valid=file=>file&&typeof file==="object"&&file.size>0&&file.size<=5*1024*1024&&["image/webp","image/jpeg"].includes(file.type);
   const signatureValid=async file=>{const b=new Uint8Array(await file.slice(0,12).arrayBuffer());return file.type==="image/jpeg"?b[0]===0xff&&b[1]===0xd8&&b[2]===0xff:file.type==="image/webp"?b.length>=12&&String.fromCharCode(...b.slice(0,4))==="RIFF"&&String.fromCharCode(...b.slice(8,12))==="WEBP":false;};
   if(!valid(featured))return json({ok:false,error:"Banner image must be a JPEG or WebP file, no larger than 5 MB."},400);
+  if(!thumbnail||typeof thumbnail!=="object"||thumbnail.size<=0||thumbnail.size>512*1024||thumbnail.type!=="image/webp")return json({ok:false,error:"A generated WebP thumbnail no larger than 512 KB is required."},400);
   if(!await signatureValid(featured))return json({ok:false,error:"The uploaded image data does not match its declared file type."},400);
+  const thumbnailBytes=await thumbnail.arrayBuffer(),thumbnailData=new Uint8Array(thumbnailBytes);
+  if(thumbnailData.length<12||String.fromCharCode(...thumbnailData.slice(0,4))!=="RIFF"||String.fromCharCode(...thumbnailData.slice(8,12))!=="WEBP")return json({ok:false,error:"Thumbnail data is not a valid WebP image."},400);
+  const thumbnailDimensions=inspectUploadedImageDimensions(thumbnailData,"image/webp");if(!thumbnailDimensions||!thumbnailDimensions.width||!thumbnailDimensions.height||thumbnailDimensions.width>1600||thumbnailDimensions.height>1600||thumbnailDimensions.width*thumbnailDimensions.height>2000000)return json({ok:false,error:"Thumbnail dimensions are invalid or exceed the 2-megapixel safety limit."},400);
   const bytes=await featured.arrayBuffer(),data=new Uint8Array(bytes);
   const signatureOk=featured.type==="image/jpeg"?data[0]===0xff&&data[1]===0xd8&&data[2]===0xff:data.length>=12&&String.fromCharCode(...data.slice(0,4))==="RIFF"&&String.fromCharCode(...data.slice(8,12))==="WEBP";
   if(!signatureOk)return json({ok:false,error:"The uploaded image data does not match its declared file type."},400);
   const dimensions=inspectUploadedImageDimensions(data,featured.type);if(!dimensions||!dimensions.width||!dimensions.height||dimensions.width>12000||dimensions.height>12000||dimensions.width*dimensions.height>40000000)return json({ok:false,error:"Image dimensions are invalid or exceed the 40-megapixel safety limit."},400);
   const digest=await crypto.subtle.digest("SHA-256",bytes),hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
   const extension=featured.type==="image/webp"?"webp":"jpg",key="blogs/"+hash+"/featured."+extension,featuredImageUrl="/media/"+key;
-  const existing=await env.BLOG_MEDIA.head(key);
+  const thumbnailKey="blogs/"+hash+"/thumbnail.webp",thumbnailImageUrl="/media/"+thumbnailKey;
+  const existing=await env.BLOG_MEDIA.head(key),existingThumbnail=await env.BLOG_MEDIA.head(thumbnailKey);
   if(!existing)await env.BLOG_MEDIA.put(key,bytes,{httpMetadata:{contentType:featured.type,cacheControl:"public, max-age=31536000, immutable"},customMetadata:{uploadedBy:String(user.email||"").toLowerCase(),sha256:hash}});
-  return json({ok:true,featuredImageUrl,thumbnailImageUrl:featuredImageUrl,reused:!!existing,sha256:hash});
+  if(!existingThumbnail)await env.BLOG_MEDIA.put(thumbnailKey,thumbnailBytes,{httpMetadata:{contentType:"image/webp",cacheControl:"public, max-age=31536000, immutable"},customMetadata:{uploadedBy:String(user.email||"").toLowerCase(),sha256:hash,role:"thumbnail"}});
+  return json({ok:true,featuredImageUrl,thumbnailImageUrl,reused:!!existing,thumbnailCreated:!existingThumbnail,sha256:hash});
  }
  if(url.pathname==="/api/cms/images"&&request.method==="DELETE"){
   let user;try{user=await protectedResearchIdentity(request,env);}catch{return json({ok:false,error:"Unable to validate session."},503);}
@@ -406,11 +412,11 @@ async function blogImageApi(request,env,url){
   const featuredImageUrl=String(payload?.featuredImageUrl||"");
   const prefix="/media/",key=featuredImageUrl.startsWith(prefix)?featuredImageUrl.slice(prefix.length):"";
   if(!/^blogs\/[A-Za-z0-9_-]{8,80}\/featured\.(?:webp|jpg)$/.test(key))return json({ok:false,error:"Invalid shared image reference."},400);
-  const extension=key.endsWith(".webp")?"webp":"jpg",folder=key.slice(0,key.lastIndexOf("/")+1);
-  const thumbnailKey=folder+"thumbnail."+extension,thumbnailUrl="/media/"+thumbnailKey;
+  const folder=key.slice(0,key.lastIndexOf("/")+1);
+  const thumbnailKey=folder+"thumbnail.webp",thumbnailUrl="/media/"+thumbnailKey;
   const image=await env.BLOG_MEDIA.head(key);
   if(!image)return json({ok:false,error:"This image is no longer present in the shared library."},404);
-  await ensureCollectionSchema(env.VISITOR_DB);const references=await env.VISITOR_DB.prepare("SELECT (SELECT COUNT(*) FROM blog_articles WHERE featured_image_url IN (?,?) OR thumbnail_image_url IN (?,?)) + (SELECT COUNT(*) FROM collection_entries WHERE featured_image_url IN (?,?)) AS n").bind(featuredImageUrl,thumbnailUrl,featuredImageUrl,thumbnailUrl,featuredImageUrl,thumbnailUrl).first();
+  await ensureCollectionSchema(env.VISITOR_DB);const references=await env.VISITOR_DB.prepare("SELECT (SELECT COUNT(*) FROM blog_articles WHERE featured_image_url IN (?,?) OR thumbnail_image_url IN (?,?)) + (SELECT COUNT(*) FROM collection_entries WHERE featured_image_url IN (?,?) OR thumbnail_image_url IN (?,?)) AS n").bind(featuredImageUrl,thumbnailUrl,featuredImageUrl,thumbnailUrl,featuredImageUrl,thumbnailUrl,featuredImageUrl,thumbnailUrl).first();
   if(Number(references?.n||0)>0)return json({ok:false,error:"This image is still used by one or more articles. Remove it from those articles before deleting it from the shared library."},409);
   const scheduledAt=new Date().toISOString();await ensureBlogSchema(env.VISITOR_DB);await env.VISITOR_DB.prepare("INSERT OR REPLACE INTO blog_media_deletion_queue(object_key,scheduled_at) VALUES(?,?)").bind(key,scheduledAt).run();await env.VISITOR_DB.prepare("INSERT OR REPLACE INTO blog_media_deletion_queue(object_key,scheduled_at) VALUES(?,?)").bind(thumbnailKey,scheduledAt).run();
   return json({ok:true,scheduled:true,gracePeriodHours:24});
@@ -429,7 +435,7 @@ async function deleteUnreferencedBlogMedia(db,env,urls){
  await ensureCollectionSchema(db);await ensureBlogSchema(db);
  const keys=[...new Set((urls||[]).map(value=>String(value||"")).filter(value=>value.startsWith("/media/blogs/")).map(value=>value.slice(7)))];
  for(const key of keys){
-  const url="/media/"+key,refs=await db.prepare("SELECT (SELECT COUNT(*) FROM blog_articles WHERE featured_image_url=? OR thumbnail_image_url=?) + (SELECT COUNT(*) FROM collection_entries WHERE featured_image_url=?) AS n").bind(url,url,url).first();
+  const url="/media/"+key,refs=await db.prepare("SELECT (SELECT COUNT(*) FROM blog_articles WHERE featured_image_url=? OR thumbnail_image_url=?) + (SELECT COUNT(*) FROM collection_entries WHERE featured_image_url=? OR thumbnail_image_url=?) AS n").bind(url,url,url,url).first();
   if(!Number(refs?.n||0))await db.prepare("INSERT OR IGNORE INTO blog_media_deletion_queue(object_key,scheduled_at) VALUES(?,?)").bind(key,new Date().toISOString()).run();
   else await db.prepare("DELETE FROM blog_media_deletion_queue WHERE object_key=?").bind(key).run();
  }
@@ -437,11 +443,11 @@ async function deleteUnreferencedBlogMedia(db,env,urls){
 async function processPendingBlogMediaDeletions(db,env){
  if(!env.BLOG_MEDIA||!db)return;await ensureBlogSchema(db);await ensureCollectionSchema(db);
  const cutoff=Date.now()-86400000,due=await db.prepare("SELECT object_key,scheduled_at FROM blog_media_deletion_queue").all();
- for(const item of due.results||[]){if(Date.parse(item.scheduled_at)>cutoff)continue;const url="/media/"+item.object_key,refs=await db.prepare("SELECT (SELECT COUNT(*) FROM blog_articles WHERE featured_image_url=? OR thumbnail_image_url=?) + (SELECT COUNT(*) FROM collection_entries WHERE featured_image_url=?) AS n").bind(url,url,url).first();if(!Number(refs?.n||0))await env.BLOG_MEDIA.delete(item.object_key);await db.prepare("DELETE FROM blog_media_deletion_queue WHERE object_key=?").bind(item.object_key).run();}
+ for(const item of due.results||[]){if(Date.parse(item.scheduled_at)>cutoff)continue;const url="/media/"+item.object_key,refs=await db.prepare("SELECT (SELECT COUNT(*) FROM blog_articles WHERE featured_image_url=? OR thumbnail_image_url=?) + (SELECT COUNT(*) FROM collection_entries WHERE featured_image_url=? OR thumbnail_image_url=?) AS n").bind(url,url,url,url).first();if(!Number(refs?.n||0))await env.BLOG_MEDIA.delete(item.object_key);await db.prepare("DELETE FROM blog_media_deletion_queue WHERE object_key=?").bind(item.object_key).run();}
 }
 async function queueOrphanedBlogMedia(db,env){
  if(!env.BLOG_MEDIA||!db)return;await ensureBlogSchema(db);await ensureCollectionSchema(db);let cursor,more=true;const cutoff=Date.now()-86400000;
- while(more){const page=await env.BLOG_MEDIA.list({prefix:"blogs/",limit:1000,...(cursor?{cursor}:{})});for(const object of page.objects||[]){if(!/\/featured\.(?:webp|jpg)$/.test(object.key)||!object.uploaded||object.uploaded.getTime()>cutoff)continue;const url="/media/"+object.key,refs=await db.prepare("SELECT (SELECT COUNT(*) FROM blog_articles WHERE featured_image_url=? OR thumbnail_image_url=?) + (SELECT COUNT(*) FROM collection_entries WHERE featured_image_url=?) AS n").bind(url,url,url).first();if(!Number(refs?.n||0))await db.prepare("INSERT OR IGNORE INTO blog_media_deletion_queue(object_key,scheduled_at) VALUES(?,?)").bind(object.key,new Date().toISOString()).run();}more=!!page.truncated;cursor=page.cursor;}
+ while(more){const page=await env.BLOG_MEDIA.list({prefix:"blogs/",limit:1000,...(cursor?{cursor}:{})});for(const object of page.objects||[]){const match=object.key.match(/^(blogs\/[A-Za-z0-9_-]{8,80}\/)(featured\.(?:webp|jpg)|thumbnail\.webp)$/);if(!match||!object.uploaded||object.uploaded.getTime()>cutoff)continue;const folder=match[1],featuredUrl="/media/"+folder+"featured.webp",thumbnailUrl="/media/"+folder+"thumbnail.webp";const featuredJpgUrl="/media/"+folder+"featured.jpg";const refs=await db.prepare("SELECT (SELECT COUNT(*) FROM blog_articles WHERE featured_image_url IN (?,?) OR thumbnail_image_url=?) + (SELECT COUNT(*) FROM collection_entries WHERE featured_image_url IN (?,?) OR thumbnail_image_url=?) AS n").bind(featuredUrl,featuredJpgUrl,thumbnailUrl,featuredUrl,featuredJpgUrl,thumbnailUrl).first();if(!Number(refs?.n||0))await db.prepare("INSERT OR IGNORE INTO blog_media_deletion_queue(object_key,scheduled_at) VALUES(?,?)").bind(object.key,new Date().toISOString()).run();}more=!!page.truncated;cursor=page.cursor;}
 }
 
 async function blogApi(request,env,url){
