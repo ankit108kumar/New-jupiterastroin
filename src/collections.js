@@ -4,7 +4,16 @@ const SCHEMA = "CREATE TABLE IF NOT EXISTS collection_entries (id INTEGER PRIMAR
 let ready = null;
 let seedSamplesReady = null;
 export async function ensureCollectionSchema(db) {
-  if (!ready) ready = (async()=>{await db.prepare(SCHEMA).run();for(const [name,type] of [["is_draft","INTEGER NOT NULL DEFAULT 0"],["thumbnail_image_url","TEXT NOT NULL DEFAULT ''"]]){try{await db.prepare("ALTER TABLE collection_entries ADD COLUMN "+name+" "+type).run();}catch(error){if(!String(error).toLowerCase().includes("duplicate column"))throw error;}}catch(error){if(!String(error).toLowerCase().includes("duplicate column"))throw error;}await db.prepare("CREATE TABLE IF NOT EXISTS collection_seed_state (seed_key TEXT PRIMARY KEY, seeded_at TEXT NOT NULL)").run();await db.prepare("CREATE TABLE IF NOT EXISTS collection_entry_revisions (id INTEGER PRIMARY KEY AUTOINCREMENT,entry_id INTEGER NOT NULL,title TEXT NOT NULL,summary TEXT NOT NULL,body TEXT NOT NULL,structured_data TEXT NOT NULL,author TEXT NOT NULL,seo_title TEXT NOT NULL,seo_description TEXT NOT NULL,seo_keywords TEXT NOT NULL,actor_email TEXT NOT NULL,created_at TEXT NOT NULL)").run();await db.prepare("CREATE TABLE IF NOT EXISTS cms_audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT,entity_type TEXT NOT NULL,entity_id INTEGER NOT NULL,action TEXT NOT NULL,actor_email TEXT NOT NULL,previous_status TEXT,current_status TEXT,created_at TEXT NOT NULL,summary TEXT NOT NULL DEFAULT '')").run();})().catch(error => { ready = null; throw error; });
+  if (!ready) ready = (async()=>{
+    await db.prepare(SCHEMA).run();
+    for(const [name,type] of [["is_draft","INTEGER NOT NULL DEFAULT 0"],["thumbnail_image_url","TEXT NOT NULL DEFAULT ''"]]){
+      try{await db.prepare("ALTER TABLE collection_entries ADD COLUMN "+name+" "+type).run();}
+      catch(error){if(!String(error).toLowerCase().includes("duplicate column"))throw error;}
+    }
+    await db.prepare("CREATE TABLE IF NOT EXISTS collection_seed_state (seed_key TEXT PRIMARY KEY, seeded_at TEXT NOT NULL)").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS collection_entry_revisions (id INTEGER PRIMARY KEY AUTOINCREMENT,entry_id INTEGER NOT NULL,title TEXT NOT NULL,summary TEXT NOT NULL,body TEXT NOT NULL,structured_data TEXT NOT NULL,author TEXT NOT NULL,seo_title TEXT NOT NULL,seo_description TEXT NOT NULL,seo_keywords TEXT NOT NULL,actor_email TEXT NOT NULL,created_at TEXT NOT NULL)").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS cms_audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT,entity_type TEXT NOT NULL,entity_id INTEGER NOT NULL,action TEXT NOT NULL,actor_email TEXT NOT NULL,previous_status TEXT,current_status TEXT,created_at TEXT NOT NULL,summary TEXT NOT NULL DEFAULT '')").run();
+  })().catch(error => { ready = null; throw error; });
   await ready;
 }
 const clean = (v,n) => String(v ?? "").trim().slice(0,n);
