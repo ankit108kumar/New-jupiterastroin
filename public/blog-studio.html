@@ -307,7 +307,8 @@ body{min-height:100vh;display:flex;flex-direction:column}.top{flex:none}.wrap{fl
 <script type="module">
 import { renderMarkdownSource } from "./rich-content.js";
 import { serializeRichBody, deserializeRichBody, serializeRichNode } from "./rich-content-core.js";
-import { JA_RICH_PREFIX } from "./rich-content-spec.js";\nimport { installRichContentEnhancements } from "./rich-content-actions.js";
+import { JA_RICH_PREFIX } from "./rich-content-spec.js";
+import { installRichContentEnhancements } from "./rich-content-actions.js";
 const $=id=>document.getElementById(id);let accountEmail="",role="contributor",articles=[],editingId=null,expectedUpdatedAt=null,saveDraftRequested=false,seoIssues=[];
 const fields=["title","slug","category","author","excerpt","body"];let featuredImageUrl="",thumbnailImageUrl="",pendingImageFile=null,featuredPosition={x:50,y:50,zoom:1};
 function msg(text,error=false){$("notice").textContent=text;$("notice").className="status show"+(error?" error":"");}
