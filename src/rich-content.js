@@ -1,5 +1,5 @@
 const JA_RICH_PREFIX="JA-RICH-1:";
-function sanitizeRichBody(value,max=100000){
+export function sanitizeRichBody(value,max=100000){
  let raw=String(value??"").trim().slice(0,max);
  if(!raw.startsWith(JA_RICH_PREFIX))return raw;
  let html=raw.slice(JA_RICH_PREFIX.length)
