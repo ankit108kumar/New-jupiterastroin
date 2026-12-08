@@ -25,9 +25,13 @@ export function sanitizeRichBody(value,max=100000){
    if(lang)safe+=' lang="'+lang.toLowerCase()+'"';
   }
   if(tag==="a"){
-   const href=(attrs.match(/\bhref\s*=\s*["'](https?:\/\/[^"']+)["']/i)||[])[1];
+   const href=(attrs.match(/\bhref\s*=\s*["']((?:https?:\/\/|#ja-fn-)[^"']+)["']/i)||[])[1];
    if(href)safe+=' href="'+href.replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'" rel="noopener noreferrer"';
   }
+  const id=(attrs.match(/\bid\s*=\s*["'](ja-fn-[a-z0-9-]+)["']/i)||[])[1];if(id)safe+=' id="'+id+'"';
+  if(tag==="div"){const callout=(attrs.match(/\bdata-ja-callout\s*=\s*["'](note|important|warning)["']/i)||[])[1];if(callout)safe+=' data-ja-callout="'+callout.toLowerCase()+'"';}
+  if(tag==="ol"&&/\bdata-ja-footnotes\b/i.test(attrs))safe+=' data-ja-footnotes="1"';
+  if(tag==="li"&&/\bdata-ja-footnote\b/i.test(attrs))safe+=' data-ja-footnote="1"';
   if(tag==="td"||tag==="th"){
    for(const match of attrs.matchAll(/\b(colspan|rowspan)\s*=\s*["']([0-9]+)["']/gi)){
     const number=Number(match[2]);
