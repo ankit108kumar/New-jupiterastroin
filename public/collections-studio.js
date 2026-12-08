@@ -1,3 +1,4 @@
+import { renderMarkdownSource } from "./rich-content.js";
 const $=id=>document.getElementById(id);
 let role="contributor",entries=[],editingId=null,expectedUpdatedAt=null,saveDraftRequested=false,currentEmail="",featuredImageUrl="",featuredPosition={x:50,y:50,zoom:1},activeMode="blog";
 const labels={mantra:"Mantras",story:"Ancient Stories",scripture:"Scriptures",wisdom:"Traditional Wisdom",aarti:"Aarti",chalisa:"Chalisa",stotram:"Stotram",ashtakam:"Ashtakam","puja-vidhi":"Puja Vidhi",other:"Other"};
@@ -61,16 +62,8 @@ function collectionApplyEditorTools(){
 }
 function collectionEscapeHtml(value){return String(value||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function collectionInlineHtml(value){return value.replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>").replace(/&lt;u&gt;(.*?)&lt;\/u&gt;/g,"<u>$1</u>").replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" rel="noopener noreferrer">$1</a>');}
-function collectionMarkdownToHtml(source){if(String(source||"").startsWith(COLLECTION_RICH_PREFIX))return String(source).slice(COLLECTION_RICH_PREFIX.length);
- return collectionEscapeHtml(source||"").replace(/\r\n?/g,"\n").split(/\n{2,}/).map(block=>{
-  const lines=block.split("\n"),first=lines[0],heading=first.match(/^(#{1,3})\s+(.+)$/);
-  if(heading){const tag=heading[1].length===3?"h3":"h2";return "<"+tag+">"+collectionInlineHtml(heading[2])+"</"+tag+">"+(lines.slice(1).join("<br>").trim()?"<p>"+collectionInlineHtml(lines.slice(1).join("<br>"))+"</p>":"");}
-  if(lines.every(x=>/^[-*]\s+/.test(x)))return "<ul>"+lines.map(x=>"<li>"+collectionInlineHtml(x.replace(/^[-*]\s+/,""))+"</li>").join("")+"</ul>";
-  if(lines.every(x=>/^\d+\.\s+/.test(x)))return "<ol>"+lines.map(x=>"<li>"+collectionInlineHtml(x.replace(/^\d+\.\s+/,""))+"</li>").join("")+"</ol>";
-  if(/^\>\s?/.test(first))return "<blockquote>"+collectionInlineHtml(lines.map(x=>x.replace(/^>\s?/,"")).join("<br>"))+"</blockquote>";
-  return "<p>"+collectionInlineHtml(lines.join("<br>"))+"</p>";
- }).join("");
-}
+function collectionMarkdownToHtml(source){return renderMarkdownSource(source);}
+
 function collectionEditorInline(node){
  if(node.nodeType===3)return node.nodeValue;
  if(node.nodeType!==1)return "";

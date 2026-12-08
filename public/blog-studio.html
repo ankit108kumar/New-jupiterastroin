@@ -282,6 +282,7 @@ body{min-height:100vh;display:flex;flex-direction:column}.top{flex:none}.wrap{fl
   </nav>
 </footer>
 <script type="module">
+import { renderMarkdownSource } from "./rich-content.js";
 const $=id=>document.getElementById(id);let accountEmail="",role="contributor",articles=[],editingId=null,expectedUpdatedAt=null,saveDraftRequested=false,seoIssues=[];
 const fields=["title","slug","category","author","excerpt","body"];let featuredImageUrl="",thumbnailImageUrl="",pendingImageFile=null,featuredPosition={x:50,y:50,zoom:1};
 function msg(text,error=false){$("notice").textContent=text;$("notice").className="status show"+(error?" error":"");}
@@ -353,22 +354,7 @@ function jaApplyEditorTools(prefix,editor){
  highlight?.addEventListener("input",()=>apply("hiliteColor",highlight.value));
  language?.addEventListener("change",()=>{if(language.value==="auto"){editor.removeAttribute("lang");editor.style.fontFamily="";syncEditor();return;}editor.lang=language.value;editor.style.fontFamily=language.value==="hi"||language.value==="sa"?"Noto Serif Devanagari, Noto Sans Devanagari, serif":"Inter, sans-serif";editor.focus();const selected=window.getSelection();if(!selected||selected.rangeCount===0||selected.isCollapsed)return;const range=selected.getRangeAt(0),span=document.createElement("span");span.lang=language.value;span.style.fontFamily=language.value==="hi"||language.value==="sa"?"'Noto Serif Devanagari', 'Noto Sans Devanagari', serif":"";try{range.surroundContents(span);}catch{const fragment=range.extractContents();span.append(fragment);range.insertNode(span);}syncEditor(); });
 }
-function previewMarkdown(source){
- const value=String(source||"");
- if(value.startsWith(JA_RICH_PREFIX))return value.slice(JA_RICH_PREFIX.length);
- // Keep this conversion aligned with renderBlogMarkdown() in src/worker.js.
- const inline=text=>text.replace(/&lt;u&gt;(.*?)&lt;\/u&gt;/g,"<u>$1</u>").replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>").replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" rel="noopener noreferrer">$1</a>');
- return escapeHtml(value).replace(/\r\n?/g,"\n").split(/\n{2,}/).filter(block=>! /^\s*[,،，;؛.·]+\s*$/.test(block)).map(block=>{
-  const lines=block.split("\n"),first=lines[0];
-  if(lines.every(line=>/^[-*]\s+/.test(line)))return "<ul>"+lines.map(line=>"<li>"+inline(line.replace(/^[-*]\s+/,""))+"</li>").join("")+"</ul>";
-  if(lines.every(line=>/^\d+\.\s+/.test(line)))return "<ol>"+lines.map(line=>"<li>"+inline(line.replace(/^\d+\.\s+/,""))+"</li>").join("")+"</ol>";
-  if(/^###\s/.test(first))return "<h3>"+inline(first.slice(4))+"</h3>";
-  if(/^##\s/.test(first))return "<h2>"+inline(first.slice(3))+"</h2>";
-  if(/^#\s/.test(first))return "<h2>"+inline(first.slice(2))+"</h2>";
-  if(/^>\s/.test(first))return "<blockquote>"+inline(lines.map(line=>line.replace(/^>\s?/,"")).join("<br>"))+"</blockquote>";
-  return "<p>"+inline(lines.join("<br>"))+"</p>";
- }).join("");
-}
+function previewMarkdown(source){return renderMarkdownSource(source);}
 
 function editorInline(node){
  if(node.nodeType===3)return node.nodeValue;
