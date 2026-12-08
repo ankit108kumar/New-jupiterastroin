@@ -299,10 +299,7 @@ function sanitizeJaRichBody(value,max=100000){
   }
   return "<"+tag+safe+">";
  });
- // Remove punctuation-only inline fragments and standalone separator text between block elements.
- html=html.replace(/<span>\s*[,،，;؛.·]+\s*<\/span>/gi,"");
- html=html.replace(/(<\/(?:p|div|h1|h2|h3|li|blockquote|ul|ol|table)>)(?:\s|&nbsp;|&#160;|&#xA0;|[,،，;؛.·])+?(?=<(?:p|div|h1|h2|h3|li|blockquote|ul|ol|table)\b)/gi,"$1");
- html=html.replace(/<(p|div|h1|h2|h3|li|blockquote)\b[^>]*>\s*[,،，;؛.·]+\s*<\/\1>/gi,"");
+ // Remove only genuinely empty structural blocks. Preserve punctuation-only text and blocks.
  html=html.replace(/<(p|div|h1|h2|h3|li|blockquote)\b[^>]*>\s*<\/\1>/gi,"");
  return JA_RICH_PREFIX+html;
 }
