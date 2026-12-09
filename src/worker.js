@@ -1382,7 +1382,11 @@ export default {
   if(track&&!hasCookie(request)){const headers=new Headers(response.headers);headers.append("Set-Cookie",`ja_vid=${id}; Path=/; Max-Age=7776000; Secure; HttpOnly; SameSite=Lax`);return new Response(response.body,{status:response.status,statusText:response.statusText,headers});}
   return response;
  },
- async scheduled(_event,env,ctx){
+ async scheduled(event,env,ctx){
+  if(event?.cron==="*/15 * * * *"){
+   if(env.VISITOR_DB)ctx.waitUntil(processPublicationRetries(env).catch(error=>console.error("Scheduled publication retry batch failed",error)));
+   return;
+  }
   if(env.VISITOR_DB){
    ctx.waitUntil((async()=>{
     const db=env.VISITOR_DB;
