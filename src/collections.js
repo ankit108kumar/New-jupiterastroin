@@ -131,7 +131,6 @@ export async function collectionPageRoute(request,env,url) {
   if(!entry)return new Response("Collection entry not found.",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
   let generated=null;try{generated=await readGeneratedPage(request,env,"collections",slug,entry.updated_at);}catch(error){console.error("Generated collection HTML read failed; using D1 renderer",slug,error);}
   if(generated)return generated;
-  if(!entry)return new Response("Collection entry not found.",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
   const rendered=await buildCollectionPageHtml(entry,env,url,request.headers);
   if(!rendered)return new Response("Collection page template is unavailable.",{status:503,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
   try{await storeGeneratedPage(env,"collections",slug,rendered.html,{updatedAt:entry.updated_at});}catch(error){console.error("Legacy collection HTML backfill failed",slug,error);}
