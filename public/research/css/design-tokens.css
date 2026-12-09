@@ -1,0 +1,77 @@
+/* Jupiter Astro Research — single default Light design system.
+   Canonical shared tokens. No alternate theme palettes or theme switchers. */
+:root {
+  color-scheme: light;
+  --ja-color-canvas: #F8FAFC;
+  --ja-color-surface: #FFFFFF;
+  --ja-color-surface-raised: #FFFFFF;
+  --ja-color-surface-muted: #F1F5F9;
+  --ja-color-text: #0F172A;
+  --ja-color-text-muted: #64748B;
+  --ja-color-border: #E2E8F0;
+  --ja-color-border-strong: #CBD5E1;
+  --ja-color-accent: #EA580C;
+  --ja-color-accent-hover: #C2410C;
+  --ja-color-accent-soft: rgba(234, 88, 12, .12);
+  --ja-color-success: #059669;
+  --ja-color-success-soft: rgba(5, 150, 105, .12);
+  --ja-color-warning: #D97706;
+  --ja-color-warning-soft: rgba(217, 119, 6, .12);
+  --ja-color-danger: #DC2626;
+  --ja-color-danger-soft: rgba(220, 38, 38, .10);
+  --ja-color-info: #2563EB;
+  --ja-color-info-soft: rgba(37, 99, 235, .10);
+
+  --ja-font-ui: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ja-font-reading: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ja-font-data: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --ja-space-1: 4px;
+  --ja-space-2: 8px;
+  --ja-space-3: 12px;
+  --ja-space-4: 16px;
+  --ja-space-5: 20px;
+  --ja-space-6: 24px;
+  --ja-space-8: 32px;
+
+  --ja-radius-sm: 6px;
+  --ja-radius-md: 9px;
+  --ja-radius-lg: 12px;
+  --ja-radius-xl: 16px;
+  --ja-radius-pill: 999px;
+
+  --ja-shadow-sm: 0 1px 3px rgba(15, 23, 42, .06);
+  --ja-shadow-md: 0 5px 18px rgba(15, 23, 42, .08);
+  --ja-shadow-lg: 0 14px 38px rgba(15, 23, 42, .14);
+
+  --ja-control-height-sm: 30px;
+  --ja-control-height-md: 36px;
+  --ja-control-height-lg: 42px;
+  --ja-focus-ring: 0 0 0 3px rgba(234, 88, 12, .20);
+  --ja-motion-fast: 140ms ease;
+  --ja-motion-standard: 180ms ease;
+  --ja-z-dropdown: 100;
+  --ja-z-sticky: 200;
+  --ja-z-backdrop: 900;
+  --ja-z-window: 910;
+  --ja-z-toast: 1100;
+}
+
+/* Legacy token bridge: keeps existing analysis components on the same default palette. */
+:root {
+  --paper: var(--ja-color-canvas);
+  --surface: var(--ja-color-surface);
+  --surface-alt: var(--ja-color-surface-muted);
+  --ink: var(--ja-color-text);
+  --muted: var(--ja-color-text-muted);
+  --line: var(--ja-color-border);
+  --line-strong: var(--ja-color-border-strong);
+  --saffron: var(--ja-color-accent);
+  --saffron-soft: var(--ja-color-accent-soft);
+  --good: var(--ja-color-success);
+  --good-soft: var(--ja-color-success-soft);
+  --bad: var(--ja-color-danger);
+  --bad-soft: var(--ja-color-danger-soft);
+  --amber: var(--ja-color-warning);
+  --amber-soft: var(--ja-color-warning-soft);
+}
