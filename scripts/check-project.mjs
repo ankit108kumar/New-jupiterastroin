@@ -246,8 +246,8 @@ if (!workerSource.includes("const BLOG_SCHEMA=`") ||
 const collectionsPageSource = fs.readFileSync(path.join(publicDir, "collections.html"), "utf8");
 const collectionEntryTemplateSource = fs.readFileSync(path.join(publicDir, "collection-entry.html"), "utf8");
 const collectionsModuleSource = fs.readFileSync(path.join(srcDir, "collections.js"), "utf8");
-if (!workerSource.includes('PUBLIC_REVALIDATION = "public, max-age=60, s-maxage=300, stale-while-revalidate=600"') ||
-    !collectionsModuleSource.includes('PUBLIC_REVALIDATION = "public, max-age=60, s-maxage=300, stale-while-revalidate=600"') ||
+if (!workerSource.includes('PUBLIC_REVALIDATION = "public, max-age=0, must-revalidate"') ||
+    !collectionsModuleSource.includes('PUBLIC_REVALIDATION = "public, max-age=0, must-revalidate"') ||
     !workerSource.includes('If-None-Match') || !collectionsModuleSource.includes('If-None-Match') ||
     !workerSource.includes('status:304') || !collectionsModuleSource.includes('status:304')) {
   errors.push("public content: published blog and collection responses must support ETag revalidation without serving stale copies");
