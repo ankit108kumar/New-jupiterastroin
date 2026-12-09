@@ -105,7 +105,7 @@ export async function renderPublishedPage(type, record, env, requestUrl) {
   );
   let articleTemplateReplaced = false;
   html = html.replace(
-    /<article\\b(?=[^>]*\\bid=["']collectionArticle["'])[^>]*>[\\s\\S]*?<\\/article>/i,
+    /<article\b(?=[^>]*\bid=["']collectionArticle["'])[^>]*>[\s\S]*?<\/article>/i,
     () => {
       articleTemplateReplaced = true;
       return '<article class="article-card" id="collectionArticle" data-ssr-rendered="true">'+renderContent(type,record)+'</article>';
