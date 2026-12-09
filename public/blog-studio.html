@@ -74,6 +74,10 @@ body{min-height:100vh;display:flex;flex-direction:column}.top{flex:none}.wrap{fl
 .rich-editor h3{font-size:1.2em!important;line-height:1.4;margin:.8em 0 .4em!important}
 .rich-editor ul,.rich-editor ol{font-size:1em!important;line-height:1.8}
 
+/* Collections gets its own two-column workspace; the Blog layout remains unchanged. */
+#collectionsWorkspace > .layout{grid-template-columns:minmax(0,1.5fr) minmax(270px,.8fr)}
+@media(max-width:760px){#collectionsWorkspace > .layout{grid-template-columns:minmax(0,1fr)}}
+[hidden]{display:none!important}
 </style><style>
 .rich-editor.ja-show-whitespace .ja-ws-mark{position:relative;display:inline;white-space:pre}
 .rich-editor.ja-show-whitespace .ja-ws-mark::after{content:attr(data-ja-marker);position:absolute;left:0;top:0;color:#bd702e;opacity:.9;font:700 .78em/1 Inter,system-ui,sans-serif;pointer-events:none}
@@ -335,7 +339,7 @@ body{min-height:100vh;display:flex;flex-direction:column}.top{flex:none}.wrap{fl
 </form><div id="revisionHistory" class="preview"></div><div id="preview" class="preview"></div>
 </div></section>
 <aside class="box"><div class="boxhead"><h2 id="listTitle">My submissions</h2><button class="tool" id="refresh" type="button">Refresh</button></div><div class="boxbody"><div id="articleList" class="list"><div class="empty">Loading articles…</div></div></div></aside>
-</div></div><div id="collectionsWorkspace" class="hidden">
+</div></div><div id="collectionsWorkspace" class="hidden" hidden>
  <div class="stats"><div class="stat"><strong id="collectionCountAll">0</strong><span>Collection entries</span></div><div class="stat"><strong id="collectionCountPending">0</strong><span>Awaiting approval</span></div><div class="stat"><strong id="collectionCountPublished">0</strong><span>Published</span></div><div class="stat"><strong id="collectionCountRejected">0</strong><span>Not approved</span></div></div>
  <div class="layout">
   <section class="box"><div class="boxhead"><h2 id="collectionFormTitle">Create a collection entry</h2><span id="collectionRoleTag" class="tag">Contributor</span></div><div class="boxbody">

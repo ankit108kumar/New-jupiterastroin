@@ -122,10 +122,10 @@ async function browseMedia(){
  }catch(error){grid.innerHTML='<p class="hint">'+esc(error.message)+'</p>';}
 }
 $("collectionModeTab").addEventListener("click",async()=>{
- activeMode="collection";$("blogModeTab").classList.remove("active");$("blogModeTab").setAttribute("aria-selected","false");$("collectionModeTab").classList.add("active");$("collectionModeTab").setAttribute("aria-selected","true");$("blogWorkspace").classList.add("hidden");$("collectionsWorkspace").classList.remove("hidden");
+ activeMode="collection";$("blogModeTab").classList.remove("active");$("blogModeTab").setAttribute("aria-selected","false");$("collectionModeTab").classList.add("active");$("collectionModeTab").setAttribute("aria-selected","true");$("blogWorkspace").hidden=true;$("blogWorkspace").classList.add("hidden");$("collectionsWorkspace").hidden=false;$("collectionsWorkspace").classList.remove("hidden");
  try{await loadEntries();if(!editingId){clearForm();restoreCollectionRecovery();}}catch(error){notice(error.message,true);}
 });
-$("blogModeTab").addEventListener("click",()=>{activeMode="blog";$("collectionModeTab").classList.remove("active");$("collectionModeTab").setAttribute("aria-selected","false");$("blogModeTab").classList.add("active");$("blogModeTab").setAttribute("aria-selected","true");$("collectionsWorkspace").classList.add("hidden");$("blogWorkspace").classList.remove("hidden");});
+$("blogModeTab").addEventListener("click",()=>{activeMode="blog";$("collectionModeTab").classList.remove("active");$("collectionModeTab").setAttribute("aria-selected","false");$("blogModeTab").classList.add("active");$("blogModeTab").setAttribute("aria-selected","true");$("collectionsWorkspace").hidden=true;$("collectionsWorkspace").classList.add("hidden");$("blogWorkspace").hidden=false;$("blogWorkspace").classList.remove("hidden");});
 $("collectionType").addEventListener("change",setTypeFields);
 // Shared media workflow: same content-addressed library and crop-position model as Blog Studio.
 let collectionCropBitmap=null,collectionCropBlob=null,collectionCropFile=null,collectionCropScale=1,collectionCropX=0,collectionCropY=0,collectionCropDragging=false,collectionCropLastX=0,collectionCropLastY=0,collectionCropCtx=null,collectionCropScrollY=0;
