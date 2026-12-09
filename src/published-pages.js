@@ -1,7 +1,7 @@
 const PUBLIC_REVALIDATION = "public, max-age=0, must-revalidate";
 const PAGE_TYPES = new Set(["blogs", "collections"]);
 // Increment whenever the generated Blog or Collection HTML contract changes.
-export const GENERATED_PAGE_TEMPLATE_VERSION = "6";
+export const GENERATED_PAGE_TEMPLATE_VERSION = "7";
 
 export function generatedPageKey(type, slug) {
   const kind = String(type || "");
