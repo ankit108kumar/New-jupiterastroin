@@ -1,0 +1,124 @@
+import { sanitizeRichBody, renderMarkdownBody } from "./rich-content.js";
+
+const SITE_ORIGIN = "https://jupiterastro.in";
+const DEFAULT_IMAGE = "/images/jupiter-astro-blog-default.svg";
+const TYPE_LABELS = {
+  mantra:"Mantras", story:"Ancient Stories", scripture:"Scriptures",
+  wisdom:"Traditional Wisdom", aarti:"Aarti", chalisa:"Chalisa",
+  stotram:"Stotram", ashtakam:"Ashtakam", "puja-vidhi":"Puja Vidhi", other:"Other"
+};
+const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({
+  "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+}[c]));
+const safeJson = value => JSON.stringify(value).replace(/</g,"\\u003c").replace(/\\u2028/g,"\\u2028").replace(/\\u2029/g,"\\u2029");
+function imagePosition(value) {
+  try {
+    const p = typeof value === "string" ? JSON.parse(value) : value;
+    const n = (v,d,min,max) => Math.max(min,Math.min(max,Number.isFinite(Number(v))?Number(v):d));
+    return {x:n(p?.x,50,0,100),y:n(p?.y,50,0,100),zoom:n(p?.zoom,1,1,3)};
+  } catch { return {x:50,y:50,zoom:1}; }
+}
+function formattedDate(value) {
+  const date = new Date(value || Date.now());
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone:"Asia/Kolkata", day:"2-digit", month:"short", year:"numeric",
+    hour:"2-digit", minute:"2-digit", hourCycle:"h23"
+  }).formatToParts(date);
+  const p = Object.fromEntries(parts.map(x=>[x.type,x.value]));
+  return p.day+"-"+p.month+"-"+p.year+" · "+p.hour+":"+p.minute;
+}
+function renderHero(record, type) {
+  const image = record.featured_image_url || (type === "blogs" ? record.thumbnail_image_url : "") || DEFAULT_IMAGE;
+  const alt = record.image_alt || (type === "blogs" ? "Jupiter Astro Blog" : "Jupiter Astro collection image");
+  const pos = imagePosition(record.featured_image_position);
+  return '<figure class="article-hero"><img src="'+escapeHtml(image)+'" alt="'+escapeHtml(alt)+'" style="object-position:'+pos.x+'% '+pos.y+'%;transform:scale('+pos.zoom+');transform-origin:'+pos.x+'% '+pos.y+'%" loading="eager" fetchpriority="high" decoding="async" onerror="this.onerror=null;this.src=\''+DEFAULT_IMAGE+'\'"></figure>';
+}
+function renderCollectionDetails(record) {
+  let data = {};
+  try { data = JSON.parse(record.structured_data || "{}"); } catch {}
+  const detail = (label,value,extra="") => value
+    ? '<section class="collection-detail"><h2>'+escapeHtml(label)+'</h2><p class="'+extra+'">'+escapeHtml(value).replace(/\\n/g,"<br>")+'</p></section>'
+    : "";
+  const fields = [
+    ["Source",data.source],["Tradition",data.tradition],["Scripture",data.scripture],
+    ["Chapter",data.chapter],["Verse",data.verse],["Characters",data.characters],
+    ["Central teaching",data.lesson],["Transliteration",data.transliteration],
+    ["Translation",data.translation],["Word-by-word meaning",data.word_meaning]
+  ];
+  return detail("Original text",data.sanskrit,"collection-script") +
+    fields.map(([label,value])=>detail(label,value)).join("");
+}
+function renderContent(type, record) {
+  const isBlog = type === "blogs";
+  const title = record.title || (isBlog ? "Article" : "Collection");
+  const description = isBlog ? (record.excerpt || "") : (record.summary || "");
+  const category = isBlog ? (record.category || "General") : (TYPE_LABELS[record.collection_type] || "Collections");
+  const author = record.author ? " · "+escapeHtml(record.author) : "";
+  const dateValue = record.published_at || record.created_at || new Date().toISOString();
+  const updated = !!(record.published_at && record.updated_at && record.updated_at > record.published_at);
+  const eyebrow = isBlog ? "Jupiter Astro Journal · " : "Jupiter Astro · ";
+  const content = (isBlog ? "" : renderCollectionDetails(record)) + renderMarkdownBody(sanitizeRichBody(record.body || ""));
+  const backHref = isBlog ? "/blogs.html" : "/collections.html";
+  const backText = isBlog ? "← Back to all articles" : "← Back to Collections";
+  const moreText = isBlog ? "Explore more articles →" : "Explore more collections →";
+  return '<header class="article-head"><div class="article-meta-row"><p class="eyebrow">'+eyebrow+escapeHtml(category)+author+'</p><p class="date-label">'+(updated?"Last updated":"Published on")+' : '+escapeHtml(formattedDate(dateValue))+'</p></div><h1>'+escapeHtml(title)+'</h1><p class="dek">'+escapeHtml(description)+'</p></header>'+
+    renderHero(record,type)+
+    '<div class="article-content"><div class="reader-content">'+content+'</div><div class="article-bottom"><a href="'+backHref+'">'+backText+'</a><a href="'+backHref+'">'+moreText+'</a></div></div>';
+}
+function metadata(type, record, url) {
+  const isBlog = type === "blogs";
+  const title = String(record.seo_title || record.title || (isBlog?"Article":"Collection"));
+  const description = String(record.seo_description || (isBlog?record.excerpt:record.summary) || "");
+  const keywords = String(record.seo_keywords || "");
+  const canonical = SITE_ORIGIN + (isBlog?"/blogs/":"/collections/") + encodeURIComponent(record.slug) + ".html";
+  const image = new URL(record.featured_image_url || (isBlog?record.thumbnail_image_url:"") || DEFAULT_IMAGE,SITE_ORIGIN).href;
+  const schema = {
+    "@context":"https://schema.org",
+    "@type":isBlog?"BlogPosting":"Article",
+    "headline":title,"description":description,"image":image,
+    "author":record.author?{"@type":"Person","name":record.author}:undefined,
+    "publisher":{"@type":"Organization","name":"Jupiter Astro","url":SITE_ORIGIN},
+    "datePublished":record.published_at||record.created_at,
+    "dateModified":record.updated_at||record.published_at||record.created_at,
+    "mainEntityOfPage":canonical
+  };
+  if(isBlog) schema.articleSection=record.category||"General";
+  return {title,description,keywords,canonical,image,schema};
+}
+export async function renderPublishedPage(type, record, env, requestUrl) {
+  if(type!=="blogs" && type!=="collections") throw new TypeError("Unsupported published page type.");
+  if(!record || !record.slug) throw new TypeError("A published record with a slug is required.");
+  const templateUrl = new URL("/collection-entry.html", requestUrl);
+  const asset = await env.ASSETS.fetch(new Request(templateUrl.toString(), {
+    method:"GET", headers:{"Accept":"text/html"}
+  }));
+  if(!asset.ok) throw new Error("The shared published-page template could not be loaded.");
+  let html = await asset.text();
+  const meta = metadata(type,record,requestUrl);
+  const navHref = type==="blogs"?"/blogs.html":"/collections.html";
+  const navLabel = type==="blogs"?"Back to Blogs":"Back to Collections";
+  html = html.replace(/<title>[^<]*<\\/title>/i,"<title>"+escapeHtml(meta.title)+" | Jupiter Astro</title>");
+  html = html.replace(/<meta name="description" content="[^"]*">/i,'<meta name="description" content="'+escapeHtml(meta.description)+'">');
+  html = html.replace(/<link rel="canonical" href="[^"]*">/i,'<link rel="canonical" href="'+escapeHtml(meta.canonical)+'">');
+  html = html.replace(/<header class="ja-site-header">([\\s\\S]*?)<\\/header>/i, match =>
+    match.replace(/<a href="[^"]*">Back to Collections<\\/a>/i,'<a href="'+navHref+'">'+navLabel+'</a>')
+  );
+  html = html.replace(
+    '<article class="article-card" id="collectionArticle"><div class="collection-loading">Loading collection entry…</div></article>',
+    '<article class="article-card" id="collectionArticle" data-ssr-rendered="true">'+renderContent(type,record)+'</article>'
+  );
+  const social = '<meta name="keywords" content="'+escapeHtml(meta.keywords)+'">'+
+    '<meta property="og:type" content="article"><meta property="og:site_name" content="Jupiter Astro">'+
+    '<meta property="og:title" content="'+escapeHtml(meta.title)+'"><meta property="og:description" content="'+escapeHtml(meta.description)+'">'+
+    '<meta property="og:url" content="'+escapeHtml(meta.canonical)+'"><meta property="og:image" content="'+escapeHtml(meta.image)+'">'+
+    '<meta property="og:image:alt" content="'+escapeHtml(record.image_alt || "Jupiter Astro")+'">'+
+    '<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="'+escapeHtml(meta.title)+'">'+
+    '<meta name="twitter:description" content="'+escapeHtml(meta.description)+'"><meta name="twitter:image" content="'+escapeHtml(meta.image)+'">'+
+    '<script type="application/ld+json">'+safeJson(meta.schema)+'</script>';
+  html = html.replace("</head>",social+"</head>");
+  // The record is fully server-rendered; remove the old Collection-only client renderer.
+  html = html.replace(/<script type="module">[\\s\\S]*?<\\/script>/i,"");
+  const contextMenuScript = '<script>(function(){document.addEventListener("contextmenu",function(event){event.preventDefault();},true);})();</script>';
+  html = html.includes("</body>") ? html.replace(/<\\/body>/i,contextMenuScript+"</body>") : html+contextMenuScript;
+  return {html,headers:asset.headers};
+}
