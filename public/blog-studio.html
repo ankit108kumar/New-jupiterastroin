@@ -106,7 +106,7 @@
   </nav>
 </footer>
 <script type="module">
-import { processCmsImage, createCmsThumbnail } from "./cms-image-processing.js";
+import { processCmsImage, createCmsThumbnail, showCmsToast } from "./cms-image-processing.js";
 
 import { renderMarkdownSource } from "./rich-content.js";
 import { serializeRichBody, deserializeRichBody, serializeRichNode } from "./rich-content-core.js";
@@ -328,7 +328,7 @@ async function uploadSelectedBlogImage(file){
   if(!response.ok)throw new Error(result.error||"Image upload failed.");if(pendingImageFile!==file)return;
   featuredImageUrl=result.featuredImageUrl;thumbnailImageUrl=result.thumbnailImageUrl||"";pendingImageFile=null;$("blogImageFile").value="";
   $("blogImagePreview").src=featuredImageUrl;$("blogImagePreview").classList.remove("hidden");$("editBlogImage").classList.remove("hidden");
-  status.textContent="✓ Image and thumbnail uploaded successfully.";status.style.color="#15803d";updateSocialPreview();updateImageDisplayPreviews();
+  status.textContent="";showCmsToast("✓ Image uploaded successfully.");updateSocialPreview();updateImageDisplayPreviews();
  }catch(error){if(pendingImageFile===file){pendingImageFile=file;status.textContent="Upload failed: "+error.message;status.style.color="#b42318";}throw error;}
 }
 $("blogImageFile").addEventListener("change",()=>{
