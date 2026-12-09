@@ -70,7 +70,6 @@ h1{margin:0;color:#432b1a;font-size:clamp(36px,5vw,56px);line-height:1.04;letter
 @media(max-width:380px){.blog-card .card-body h3{font-size:17px}}
 
 
-/* Restore the exact glass header and type treatment used by the working Legal pages. */
+/* Listing typography; shared header styling is owned by header.css. */
 body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#34271e}
 body :is(button,input,select,textarea){font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
-.ja-brand{gap:6px}.ja-brand-mark{width:19px;height:19px;flex-basis:19px}.ja-brand-name{font-size:27px}.ja-header-nav a{padding:6px 7px;font-size:10px}}
