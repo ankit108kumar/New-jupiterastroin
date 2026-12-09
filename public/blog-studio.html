@@ -74,9 +74,11 @@ body{min-height:100vh;display:flex;flex-direction:column}.top{flex:none}.wrap{fl
 .rich-editor h3{font-size:1.2em!important;line-height:1.4;margin:.8em 0 .4em!important}
 .rich-editor ul,.rich-editor ol{font-size:1em!important;line-height:1.8}
 
-/* Collections gets its own two-column workspace; the Blog layout remains unchanged. */
-#collectionsWorkspace > .layout{grid-template-columns:minmax(0,1.5fr) minmax(270px,.8fr)}
-@media(max-width:760px){#collectionsWorkspace > .layout{grid-template-columns:minmax(0,1fr)}}
+/* Match Blog Studio: editor on the left, submissions queue in the right column. */
+#collectionsWorkspace > .layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(270px,.8fr);grid-template-areas:"editor queue";align-items:start}
+#collectionsWorkspace > .layout > section{grid-area:editor;min-width:0}
+#collectionsWorkspace > .layout > aside{grid-area:queue;min-width:0}
+@media(max-width:900px){#collectionsWorkspace > .layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"editor" "queue"}}
 [hidden]{display:none!important}
 </style><style>
 .rich-editor.ja-show-whitespace .ja-ws-mark{position:relative;display:inline;white-space:pre}
@@ -689,6 +691,7 @@ async function loadMediaLibrary(){
 $("openMediaLibrary").addEventListener("click",loadMediaLibrary);$("closeMediaLibrary").addEventListener("click",()=>$("mediaLibrary").classList.add("hidden"));
 
 function showSignedOut(){$("signedout").classList.remove("hidden");$("studio").classList.add("hidden");$("signout").classList.add("hidden");$("authorPill").classList.add("hidden"); }
+window.jaHandleStudioSessionExpired=showSignedOut;
 $("signout").addEventListener("click",async()=>{const button=$("signout");button.disabled=true;try{await fetch("/api/session",{method:"DELETE",credentials:"same-origin",cache:"no-store"});}finally{location.replace("/");}});
 async function initialiseStudio(){try{const response=await fetch("/api/session",{method:"GET",credentials:"same-origin",cache:"no-store"});const session=await response.json().catch(()=>({}));if(!response.ok||!session.ok){showSignedOut();return;}accountEmail=session.email||"";$("authorEmail").textContent=accountEmail;$("authorPill").classList.toggle("hidden",!accountEmail);$("welcome").textContent="";$("signedout").classList.add("hidden");$("studio").classList.remove("hidden");$("signout").classList.remove("hidden");await loadArticles();clearForm();restoreBlogRecovery();}catch(error){showSignedOut();}}
 applyEditorFontSize();
