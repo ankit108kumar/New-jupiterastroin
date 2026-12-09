@@ -34,3 +34,14 @@
 /* Collection Studio has one editorial control, unlike Blog Studio's two controls. */
 #collectionEditorControls .cms-editor-controls-grid{grid-template-columns:minmax(0,420px);max-width:100%}
 #collectionEditorControls .cms-editor-control{margin-bottom:0}
+
+/* One shared media-library layout and card system for both studios. */
+.cms-media-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0;max-height:500px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;align-content:start;scrollbar-gutter:stable}
+.cms-media-grid.hidden{display:none}
+.cms-image-library-card{min-width:0;align-content:start}
+.cms-media-thumb{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:7px}
+.cms-media-ready{margin:0;padding:7px 8px;border-radius:999px;background:#edf5e9;color:#3e7040;text-align:center;font-size:11px;font-weight:700}
+.cms-media-delete{color:#9b3e32!important;border-color:rgba(155,62,50,.28)!important}
+@media(max-width:1050px){.cms-media-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:760px){.cms-media-grid{grid-template-columns:repeat(3,minmax(0,1fr));max-height:65vh}}
+@media(max-width:520px){.cms-media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
