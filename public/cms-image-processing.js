@@ -1,6 +1,8 @@
 const MAX_SOURCE_BYTES=5*1024*1024;
 const MAX_FEATURED_BYTES=5*1024*1024;
 const MAX_THUMBNAIL_BYTES=512*1024;
+const MAX_IMAGE_PIXELS=24000000;
+const MAX_IMAGE_SIDE=8000;
 const ACCEPTED_IMAGE_TYPES=new Set(["image/jpeg","image/png","image/webp","image/avif"]);
 
 function canvasBlob(canvas,type,quality){
@@ -9,47 +11,61 @@ function canvasBlob(canvas,type,quality){
   });
 }
 
-export async function createCmsThumbnail(bitmap){
-  const maxSide=960,scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));
-  const canvas=document.createElement("canvas");
-  canvas.width=Math.max(1,Math.round(bitmap.width*scale));
-  canvas.height=Math.max(1,Math.round(bitmap.height*scale));
-  const context=canvas.getContext("2d",{alpha:false});
-  if(!context)throw new Error("Could not prepare the image thumbnail.");
-  context.drawImage(bitmap,0,0,canvas.width,canvas.height);
-  for(const quality of [.78,.68,.58,.48]){
-    try{const blob=await canvasBlob(canvas,"image/webp",quality);if(blob.type==="image/webp"&&blob.size<=MAX_THUMBNAIL_BYTES)return blob;}catch{}
+function scaledDimensions(width,height,maxSide=MAX_IMAGE_SIDE,maxPixels=MAX_IMAGE_PIXELS){
+  const scale=Math.min(1,maxSide/Math.max(width,height),Math.sqrt(maxPixels/(width*height)));
+  return {width:Math.max(1,Math.round(width*scale)),height:Math.max(1,Math.round(height*scale))};
+}
+
+async function encodeWithinLimit(canvas,type,qualities,maxBytes){
+  for(const quality of qualities){
+    try{const blob=await canvasBlob(canvas,type,quality);if(blob.type===type&&blob.size<=maxBytes)return blob;}catch{}
   }
-  throw new Error("Could not create a WebP thumbnail within the 512 KB limit.");
+  return null;
+}
+
+export async function createCmsThumbnail(bitmap){
+  const maxSides=[960,800,640,480,360];
+  for(const maxSide of maxSides){
+    const size=scaledDimensions(bitmap.width,bitmap.height,maxSide,2000000);
+    const canvas=document.createElement("canvas");
+    canvas.width=size.width;canvas.height=size.height;
+    try{
+      const context=canvas.getContext("2d",{alpha:false});
+      if(!context)throw new Error("Could not prepare the image thumbnail.");
+      context.drawImage(bitmap,0,0,size.width,size.height);
+      const blob=await encodeWithinLimit(canvas,"image/webp",[.78,.68,.58,.48,.38,.28],MAX_THUMBNAIL_BYTES);
+      if(blob)return blob;
+    }finally{canvas.width=0;canvas.height=0;}
+  }
+  throw new Error("Could not create a WebP thumbnail within the 512 KB limit. Try a smaller source image.");
 }
 
 export async function processCmsImage(file){
   if(!(file instanceof Blob))throw new Error("Choose an image file.");
   if(file.size>MAX_SOURCE_BYTES)throw new Error("Original image exceeds the 5 MB upload limit.");
   if(!ACCEPTED_IMAGE_TYPES.has(file.type))throw new Error("Use JPEG, PNG, WebP or AVIF.");
-  let bitmap;
+  let bitmap,canvas;
   try{
     bitmap=await createImageBitmap(file);
     if(!bitmap.width||!bitmap.height||bitmap.width*bitmap.height>40000000)throw new Error("Image dimensions are too large to process safely (maximum 40 megapixels).");
-    const canvas=document.createElement("canvas");
-    canvas.width=bitmap.width;canvas.height=bitmap.height;
+    const size=scaledDimensions(bitmap.width,bitmap.height);
+    canvas=document.createElement("canvas");
+    canvas.width=size.width;canvas.height=size.height;
     const context=canvas.getContext("2d",{alpha:false});
     if(!context)throw new Error("Could not prepare the image.");
-    context.drawImage(bitmap,0,0);
-    let featuredBlob=null,featuredName="featured.webp";
-    for(const quality of [.86,.78,.70,.62]){
-      try{const candidate=await canvasBlob(canvas,"image/webp",quality);if(candidate.type==="image/webp"&&candidate.size<=MAX_FEATURED_BYTES){featuredBlob=candidate;break;}}catch{}
-    }
+    context.drawImage(bitmap,0,0,size.width,size.height);
+    let featuredBlob=await encodeWithinLimit(canvas,"image/webp",[.86,.78,.70,.62,.54,.46],MAX_FEATURED_BYTES),featuredName="featured.webp";
     if(!featuredBlob){
       featuredName="featured.jpg";
-      for(const quality of [.88,.80,.72]){
-        try{const candidate=await canvasBlob(canvas,"image/jpeg",quality);if(candidate.type==="image/jpeg"&&candidate.size<=MAX_FEATURED_BYTES){featuredBlob=candidate;break;}}catch{}
-      }
+      featuredBlob=await encodeWithinLimit(canvas,"image/jpeg",[.88,.80,.72,.64,.56],MAX_FEATURED_BYTES);
     }
     if(!featuredBlob)throw new Error("The optimized image is still larger than 5 MB. Please choose a smaller image.");
     const thumbnailBlob=await createCmsThumbnail(bitmap);
-    return {featuredBlob,thumbnailBlob,featuredName,width:bitmap.width,height:bitmap.height};
-  }finally{bitmap?.close?.();}
+    return {featuredBlob,thumbnailBlob,featuredName,width:size.width,height:size.height,wasResized:size.width!==bitmap.width||size.height!==bitmap.height};
+  }finally{
+    bitmap?.close?.();
+    if(canvas){canvas.width=0;canvas.height=0;}
+  }
 }
 
 let cmsToastTimer=null,cmsToastRemoveTimer=null;
