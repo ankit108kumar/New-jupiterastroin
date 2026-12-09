@@ -1,3 +1,4 @@
-/* CMS Studio stylesheet entry point. Keep module order stable to preserve the existing cascade. */
+/* CMS Studio stylesheet entry point. Import order preserves the existing cascade. */
 @import url("/cms-studio-layout.css?v=1");
-@import url("/cms-studio-editor.css?v=1");
+@import url("/cms-studio-rich-content.css?v=1");
+@import url("/cms-studio-toolbar.css?v=1");
