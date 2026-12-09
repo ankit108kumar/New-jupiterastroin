@@ -143,10 +143,22 @@ if (articleTemplateStart < 0 ||
     !articleTemplate.includes('class="ja-footer-links"')) {
   errors.push("src/worker.js: dynamically generated blog articles must load the shared footer stylesheet and use the shared footer markup");
 }
-if (!articleCssSource.includes("background:rgba(255,250,244,.72)") ||
-    !articleCssSource.includes("position:sticky;top:0;z-index:100") ||
-    !articleCssSource.includes("backdrop-filter:blur(18px) saturate(135%)")) {
-  errors.push("public/blogs/article.css: all article pages must use the shared translucent sticky header stripe");
+const sharedHeaderCssSource = fs.readFileSync(path.join(publicDir, "header.css"), "utf8");
+if (!articleTemplate.includes('<link rel="stylesheet" href="/header.css?v=3">') ||
+    !sharedHeaderCssSource.includes(".ja-site-header{") ||
+    !sharedHeaderCssSource.includes("position:sticky;top:0;z-index:100") ||
+    !sharedHeaderCssSource.includes("background:var(--ja-glass)") ||
+    !sharedHeaderCssSource.includes("backdrop-filter:blur(18px) saturate(135%)")) {
+  errors.push("src/worker.js and public/header.css: generated article pages must load the canonical translucent sticky header stylesheet");
+}
+if (!sharedHeaderCssSource.includes(".ja-brand{") ||
+    !sharedHeaderCssSource.includes(".ja-header-nav{")) {
+  errors.push("public/header.css: shared brand and navigation styling must remain available");
+}
+const siteBaseSource = fs.readFileSync(path.join(publicDir, "site-base.css"), "utf8");
+if (!siteBaseSource.includes('background:url("/welcome-background.webp") center/cover no-repeat') ||
+    !siteBaseSource.includes("isolation:isolate")) {
+  errors.push("public/site-base.css: public content pages must preserve and correctly layer the shared background image");
 }
 const blogsSource = fs.readFileSync(path.join(publicDir, "blogs.html"), "utf8");
 const collectionsSource = fs.readFileSync(path.join(srcDir, "collections.js"), "utf8");
