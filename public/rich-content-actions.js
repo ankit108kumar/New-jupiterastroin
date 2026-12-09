@@ -60,6 +60,34 @@ function enhanceToolbarIcons(toolbar){
  });
 }
 
+function arrangeToolbar(toolbar){
+ const find=(selector)=>toolbar.querySelector(selector);
+ const byLabel=(label)=>find('[aria-label="'+label+'"]');
+ const byTitle=(title)=>find('[title="'+title+'"]');
+ const textSize=find('.ribbon-group[aria-label="Text size"]');
+ const ordered=[
+  byTitle("Heading 1"),byLabel("Heading"),byLabel("Subheading"),
+  byTitle("Font family"),byTitle("Language and script"),textSize,
+  byLabel("Bold (Ctrl+B)"),byLabel("Italic (Ctrl+I)"),byLabel("Underline (Ctrl+U)"),
+  byLabel("Superscript"),byLabel("Subscript"),byTitle("Text colour"),byTitle("Highlight colour"),
+  byLabel("Align left"),byLabel("Align centre"),byLabel("Align right"),byLabel("Justify"),
+  byLabel("Bullet list"),byLabel("Numbered list"),find(".ja-rich-leading"),
+  byLabel("Quote"),byLabel("Insert link (Ctrl+K)"),byTitle("Insert inline image"),
+  byLabel("Insert table"),byLabel("Horizontal divider"),byTitle("Code block"),
+  byTitle("Insert numbered footnote"),byTitle("Expandable references"),
+  byTitle("Insert structured content block"),
+  byTitle("Callout box"),byTitle("Collapsible section"),
+  byTitle("Add table row above"),byTitle("Add table row below"),
+  byTitle("Add table column right"),byTitle("Delete table row"),byTitle("Delete table column"),
+  byTitle("Merge cell right"),byTitle("Split merged cell"),byTitle("Toggle header cell"),
+  byLabel("Undo (Ctrl+Z)"),byLabel("Redo (Ctrl+Y)"),
+  byLabel("Show non-printing characters"),find(".ja-rich-size")
+ ].filter(Boolean);
+ const unique=[...new Set(ordered)];
+ const allControls=[...toolbar.querySelectorAll(".tool,.editor-select-label,.editor-color-label,.font-size-controls,.ja-rich-select")];
+ for(const node of allControls)if(!unique.includes(node))unique.push(node);
+ toolbar.replaceChildren(...unique);
+}
 function addButton(toolbar,label,title,action){const b=$("button",{type:"button",class:"tool ja-rich-action",title,"aria-label":title});b.textContent=label;b.addEventListener("mousedown",e=>e.preventDefault());b.addEventListener("click",()=>action());toolbar.append(b);return b;}
 function activeCell(editor){const range=selectionRange(editor);let node=range?.startContainer;if(node?.nodeType===3)node=node.parentElement;const cell=node?.closest("td,th");return cell&&editor.contains(cell)?cell:null;}
 function tableAction(editor,action,onChange){
@@ -147,4 +175,5 @@ export function installRichContentEnhancements(editor,onChange){
  const referenceDetails=editor.querySelector("details[data-ja-references]");if(referenceDetails)referenceDetails.open=false;
  const size=$("select",{class:"ja-rich-select ja-rich-size", "aria-label":"Selected text size",title:"Apply saved font size"});size.append($("option",{value:"",text:"Size"}));for(const n of [12,13,14,15,16,18,20,22,24,28,32])size.append($("option",{value:String(n),text:n+" px"}));size.addEventListener("change",()=>{const n=Number(size.value);if(!n)return;const range=selectionRange(editor);if(!range||range.collapsed){alert("Select text before applying a custom font size.");size.value="";return;}const span=$("span");span.style.fontSize=n+"px";span.append(range.extractContents());range.insertNode(span);editor.focus();size.value="";onChange();});toolbar.append(size);
  const leading=$("select",{class:"ja-rich-select ja-rich-leading","aria-label":"Paragraph line spacing",title:"Apply saved line spacing"});leading.append($("option",{value:"",text:"Line spacing"}));for(const n of ["1.2","1.4","1.5","1.6","1.8","2","2.2"])leading.append($("option",{value:n,text:n+"×"}));leading.addEventListener("change",()=>{const value=leading.value;if(!value)return;const range=selectionRange(editor);let node=range?.startContainer;if(node?.nodeType===3)node=node.parentElement;const block=node?.closest("p,h1,h2,h3,li,blockquote,div");if(!block||!editor.contains(block)){alert("Place the cursor in a paragraph or select a paragraph first.");leading.value="";return;}block.style.lineHeight=value;editor.focus();leading.value="";onChange();});toolbar.append(leading);
+ arrangeToolbar(toolbar);
 }
