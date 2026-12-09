@@ -104,7 +104,7 @@ export async function enqueuePublicationRetry(db,type,id,slug,error) {
   await ensurePublicationQueue(db);
   const now=new Date().toISOString();
   await db.prepare(`INSERT INTO cms_publication_jobs(entity_type,entity_id,slug,status,attempts,next_attempt_at,last_error,created_at,updated_at)
-    VALUES(?,?,?,'pending',0,?,?,?,?,?)
+    VALUES(?,?,?,'pending',0,?,?,?,?)
     ON CONFLICT(entity_type,entity_id) DO UPDATE SET slug=excluded.slug,status='pending',next_attempt_at=excluded.next_attempt_at,last_error=excluded.last_error,updated_at=excluded.updated_at`)
     .bind(type,Number(id),String(slug),now,String(error&&error.message||error||"Publication failed").slice(0,1000),now,now).run();
 }
