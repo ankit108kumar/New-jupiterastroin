@@ -6,46 +6,30 @@
   --font-body: "Hind", system-ui, -apple-system, sans-serif;
   --font-data: "IBM Plex Mono", ui-monospace, monospace;
   --radius: 12px;
-}/* Light Mode Palette */
-:root,
-[data-theme="light"]{
-  color-scheme: light;
-  --paper: #F8FAFC;
-  --surface: #FFFFFF;
-  --surface-alt: #F1F5F9;
-  --ink: #0F172A;
-  --muted: #64748B;
-  --line: #E2E8F0;
-  --line-strong: #CBD5E1;
-  --saffron: #EA580C;
-  --saffron-soft: rgba(234, 88, 12, 0.12);
+}
+/* Feature-specific tokens only. Shared palette tokens are owned by design-tokens.css. */
+:root {
   --indigo-soft: rgba(99, 102, 241, 0.12);
-  --al: #2563EB;
-  --good: #059669;
-  --good-soft: rgba(5, 150, 105, 0.12);
-  --bad: #DC2626;
-  --bad-soft: rgba(220, 38, 38, 0.12);
-  --amber: #D97706;
-  --amber-soft: rgba(217, 119, 6, 0.12);
+  --al: var(--ja-color-info);
   --brand-bg: rgba(255, 255, 255, 0.88);
-  --chart-bg: #FFFFFF;
+  --chart-bg: var(--ja-color-surface);
   --chart-lagna-bg: #FFF7ED;
-  --chart-line: #CBD5E1;
-  --pop-bg: #FFFFFF;
-}[data-theme="light"] .boot{
+  --chart-line: var(--ja-color-border-strong);
+  --pop-bg: var(--ja-color-surface);
+} .boot{
   background: linear-gradient(135deg, #FAF6EE, #F0E7D4);
   border: 1px solid var(--gold);
   color: var(--tx);
-}[data-theme="light"] .boot p{
+} .boot p{
   color: var(--mut);
-}[data-theme="light"] .feat,
-[data-theme="light"] .schip,
-[data-theme="light"] .wrow,
-[data-theme="light"] .abcard{
+} .feat,
+ .schip,
+ .wrow,
+ .abcard{
   background: var(--card);
   border-color: var(--line2);
   box-shadow: var(--shadow);
-}[data-theme="light"] .feat:hover{
+} .feat:hover{
   border-color: var(--gold);
 }/* Inline Floating Error Popup */
 .inline-error-popup{
