@@ -130,3 +130,34 @@ export async function markPublicationRetryFailed(db,job,error) {
   await db.prepare("UPDATE cms_publication_jobs SET status=?,attempts=?,next_attempt_at=?,last_error=?,updated_at=? WHERE id=?")
     .bind(terminal?"dead":"failed",attempts,new Date(Date.now()+delay).toISOString(),String(error&&error.message||error||"Publication retry failed").slice(0,1000),new Date().toISOString(),Number(job.id)).run();
 }
+
+
+// Short-lived edge cache for anonymous public listing JSON. This avoids repeat
+// D1 reads without caching authenticated CMS responses or hashing every body.
+export async function cachedPublicResponse(request, env, buildResponse, ttlSeconds = 15) {
+  if (!request || request.method !== "GET") return buildResponse();
+  const cache = typeof caches !== "undefined" && caches.default;
+  const url = new URL(request.url);
+  const key = new Request(url.toString(), { method: "GET" });
+  if (cache) {
+    try {
+      const hit = await cache.match(key);
+      if (hit) {
+        const headers = new Headers(hit.headers);
+        headers.set("X-JA-Listing-Cache", "HIT");
+        return new Response(hit.body, { status: hit.status, statusText: hit.statusText, headers });
+      }
+    } catch (error) {
+      console.warn("Public listing cache read failed; querying D1", error);
+    }
+  }
+  const response = await buildResponse();
+  if (response.status !== 200 || !cache) return response;
+  const headers = new Headers(response.headers);
+  headers.set("Cache-Control", "public, max-age=" + Math.max(1, Number(ttlSeconds) || 15));
+  headers.set("X-JA-Listing-Cache", "MISS");
+  const cached = new Response(response.clone().body, { status: response.status, statusText: response.statusText, headers });
+  try { await cache.put(key, cached); }
+  catch (error) { console.warn("Public listing cache write failed", error); }
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
