@@ -336,7 +336,7 @@ $("blogImageFile").addEventListener("change",()=>{
  if(file.size>5*1024*1024){status.textContent="Original image exceeds the 5 MB upload limit.";status.style.color="#b42318";$("blogImageFile").value="";return;}
  if(!/^image\/(jpeg|png|webp|avif)$/.test(file.type)){status.textContent="Use JPEG, PNG, WebP or AVIF.";status.style.color="#b42318";$("blogImageFile").value="";return;}
  featuredPosition={x:50,y:50,zoom:1};const previewUrl=URL.createObjectURL(file);$("blogImagePreview").src=previewUrl;$("blogImagePreview").classList.remove("hidden");$("editBlogImage").classList.remove("hidden");updateSocialPreview();updateImageDisplayPreviews();
- imageUploadPromise=uploadSelectedBlogImage(file).catch(error=>{if(pendingImageFile===file)pendingImageFile=file;msg(error.message,true);}).finally(()=>{imageUploadPromise=null;});
+ const uploadTask=uploadSelectedBlogImage(file).catch(error=>{if(pendingImageFile===file)pendingImageFile=file;msg(error.message,true);});imageUploadPromise=uploadTask;uploadTask.finally(()=>{if(imageUploadPromise===uploadTask)imageUploadPromise=null;});
 });
 $("blogImageFile").addEventListener("change",async()=>{
  const file=$("blogImageFile").files?.[0];if(!file)return;const status=$("imageStatus");
