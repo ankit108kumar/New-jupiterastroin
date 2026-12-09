@@ -271,7 +271,7 @@ if (!Object.prototype.hasOwnProperty.call(wranglerConfig, "previews")) {
   errors.push("wrangler.jsonc: Cloudflare preview configuration is missing");
 }
 
-const richContentTests = spawnSync(process.execPath, ["--experimental-default-type=module", "--test", "tests/rich-content.test.mjs", "tests/rich-content-table-grid.test.mjs", "tests/published-pages.test.mjs", "tests/published-page-renderer.test.mjs", "tests/legacy-blog-migration.test.mjs"], { encoding: "utf8" });
+const richContentTests = spawnSync(process.execPath, ["--experimental-default-type=module", "--test", "tests/rich-content.test.mjs", "tests/rich-content-table-grid.test.mjs", "tests/published-pages.test.mjs", "tests/published-page-renderer.test.mjs", "tests/publication-queue.test.mjs", "tests/legacy-blog-migration.test.mjs"], { encoding: "utf8" });
 if (richContentTests.status !== 0) errors.push("rich-content regression tests: " + (richContentTests.stderr || richContentTests.stdout).trim());
 
 console.log("Checked " + checked.length + " source files.");
