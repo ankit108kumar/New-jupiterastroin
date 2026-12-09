@@ -1,4 +1,4 @@
-import { processCmsImage, createCmsThumbnail } from "./cms-image-processing.js";
+import { processCmsImage, createCmsThumbnail, showCmsToast } from "./cms-image-processing.js";
 import { renderMarkdownSource } from "./rich-content.js";
 import { serializeRichBody, deserializeRichBody, serializeRichNode } from "./rich-content-core.js";
 import { JA_RICH_PREFIX } from "./rich-content-spec.js";
@@ -123,7 +123,7 @@ async function uploadImage(){
   $("collectionImageStatus").textContent="Uploading optimized image and thumbnail…";
   const result=await api("/api/cms/images",{method:"POST",body:form});if(uploadToken!==collectionUploadToken)return featuredImageUrl;featuredImageUrl=result.featuredImageUrl;thumbnailImageUrl=result.thumbnailImageUrl||"";featuredPosition={x:50,y:50,zoom:1};
   $("collectionImageFile").value="";$("collectionImagePreview").src=featuredImageUrl;$("collectionImagePreview").classList.remove("hidden");$("collectionEditImage").disabled=false;$("collectionRemoveImage").disabled=false;
-  $("collectionImageStatus").textContent="✓ Image and thumbnail uploaded successfully.";$("collectionImageStatus").style.color="#15803d";syncImagePosition();updateCollectionImagePreview();return featuredImageUrl;
+  $("collectionImageStatus").textContent="";showCmsToast("✓ Image uploaded successfully.");syncImagePosition();updateCollectionImagePreview();return featuredImageUrl;
  }catch(error){if(uploadToken===collectionUploadToken){$("collectionImageStatus").textContent="Upload failed: "+error.message;$("collectionImageStatus").style.color="#b42318";}throw error;}})();
  const wrapped=task.finally(()=>{if(collectionUploadPromise===wrapped)collectionUploadPromise=null;});collectionUploadPromise=wrapped;return wrapped;
 }
