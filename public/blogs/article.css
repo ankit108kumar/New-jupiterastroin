@@ -54,3 +54,13 @@
 /* Shared reader content: keep typography and rich-content rendering consistent across Blogs and Collections. */
 
 
+
+
+/* Shared Blog and Collection layout refinement: wider title and reading column. */
+.article-head{padding:clamp(20px,2.5vw,30px)}
+.article-head h1{width:100%;max-width:none}
+.article-content{width:min(900px,100%);padding:32px 24px 38px}
+@media(max-width:560px){
+ .article-head{padding:22px 19px}
+ .article-content{padding:25px 21px 30px}
+}
