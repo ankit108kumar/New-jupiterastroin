@@ -151,8 +151,7 @@ if (!sharedPublishedTemplateSource.includes('<link rel="stylesheet" href="/heade
     !sharedHeaderCssSource.includes("backdrop-filter:blur(18px) saturate(135%)")) {
   errors.push("shared published-page template and public/header.css must use the canonical translucent sticky header");
 }
-if (!publishedRendererSource.includes('renderPublishedPage("blogs"') ||
-    !publishedRendererSource.includes('renderPublishedPage("collections"') ||
+if (!publishedRendererSource.includes("export async function renderPublishedPage") ||
     !workerSource.includes('renderPublishedPage("blogs",a,env,url)') ||
     !collectionSource.includes('renderPublishedPage("collections",entry,env,url)')) {
   errors.push("Blog and Collection pages must use the same server-side HTML renderer");
