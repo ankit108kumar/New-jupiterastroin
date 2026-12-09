@@ -15,3 +15,12 @@
 .cms-image-library-select img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px}
 .cms-image-library-action{padding:7px 9px;font-size:11px}
 .cms-revision-row{padding:9px 0;border-bottom:1px solid var(--ja-line,var(--line))}
+
+/* Identical, compact editorial controls in Blog Studio and Collection Studio. */
+.cms-editor-controls-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+.cms-editor-control{min-width:0;margin:0}
+.cms-editor-control>label:first-child{display:block;margin-bottom:9px}
+.cms-editor-control>select{width:100%;min-height:48px}
+.cms-featured-toggle{display:flex!important;align-items:center;gap:9px;margin:0!important;font-weight:600}
+.cms-featured-toggle input{width:auto!important;margin:0}
+@media(max-width:700px){.cms-editor-controls-grid{grid-template-columns:minmax(0,1fr)}}
