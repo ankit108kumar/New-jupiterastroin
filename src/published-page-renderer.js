@@ -10,7 +10,7 @@ const TYPE_LABELS = {
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({
   "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
 }[c]));
-const safeJson = value => JSON.stringify(value).replace(/</g,"\\u003c").replace(/\\u2028/g,"\\u2028").replace(/\\u2029/g,"\\u2029");
+const safeJson = value => JSON.stringify(value).replace(/</g,"\\u003c").replace(/\u2028/g,"\\u2028").replace(/\u2029/g,"\\u2029");
 function imagePosition(value) {
   try {
     const p = typeof value === "string" ? JSON.parse(value) : value;
@@ -37,7 +37,7 @@ function renderCollectionDetails(record) {
   let data = {};
   try { data = JSON.parse(record.structured_data || "{}"); } catch {}
   const detail = (label,value,extra="") => value
-    ? '<section class="collection-detail"><h2>'+escapeHtml(label)+'</h2><p class="'+extra+'">'+escapeHtml(value).replace(/\\n/g,"<br>")+'</p></section>'
+    ? '<section class="collection-detail"><h2>'+escapeHtml(label)+'</h2><p class="'+extra+'">'+escapeHtml(value).replace(/\n/g,"<br>")+'</p></section>'
     : "";
   const fields = [
     ["Source",data.source],["Tradition",data.tradition],["Scripture",data.scripture],
@@ -97,10 +97,10 @@ export async function renderPublishedPage(type, record, env, requestUrl) {
   const meta = metadata(type,record,requestUrl);
   const navHref = type==="blogs"?"/blogs.html":"/collections.html";
   const navLabel = type==="blogs"?"Back to Blogs":"Back to Collections";
-  html = html.replace(/<title>[^<]*<\\/title>/i,"<title>"+escapeHtml(meta.title)+" | Jupiter Astro</title>");
+  html = html.replace(/<title>[^<]*<\/title>/i,"<title>"+escapeHtml(meta.title)+" | Jupiter Astro</title>");
   html = html.replace(/<meta name="description" content="[^"]*">/i,'<meta name="description" content="'+escapeHtml(meta.description)+'">');
   html = html.replace(/<link rel="canonical" href="[^"]*">/i,'<link rel="canonical" href="'+escapeHtml(meta.canonical)+'">');
-  html = html.replace(/<header class="ja-site-header">([\\s\\S]*?)<\\/header>/i, match =>
+  html = html.replace(/<header class="ja-site-header">([\s\S]*?)<\/header>/i, match =>
     match.replace(/<a href="[^"]*">Back to Collections<\\/a>/i,'<a href="'+navHref+'">'+navLabel+'</a>')
   );
   html = html.replace(
@@ -117,8 +117,8 @@ export async function renderPublishedPage(type, record, env, requestUrl) {
     '<script type="application/ld+json">'+safeJson(meta.schema)+'</script>';
   html = html.replace("</head>",social+"</head>");
   // The record is fully server-rendered; remove the old Collection-only client renderer.
-  html = html.replace(/<script type="module">[\\s\\S]*?<\\/script>/i,"");
+  html = html.replace(/<script type="module">[\s\S]*?<\/script>/i,"");
   const contextMenuScript = '<script>(function(){document.addEventListener("contextmenu",function(event){event.preventDefault();},true);})();</script>';
-  html = html.includes("</body>") ? html.replace(/<\\/body>/i,contextMenuScript+"</body>") : html+contextMenuScript;
+  html = html.includes("</body>") ? html.replace(/<\/body>/i,contextMenuScript+"</body>") : html+contextMenuScript;
   return {html,headers:asset.headers};
 }
