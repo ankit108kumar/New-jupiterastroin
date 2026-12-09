@@ -83,7 +83,7 @@ async function isResearchEmailAuthorized(email){
   return result.authorized;
 }
 const json = (data, status=200, headers={}) => new Response(JSON.stringify(data), {status, headers:{...JSON_HEADERS,...headers}});
-const PUBLIC_REVALIDATION = "public, max-age=60, s-maxage=300, stale-while-revalidate=600";
+const PUBLIC_REVALIDATION = "public, max-age=0, must-revalidate";
 async function withPublicEtag(request,response){
  if(request.method!=="GET"||response.status!==200||!response.headers.get("Cache-Control")?.startsWith("public"))return response;
  const body=await response.clone().arrayBuffer();
