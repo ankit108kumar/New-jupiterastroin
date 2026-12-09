@@ -1,5 +1,6 @@
 import { sanitizeRichBody as sanitizeCollectionRichBody, renderMarkdownBody } from "./rich-content.js";
 import { readGeneratedPage, storeGeneratedPage, deleteGeneratedPage } from "./published-pages.js";
+import { renderPublishedPage } from "./published-page-renderer.js";
 const TYPES = new Set(["mantra","story","scripture","wisdom","aarti","chalisa","stotram","ashtakam","puja-vidhi","other"]);
 const SCHEMA = "CREATE TABLE IF NOT EXISTS collection_entries (id INTEGER PRIMARY KEY AUTOINCREMENT,slug TEXT NOT NULL UNIQUE,title TEXT NOT NULL,collection_type TEXT NOT NULL DEFAULT 'wisdom',summary TEXT NOT NULL DEFAULT '',body TEXT NOT NULL,structured_data TEXT NOT NULL DEFAULT '{}',author TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','published','rejected')),created_by_email TEXT NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,published_at TEXT,featured_image_url TEXT NOT NULL DEFAULT '',thumbnail_image_url TEXT NOT NULL DEFAULT '',featured_image_position TEXT NOT NULL DEFAULT '{\"x\":50,\"y\":50,\"zoom\":1}',image_alt TEXT NOT NULL DEFAULT '',seo_title TEXT NOT NULL DEFAULT '',seo_description TEXT NOT NULL DEFAULT '',seo_keywords TEXT NOT NULL DEFAULT '')";
 let ready = null;
@@ -119,26 +120,8 @@ function renderCollectionEntryMarkup(entry){
   return '<header class="article-head"><div class="article-meta-row"><p class="eyebrow">Jupiter Astro · '+escapeHtml(type)+(entry.author?' · '+escapeHtml(entry.author):"")+'</p><p class="date-label">'+(updated?"Last updated":"Published on")+' : '+escapeHtml(date)+'</p></div><h1>'+escapeHtml(entry.title)+'</h1><p class="dek">'+escapeHtml(entry.summary)+'</p></header>'+image+'<div class="article-content"><div class="reader-content">'+detail("Original text",data.sanskrit,"collection-script")+fields.map(field=>detail(field[0],field[1])).join("")+renderCollectionBody(entry.body)+'</div><div class="article-bottom"><a href="/collections.html">← Back to Collections</a><a href="/collections.html">Explore more collections →</a></div></div>';
 }
 
-async function buildCollectionPageHtml(entry,env,url,requestHeaders=new Headers()) {
-  const templateUrl=new URL("/collection-entry.html",url);
-  const asset=await env.ASSETS.fetch(new Request(templateUrl.toString(),{method:"GET",headers:{ "Accept":"text/html" }}));
-  if(!asset.ok)return null;
-  let html=await asset.text();
-  const title=String(entry.seo_title||entry.title||"Collection").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  const description=String(entry.seo_description||entry.summary||"Explore traditional knowledge at Jupiter Astro.").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  const canonical="https://jupiterastro.in/collections/"+encodeURIComponent(entry.slug)+".html";
-  const image=new URL(entry.featured_image_url||"/images/jupiter-astro-blog-default.svg","https://jupiterastro.in").href;
-  const structured=JSON.stringify({"@context":"https://schema.org","@type":"Article","headline":entry.seo_title||entry.title,"description":entry.seo_description||entry.summary,"image":image||undefined,"author":entry.author?{"@type":"Person","name":entry.author}:undefined,"publisher":{"@type":"Organization","name":"Jupiter Astro","url":"https://jupiterastro.in"},"datePublished":entry.published_at||entry.created_at,"dateModified":entry.updated_at||entry.published_at||entry.created_at,"mainEntityOfPage":canonical}).replace(/</g,"\\u003c");
-  const safeEntry={...entry,body:sanitizeCollectionRichBody(entry.body)};
-  const payload=JSON.stringify(safeEntry).replace(/</g,"\\u003c").replace(/\u2028/g,"\\u2028").replace(/\u2029/g,"\\u2029");
-  html=html.replace(/<title>[^<]*<\/title>/i,"<title>"+title+" | Jupiter Astro</title>");
-  html=html.replace('<article class="article-card" id="collectionArticle"><div class="collection-loading">Loading collection entry…</div></article>','<article class="article-card" id="collectionArticle" data-ssr-rendered="true">'+renderCollectionEntryMarkup(safeEntry)+'</article>');
-  html=html.replace(/<meta name="description" content="[^"]*">/i,'<meta name="description" content="'+description+'">');
-  html=html.replace("</head>",'<link rel="canonical" href="'+canonical+'"><meta property="og:type" content="article"><meta property="og:site_name" content="Jupiter Astro"><meta property="og:title" content="'+title+'"><meta property="og:description" content="'+description+'"><meta property="og:url" content="'+canonical+'">'+(image?'<meta property="og:image" content="'+image+'"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="'+image+'">':'<meta name="twitter:card" content="summary">')+'<meta name="twitter:title" content="'+title+'"><meta name="twitter:description" content="'+description+'"><script type="application/ld+json">'+structured+'</script><script id="collection-entry-data" type="application/json">'+payload+'</script></head>');
-  html=html.replace("</head>",'<meta name="keywords" content="'+escapeHtml(entry.seo_keywords||"")+'></head>');
-  const contextMenuScript='<script>(function(){document.addEventListener("contextmenu",function(event){event.preventDefault();},true);})();</script>';
-  html=html.includes("</body>")?html.replace(/<\/body>/i,contextMenuScript+"</body>"):html+contextMenuScript;
-  return {html,headers:asset.headers};
+async function buildCollectionPageHtml(entry,env,url) {
+  return renderPublishedPage("collections",entry,env,url);
 }
 
 export async function collectionPageRoute(request,env,url) {
