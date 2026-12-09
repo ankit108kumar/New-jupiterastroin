@@ -69,7 +69,7 @@ const generatedPagesSource = fs.readFileSync(path.join(srcDir, "published-pages.
 
 const publishedRendererSource = fs.readFileSync(path.join(srcDir, "published-page-renderer.js"), "utf8");
 if (!workerSource.includes('readGeneratedPage(request,env,"blogs",slug,a.updated_at)') ||
-    !workerSource.includes('storeGeneratedPage(env,"blogs",slug,renderBlogPage(published,env,url)') ||
+    !workerSource.includes('storeGeneratedPage(env,"blogs",slug,html,{updatedAt:published.updated_at})') ||
     !workerSource.includes('deleteGeneratedPage(env,"blogs",a.slug)') ||
     !generatedPagesSource.includes('generated-pages/') ||
     !generatedPagesSource.includes('X-JA-Page-Source') ||
