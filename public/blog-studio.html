@@ -106,6 +106,8 @@
   </nav>
 </footer>
 <script type="module">
+import { processCmsImage } from "./cms-image-processing.js";
+
 import { renderMarkdownSource } from "./rich-content.js";
 import { serializeRichBody, deserializeRichBody, serializeRichNode } from "./rich-content-core.js";
 import { JA_RICH_PREFIX } from "./rich-content-spec.js";
@@ -306,8 +308,6 @@ function openCropEditor(bitmap,file=null,sourceBlob=null){
  $("cropZoom").value=String(cropScale);drawCrop();lockCropPageScroll();$("cropModal").classList.remove("hidden");requestAnimationFrame(()=>cropStage.focus({preventScroll:true}));
 }
 function closeCropEditor(){$("cropModal").classList.add("hidden");unlockCropPageScroll();if(cropBitmap){cropBitmap.close?.();cropBitmap=null;}cropSourceFile=null;cropSourceBlob=null;cropDragging=false;}
-async function blobFromCanvas(canvas,type="image/webp",quality=.86){let blob=await new Promise(resolve=>canvas.toBlob(resolve,type,quality));if(!blob||blob.type!==type)blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.88));if(!blob)throw new Error("Could not prepare the cropped image.");return blob;}
-async function createCmsThumbnail(bitmap){for(const maxSide of [960,720,560]){const scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));canvas.getContext("2d").drawImage(bitmap,0,0,canvas.width,canvas.height);for(const quality of [.76,.64]){const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",quality));if(blob&&blob.type==="image/webp"&&blob.size<=512*1024)return blob;}}throw new Error("Could not create a WebP thumbnail within the 512 KB limit.");}
 async function uploadCroppedImage(){
  if(!cropBitmap||!cropSourceBlob)return;const status=$("imageStatus");$("applyCrop").disabled=true;
  try{
@@ -318,18 +318,18 @@ async function uploadCroppedImage(){
 }
 
 async function uploadSelectedBlogImage(file){
- const status=$("imageStatus");pendingImageFile=file;status.style.color="#15803d";status.textContent="Uploading image…";let bitmap;
+ const status=$("imageStatus");pendingImageFile=file;status.style.color="#15803d";status.textContent="Optimizing image and thumbnail…";
  try{
-  bitmap=await createImageBitmap(file);const canvas=document.createElement("canvas");canvas.width=bitmap.width;canvas.height=bitmap.height;canvas.getContext("2d").drawImage(bitmap,0,0);
-  const original=await blobFromCanvas(canvas);if(original.size>5*1024*1024)throw new Error("Optimised image exceeds the 5 MB upload limit.");
-  const thumbnail=await createCmsThumbnail(bitmap),form=new FormData();form.append("featured",original,original.type==="image/jpeg"?"featured.jpg":"featured.webp");form.append("thumbnail",thumbnail,"thumbnail.webp");
+  const {featuredBlob,thumbnailBlob,featuredName}=await processCmsImage(file);
+  if(pendingImageFile!==file)return;
+  const form=new FormData();form.append("featured",featuredBlob,featuredName);form.append("thumbnail",thumbnailBlob,"thumbnail.webp");
+  status.textContent="Uploading optimized image and thumbnail…";
   const response=await fetch("/api/cms/images",{method:"POST",body:form,credentials:"same-origin",cache:"no-store"}),result=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(result.error||"Image upload failed.");if(pendingImageFile!==file)return;
   featuredImageUrl=result.featuredImageUrl;thumbnailImageUrl=result.thumbnailImageUrl||"";pendingImageFile=null;$("blogImageFile").value="";
   $("blogImagePreview").src=featuredImageUrl;$("blogImagePreview").classList.remove("hidden");$("editBlogImage").classList.remove("hidden");
-  status.textContent="✓ Image uploaded successfully to the shared media library.";status.style.color="#15803d";updateSocialPreview();updateImageDisplayPreviews();
+  status.textContent="✓ Image and thumbnail uploaded successfully.";status.style.color="#15803d";updateSocialPreview();updateImageDisplayPreviews();
  }catch(error){if(pendingImageFile===file){pendingImageFile=file;status.textContent="Upload failed: "+error.message;status.style.color="#b42318";}throw error;}
- finally{bitmap?.close?.();}
 }
 $("blogImageFile").addEventListener("change",()=>{
  const file=$("blogImageFile").files?.[0];if(!file)return;const status=$("imageStatus");
