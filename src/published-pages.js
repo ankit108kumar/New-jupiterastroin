@@ -45,7 +45,7 @@ export async function storeGeneratedPage(env, type, slug, html, metadata = {}) {
   return { key, etag: '"' + sha256 + '"', generatedAt };
 }
 
-export async function readGeneratedPage(request, env, type, slug) {
+export async function readGeneratedPage(request, env, type, slug, expectedUpdatedAt = null) {
   if (!request || request.method !== "GET") return null;
   const bucket = env && env.BLOG_MEDIA;
   if (!bucket || typeof bucket.get !== "function") return null;
@@ -56,6 +56,7 @@ export async function readGeneratedPage(request, env, type, slug) {
   // Missing versions are treated as stale so pre-versioned objects refresh automatically.
   const metadata = object.customMetadata || {};
   if (metadata.templateVersion !== GENERATED_PAGE_TEMPLATE_VERSION) return null;
+  if (expectedUpdatedAt != null && String(metadata.updatedAt || "") !== String(expectedUpdatedAt || "")) return null;
   const sha256 = object.customMetadata && object.customMetadata.sha256;
   const etag = sha256 ? '"' + sha256 + '"' : (object.httpEtag || "");
   const headers = new Headers({
@@ -79,4 +80,53 @@ export async function deleteGeneratedPage(env, type, slug) {
   if (!bucket || typeof bucket.delete !== "function") return false;
   await bucket.delete(generatedPageKey(type, slug));
   return true;
+}
+
+
+export async function ensurePublicationQueue(db) {
+  if (!db) throw new Error("D1 database is required for the publication retry queue.");
+  await db.prepare(`CREATE TABLE IF NOT EXISTS cms_publication_jobs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    entity_type TEXT NOT NULL CHECK(entity_type IN ('blog','collection')),
+    entity_id INTEGER NOT NULL,
+    slug TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','processing','failed','dead')),
+    attempts INTEGER NOT NULL DEFAULT 0,
+    next_attempt_at TEXT NOT NULL,
+    last_error TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE(entity_type,entity_id)
+  )`).run();
+  await db.prepare("CREATE INDEX IF NOT EXISTS idx_cms_publication_jobs_due ON cms_publication_jobs(status,next_attempt_at)").run();
+}
+export async function enqueuePublicationRetry(db,type,id,slug,error) {
+  await ensurePublicationQueue(db);
+  const now=new Date().toISOString();
+  await db.prepare(`INSERT INTO cms_publication_jobs(entity_type,entity_id,slug,status,attempts,next_attempt_at,last_error,created_at,updated_at)
+    VALUES(?,?,?,'pending',0,?,?,?,?,?)
+    ON CONFLICT(entity_type,entity_id) DO UPDATE SET slug=excluded.slug,status='pending',next_attempt_at=excluded.next_attempt_at,last_error=excluded.last_error,updated_at=excluded.updated_at`)
+    .bind(type,Number(id),String(slug),now,String(error&&error.message||error||"Publication failed").slice(0,1000),now,now).run();
+}
+export async function removePublicationRetry(db,type,id) {
+  await ensurePublicationQueue(db);
+  await db.prepare("DELETE FROM cms_publication_jobs WHERE entity_type=? AND entity_id=?").bind(type,Number(id)).run();
+}
+export async function duePublicationRetries(db,limit=10) {
+  await ensurePublicationQueue(db);
+  const now=new Date().toISOString();
+  const result=await db.prepare(`SELECT * FROM cms_publication_jobs
+    WHERE (status IN ('pending','failed') AND next_attempt_at<=?)
+       OR (status='processing' AND updated_at<=datetime('now','-15 minutes'))
+    ORDER BY next_attempt_at,id LIMIT ?`).bind(now,Math.max(1,Math.min(50,Number(limit)||10))).all();
+  return result.results||[];
+}
+export async function markPublicationRetryProcessing(db,id) {
+  await db.prepare("UPDATE cms_publication_jobs SET status='processing',updated_at=? WHERE id=?").bind(new Date().toISOString(),Number(id)).run();
+}
+export async function markPublicationRetryFailed(db,job,error) {
+  const attempts=Number(job.attempts||0)+1,terminal=attempts>=8;
+  const delay=Math.min(86400000,60000*Math.pow(2,Math.min(attempts-1,10)));
+  await db.prepare("UPDATE cms_publication_jobs SET status=?,attempts=?,next_attempt_at=?,last_error=?,updated_at=? WHERE id=?")
+    .bind(terminal?"dead":"failed",attempts,new Date(Date.now()+delay).toISOString(),String(error&&error.message||error||"Publication retry failed").slice(0,1000),new Date().toISOString(),Number(job.id)).run();
 }
