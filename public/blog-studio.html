@@ -25,7 +25,7 @@
 <div class="stats"><div class="stat"><strong id="countAll">0</strong><span>Articles in workspace</span></div><div class="stat"><strong id="countPending">0</strong><span>Awaiting approval</span></div><div class="stat"><strong id="countPublished">0</strong><span>Published</span></div><div class="stat"><strong id="countRejected">0</strong><span>Not approved</span></div></div>
 <div class="layout cms-workspace-layout">
 <section class="box cms-workspace-editor"><div class="boxhead"><h2 id="formTitle">Write a new article</h2><span id="roleTag" class="tag">Contributor</span></div><div class="boxbody">
-<div id="notice" class="status"></div>
+<div id="notice" class="status" role="status" aria-live="polite" aria-atomic="true"></div>
 <form id="articleForm">
 <div class="field"><label for="title">ARTICLE TITLE</label><input id="title" maxlength="180" required placeholder="Give your article a clear title"></div>
 <div class="field"><label for="slug">ARTICLE URL (SLUG)</label><input id="slug" maxlength="90" placeholder="generated-from-title"></div>
@@ -113,7 +113,7 @@ import { installRichContentEnhancements } from "./rich-content-actions.js";
 import { createCmsStudioApi } from "./cms-studio-api.js";
 const $=id=>document.getElementById(id);let accountEmail="",role="contributor",articles=[],editingId=null,expectedUpdatedAt=null,saveDraftRequested=false,seoIssues=[];
 const fields=["title","slug","category","author","excerpt","body"];let featuredImageUrl="",thumbnailImageUrl="",pendingImageFile=null,imageUploadPromise=null,featuredPosition={x:50,y:50,zoom:1};
-function msg(text,error=false){$("notice").textContent=text;$("notice").className="status show"+(error?" error":"");}
+let noticeTimer=null;function msg(text,error=false){const notice=$("notice");clearTimeout(noticeTimer);notice.textContent=text;notice.className="status show"+(error?" error":"");noticeTimer=setTimeout(()=>{notice.classList.remove("show");},error?4000:1000);}
 const api=createCmsStudioApi({onUnauthorized:showSignedOut});
 function escapeHtml(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function jaRichNode(node){return serializeRichNode(node);}
