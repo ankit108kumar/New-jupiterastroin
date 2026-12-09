@@ -103,10 +103,17 @@ export async function renderPublishedPage(type, record, env, requestUrl) {
   html = html.replace(/<header class="ja-site-header">([\s\S]*?)<\/header>/i, match =>
     match.replace(/<a href="[^"]*">Back to Collections<\/a>/i,'<a href="'+navHref+'">'+navLabel+'</a>')
   );
+  let articleTemplateReplaced = false;
   html = html.replace(
-    '<article class="article-card" id="collectionArticle"><div class="collection-loading">Loading collection entry…</div></article>',
-    '<article class="article-card" id="collectionArticle" data-ssr-rendered="true">'+renderContent(type,record)+'</article>'
+    /<article\\b(?=[^>]*\\bid=["']collectionArticle["'])[^>]*>[\\s\\S]*?<\\/article>/i,
+    () => {
+      articleTemplateReplaced = true;
+      return '<article class="article-card" id="collectionArticle" data-ssr-rendered="true">'+renderContent(type,record)+'</article>';
+    }
   );
+  if (!articleTemplateReplaced) {
+    throw new Error("The shared published-page template is missing its collectionArticle mount point.");
+  }
   const social = '<meta name="keywords" content="'+escapeHtml(meta.keywords)+'">'+
     '<meta property="og:type" content="article"><meta property="og:site_name" content="Jupiter Astro">'+
     '<meta property="og:title" content="'+escapeHtml(meta.title)+'"><meta property="og:description" content="'+escapeHtml(meta.description)+'">'+
