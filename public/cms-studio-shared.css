@@ -44,3 +44,9 @@
 @media(max-width:1050px){.cms-media-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:760px){.cms-media-grid{grid-template-columns:repeat(3,minmax(0,1fr));max-height:65vh}}
 @media(max-width:520px){.cms-media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Shared one-second image-upload confirmation toast for both CMS studios. */
+.cms-toast{position:fixed;z-index:1600;left:50%;bottom:24px;max-width:min(92vw,520px);padding:11px 18px;border:1px solid #b8d7b5;border-radius:12px;background:#edf7eb;color:#27632b;box-shadow:0 8px 28px rgba(35,55,30,.18);font:600 13px/1.45 var(--ja-font-sans,Inter,sans-serif);text-align:center;opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,10px);transition:opacity .28s ease,transform .28s ease,visibility .28s ease}
+.cms-toast.is-visible{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.cms-toast.is-error{border-color:#e6b8ad;background:#fff0eb;color:#913c2d}
+@media(prefers-reduced-motion:reduce){.cms-toast{transition:none}}
