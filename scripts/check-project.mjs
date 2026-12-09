@@ -64,9 +64,12 @@ if (!workerSource.includes("blog_legacy_migration_items") ||
   errors.push("legacy blog migration must track each slug, retry failures, preserve rich HTML and expose the protected D1/R2 inventory");
 }
 
+const wranglerConfigPlaceholder = fs.readFileSync(path.join(root, "wrangler.jsonc"), "utf8").includes("*/15 * * * *");
 const generatedPagesSource = fs.readFileSync(path.join(srcDir, "published-pages.js"), "utf8");
+if (!workerSource.includes("processPublicationRetries(env)") || !workerSource.includes("enqueuePublicationRetry(db,\"blog\"") || !collectionSource.includes("enqueuePublicationRetry(db,\"collection\"") || !generatedPagesSource.includes("cms_publication_jobs") || !wranglerConfigPlaceholder) errors.push("publication failures must enter a D1 retry queue and be retried by the scheduled Worker");
+
 const publishedRendererSource = fs.readFileSync(path.join(srcDir, "published-page-renderer.js"), "utf8");
-if (!workerSource.includes('readGeneratedPage(request,env,"blogs",slug)') ||
+if (!workerSource.includes('readGeneratedPage(request,env,"blogs",slug,a.updated_at)') ||
     !workerSource.includes('storeGeneratedPage(env,"blogs",slug,renderBlogPage(published,env,url)') ||
     !workerSource.includes('deleteGeneratedPage(env,"blogs",a.slug)') ||
     !generatedPagesSource.includes('generated-pages/') ||
@@ -76,7 +79,7 @@ if (!workerSource.includes('readGeneratedPage(request,env,"blogs",slug)') ||
 }
 const collectionSource = fs.readFileSync(path.join(srcDir, "collections.js"), "utf8");
 if (!collectionSource.includes("rawBody.length>100000") || !collectionSource.includes("Collection content exceeds the 100,000-character limit")) errors.push("src/collections.js: collection API must reject oversized bodies before sanitisation can truncate them");
-if (!collectionSource.includes('readGeneratedPage(request,env,"collections",slug)') ||
+if (!collectionSource.includes('readGeneratedPage(request,env,"collections",slug,entry.updated_at)') ||
     !collectionSource.includes('storeGeneratedPage(env,"collections",slug,rendered.html') ||
     !collectionSource.includes('deleteGeneratedPage(env,"collections",entry.slug)') ||
     !publishedRendererSource.includes('data-ssr-rendered="true"')) {
@@ -242,8 +245,8 @@ if (!workerSource.includes("const BLOG_SCHEMA=`") ||
 const collectionsPageSource = fs.readFileSync(path.join(publicDir, "collections.html"), "utf8");
 const collectionEntryTemplateSource = fs.readFileSync(path.join(publicDir, "collection-entry.html"), "utf8");
 const collectionsModuleSource = fs.readFileSync(path.join(srcDir, "collections.js"), "utf8");
-if (!workerSource.includes('PUBLIC_REVALIDATION = "public, max-age=0, must-revalidate"') ||
-    !collectionsModuleSource.includes('PUBLIC_REVALIDATION = "public, max-age=0, must-revalidate"') ||
+if (!workerSource.includes('PUBLIC_REVALIDATION = "public, max-age=60, s-maxage=300, stale-while-revalidate=600"') ||
+    !collectionsModuleSource.includes('PUBLIC_REVALIDATION = "public, max-age=60, s-maxage=300, stale-while-revalidate=600"') ||
     !workerSource.includes('If-None-Match') || !collectionsModuleSource.includes('If-None-Match') ||
     !workerSource.includes('status:304') || !collectionsModuleSource.includes('status:304')) {
   errors.push("public content: published blog and collection responses must support ETag revalidation without serving stale copies");
@@ -252,13 +255,13 @@ if (collectionsPageSource.includes('fetch("/api/collections",{credentials:"same-
   errors.push("public/collections.html: public collection listing must allow browser HTTP caching");
 }
 if (!publishedRendererSource.includes('data-ssr-rendered="true"') ||
-    !collectionEntryTemplateSource.includes('root.dataset.ssrRendered!=="true"')) {
+    !collectionEntryTemplateSource.includes('id="collectionArticle"') || collectionEntryTemplateSource.includes('<script type="module">')) {
   errors.push("collection pages: article content must be server-rendered and must not be rebuilt on the client");
 }
 if (!collectionsModuleSource.includes('function renderCollectionEntryMarkup(entry)')) {
   errors.push("src/collections.js: server-side collection article renderer is missing");
 }
-if (collectionEntryTemplateSource.includes('credentials:"same-origin",cache:"no-store"')) {
+if (collectionEntryTemplateSource.includes('dateText(')) {
   errors.push("public/collection-entry.html: public collection fallback fetch must permit HTTP cache revalidation");
 }
 
@@ -267,7 +270,7 @@ if (!Object.prototype.hasOwnProperty.call(wranglerConfig, "previews")) {
   errors.push("wrangler.jsonc: Cloudflare preview configuration is missing");
 }
 
-const richContentTests = spawnSync(process.execPath, ["--experimental-default-type=module", "--test", "tests/rich-content.test.mjs", "tests/rich-content-table-grid.test.mjs", "tests/published-pages.test.mjs", "tests/legacy-blog-migration.test.mjs"], { encoding: "utf8" });
+const richContentTests = spawnSync(process.execPath, ["--experimental-default-type=module", "--test", "tests/rich-content.test.mjs", "tests/rich-content-table-grid.test.mjs", "tests/published-pages.test.mjs", "tests/published-page-renderer.test.mjs", "tests/legacy-blog-migration.test.mjs"], { encoding: "utf8" });
 if (richContentTests.status !== 0) errors.push("rich-content regression tests: " + (richContentTests.stderr || richContentTests.stdout).trim());
 
 console.log("Checked " + checked.length + " source files.");
