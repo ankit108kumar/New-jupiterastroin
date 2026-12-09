@@ -128,13 +128,17 @@ if (!workerSource.includes("featuredPosition=JSON.stringify(parseImagePosition(d
 if (!workerSource.includes("featuredPosition,thumbnailPosition")) {
   errors.push("src/worker.js: article updates must bind both validated image positions");
 }
-const imageUploadStart = studioSource.indexOf("async function uploadCroppedImage()");
+const imageUploadStart = studioSource.indexOf("async function uploadSelectedBlogImage(file)");
 const imageUploadEnd = studioSource.indexOf('$("blogImageFile").addEventListener("change"', imageUploadStart);
 const imageUploadHandler = studioSource.slice(imageUploadStart, imageUploadEnd);
+const imageChangeHandlers = [...studioSource.matchAll(/\$\("blogImageFile"\)\.addEventListener\("change"/g)];
 if (imageUploadStart < 0 || imageUploadEnd < 0 ||
-    !imageUploadHandler.includes("if(pendingImageFile){") ||
-    !imageUploadHandler.includes('form.append("featured",original,"featured.webp")')) {
-  errors.push("public/blog-studio.html: replacing an existing image must upload the newly selected full-frame image");
+    !imageUploadHandler.includes("pendingImageFile=file") ||
+    !imageUploadHandler.includes('form.append("featured",original,') ||
+    !imageUploadHandler.includes('form.append("thumbnail",thumbnail,') ||
+    imageChangeHandlers.length !== 1 ||
+    !studioSource.includes("const uploadTask=uploadSelectedBlogImage(file)")) {
+  errors.push("public/blog-studio.html: replacing an existing image must immediately upload the newly selected full-frame image and thumbnail exactly once");
 }
 if (!studioSource.includes('function loadArticle(id){const a=articles.find(x=>x.id===id);if(!a)return;pendingImageFile=null;$("blogImageFile").value="";')) {
   errors.push("public/blog-studio.html: loading an article must clear any pending image from the previous article");
