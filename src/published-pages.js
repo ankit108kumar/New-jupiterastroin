@@ -1,4 +1,4 @@
-const PUBLIC_REVALIDATION = "public, max-age=0, must-revalidate";
+const PUBLIC_REVALIDATION = "public, max-age=60, s-maxage=300, stale-while-revalidate=600";
 const PAGE_TYPES = new Set(["blogs", "collections"]);
 // Increment whenever the generated Blog or Collection HTML contract changes.
 export const GENERATED_PAGE_TEMPLATE_VERSION = "6";
