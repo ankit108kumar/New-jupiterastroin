@@ -16,7 +16,7 @@ let role="contributor",entries=[],editingId=null,expectedUpdatedAt=null,saveDraf
 const labels={mantra:"Mantras",story:"Ancient Stories",scripture:"Scriptures",wisdom:"Traditional Wisdom",aarti:"Aarti",chalisa:"Chalisa",stotram:"Stotram",ashtakam:"Ashtakam","puja-vidhi":"Puja Vidhi",other:"Other"};
 const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const api=createCmsStudioApi({onUnauthorized:()=>window.jaHandleStudioSessionExpired?.()});
-function notice(text,error=false){$("collectionNotice").textContent=text;$("collectionNotice").className="status show"+(error?" error":"");}
+let collectionNoticeTimer=null;function notice(text,error=false){const el=$("collectionNotice");clearTimeout(collectionNoticeTimer);el.textContent=text;el.className="status show"+(error?" error":"");collectionNoticeTimer=setTimeout(()=>el.classList.remove("show"),error?4000:1000);}
 function collectionRichNode(node){return serializeRichNode(node);}
 function collectionRichBody(root){return serializeRichBody(root);}
 function collectionEditorHtml(source,editor){return deserializeRichBody(source,editor);}
