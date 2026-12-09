@@ -1,0 +1,28 @@
+/* Phase 1 — data-table extensions and compact analytical display patterns. */
+.ja-table--compact th{padding:6px 8px;font-size:10px}
+.ja-table--compact td{padding:5px 8px;font-size:11px}
+.ja-table--sticky thead{position:sticky;top:0;z-index:2}
+.ja-table .is-selected,.ja-table tr[aria-selected="true"]{background:var(--ja-color-accent-soft)}
+.ja-table .is-numeric{text-align:right;font-family:var(--ja-font-data);font-variant-numeric:tabular-nums}
+.ja-table .is-center{text-align:center}
+.ja-table .is-muted{color:var(--ja-color-text-muted)}
+.ja-table__status{display:inline-flex;align-items:center;gap:6px;color:var(--ja-color-text-muted);font-size:11px}
+.ja-kv{display:grid;grid-template-columns:minmax(90px,.7fr) minmax(0,1.3fr);gap:7px 14px;margin:0;font-size:12px}
+.ja-kv dt{color:var(--ja-color-text-muted)}
+.ja-kv dd{min-width:0;margin:0;color:var(--ja-color-text);font-weight:550;overflow-wrap:anywhere}
+.ja-metric{min-width:0;padding:12px;border:1px solid var(--ja-color-border);border-radius:var(--ja-radius-lg);background:var(--ja-color-surface)}
+.ja-metric__label{color:var(--ja-color-text-muted);font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.ja-metric__value{margin-top:4px;color:var(--ja-color-text);font:650 20px/1.2 var(--ja-font-data);font-variant-numeric:tabular-nums}
+.ja-metric__note{margin-top:4px;color:var(--ja-color-text-muted);font-size:10px}
+.ja-legend{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;color:var(--ja-color-text-muted);font-size:11px}
+.ja-legend__item{display:inline-flex;align-items:center;gap:6px}
+.ja-legend__swatch{width:9px;height:9px;flex:0 0 auto;border-radius:3px;background:var(--ja-color-border-strong)}
+.ja-legend__swatch--accent{background:var(--ja-color-accent)}
+.ja-legend__swatch--success{background:var(--ja-color-success)}
+.ja-legend__swatch--warning{background:var(--ja-color-warning)}
+.ja-legend__swatch--danger{background:var(--ja-color-danger)}
+.ja-scroll{min-width:0;max-width:100%;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--ja-color-border-strong) transparent}
+.ja-scroll::-webkit-scrollbar{width:7px;height:7px}
+.ja-scroll::-webkit-scrollbar-thumb{border-radius:8px;background:var(--ja-color-border-strong)}
+.ja-split-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,.38fr);gap:var(--ja-space-4);min-width:0}
+@media(max-width:760px){.ja-split-panel{grid-template-columns:minmax(0,1fr)}.ja-kv{grid-template-columns:minmax(76px,.6fr) minmax(0,1.4fr)}}

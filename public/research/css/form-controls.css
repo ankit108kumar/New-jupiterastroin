@@ -1,0 +1,49 @@
+/* Phase 2 — shared form-control contract and legacy compatibility bridge.
+   Low-specificity defaults keep existing feature sizing/layout rules in control. */
+:where(#researchAppRoot,.ja-analysis-scope,.ja-window) :where(.ja-field){display:grid;gap:5px;min-width:0}
+:where(#researchAppRoot,.ja-analysis-scope,.ja-window) :where(.ja-field__label,.field label,.jtt-field label){color:var(--ja-color-text-muted);font:650 11px/1.35 var(--ja-font-ui);letter-spacing:.02em}
+:where(#researchAppRoot,.ja-analysis-scope,.ja-window) :where(.ja-input,.ja-select,.ja-textarea){min-width:0;border:1px solid var(--ja-color-border-strong);border-radius:var(--ja-radius-md);color:var(--ja-color-text);background:var(--ja-color-surface);font-family:var(--ja-font-ui);font-size:13px;line-height:1.4}
+:where(#researchAppRoot,.ja-analysis-scope,.ja-window) :where(.ja-input,.ja-select,.ja-textarea):focus{border-color:var(--ja-color-accent);outline:0;box-shadow:var(--ja-focus-ring)}
+:where(#researchAppRoot,.ja-analysis-scope,.ja-window) :where(.ja-input,.ja-select,.ja-textarea)::placeholder{color:#94A3B8}
+:where(#researchAppRoot,.ja-analysis-scope,.ja-window) :where(.ja-input:disabled,.ja-select:disabled,.ja-textarea:disabled){opacity:.55;cursor:not-allowed}
+:where(#researchAppRoot,.ja-analysis-scope,.ja-window) :where(input[type="checkbox"],input[type="radio"]){accent-color:var(--ja-color-accent)}
+:where(#researchAppRoot,.ja-analysis-scope,.ja-window) :where(button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible){outline:2px solid var(--ja-color-accent);outline-offset:2px}
+:where(#researchAppRoot,.ja-analysis-scope,.ja-window) :where(.ja-btn,.btn,.btn-step,.btn-now,.jtt-tool-button,.jtt-info-button,.jtt-global-export-button,.ja-lk-tool-button,.ja-panchang-week-nav button,.ja-panchang-dialog-footer button){font-family:var(--ja-font-ui)}
+:where(#researchAppRoot,.ja-analysis-scope,.ja-window) :where(button:disabled,[aria-disabled="true"]){cursor:not-allowed}
+:where(#researchAppRoot,.ja-analysis-scope,.ja-window) :where([hidden]){display:none!important}
+/* Feature selectors intentionally retain control of button dimensions, colour and state. */
+
+/* Unclassed native controls receive a predictable Light baseline. Existing
+   feature/component selectors have greater specificity and keep their bespoke
+   geometry, icon sizing, and interaction-state treatment. */
+:where(#researchAppRoot,.ja-analysis-scope,.ja-window) :where(button:not(.ja-icon-btn),input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),select,textarea){
+  box-sizing:border-box;
+  color:var(--ja-color-text);
+  font-family:var(--ja-font-ui);
+  font-size:13px;
+}
+:where(#researchAppRoot,.ja-analysis-scope,.ja-window) :where(button:not(.ja-icon-btn)){
+  min-height:34px;
+  padding:7px 11px;
+  border:1px solid var(--ja-color-border-strong);
+  border-radius:var(--ja-radius-md);
+  background:var(--ja-color-surface);
+  font-weight:600;
+  line-height:1.25;
+  cursor:pointer;
+}
+:where(#researchAppRoot,.ja-analysis-scope,.ja-window) :where(button:not(.ja-icon-btn):hover:not(:disabled)){
+  border-color:var(--ja-color-accent);
+  color:var(--ja-color-accent);
+  background:var(--ja-color-accent-soft);
+}
+:where(#researchAppRoot,.ja-analysis-scope,.ja-window) :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),select,textarea){
+  min-height:36px;
+  padding:7px 10px;
+  border:1px solid var(--ja-color-border-strong);
+  border-radius:var(--ja-radius-md);
+  background:var(--ja-color-surface);
+  line-height:1.4;
+}
+:where(#researchAppRoot,.ja-analysis-scope,.ja-window) :where(textarea){min-height:84px;resize:vertical}
+:where(#researchAppRoot,.ja-analysis-scope,.ja-window) :where(button:disabled,input:disabled,select:disabled,textarea:disabled){opacity:.55;cursor:not-allowed}
