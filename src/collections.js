@@ -121,7 +121,7 @@ function renderCollectionEntryMarkup(entry){
 
 async function buildCollectionPageHtml(entry,env,url,requestHeaders=new Headers()) {
   const templateUrl=new URL("/collection-entry.html",url);
-  const asset=await env.ASSETS.fetch(new Request(templateUrl.toString(),{method:"GET",headers:requestHeaders}));
+  const asset=await env.ASSETS.fetch(new Request(templateUrl.toString(),{method:"GET",headers:{ "Accept":"text/html" }}));
   if(!asset.ok)return null;
   let html=await asset.text();
   const title=String(entry.seo_title||entry.title||"Collection").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
