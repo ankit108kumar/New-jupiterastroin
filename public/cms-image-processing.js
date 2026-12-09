@@ -51,3 +51,14 @@ export async function processCmsImage(file){
     return {featuredBlob,thumbnailBlob,featuredName,width:bitmap.width,height:bitmap.height};
   }finally{bitmap?.close?.();}
 }
+
+let cmsToastTimer=null,cmsToastRemoveTimer=null;
+export function showCmsToast(message,{kind="success",duration=1000}={}){
+  let toast=document.getElementById("cmsImageToast");
+  if(!toast){toast=document.createElement("div");toast.id="cmsImageToast";toast.className="cms-toast";toast.setAttribute("role","status");toast.setAttribute("aria-live","polite");document.body.append(toast);}
+  clearTimeout(cmsToastTimer);clearTimeout(cmsToastRemoveTimer);
+  toast.className="cms-toast "+(kind==="error"?"is-error":"is-success");
+  toast.textContent=message;
+  requestAnimationFrame(()=>toast.classList.add("is-visible"));
+  cmsToastTimer=setTimeout(()=>{toast.classList.remove("is-visible");cmsToastRemoveTimer=setTimeout(()=>toast.remove(),320);},duration);
+}
