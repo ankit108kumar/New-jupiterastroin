@@ -1,0 +1,25 @@
+/* Jupiter Astro global skeleton system — shared light-theme loading primitives. */
+:root{--ja-skeleton-base:#eee7df;--ja-skeleton-highlight:#faf7f3;--ja-skeleton-radius:12px;--ja-skeleton-duration:1.45s}
+.ja-skeleton{position:relative;display:block;overflow:hidden;background:var(--ja-skeleton-base);border-radius:var(--ja-skeleton-radius);color:transparent!important;pointer-events:none}
+.ja-skeleton:after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.72),transparent);animation:ja-skeleton-shimmer var(--ja-skeleton-duration) ease-in-out infinite}
+.ja-skeleton-line{height:var(--sk-h,12px);width:var(--sk-w,100%);border-radius:999px}
+.ja-skeleton-block{width:var(--sk-w,100%);height:var(--sk-h,100px);border-radius:var(--sk-r,var(--ja-skeleton-radius))}
+.ja-skeleton-circle{width:var(--sk-size,40px);height:var(--sk-size,40px);border-radius:50%}
+.ja-skeleton-card{min-width:0;overflow:hidden;border:1px solid rgba(255,255,255,.9);border-radius:20px;background:rgba(255,251,246,.82);box-shadow:0 8px 24px rgba(78,48,25,.065)}
+.ja-skeleton-card .ja-skeleton-media{aspect-ratio:4.1/1;width:100%;border-radius:0}
+.ja-skeleton-card .ja-skeleton-content{display:grid;gap:12px;padding:23px 24px 24px}
+.ja-skeleton-card .ja-skeleton-line.category{width:28%;height:10px}
+.ja-skeleton-card .ja-skeleton-line.title{width:88%;height:19px}
+.ja-skeleton-card .ja-skeleton-line.meta{width:46%;height:11px}
+.ja-skeleton-list{display:grid;gap:12px}
+.ja-skeleton-list-item{display:grid;gap:10px;padding:14px;border:1px solid rgba(139,91,49,.12);border-radius:12px;background:rgba(255,255,255,.52)}
+.ja-skeleton-list-item .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ja-skeleton-list-item .title{height:14px;width:58%}
+.ja-skeleton-list-item .badge{height:20px;width:64px;border-radius:999px}
+.ja-skeleton-list-item .meta{height:10px;width:76%}
+.ja-skeleton-list-item .action{height:30px;width:92px;border-radius:8px}
+.ja-skeleton-text{display:grid;gap:8px}
+.ja-skeleton[aria-hidden="true"]{user-select:none}
+@keyframes ja-skeleton-shimmer{100%{transform:translateX(100%)}}
+@media(max-width:560px){.ja-skeleton-card .ja-skeleton-content{padding:15px}.ja-skeleton-card .ja-skeleton-line.title{height:16px}}
+@media(prefers-reduced-motion:reduce){.ja-skeleton:after{animation:none;transform:none;opacity:.18}}
