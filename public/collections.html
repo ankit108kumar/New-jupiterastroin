@@ -10,11 +10,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/content-listing.css?v=3">
-<link rel="stylesheet" href="/skeleton/skeleton.css?v=1">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
 <link rel="stylesheet" href="/site-tokens.css?v=2"><link rel="stylesheet" href="/site-base.css?v=2">
 <link rel="stylesheet" href="/header.css?v=3"><link rel="stylesheet" href="/footer.css?v=1">
-<script defer src="/skeleton/skeleton-core.js?v=1"></script><script defer src="/skeleton/skeleton-presets.js?v=1"></script><script defer src="/skeleton/skeleton-controller.js?v=1"></script></head>
+</head>
 <body>
 <header class="ja-site-header"><a class="ja-brand" href="/" aria-label="Jupiter Astro home"><img class="ja-brand-mark" src="/favicon.svg" alt=""><span class="ja-brand-name">Jupiter Astro</span></a><nav class="ja-header-nav" aria-label="Collections navigation"><a href="/blogs.html">Blogs</a><a href="/blog-studio.html">Blog Studio</a></nav></header>
 <main class="page-shell">
@@ -56,7 +55,7 @@
 (() => {
  const grid=document.getElementById("blogGrid"),buttons=[...document.querySelectorAll(".filter")],search=document.getElementById("blogSearch"),empty=document.getElementById("emptyState");
  let entries=[],category="all";
- window.JASkeletonController?.show(grid,"public-card-grid",{state:"initial-loading"});
+ void 0 && window.JASkeletonController?.show(grid,"public-card-grid",{state:"initial-loading"});
  const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const labels={mantra:"Mantras",story:"Ancient Stories",scripture:"Scriptures",wisdom:"Traditional Wisdom",aarti:"Aarti",chalisa:"Chalisa",stotram:"Stotram",ashtakam:"Ashtakam","puja-vidhi":"Puja Vidhi",other:"Other"};
  const artClasses=["art-two","art-three","art-four","art-five","art-six",""];
@@ -75,7 +74,7 @@
   }).join("");
   empty.style.display=list.length?"none":"block";
  }
- fetch("/api/collections",{credentials:"same-origin"}).then(r=>r.ok?r.json():Promise.reject()).then(data=>{entries=data.entries||[];draw();window.JASkeletonController?.finish(grid);}).catch(()=>{entries=[];draw();window.JASkeletonController?.finish(grid);empty.textContent="Collections are temporarily unavailable. Please try again shortly.";});
+ fetch("/api/collections",{credentials:"same-origin"}).then(r=>r.ok?r.json():Promise.reject()).then(data=>{entries=data.entries||[];draw();void 0 && window.JASkeletonController?.finish(grid);}).catch(()=>{entries=[];draw();void 0 && window.JASkeletonController?.finish(grid);empty.textContent="Collections are temporarily unavailable. Please try again shortly.";});
  buttons.forEach(button=>button.addEventListener("click",()=>{category=button.dataset.filter;buttons.forEach(b=>b.classList.toggle("active",b===button));draw();}));
  search.addEventListener("input",draw);
 })();
