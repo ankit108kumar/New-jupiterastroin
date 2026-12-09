@@ -1,5 +1,7 @@
 const PUBLIC_REVALIDATION = "public, max-age=0, must-revalidate";
 const PAGE_TYPES = new Set(["blogs", "collections"]);
+// Increment whenever the generated Blog or Collection HTML contract changes.
+export const GENERATED_PAGE_TEMPLATE_VERSION = "2";
 
 export function generatedPageKey(type, slug) {
   const kind = String(type || "");
@@ -36,7 +38,8 @@ export async function storeGeneratedPage(env, type, slug, html, metadata = {}) {
       slug: String(slug),
       sha256,
       generatedAt,
-      updatedAt: String(metadata.updatedAt || "")
+      updatedAt: String(metadata.updatedAt || ""),
+      templateVersion: GENERATED_PAGE_TEMPLATE_VERSION
     }
   });
   return { key, etag: '"' + sha256 + '"', generatedAt };
@@ -49,6 +52,10 @@ export async function readGeneratedPage(request, env, type, slug) {
   const startedAt = Date.now();
   const object = await bucket.get(generatedPageKey(type, slug));
   if (!object) return null;
+  // Old R2 HTML must be rebuilt from D1/current templates after a renderer deployment.
+  // Missing versions are treated as stale so pre-versioned objects refresh automatically.
+  const metadata = object.customMetadata || {};
+  if (metadata.templateVersion !== GENERATED_PAGE_TEMPLATE_VERSION) return null;
   const sha256 = object.customMetadata && object.customMetadata.sha256;
   const etag = sha256 ? '"' + sha256 + '"' : (object.httpEtag || "");
   const headers = new Headers({
@@ -57,7 +64,8 @@ export async function readGeneratedPage(request, env, type, slug) {
     "X-JA-Page-Source": "r2-generated",
     "Server-Timing": "r2;dur=" + Math.max(0, Date.now() - startedAt)
   });
-  if (object.customMetadata && object.customMetadata.generatedAt) headers.set("X-JA-Generated-At", object.customMetadata.generatedAt);
+  if (metadata.generatedAt) headers.set("X-JA-Generated-At", metadata.generatedAt);
+  headers.set("X-JA-Template-Version", GENERATED_PAGE_TEMPLATE_VERSION);
   if (etag) headers.set("ETag", etag);
   if (object.uploaded instanceof Date && !Number.isNaN(object.uploaded.getTime())) {
     headers.set("Last-Modified", object.uploaded.toUTCString());

@@ -88,7 +88,9 @@ if (!tableActionsSource.includes("buildLogicalTableGrid(rows)") || !tableActions
 const studioSource = fs.readFileSync(path.join(publicDir, "blog-studio.html"), "utf8");
 const collectionsStudioSource = fs.readFileSync(path.join(publicDir, "collections-studio.js"), "utf8");
 const richActionsSource = fs.readFileSync(path.join(publicDir, "rich-content-actions.js"), "utf8");
-const studioStylesSource = fs.readFileSync(path.join(publicDir, "blog-studio.css"), "utf8");
+const studioStylesSource = ["cms-studio-layout.css", "cms-studio-rich-content.css", "cms-studio-toolbar.css"]
+  .map(file => fs.readFileSync(path.join(publicDir, file), "utf8"))
+  .join("\n");
 const articleToolbarStart = studioSource.indexOf('aria-label="Article formatting"');
 const collectionToolbarStart = studioSource.indexOf('aria-label="Collection entry formatting"');
 const articleToolbarEnd = studioSource.indexOf('</div><div class="content-count" aria-live="polite"><span id="wordCount">', articleToolbarStart);
