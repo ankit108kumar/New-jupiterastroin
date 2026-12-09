@@ -1,7 +1,7 @@
 import { ensureCollectionSchema, seedCollectionSamples, collectionsApi, collectionPageRoute } from "./collections.js";
 import { logVisitorEvent, visitorAnalyticsApi } from "./visitor-analytics.js";
 import { sanitizeRichBody as sanitizeJaRichBody, renderMarkdownBody } from "./rich-content.js";
-import { readGeneratedPage, storeGeneratedPage, deleteGeneratedPage, enqueuePublicationRetry, removePublicationRetry, duePublicationRetries, markPublicationRetryProcessing, markPublicationRetryFailed } from "./published-pages.js";
+import { readGeneratedPage, storeGeneratedPage, deleteGeneratedPage, enqueuePublicationRetry, removePublicationRetry, duePublicationRetries, markPublicationRetryProcessing, markPublicationRetryFailed, cachedPublicResponse } from "./published-pages.js";
 import { renderPublishedPage } from "./published-page-renderer.js";
 import { parseLegacyBlogHtml } from "./legacy-blog-migration.js";
 const JA_RICH_PREFIX="JA-RICH-1:";
@@ -551,10 +551,15 @@ async function blogApi(request,env,url){
  if(p.startsWith("/api/collections")||p.startsWith("/api/cms/collections")){
   return collectionsApi(request,env,url,{protectedResearchIdentity,BLOG_EDITORS},urls=>deleteUnreferencedBlogMedia(db,env,urls));
  }
+ if(p==="/api/blogs"&&m==="GET"){
+  return cachedPublicResponse(request,env,async()=>{
+   const r=await db.prepare("SELECT id,slug,title,excerpt,category,author,status,pinned,created_at,updated_at,published_at,featured_image_url,thumbnail_image_url,featured_image_position,thumbnail_image_position,image_alt,seo_title,seo_description,seo_keywords FROM blog_articles WHERE status='published' ORDER BY pinned DESC,COALESCE(published_at,created_at) DESC").all();
+   return json({ok:true,articles:r.results||[]});
+  },15);
+ }
+ if(p.startsWith("/api/blogs/")&&m==="GET"){const slug=decodeURIComponent(p.slice(11));const a=await db.prepare("SELECT id,slug,title,excerpt,category,author,body,created_at,updated_at,published_at,featured_image_url,thumbnail_image_url,featured_image_position,thumbnail_image_position,image_alt,seo_title,seo_description,seo_keywords FROM blog_articles WHERE slug=? AND status='published'").bind(slug).first();return a?withPublicEtag(request,json({ok:true,article:a},200,{"Cache-Control":PUBLIC_REVALIDATION})):json({ok:false,error:"Article not found."},404);}
  await ensureBlogSchema(db);
  await seedLegacyBlogs(db,request,env);
- if(p==="/api/blogs"&&m==="GET"){const r=await db.prepare("SELECT id,slug,title,excerpt,category,author,status,pinned,created_at,updated_at,published_at,featured_image_url,thumbnail_image_url,featured_image_position,thumbnail_image_position,image_alt,seo_title,seo_description,seo_keywords FROM blog_articles WHERE status='published' ORDER BY pinned DESC,COALESCE(published_at,created_at) DESC").all();return withPublicEtag(request,json({ok:true,articles:r.results||[]},200,{"Cache-Control":PUBLIC_REVALIDATION}));}
- if(p.startsWith("/api/blogs/")&&m==="GET"){const slug=decodeURIComponent(p.slice(11));const a=await db.prepare("SELECT id,slug,title,excerpt,category,author,body,created_at,updated_at,published_at,featured_image_url,thumbnail_image_url,featured_image_position,thumbnail_image_position,image_alt,seo_title,seo_description,seo_keywords FROM blog_articles WHERE slug=? AND status='published'").bind(slug).first();return a?withPublicEtag(request,json({ok:true,article:a},200,{"Cache-Control":PUBLIC_REVALIDATION})):json({ok:false,error:"Article not found."},404);}
  if(!p.startsWith("/api/cms/"))return json({ok:false,error:"Not found."},404);
  let user;
  try{user=await protectedResearchIdentity(request,env);}
@@ -683,7 +688,7 @@ async function blogSeoEndpoint(request,env,url){
 }
 
 async function cmsPublishedPage(request,env,url){
- const slug=decodeURIComponent(url.pathname.slice(7).replace(/\.html$/,""));const renderStartedAt=Date.now();const db=env.VISITOR_DB;if(!db)return null;await ensureBlogSchema(db);await seedLegacyBlogs(db,request,env);
+ const slug=decodeURIComponent(url.pathname.slice(7).replace(/\.html$/,""));const renderStartedAt=Date.now();const db=env.VISITOR_DB;if(!db)return null;
  const a=await db.prepare("SELECT * FROM blog_articles WHERE slug=?").bind(slug).first();
  if(a&&a.status!=="published")return new Response("Article not found.",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
  let generated=null;if(a){try{generated=await readGeneratedPage(request,env,"blogs",slug,a.updated_at);}catch(error){console.error("Generated blog HTML read failed; using D1 renderer",slug,error);}}if(generated)return generated;
@@ -693,15 +698,6 @@ async function cmsPublishedPage(request,env,url){
  return legacy.ok?legacy:new Response("Article not found.",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
 }
 
-async function disableSiteContextMenu(response){
- if(!response||response.status===304||!response.headers.get("content-type")?.toLowerCase().includes("text/html"))return response;
- const html=await response.text();
- const script='<script>(function(){document.addEventListener("contextmenu",function(event){event.preventDefault();},true);})();</script>';
- if(html.includes(script))return new Response(html,{status:response.status,statusText:response.statusText,headers:response.headers});
- const updated=html.includes("</body>")?html.replace(/<\/body>/i,script+"</body>"):html+script;
- const headers=new Headers(response.headers);headers.delete("Content-Length");headers.delete("Content-Encoding");headers.delete("ETag");
- return new Response(updated,{status:response.status,statusText:response.statusText,headers});
-}
 async function processPublicationRetries(env) {
  const db=env.VISITOR_DB;if(!db)return;
  await ensureBlogSchema(db);await ensureCollectionSchema(db);
@@ -786,10 +782,10 @@ export default {
   if(url.pathname.startsWith("/api/blogs")||url.pathname.startsWith("/api/collections")||url.pathname.startsWith("/api/cms/"))return blogApi(request,env,url);
   if(url.pathname.startsWith("/api/admin/"))return admin(request,env,url);
   const track=navigation(request,url),id=track?visitorId(request):null;
-  if(request.method==="GET"&&/^\/collections\/[a-z0-9-]+\.html$/.test(url.pathname)){const dynamic=await collectionPageRoute(request,env,url).catch(e=>{console.error("Collection page route failed",e);return new Response("Collection entry unavailable.",{status:503});});if(dynamic){const guardedDynamic=await disableSiteContextMenu(dynamic);if(track&&(dynamic.ok||dynamic.status===304)&&env.VISITOR_DB)ctx.waitUntil(log(request,env,url,id).catch(e=>console.error("Visitor log failed",e)));if(track&&!hasCookie(request)){const headers=new Headers(dynamic.headers);headers.append("Set-Cookie",`ja_vid=${id}; Path=/; Max-Age=7776000; Secure; HttpOnly; SameSite=Lax`);return new Response(guardedDynamic.body,{status:guardedDynamic.status,statusText:guardedDynamic.statusText,headers});}return guardedDynamic;}}
+  if(request.method==="GET"&&/^\/collections\/[a-z0-9-]+\.html$/.test(url.pathname)){const dynamic=await collectionPageRoute(request,env,url).catch(e=>{console.error("Collection page route failed",e);return new Response("Collection entry unavailable.",{status:503});});if(dynamic){const guardedDynamic=dynamic;if(track&&(dynamic.ok||dynamic.status===304)&&env.VISITOR_DB)ctx.waitUntil(log(request,env,url,id).catch(e=>console.error("Visitor log failed",e)));if(track&&!hasCookie(request)){const headers=new Headers(dynamic.headers);headers.append("Set-Cookie",`ja_vid=${id}; Path=/; Max-Age=7776000; Secure; HttpOnly; SameSite=Lax`);return new Response(guardedDynamic.body,{status:guardedDynamic.status,statusText:guardedDynamic.statusText,headers});}return guardedDynamic;}}
   if(request.method==="GET"&&/^\/blogs\/[a-z0-9-]+\.html$/.test(url.pathname)){
    const dynamic=await cmsPublishedPage(request,env,url).catch(e=>{console.error("CMS page render failed",e);return new Response("Article page is temporarily unavailable while its published version is being rebuilt.",{status:503,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});});
-   if(dynamic){const isRenderedBlog=dynamic.headers.get("content-type")?.toLowerCase().includes("text/html")&&dynamic.headers.get("cache-control")?.includes("must-revalidate");const guardedDynamic=isRenderedBlog?dynamic:await disableSiteContextMenu(dynamic);
+   if(dynamic){const isRenderedBlog=dynamic.headers.get("content-type")?.toLowerCase().includes("text/html")&&dynamic.headers.get("cache-control")?.includes("must-revalidate");const guardedDynamic=dynamic;
     if(track&&(dynamic.ok||dynamic.status===304)&&env.VISITOR_DB)ctx.waitUntil(log(request,env,url,id).catch(e=>console.error("Visitor log failed",e)));
     if(track&&!hasCookie(request)){const headers=new Headers(guardedDynamic.headers);headers.append("Set-Cookie",`ja_vid=${id}; Path=/; Max-Age=7776000; Secure; HttpOnly; SameSite=Lax`);return new Response(guardedDynamic.body,{status:guardedDynamic.status,statusText:guardedDynamic.statusText,headers});}
     return guardedDynamic;
@@ -799,7 +795,7 @@ export default {
   // Rewriting /24641 to /24641.html here makes the static asset layer redirect
   // back to /24641, producing an endless 307 self-redirect.
   let response=await env.ASSETS.fetch(request);
-  response=await disableSiteContextMenu(response);
+  
   if(isProtectedWorkspace){
    const headers=new Headers(response.headers);
    headers.set("Cache-Control","no-store, private, max-age=0");
@@ -820,7 +816,9 @@ export default {
     const db=env.VISITOR_DB;
     try{
      await ensureBlogSchema(db);
+     await ensureCollectionSchema(db);
      await seedLegacyBlogs(db,new Request("https://jupiterastro.in/"),env);
+     await seedCollectionSamples(db);
      await processPendingBlogMediaDeletions(db,env);
      await processPublicationRetries(env);
     }catch(error){console.error("Scheduled blog maintenance failed",error);}
