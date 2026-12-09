@@ -544,10 +544,15 @@ async function queueOrphanedBlogMedia(db,env){
 }
 
 async function blogApi(request,env,url){
- const db=env.VISITOR_DB;if(!db)return json({ok:false,error:"Blog database is unavailable."},503);await ensureBlogSchema(db);
+ const db=env.VISITOR_DB;if(!db)return json({ok:false,error:"Blog database is unavailable."},503);
  const p=url.pathname,m=request.method;
+ // Keep the collections API independent from blog schema setup and legacy-blog
+ // migration. Collections initialise their own schema and sample data internally.
+ if(p.startsWith("/api/collections")||p.startsWith("/api/cms/collections")){
+  return collectionsApi(request,env,url,{protectedResearchIdentity,BLOG_EDITORS},urls=>deleteUnreferencedBlogMedia(db,env,urls));
+ }
+ await ensureBlogSchema(db);
  await seedLegacyBlogs(db,request,env);
- if(p.startsWith("/api/collections")||p.startsWith("/api/cms/collections"))return collectionsApi(request,env,url,{protectedResearchIdentity,BLOG_EDITORS},urls=>deleteUnreferencedBlogMedia(db,env,urls));
  if(p==="/api/blogs"&&m==="GET"){const r=await db.prepare("SELECT id,slug,title,excerpt,category,author,status,pinned,created_at,updated_at,published_at,featured_image_url,thumbnail_image_url,featured_image_position,thumbnail_image_position,image_alt,seo_title,seo_description,seo_keywords FROM blog_articles WHERE status='published' ORDER BY pinned DESC,COALESCE(published_at,created_at) DESC").all();return withPublicEtag(request,json({ok:true,articles:r.results||[]},200,{"Cache-Control":PUBLIC_REVALIDATION}));}
  if(p.startsWith("/api/blogs/")&&m==="GET"){const slug=decodeURIComponent(p.slice(11));const a=await db.prepare("SELECT id,slug,title,excerpt,category,author,body,created_at,updated_at,published_at,featured_image_url,thumbnail_image_url,featured_image_position,thumbnail_image_position,image_alt,seo_title,seo_description,seo_keywords FROM blog_articles WHERE slug=? AND status='published'").bind(slug).first();return a?withPublicEtag(request,json({ok:true,article:a},200,{"Cache-Control":PUBLIC_REVALIDATION})):json({ok:false,error:"Article not found."},404);}
  if(!p.startsWith("/api/cms/"))return json({ok:false,error:"Not found."},404);
