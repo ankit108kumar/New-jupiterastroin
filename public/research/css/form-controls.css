@@ -12,3 +12,38 @@
 :where(#researchAppRoot,.ja-analysis-scope,.ja-window) :where(button:disabled,[aria-disabled="true"]){cursor:not-allowed}
 :where(#researchAppRoot,.ja-analysis-scope,.ja-window) :where([hidden]){display:none!important}
 /* Feature selectors intentionally retain control of button dimensions, colour and state. */
+
+/* Unclassed native controls receive a predictable Light baseline. Existing
+   feature/component selectors have greater specificity and keep their bespoke
+   geometry, icon sizing, and interaction-state treatment. */
+:where(#researchAppRoot,.ja-analysis-scope,.ja-window) :where(button:not(.ja-icon-btn),input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),select,textarea){
+  box-sizing:border-box;
+  color:var(--ja-color-text);
+  font-family:var(--ja-font-ui);
+  font-size:13px;
+}
+:where(#researchAppRoot,.ja-analysis-scope,.ja-window) :where(button:not(.ja-icon-btn)){
+  min-height:34px;
+  padding:7px 11px;
+  border:1px solid var(--ja-color-border-strong);
+  border-radius:var(--ja-radius-md);
+  background:var(--ja-color-surface);
+  font-weight:600;
+  line-height:1.25;
+  cursor:pointer;
+}
+:where(#researchAppRoot,.ja-analysis-scope,.ja-window) :where(button:not(.ja-icon-btn):hover:not(:disabled)){
+  border-color:var(--ja-color-accent);
+  color:var(--ja-color-accent);
+  background:var(--ja-color-accent-soft);
+}
+:where(#researchAppRoot,.ja-analysis-scope,.ja-window) :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),select,textarea){
+  min-height:36px;
+  padding:7px 10px;
+  border:1px solid var(--ja-color-border-strong);
+  border-radius:var(--ja-radius-md);
+  background:var(--ja-color-surface);
+  line-height:1.4;
+}
+:where(#researchAppRoot,.ja-analysis-scope,.ja-window) :where(textarea){min-height:84px;resize:vertical}
+:where(#researchAppRoot,.ja-analysis-scope,.ja-window) :where(button:disabled,input:disabled,select:disabled,textarea:disabled){opacity:.55;cursor:not-allowed}
