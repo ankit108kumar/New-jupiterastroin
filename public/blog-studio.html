@@ -338,12 +338,7 @@ $("blogImageFile").addEventListener("change",()=>{
  featuredPosition={x:50,y:50,zoom:1};const previewUrl=URL.createObjectURL(file);$("blogImagePreview").src=previewUrl;$("blogImagePreview").classList.remove("hidden");$("editBlogImage").classList.remove("hidden");updateSocialPreview();updateImageDisplayPreviews();
  const uploadTask=uploadSelectedBlogImage(file).catch(error=>{if(pendingImageFile===file)pendingImageFile=file;msg(error.message,true);});imageUploadPromise=uploadTask;uploadTask.finally(()=>{if(imageUploadPromise===uploadTask)imageUploadPromise=null;});
 });
-$("blogImageFile").addEventListener("change",async()=>{
- const file=$("blogImageFile").files?.[0];if(!file)return;const status=$("imageStatus");
- if(file.size>5*1024*1024){pendingImageFile=null;$("blogImagePreview").src=featuredImageUrl||"";$("blogImagePreview").classList.toggle("hidden",!featuredImageUrl);$("editBlogImage").classList.toggle("hidden",!featuredImageUrl);status.textContent="Original image exceeds the 5 MB upload limit."; $("blogImageFile").value="";updateSocialPreview();updateImageDisplayPreviews();return;}
- if(!/^image\/(jpeg|png|webp|avif)$/.test(file.type)){pendingImageFile=null;$("blogImagePreview").src=featuredImageUrl||"";$("blogImagePreview").classList.toggle("hidden",!featuredImageUrl);$("editBlogImage").classList.toggle("hidden",!featuredImageUrl);status.textContent="Use JPEG, PNG, WebP or AVIF."; $("blogImageFile").value="";updateSocialPreview();updateImageDisplayPreviews();return;}
- pendingImageFile=file;featuredPosition={x:50,y:50,zoom:1};const previewUrl=URL.createObjectURL(file);$("blogImagePreview").src=previewUrl;$("blogImagePreview").classList.remove("hidden");$("editBlogImage").classList.remove("hidden");status.textContent="Image selected. Click Position banner image to adjust it and upload.";updateSocialPreview();updateImageDisplayPreviews();
-});
+
 async function openPositioner(){try{if(pendingImageFile){openCropEditor(await createImageBitmap(pendingImageFile),pendingImageFile,pendingImageFile);return;}if(!featuredImageUrl)return;const response=await fetch(featuredImageUrl,{credentials:"same-origin",cache:"no-store"});if(!response.ok)throw new Error("Could not load the original image.");const blob=await response.blob();openCropEditor(await createImageBitmap(blob),null,blob);}catch(error){msg(error.message,true);}}
 $("editBlogImage").addEventListener("click",()=>openPositioner());
 
