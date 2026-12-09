@@ -25,11 +25,11 @@
 .cms-featured-toggle input{width:auto!important;margin:0}
 @media(max-width:700px){.cms-editor-controls-grid{grid-template-columns:minmax(0,1fr)}}
 
-/* Blog Studio feedback toast: fixed to the bottom, then fades away. */
-#notice.status{display:block;position:fixed;z-index:1200;left:50%;bottom:22px;width:max-content;max-width:min(92vw,620px);margin:0;padding:12px 18px;border:1px solid rgba(80,60,40,.16);border-radius:12px;box-shadow:0 8px 28px rgba(45,31,18,.18);font-size:13px;line-height:1.45;text-align:center;opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,12px);transition:opacity .28s ease,transform .28s ease,visibility .28s ease}
-#notice.status.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
-#notice.status.error{background:#f8e5df;color:#853b2c}
-@media(prefers-reduced-motion:reduce){#notice.status{transition:none}}
+/* Blog and Collection Studio share a smoothly dismissed feedback toast. */
+#notice.status,#collectionNotice.status{display:block;position:fixed;z-index:1200;left:50%;bottom:22px;width:max-content;max-width:min(92vw,620px);margin:0;padding:12px 18px;border:1px solid rgba(80,60,40,.16);border-radius:12px;box-shadow:0 8px 28px rgba(45,31,18,.18);font-size:13px;line-height:1.45;text-align:center;opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,12px);transition:opacity .28s ease,transform .28s ease,visibility .28s ease}
+#notice.status.show,#collectionNotice.status.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+#notice.status.error,#collectionNotice.status.error{background:#f8e5df;color:#853b2c}
+@media(prefers-reduced-motion:reduce){#notice.status,#collectionNotice.status{transition:none}}
 
 /* Collection Studio uses the same editorial grid and action-row spacing as Blog Studio. */
 #collectionEditorControls .cms-editor-control{margin-bottom:0}
