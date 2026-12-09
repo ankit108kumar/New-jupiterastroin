@@ -251,7 +251,7 @@ if (!workerSource.includes('PUBLIC_REVALIDATION = "public, max-age=0, must-reval
 if (collectionsPageSource.includes('fetch("/api/collections",{credentials:"same-origin",cache:"no-store"})')) {
   errors.push("public/collections.html: public collection listing must allow browser HTTP caching");
 }
-if (!collectionsModuleSource.includes('data-ssr-rendered="true"') ||
+if (!publishedRendererSource.includes('data-ssr-rendered="true"') ||
     !collectionEntryTemplateSource.includes('root.dataset.ssrRendered!=="true"')) {
   errors.push("collection pages: article content must be server-rendered and must not be rebuilt on the client");
 }
