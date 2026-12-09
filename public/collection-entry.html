@@ -9,39 +9,50 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,700&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Serif+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/header.css?v=2"><link rel="stylesheet" href="/blogs/article.css"><link rel="stylesheet" href="/footer.css?v=1">
-<style>
-.collection-detail{margin:28px 0}.collection-detail h2{margin:0 0 9px;color:#593719;font-size:21px}.collection-detail p{margin:0;color:#655447;font-size:15px;line-height:1.9;white-space:normal}.collection-script{font-family:"Noto Serif Devanagari","Noto Sans Devanagari","Nirmala UI","Mangal",Georgia,serif;padding:18px 20px;border:1px solid rgba(125,83,48,.15);border-radius:12px;background:rgba(247,231,212,.48);font-size:19px!important;line-height:2!important;color:#493322!important;white-space:pre-line}
-.collection-loading,.collection-error{padding:35px;text-align:center;color:#78685a}
-.collection-detail table{width:100%;border-collapse:collapse;margin:20px 0;font-size:14px;line-height:1.65}.collection-detail th,.collection-detail td{border:1px solid rgba(125,83,48,.24);padding:9px 12px;text-align:left;vertical-align:top}.collection-detail th{background:rgba(247,231,212,.72);font-weight:700;color:#593719}.collection-detail sup,.collection-detail sub{font-size:.75em;line-height:0}.collection-detail hr{border:0;border-top:1px solid rgba(125,83,48,.28);margin:28px 0}
-
-.reader-size-controls{position:fixed;z-index:999;top:50%;right:18px;display:flex;flex-direction:column;gap:6px;padding:7px;border:1.5px solid #171717;border-radius:14px;background:rgba(255,255,255,.3);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 5px 18px rgba(0,0,0,.12);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
-.reader-size-controls{display:flex!important;flex-direction:column!important;flex-flow:column nowrap!important;align-items:stretch!important;justify-content:flex-start!important;width:max-content!important;min-width:0!important;height:auto!important;right:18px}
-.reader-size-controls button{display:flex!important;flex:0 0 42px!important;align-items:center!important;justify-content:center!important;width:42px!important;min-width:42px!important;max-width:42px!important;height:42px!important;margin:0!important;writing-mode:horizontal-tb!important}
-@media(max-width:560px){.reader-size-controls button{flex-basis:36px!important;width:36px!important;min-width:36px!important;max-width:36px!important;height:36px!important}}
-.reader-size-controls:active{cursor:grabbing}
-.reader-size-controls button{width:42px;height:42px;border:1.5px solid #171717;border-radius:10px;background:rgba(255,255,255,.88);color:#111;font:750 14px/1 Inter,Arial,sans-serif;cursor:pointer;touch-action:manipulation;transition:background .15s,transform .15s}
-.reader-size-controls button:hover{background:#fff;transform:translateY(-1px)}
-.reader-size-controls button:focus-visible{outline:2px solid #a96d35;outline-offset:2px}
-.reader-size-controls button[data-reader-reset]{font-size:12px;background:rgba(255,255,255,.94);color:#111;border:1.5px solid #171717}
-.reader-content{--reader-font-scale:1}
-.reader-content p,.reader-content li,.reader-content blockquote{font-size:calc(16px * var(--reader-font-scale,1))}
-.reader-content .collection-script{font-size:calc(19px * var(--reader-font-scale,1))!important}
-@media(max-width:560px){.reader-size-controls{right:10px;padding:5px;gap:5px;border-radius:12px}.reader-size-controls button{width:36px;height:36px;border-radius:9px;font-size:12px}}
-.reader-content h1{font-size:calc(29px * var(--reader-font-scale,1));line-height:1.25;margin:1.35em 0 .55em}
-.reader-content pre{white-space:pre-wrap;overflow-wrap:anywhere;overflow-x:auto;padding:14px 16px;border:1px solid rgba(125,83,48,.2);border-radius:12px;background:rgba(246,239,229,.8);font:13px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;margin:18px 0}
-.reader-content code{font:.92em ui-monospace,SFMono-Regular,Consolas,monospace;background:rgba(135,105,75,.1);padding:.08em .28em;border-radius:4px}
-.reader-content pre code{padding:0;background:transparent}
-.reader-content [data-ja-callout]{display:block;padding:14px 18px;margin:18px 0;border:1px solid rgba(153,111,66,.28);border-left:4px solid #b77a3d;border-radius:10px;background:rgba(248,239,226,.72)}
-.reader-content [data-ja-callout="important"]{border-left-color:#8064a8;background:rgba(239,233,249,.72)}
-.reader-content [data-ja-callout="warning"]{border-left-color:#b56a45;background:rgba(250,235,225,.8)}
-.reader-content ol[data-ja-footnotes]{margin-top:28px;padding-top:14px;border-top:1px solid rgba(125,83,48,.25)}
-</style>
+<link rel="stylesheet" href="/collection-content.css?v=1">
 </head>
 <body>
 <header class="ja-site-header"><a class="ja-brand" href="/" aria-label="Jupiter Astro home"><img class="ja-brand-mark" src="/favicon.svg" alt=""><span class="ja-brand-name">Jupiter Astro</span></a><nav class="ja-header-nav" aria-label="Collection navigation"><a href="/collections.html">Back to Collections</a></nav></header>
 <main class="article-shell"><article class="article-card" id="collectionArticle"><div class="collection-loading">Loading collection entry…</div></article></main>
 <footer class="ja-site-footer" aria-label="Jupiter Astro footer"><span class="ja-footer-copy">© 2026 Jupiter Astro. All rights reserved.</span><nav class="ja-footer-links" aria-label="Footer navigation"><a href="/about">About</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/disclaimer">Disclaimer</a><a href="/contact">Contact</a></nav></footer>
-<aside class="reader-size-controls" aria-label="Reading text size"><button type="button" data-reader-increase aria-label="Increase content text size" title="Increase text size">A+</button><button type="button" data-reader-reset aria-label="Reset content text size" title="Reset text size">A</button><button type="button" data-reader-decrease aria-label="Decrease content text size" title="Decrease text size">-A</button></aside><script>(function(){const KEY="ja_reader_content_font_scale_v1",MIN=.8,MAX=1.8,STEP=.1;let scale=1;try{const saved=Number(localStorage.getItem(KEY));if(Number.isFinite(saved)&&saved>=MIN&&saved<=MAX)scale=saved;}catch{}const content=document.querySelector(".reader-content");if(!content)return;function apply(){content.style.setProperty("--reader-font-scale",String(scale.toFixed(2)));try{localStorage.setItem(KEY,String(scale.toFixed(2)));}catch{}}document.querySelector("[data-reader-increase]")?.addEventListener("click",()=>{scale=Math.min(MAX,Math.round((scale+STEP)*100)/100);apply();});document.querySelector("[data-reader-decrease]")?.addEventListener("click",()=>{scale=Math.max(MIN,Math.round((scale-STEP)*100)/100);apply();});document.querySelector("[data-reader-reset]")?.addEventListener("click",()=>{scale=1;apply();});apply();function makeReaderControlsDraggable(){const panel=document.querySelector(".reader-size-controls");if(!panel)return;const KEY="ja_reader_controls_position_v1";let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY)||"null");}catch{}const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));function place(x,y,persist=true){const r=panel.getBoundingClientRect(),left=clamp(x,0,Math.max(0,innerWidth-r.width)),top=clamp(y,0,Math.max(0,innerHeight-r.height));panel.style.left=left+"px";panel.style.top=top+"px";panel.style.right="auto";panel.style.bottom="auto";panel.style.transform="none";if(persist){try{localStorage.setItem(KEY,JSON.stringify({x:left,y:top}));}catch{}}}if(saved&&Number.isFinite(saved.x)&&Number.isFinite(saved.y))place(saved.x,saved.y,false);let pointer=null;panel.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;const r=panel.getBoundingClientRect();pointer={id:e.pointerId,x:e.clientX,y:e.clientY,left:r.left,top:r.top};panel.setPointerCapture?.(e.pointerId);});panel.addEventListener("pointermove",e=>{if(!pointer||pointer.id!==e.pointerId)return;const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;if(Math.abs(dx)+Math.abs(dy)>3){e.preventDefault();place(pointer.left+dx,pointer.top+dy);}});const done=e=>{if(pointer&&pointer.id===e.pointerId)pointer=null;};panel.addEventListener("pointerup",done);panel.addEventListener("pointercancel",done);addEventListener("resize",()=>{const r=panel.getBoundingClientRect();if(panel.style.left!=="auto")place(r.left,r.top);});}makeReaderControlsDraggable();})();</script>
+<aside class="reader-size-controls" aria-label="Reading text size"><button type="button" data-reader-increase aria-label="Increase content text size" title="Increase text size">A+</button><button type="button" data-reader-reset aria-label="Reset content text size" title="Reset text size">A</button><button type="button" data-reader-decrease aria-label="Decrease content text size" title="Decrease text size">-A</button></aside>
+<script>
+(function(){
+ const SCALE_KEY="ja_reader_content_font_scale_v1";
+ const POSITION_KEY="ja_reader_controls_position_v1";
+ const MIN=.8,MAX=1.8,STEP=.1;
+ let scale=1;
+ try{const saved=Number(localStorage.getItem(SCALE_KEY));if(Number.isFinite(saved)&&saved>=MIN&&saved<=MAX)scale=saved;}catch{}
+ const root=document.getElementById("collectionArticle");
+ const getContent=()=>root?.querySelector(".reader-content");
+ function applyScale(){
+  const content=getContent();
+  if(content)content.style.setProperty("--reader-font-scale",String(scale.toFixed(2)));
+  try{localStorage.setItem(SCALE_KEY,String(scale.toFixed(2)));}catch{}
+ }
+ document.querySelector("[data-reader-increase]")?.addEventListener("click",()=>{scale=Math.min(MAX,Math.round((scale+STEP)*100)/100);applyScale();});
+ document.querySelector("[data-reader-decrease]")?.addEventListener("click",()=>{scale=Math.max(MIN,Math.round((scale-STEP)*100)/100);applyScale();});
+ document.querySelector("[data-reader-reset]")?.addEventListener("click",()=>{scale=1;applyScale();});
+ if(root&&"MutationObserver" in window)new MutationObserver(applyScale).observe(root,{childList:true,subtree:true});
+ applyScale();
+ const panel=document.querySelector(".reader-size-controls");
+ if(!panel)return;
+ let saved=null;try{saved=JSON.parse(localStorage.getItem(POSITION_KEY)||"null");}catch{}
+ const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+ function place(x,y,persist=true){
+  const r=panel.getBoundingClientRect(),left=clamp(x,0,Math.max(0,innerWidth-r.width)),top=clamp(y,0,Math.max(0,innerHeight-r.height));
+  panel.style.left=left+"px";panel.style.top=top+"px";panel.style.right="auto";panel.style.transform="none";
+  if(persist){try{localStorage.setItem(POSITION_KEY,JSON.stringify({x:left,y:top}));}catch{}}
+ }
+ if(saved&&Number.isFinite(saved.x)&&Number.isFinite(saved.y))place(saved.x,saved.y,false);
+ let pointer=null;
+ panel.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;const r=panel.getBoundingClientRect();pointer={id:e.pointerId,x:e.clientX,y:e.clientY,left:r.left,top:r.top};panel.setPointerCapture?.(e.pointerId);});
+ panel.addEventListener("pointermove",e=>{if(!pointer||pointer.id!==e.pointerId)return;const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;if(Math.abs(dx)+Math.abs(dy)>3){e.preventDefault();place(pointer.left+dx,pointer.top+dy);}});
+ const done=e=>{if(pointer&&pointer.id===e.pointerId)pointer=null;};
+ panel.addEventListener("pointerup",done);panel.addEventListener("pointercancel",done);
+ addEventListener("resize",()=>{const r=panel.getBoundingClientRect();if(panel.style.left!=="auto")place(r.left,r.top);});
+})();
+</script>
 <script type="module">
 import { renderMarkdownSource } from "/rich-content.js";
 (() => {
