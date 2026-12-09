@@ -31,8 +31,7 @@
 #notice.status.error{background:#f8e5df;color:#853b2c}
 @media(prefers-reduced-motion:reduce){#notice.status{transition:none}}
 
-/* Collection Studio has one editorial control, unlike Blog Studio's two controls. */
-#collectionEditorControls .cms-editor-controls-grid{grid-template-columns:minmax(0,420px);max-width:100%}
+/* Collection Studio uses the same editorial grid and action-row spacing as Blog Studio. */
 #collectionEditorControls .cms-editor-control{margin-bottom:0}
 
 /* One shared media-library layout and card system for both studios. */
