@@ -422,6 +422,9 @@ async function seedLegacyBlogs(db,request,env){
   const failures=await db.prepare("SELECT COUNT(*) AS count FROM blog_legacy_migration_items WHERE status='failed'").first();
   if(!Number(failures?.count||0)){
    await db.prepare("INSERT OR REPLACE INTO blog_migration_state(migration_key,completed_at) VALUES(?,?)").bind(migrationKey,new Date().toISOString()).run();
+  }else{
+   // Leave failed rows retryable on a later request or scheduled run.
+   legacyBlogSeedPromise=null;
   }
  })().catch(error=>{legacyBlogSeedPromise=null;throw error;});
  try{await legacyBlogSeedPromise;}catch(error){legacyBlogSeedPromise=null;throw error;}
