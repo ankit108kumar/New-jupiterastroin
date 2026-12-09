@@ -30,7 +30,7 @@ export async function createCmsThumbnail(bitmap){
     const canvas=document.createElement("canvas");
     canvas.width=size.width;canvas.height=size.height;
     try{
-      const context=canvas.getContext("2d",{alpha:false});
+      const context=canvas.getContext("2d",{alpha:true});
       if(!context)throw new Error("Could not prepare the image thumbnail.");
       context.drawImage(bitmap,0,0,size.width,size.height);
       const blob=await encodeWithinLimit(canvas,"image/webp",[.78,.68,.58,.48,.38,.28],MAX_THUMBNAIL_BYTES);
