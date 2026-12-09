@@ -2,12 +2,13 @@ import { renderMarkdownSource } from "./rich-content.js";
 import { serializeRichBody, deserializeRichBody, serializeRichNode } from "./rich-content-core.js";
 import { JA_RICH_PREFIX } from "./rich-content-spec.js";
 import { installRichContentEnhancements } from "./rich-content-actions.js";
+import { createCmsStudioApi } from "./cms-studio-api.js";
 const COLLECTION_RICH_PREFIX=JA_RICH_PREFIX;
 const $=id=>document.getElementById(id);
 let role="contributor",entries=[],editingId=null,expectedUpdatedAt=null,saveDraftRequested=false,currentEmail="",featuredImageUrl="",thumbnailImageUrl="",featuredPosition={x:50,y:50,zoom:1},activeMode="blog";
 const labels={mantra:"Mantras",story:"Ancient Stories",scripture:"Scriptures",wisdom:"Traditional Wisdom",aarti:"Aarti",chalisa:"Chalisa",stotram:"Stotram",ashtakam:"Ashtakam","puja-vidhi":"Puja Vidhi",other:"Other"};
 const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-async function api(path,options={}){const response=await fetch(path,{...options,credentials:"same-origin",cache:"no-store",headers:options.body instanceof FormData?options.headers:{"Content-Type":"application/json",...options.headers}});const data=await response.json().catch(()=>({error:"Unexpected server response."}));if(response.status===401){window.jaHandleStudioSessionExpired?.();throw new Error(data.error||"Your Jupiter Astro session has expired. Please sign in again.");}if(!response.ok)throw new Error(data.error||"Request failed.");return data;}
+const api=createCmsStudioApi({onUnauthorized:()=>window.jaHandleStudioSessionExpired?.()});
 function notice(text,error=false){$("collectionNotice").textContent=text;$("collectionNotice").className="status show"+(error?" error":"");}
 function collectionRichNode(node){return serializeRichNode(node);}
 function collectionRichBody(root){return serializeRichBody(root);}
