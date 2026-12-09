@@ -1,0 +1,6 @@
+/* Shared layout contract for Blog Studio and Collections Studio. */
+.cms-workspace-layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(270px,.8fr);grid-template-areas:"editor queue";gap:18px;align-items:start}
+.cms-workspace-layout>.cms-workspace-editor{grid-area:editor;min-width:0}
+.cms-workspace-layout>.cms-workspace-queue{grid-area:queue;min-width:0}
+@media(max-width:900px){.cms-workspace-layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"editor" "queue"}}
+[hidden]{display:none!important}
