@@ -1,4 +1,4 @@
-const PUBLIC_REVALIDATION = "public, max-age=60, s-maxage=300, stale-while-revalidate=600";
+const PUBLIC_REVALIDATION = "public, max-age=0, must-revalidate";
 const PAGE_TYPES = new Set(["blogs", "collections"]);
 // Increment whenever the generated Blog or Collection HTML contract changes.
 export const GENERATED_PAGE_TEMPLATE_VERSION = "6";
@@ -105,7 +105,7 @@ export async function enqueuePublicationRetry(db,type,id,slug,error) {
   const now=new Date().toISOString();
   await db.prepare(`INSERT INTO cms_publication_jobs(entity_type,entity_id,slug,status,attempts,next_attempt_at,last_error,created_at,updated_at)
     VALUES(?,?,?,'pending',0,?,?,?,?)
-    ON CONFLICT(entity_type,entity_id) DO UPDATE SET slug=excluded.slug,status='pending',next_attempt_at=excluded.next_attempt_at,last_error=excluded.last_error,updated_at=excluded.updated_at`)
+    ON CONFLICT(entity_type,entity_id) DO UPDATE SET slug=excluded.slug,status='pending',attempts=0,next_attempt_at=excluded.next_attempt_at,last_error=excluded.last_error,updated_at=excluded.updated_at`)
     .bind(type,Number(id),String(slug),now,String(error&&error.message||error||"Publication failed").slice(0,1000),now,now).run();
 }
 export async function removePublicationRetry(db,type,id) {
@@ -117,7 +117,7 @@ export async function duePublicationRetries(db,limit=10) {
   const now=new Date().toISOString();
   const result=await db.prepare(`SELECT * FROM cms_publication_jobs
     WHERE (status IN ('pending','failed') AND next_attempt_at<=?)
-       OR (status='processing' AND updated_at<=datetime('now','-15 minutes'))
+       OR (status='processing' AND julianday(updated_at)<=julianday('now','-15 minutes'))
     ORDER BY next_attempt_at,id LIMIT ?`).bind(now,Math.max(1,Math.min(50,Number(limit)||10))).all();
   return result.results||[];
 }
