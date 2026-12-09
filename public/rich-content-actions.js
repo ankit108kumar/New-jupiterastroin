@@ -67,7 +67,7 @@ function arrangeToolbar(toolbar){
  const textSize=[...find('.ribbon-group[aria-label="Text size"]').querySelectorAll(".tool")];
  const ordered=[
   byTitle("Heading 1"),byLabel("Heading"),byLabel("Subheading"),
-  byTitle("Font family"),byTitle("Language and script"),...textSize,
+  byTitle("Font family"),byTitle("Language and script"),...textSize,find(".ja-rich-size"),
   byLabel("Bold (Ctrl+B)"),byLabel("Italic (Ctrl+I)"),byLabel("Underline (Ctrl+U)"),
   byLabel("Superscript"),byLabel("Subscript"),byTitle("Text colour"),byTitle("Highlight colour"),
   byLabel("Align left"),byLabel("Align centre"),byLabel("Align right"),byLabel("Justify"),
@@ -81,7 +81,7 @@ function arrangeToolbar(toolbar){
   byTitle("Add table column right"),byTitle("Delete table row"),byTitle("Delete table column"),
   byTitle("Merge cell right"),byTitle("Split merged cell"),byTitle("Toggle header cell"),
   byLabel("Undo (Ctrl+Z)"),byLabel("Redo (Ctrl+Y)"),
-  byLabel("Show non-printing characters"),find(".ja-rich-size")
+  byLabel("Show non-printing characters")
  ].filter(Boolean);
  const unique=[...new Set(ordered)];
  const allControls=[...toolbar.querySelectorAll(".tool,.editor-select-label,.editor-color-label,.font-size-controls,.ja-rich-select")];
