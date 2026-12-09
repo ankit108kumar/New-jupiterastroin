@@ -1,11 +1,10 @@
 /* Shared Jupiter Astro footer — full-width glass band with a centered 75% content rail.
-   The footer itself remains the final page element; no 100vw offset or horizontal overflow. */
+   Short pages push it to the viewport bottom; long pages place it after the content. */
 html,body{max-width:100%;overflow-x:clip}
-/* Reserve scroll space so the fixed footer never hides the final content. */
-body{padding-bottom:var(--ja-footer-clearance,72px)}
+body{min-height:100vh;display:flex;flex-direction:column}
 .ja-site-footer{
-  position:fixed;z-index:100;left:0;right:0;bottom:0;box-sizing:border-box;width:100%;
-  margin:0;padding:8px 12.5%;
+  position:static;z-index:10;box-sizing:border-box;width:100%;
+  margin-top:auto;padding:8px 12.5%;
   min-height:42px;display:flex;align-items:center;justify-content:space-between;gap:18px;
   color:var(--ja-ink);background:rgba(255,250,244,.58);
   border-top:1px solid rgba(255,255,255,.72);
@@ -18,13 +17,12 @@ body{padding-bottom:var(--ja-footer-clearance,72px)}
 .ja-footer-links a{font:500 13px/1.35 Inter,ui-sans-serif,system-ui,sans-serif;color:var(--ja-ink);text-decoration:none;white-space:nowrap;padding:0 10px;transition:color .15s ease}
 .ja-footer-links a:first-child{padding-left:0}.ja-footer-links a:last-child{padding-right:0}
 .ja-footer-links a:hover,.ja-footer-links a:focus-visible{color:var(--ja-accent-dark);text-decoration:underline;text-underline-offset:3px}
-/* Welcome screen uses the same viewport-anchored footer behaviour. */
-.ja-site-footer--welcome{position:fixed;left:0;right:0;bottom:0;width:100%;margin:0}
+/* Welcome page participates in the same document-flow footer layout. */
+.ja-site-footer--welcome{position:static;width:100%;margin-top:auto}
 @media(max-width:900px){
  .ja-site-footer{padding-left:7%;padding-right:7%}
 }
 @media(max-width:560px){
- body{--ja-footer-clearance:112px}
  .ja-site-footer{min-height:0;align-items:flex-start;flex-direction:column;gap:5px;padding:8px 14px calc(9px + env(safe-area-inset-bottom))}
  .ja-footer-copy{font-size:12px}
  .ja-footer-links{justify-content:flex-start;gap:12px}
