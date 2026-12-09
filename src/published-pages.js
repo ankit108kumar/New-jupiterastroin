@@ -22,7 +22,7 @@ export function matchesPageEtag(request, etag) {
 
 export async function storeGeneratedPage(env, type, slug, html, metadata = {}) {
   const bucket = env && env.BLOG_MEDIA;
-  if (!bucket || typeof bucket.put !== "function") return null;
+  if (!bucket || typeof bucket.put !== "function") throw new Error("BLOG_MEDIA R2 binding is unavailable; generated page was not stored.");
   const key = generatedPageKey(type, slug);
   const body = String(html ?? "");
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body));
