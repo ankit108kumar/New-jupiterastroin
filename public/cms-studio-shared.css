@@ -10,7 +10,7 @@
 .cms-workspace-layout :is(input,textarea,select):focus-visible{outline:2px solid var(--ja-accent);outline-offset:2px}
 .cms-workspace-layout :is(button,.btn,.tool){font-family:var(--ja-font-sans)}
 
-.cms-image-library-card{display:grid;gap:6px;padding:6px;border:1px solid var(--ja-line,var(--line));border-radius:9px;background:#fff}
+.cms-image-library-card{display:grid;gap:6px;padding:6px;min-width:0;align-content:start;border:1px solid var(--ja-line,var(--line));border-radius:9px;background:#fff}
 .cms-image-library-select{padding:0;border:0;background:none;text-align:left;cursor:pointer}
 .cms-image-library-select img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px}
 .cms-image-library-action{padding:7px 9px;font-size:11px}
@@ -37,7 +37,6 @@
 /* One shared media-library layout and card system for both studios. */
 .cms-media-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0;max-height:500px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;align-content:start;scrollbar-gutter:stable}
 .cms-media-grid.hidden{display:none}
-.cms-image-library-card{min-width:0;align-content:start}
 .cms-media-thumb{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:7px}
 .cms-media-ready{margin:0;padding:7px 8px;border-radius:999px;background:#edf5e9;color:#3e7040;text-align:center;font-size:11px;font-weight:700}
 .cms-media-delete{color:#9b3e32!important;border-color:rgba(155,62,50,.28)!important}
