@@ -4,3 +4,14 @@
 .cms-workspace-layout>.cms-workspace-queue{grid-area:queue;min-width:0}
 @media(max-width:900px){.cms-workspace-layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"editor" "queue"}}
 [hidden]{display:none!important}
+
+/* Shared CMS form and interaction primitives. */
+.cms-workspace-layout input,.cms-workspace-layout textarea,.cms-workspace-layout select{font-family:var(--ja-font-sans);color:var(--ja-ink)}
+.cms-workspace-layout :is(input,textarea,select):focus-visible{outline:2px solid var(--ja-accent);outline-offset:2px}
+.cms-workspace-layout :is(button,.btn,.tool){font-family:var(--ja-font-sans)}
+
+.cms-image-library-card{display:grid;gap:6px;padding:6px;border:1px solid var(--ja-line,var(--line));border-radius:9px;background:#fff}
+.cms-image-library-select{padding:0;border:0;background:none;text-align:left;cursor:pointer}
+.cms-image-library-select img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px}
+.cms-image-library-action{padding:7px 9px;font-size:11px}
+.cms-revision-row{padding:9px 0;border-bottom:1px solid var(--ja-line,var(--line))}

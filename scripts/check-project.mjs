@@ -88,6 +88,7 @@ if (!tableActionsSource.includes("buildLogicalTableGrid(rows)") || !tableActions
 const studioSource = fs.readFileSync(path.join(publicDir, "blog-studio.html"), "utf8");
 const collectionsStudioSource = fs.readFileSync(path.join(publicDir, "collections-studio.js"), "utf8");
 const richActionsSource = fs.readFileSync(path.join(publicDir, "rich-content-actions.js"), "utf8");
+const studioStylesSource = fs.readFileSync(path.join(publicDir, "blog-studio.css"), "utf8");
 const articleToolbarStart = studioSource.indexOf('aria-label="Article formatting"');
 const collectionToolbarStart = studioSource.indexOf('aria-label="Collection entry formatting"');
 const articleToolbarEnd = studioSource.indexOf('</div><div class="content-count" aria-live="polite"><span id="wordCount">', articleToolbarStart);
@@ -97,10 +98,10 @@ const collectionToolbarMarkup = studioSource.slice(collectionToolbarStart, colle
 const toolbarLabels = markup => [...markup.matchAll(/<button[^>]*aria-label="([^"]+)"[^>]*>/g)].map(match => match[1]);
 if (articleToolbarStart < 0 || collectionToolbarStart < 0 ||
     JSON.stringify(toolbarLabels(articleToolbarMarkup)) !== JSON.stringify(toolbarLabels(collectionToolbarMarkup)) ||
-    !studioSource.includes('.editor-toolbar-row .ribbon-line{display:contents!important}') ||
-    !studioSource.includes('flex-wrap:wrap!important') ||
-    !studioSource.includes('border:1px solid rgba(107,126,153,.25)!important') ||
-    !studioSource.includes('border-color:rgba(69,112,183,.62)') ||
+    !studioStylesSource.includes('.editor-toolbar-row .ribbon-line{display:contents!important}') ||
+    !studioStylesSource.includes('flex-wrap:wrap!important') ||
+    !studioStylesSource.includes('border:1px solid rgba(107,126,153,.25)!important') ||
+    !studioStylesSource.includes('border-color:rgba(69,112,183,.62)') ||
     !richActionsSource.includes('.editor-toolbar-row .ribbon-toolbar') ||
     collectionsStudioSource.includes('installCollectionToolbar();')) {
   errors.push("Blog Studio and Collections Studio must share the same continuous-flow ribbon controls with interactive button borders and no duplicate academic toolbar");
