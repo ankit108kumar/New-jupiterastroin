@@ -559,6 +559,15 @@ body.ja-page-loading {
 }
 
 
+/* Welcome footer is page-wide, not a third item in the two-column content grid. */
+.page > .ja-site-footer--welcome{
+  position:absolute;
+  left:0;right:0;bottom:0;
+  width:100%;
+  margin:0;
+  grid-column:1 / -1;
+}
+
 /* Top-right blog discovery action */
 .blogs-cta{
   position:absolute;top:clamp(18px,2.8vw,34px);right:clamp(20px,3.2vw,48px);z-index:12;
