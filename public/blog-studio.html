@@ -274,7 +274,28 @@ body{min-height:100vh;display:flex;flex-direction:column}.top{flex:none}.wrap{fl
 .editor-toolbar-row .content-count{align-self:flex-end!important;margin:0 2px!important;color:#738096!important;font:500 10px Inter,system-ui,sans-serif!important}
 @media(max-width:700px){.editor-toolbar-row{padding:6px!important}.editor-toolbar-row .ribbon-toolbar{gap:3px!important}.editor-toolbar-row .ribbon-divider{margin:0 1px!important}.editor-toolbar-row .tool,.editor-toolbar-row .ribbon-toolbar>.ja-rich-action{min-width:28px!important;height:29px!important;padding:0 6px!important}.editor-toolbar-row .editor-select-label select{width:82px!important;max-width:94px!important}.editor-toolbar-row .editor-select-label[title="Language and script"] select{width:54px!important}.editor-toolbar-row .ja-rich-leading{width:96px!important}}
 </style>
-</head>
+<style>
+/* Modern shared editor toolbar: quiet glass surface, consistent icon controls. */
+.editor-toolbar-row{align-items:flex-start;gap:12px;margin:0 0 12px}
+.editor-toolbar-row .ribbon-toolbar,.editor-toolbar-row .toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:9px;border:1px solid rgba(104,119,143,.16);border-radius:15px;background:rgba(255,255,255,.72);box-shadow:0 5px 18px rgba(49,61,79,.055),inset 0 1px 0 rgba(255,255,255,.86);backdrop-filter:blur(14px) saturate(135%);-webkit-backdrop-filter:blur(14px) saturate(135%)}
+.editor-toolbar-row .tool{display:inline-flex;flex:0 0 35px;align-items:center;justify-content:center;gap:0;width:35px;min-width:35px;height:35px;min-height:35px;padding:0;border:1px solid rgba(107,126,153,.22)!important;border-radius:10px;background:rgba(255,255,255,.82);color:#48566a;font:600 12px/1 Inter,system-ui,sans-serif;box-shadow:0 1px 2px rgba(28,39,56,.035);transition:background .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease,transform .16s ease}
+.editor-toolbar-row .tool:hover{border-color:rgba(69,112,183,.58)!important;background:#f2f6fd;color:#245da8;box-shadow:0 2px 8px rgba(47,91,157,.11);transform:translateY(-1px)}
+.editor-toolbar-row .tool:active,.editor-toolbar-row .tool[aria-pressed="true"]{border-color:rgba(55,105,184,.72)!important;background:#e8f0fc;color:#245da8;box-shadow:inset 0 0 0 1px rgba(55,105,184,.12),0 1px 4px rgba(47,91,157,.08);transform:none}
+.editor-toolbar-row .tool:focus-visible{outline:2px solid rgba(57,112,193,.65);outline-offset:2px}
+.editor-toolbar-row .tool svg{display:block;width:17px;height:17px;flex:0 0 17px;overflow:visible;pointer-events:none}
+.editor-toolbar-row .tool sub,.editor-toolbar-row .tool sup{font-size:9px}
+.editor-toolbar-row .ja-rich-select,.editor-toolbar-row .editor-select-label,.editor-toolbar-row .editor-color-label{min-height:35px;border:1px solid rgba(107,126,153,.2);border-radius:10px;background:rgba(255,255,255,.88);color:#48566a;font:600 11px Inter,system-ui,sans-serif;box-shadow:0 1px 2px rgba(28,39,56,.035)}
+.editor-toolbar-row .ja-rich-select{padding:0 10px;max-width:145px}
+.editor-toolbar-row .editor-select-label{padding:0 9px;gap:7px}
+.editor-toolbar-row .editor-select-label select{font-size:11px}
+.editor-toolbar-row .editor-color-label{padding:3px 7px;gap:6px}
+.editor-toolbar-row .editor-color-label input{width:22px;height:22px}
+.editor-toolbar-row .font-size-controls{gap:5px;margin-left:2px;padding-left:9px;border-left:1px solid rgba(107,126,153,.18)}
+.editor-toolbar-row .font-size-btn{flex-basis:35px;width:35px;min-width:35px;height:35px;min-height:35px;border-radius:10px}
+.editor-toolbar-row .whitespace-toggle{color:#68788d}
+.editor-toolbar-row .content-count{padding-top:10px}
+@media(max-width:700px){.editor-toolbar-row .ribbon-toolbar,.editor-toolbar-row .toolbar{gap:5px;padding:7px}.editor-toolbar-row .tool{width:33px;min-width:33px;flex-basis:33px;height:33px;min-height:33px}.editor-toolbar-row .ja-rich-select{max-width:125px}}
+</style></head>
 <body>
 <header class="top"><a class="brand ja-brand" href="/" aria-label="Jupiter Astro home"><img class="ja-brand-mark" src="/favicon.svg" alt=""><span class="ja-brand-name">Jupiter Astro</span></a><nav class="toplinks"><a href="/blogs.html">View public blogs</a><a href="/collections.html">View collections</a><a href="/">Home</a><button id="signout" class="hidden">Sign out</button></nav></header>
 <main class="wrap"><section class="panel"><div class="workspace-top"><h3 class="workspace-heading">Editorial Workspace</h3><div id="authorPill" class="author-pill hidden" aria-live="polite"><span class="author-pill-label">Approved Editor</span><span id="authorEmail" class="author-pill-email"></span></div></div><p id="welcome" class="workspace-status hidden" aria-live="polite">Checking your sign-in status…</p>

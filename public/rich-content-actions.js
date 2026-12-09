@@ -5,6 +5,61 @@ function selectionRange(editor){const selection=window.getSelection();if(!select
 function replaceSelection(editor,node){const range=selectionRange(editor);if(range){range.deleteContents();range.insertNode(node);range.setStartAfter(node);range.collapse(true);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);}else editor.append(node);editor.focus();}
 function wrapSelection(editor,tag,attrs={}){const range=selectionRange(editor);const wrapper=$(tag,attrs);if(range&&!range.collapsed){wrapper.append(range.extractContents());range.insertNode(wrapper);}else{const p=editor.querySelector(":scope > p:last-child")||editor.appendChild($("p"));wrapper.append(document.createElement("br"));p.after(wrapper);}editor.focus();}
 function wrapCallout(editor,kind){const range=selectionRange(editor);let node=range?.startContainer;if(node?.nodeType===3)node=node.parentElement;const block=node?.closest("p");if(block&&editor.contains(block)){const box=$("blockquote",{"data-ja-callout":kind});while(block.firstChild)box.append(block.firstChild);block.replaceWith(box);editor.focus();return;}wrapSelection(editor,"blockquote",{"data-ja-callout":kind});}
+
+const JA_TOOL_ICONS={
+ heading:"M4 5v14|M4 12h10|M14 5v14|M18 8v11|M18 8h3|M18 19h3",
+ subheading:"M4 5v14|M4 12h9|M13 5v14|M17 14l2 2 2-2|M19 16v4",
+ undo:"M9 14 4 9l5-5|M4 9h10a6 6 0 0 1 0 12h-2",
+ redo:"m15 14 5-5-5-5|M20 9H10a6 6 0 0 0 0 12h2",
+ bold:"M7 5h6a4 4 0 0 1 0 8H7z|M7 13h7a4 4 0 0 1 0 8H7z",
+ italic:"M15 4h-6|M15 20H9|M14 4 10 20",
+ underline:"M6 4v7a6 6 0 0 0 12 0V4|M4 21h16",
+ superscript:"M4 7l7 10|M11 7l-7 10|M15 6h5l-5 5h5",
+ subscript:"M4 6l7 10|M11 6 4 16|M15 17h5l-5 4h5",
+ alignLeft:"M4 6h16|M4 10h11|M4 14h16|M4 18h11",
+ alignCenter:"M4 6h16|M7 10h10|M4 14h16|M7 18h10",
+ alignRight:"M4 6h16|M9 10h11|M4 14h16|M9 18h11",
+ justify:"M4 6h16|M4 10h16|M4 14h16|M4 18h16",
+ list:"M9 6h11|M9 12h11|M9 18h11|M4 6h.01|M4 12h.01|M4 18h.01",
+ orderedList:"M10 6h10|M10 12h10|M10 18h10|M4 5h2v3|M4 11h2l-2 2h2|M4 17h2v2H4",
+ quote:"M4 11h7v7H4z|M13 11h7v7h-7z|M4 11a4 4 0 0 1 4-4|M13 11a4 4 0 0 1 4-4",
+ link:"M10 13a5 5 0 0 0 7.1 0l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1|M14 11a5 5 0 0 0-7.1 0l-2 2a5 5 0 0 0 7.1 7.1l1.1-1.1",
+ divider:"M4 12h16|M7 8v8|M17 8v8",
+ table:"M4 5h16v14H4z|M4 10h16|M10 5v14|M15 5v14",
+ code:"M8 8 4 12l4 4|M16 8l4 4-4 4|M14 5l-4 14",
+ callout:"M4 5h16v14H4z|M8 9h8|M8 13h5",
+ collapse:"M5 5h14v14H5z|M8 9h8|M8 13h5|M12 16v-4",
+ reference:"M6 4h12v16H6z|M9 8h6|M9 12h6|M9 16h4",
+ footnote:"M5 4v16|M5 8h8a3 3 0 0 1 0 6H5|M16 16h4l-4 4h4",
+ image:"M4 5h16v14H4z|M8 10h.01|m4 16 5-5 4 4 3-3 4 4",
+ block:"M4 5h16v14H4z|M8 9h8|M8 13h8|M8 17h5",
+ rowBelow:"M4 5h16v10H4z|M4 10h16|M12 18v5|M9 20.5h6",
+ rowAbove:"M4 9h16v10H4z|M4 14h16|M12 1v5|M9 3.5h6",
+ columnRight:"M4 5h10v14H4z|M9 5v14|M18 8v8|M15.5 12h5",
+ deleteRow:"M4 5h16v14H4z|M4 10h16|M8 16h8",
+ deleteColumn:"M4 5h16v14H4z|M10 5v14|M15 8v8",
+ merge:"M4 5h16v14H4z|M10 5v14|M10 12h7|M14 9l3 3-3 3",
+ split:"M4 5h16v14H4z|M10 5v14|M10 12H6|M8 10l-2 2 2 2",
+ header:"M4 5h16v14H4z|M4 10h16|M8 7.5h8",
+ whitespace:"M4 12h16|M7 8v8|M12 8v8|M17 8v8"
+};
+function jaIconMarkup(name){
+ const paths=JA_TOOL_ICONS[name];if(!paths)return "";
+ return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">'+paths.split("|").map(d=>'<path d="'+d+'"/>').join("")+'</svg>';
+}
+function enhanceToolbarIcons(toolbar){
+ if(!toolbar)return;
+ const commands={formatBlock:"heading",undo:"undo",redo:"redo",bold:"bold",italic:"italic",underline:"underline",superscript:"superscript",subscript:"subscript",justifyLeft:"alignLeft",justifyCenter:"alignCenter",justifyRight:"alignRight",justifyFull:"justify",insertUnorderedList:"list",insertOrderedList:"orderedList",createLink:"link",insertHorizontalRule:"divider",insertTable:"table"};
+ const titles={"Heading":"heading","Subheading":"subheading","Undo (Ctrl+Z)":"undo","Redo (Ctrl+Y)":"redo","Bold (Ctrl+B)":"bold","Italic (Ctrl+I)":"italic","Underline (Ctrl+U)":"underline","Superscript":"superscript","Subscript":"subscript","Align left":"alignLeft","Align centre":"alignCenter","Align right":"alignRight","Justify":"justify","Bullet list":"list","Numbered list":"orderedList","Quote":"quote","Insert link (Ctrl+K)":"link","Horizontal divider":"divider","Insert table":"table","Heading 1":"heading","Code block":"code","Callout box":"callout","Collapsible section":"collapse","Expandable references":"reference","Insert numbered footnote":"footnote","Insert inline image":"image","Insert structured content block":"block","Add table row below":"rowBelow","Add table row above":"rowAbove","Add table column right":"columnRight","Delete table row":"deleteRow","Delete table column":"deleteColumn","Merge cell right":"merge","Split merged cell":"split","Toggle header cell":"header"};
+ toolbar.querySelectorAll(".tool").forEach(button=>{
+  if(button.classList.contains("whitespace-toggle"))return;
+  const command=button.dataset.command||button.dataset.collectionCommand;
+  const name=button.dataset.jaIcon||titles[button.getAttribute("aria-label")]||commands[command];
+  if(!name||!JA_TOOL_ICONS[name])return;
+  button.dataset.jaIcon=name;button.innerHTML=jaIconMarkup(name);
+ });
+}
+
 function addButton(toolbar,label,title,action){const b=$("button",{type:"button",class:"tool ja-rich-action",title,"aria-label":title});b.textContent=label;b.addEventListener("mousedown",e=>e.preventDefault());b.addEventListener("click",()=>action());toolbar.append(b);return b;}
 function activeCell(editor){const range=selectionRange(editor);let node=range?.startContainer;if(node?.nodeType===3)node=node.parentElement;const cell=node?.closest("td,th");return cell&&editor.contains(cell)?cell:null;}
 function tableAction(editor,action,onChange){
@@ -88,6 +143,7 @@ export function installRichContentEnhancements(editor,onChange){
  addButton(toolbar,"⇥","Merge cell right",()=>tableAction(editor,"merge-right",onChange));
  addButton(toolbar,"⇤","Split merged cell",()=>tableAction(editor,"split-right",onChange));
  addButton(toolbar,"TH","Toggle header cell",()=>tableAction(editor,"header",onChange));
+ enhanceToolbarIcons(toolbar);
  const referenceDetails=editor.querySelector("details[data-ja-references]");if(referenceDetails)referenceDetails.open=false;
  const size=$("select",{class:"ja-rich-select ja-rich-size", "aria-label":"Selected text size",title:"Apply saved font size"});size.append($("option",{value:"",text:"Size"}));for(const n of [12,13,14,15,16,18,20,22,24,28,32])size.append($("option",{value:String(n),text:n+" px"}));size.addEventListener("change",()=>{const n=Number(size.value);if(!n)return;const range=selectionRange(editor);if(!range||range.collapsed){alert("Select text before applying a custom font size.");size.value="";return;}const span=$("span");span.style.fontSize=n+"px";span.append(range.extractContents());range.insertNode(span);editor.focus();size.value="";onChange();});toolbar.append(size);
  const leading=$("select",{class:"ja-rich-select ja-rich-leading","aria-label":"Paragraph line spacing",title:"Apply saved line spacing"});leading.append($("option",{value:"",text:"Line spacing"}));for(const n of ["1.2","1.4","1.5","1.6","1.8","2","2.2"])leading.append($("option",{value:n,text:n+"×"}));leading.addEventListener("change",()=>{const value=leading.value;if(!value)return;const range=selectionRange(editor);let node=range?.startContainer;if(node?.nodeType===3)node=node.parentElement;const block=node?.closest("p,h1,h2,h3,li,blockquote,div");if(!block||!editor.contains(block)){alert("Place the cursor in a paragraph or select a paragraph first.");leading.value="";return;}block.style.lineHeight=value;editor.focus();leading.value="";onChange();});toolbar.append(leading);
