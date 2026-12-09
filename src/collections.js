@@ -64,10 +64,15 @@ export async function seedCollectionSamples(db) {
 }
 export async function collectionsApi(request,env,url,auth,cleanupMedia) {
   const db=env.VISITOR_DB;if(!db)return reply({ok:false,error:"Collections database is unavailable."},503);
-  await ensureCollectionSchema(db);await seedCollectionSamples(db);
   const p=url.pathname,m=request.method;
-  if(p==="/api/collections"&&m==="GET"){const r=await db.prepare("SELECT id,slug,title,collection_type,summary,structured_data,author,status,created_at,updated_at,published_at,featured_image_url,thumbnail_image_url,featured_image_position,image_alt FROM collection_entries WHERE status='published' ORDER BY published_at DESC,created_at DESC").all();return withPublicEtag(request,reply({ok:true,entries:r.results||[]},200,{"Cache-Control":PUBLIC_REVALIDATION}));}
+  if(p==="/api/collections"&&m==="GET"){
+    return cachedPublicResponse(request,env,async()=>{
+      const r=await db.prepare("SELECT id,slug,title,collection_type,summary,structured_data,author,status,created_at,updated_at,published_at,featured_image_url,thumbnail_image_url,featured_image_position,image_alt FROM collection_entries WHERE status='published' ORDER BY published_at DESC,created_at DESC").all();
+      return reply({ok:true,entries:r.results||[]});
+    },15);
+  }
   if(p.startsWith("/api/collections/")&&m==="GET"){const slug=decodeURIComponent(p.slice("/api/collections/".length));const a=await db.prepare("SELECT * FROM collection_entries WHERE slug=? AND status='published'").bind(slug).first();return a?withPublicEtag(request,reply({ok:true,entry:{...a,body:sanitizeCollectionRichBody(a.body)}},200,{"Cache-Control":PUBLIC_REVALIDATION})):reply({ok:false,error:"Collection entry not found."},404);}
+  await ensureCollectionSchema(db);await seedCollectionSamples(db);
   if(!p.startsWith("/api/cms/collections"))return reply({ok:false,error:"Not found."},404);
   let user;try{user=await auth.protectedResearchIdentity(request,env);}catch(e){console.error("Collections session validation failed",e);return reply({ok:false,error:"Unable to validate your Jupiter Astro session."},503);}
   if(!user)return reply({ok:false,error:"Your Jupiter Astro session has expired. Please sign in again."},401);
@@ -126,7 +131,7 @@ async function buildCollectionPageHtml(entry,env,url) {
 
 export async function collectionPageRoute(request,env,url) {
   const slug=decodeURIComponent(url.pathname.slice("/collections/".length).replace(/\.html$/,""));
-  const renderStartedAt=Date.now();const db=env.VISITOR_DB;if(!db)return null;await ensureCollectionSchema(db);await seedCollectionSamples(db);
+  const renderStartedAt=Date.now();const db=env.VISITOR_DB;if(!db)return null;
   const entry=await db.prepare("SELECT * FROM collection_entries WHERE slug=? AND status='published'").bind(slug).first();
   if(!entry)return new Response("Collection entry not found.",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
   let generated=null;try{generated=await readGeneratedPage(request,env,"collections",slug,entry.updated_at);}catch(error){console.error("Generated collection HTML read failed; using D1 renderer",slug,error);}
