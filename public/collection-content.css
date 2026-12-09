@@ -12,3 +12,6 @@
 .reader-size-controls button:focus-visible{outline:2px solid #a96d35;outline-offset:2px}
 .reader-size-controls button[data-reader-reset]{font-size:12px;background:rgba(255,255,255,.94)}
 @media(max-width:560px){.reader-size-controls{right:10px;padding:5px;gap:5px;border-radius:12px}.reader-size-controls button{flex-basis:36px!important;width:36px!important;min-width:36px!important;max-width:36px!important;height:36px!important;border-radius:9px;font-size:12px}}
+
+/* Collection-only academic toolbar. */
+.collection-academic-toolbar{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
