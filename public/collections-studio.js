@@ -5,6 +5,12 @@ import { installRichContentEnhancements } from "./rich-content-actions.js";
 import { createCmsStudioApi } from "./cms-studio-api.js";
 const COLLECTION_RICH_PREFIX=JA_RICH_PREFIX;
 const $=id=>document.getElementById(id);
+const collectionQueue=$("collectionSubmissions");
+const collectionWorkspaceLayout=$("collectionsWorkspace")?.querySelector(".cms-workspace-layout");
+// Keep the submissions queue inside the Collections workspace and hidden until that tab is opened.
+if(collectionQueue&&collectionWorkspaceLayout)collectionWorkspaceLayout.append(collectionQueue);
+function setCollectionQueueVisible(visible){collectionQueue?.classList.toggle("hidden",!visible);}
+
 let role="contributor",entries=[],editingId=null,expectedUpdatedAt=null,saveDraftRequested=false,currentEmail="",featuredImageUrl="",thumbnailImageUrl="",featuredPosition={x:50,y:50,zoom:1},activeMode="blog";
 const labels={mantra:"Mantras",story:"Ancient Stories",scripture:"Scriptures",wisdom:"Traditional Wisdom",aarti:"Aarti",chalisa:"Chalisa",stotram:"Stotram",ashtakam:"Ashtakam","puja-vidhi":"Puja Vidhi",other:"Other"};
 const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -123,10 +129,10 @@ async function browseMedia(){
  }catch(error){grid.innerHTML='<p class="hint">'+esc(error.message)+'</p>';}
 }
 $("collectionModeTab").addEventListener("click",async()=>{
- activeMode="collection";$("blogModeTab").classList.remove("active");$("blogModeTab").setAttribute("aria-selected","false");$("collectionModeTab").classList.add("active");$("collectionModeTab").setAttribute("aria-selected","true");$("blogWorkspace").hidden=true;$("blogWorkspace").classList.add("hidden");$("collectionsWorkspace").hidden=false;$("collectionsWorkspace").classList.remove("hidden");
+ activeMode="collection";setCollectionQueueVisible(true);$("blogModeTab").classList.remove("active");$("blogModeTab").setAttribute("aria-selected","false");$("collectionModeTab").classList.add("active");$("collectionModeTab").setAttribute("aria-selected","true");$("blogWorkspace").hidden=true;$("blogWorkspace").classList.add("hidden");$("collectionsWorkspace").hidden=false;$("collectionsWorkspace").classList.remove("hidden");
  try{await loadEntries();if(!editingId){clearForm();restoreCollectionRecovery();}}catch(error){notice(error.message,true);}
 });
-$("blogModeTab").addEventListener("click",()=>{activeMode="blog";$("collectionModeTab").classList.remove("active");$("collectionModeTab").setAttribute("aria-selected","false");$("blogModeTab").classList.add("active");$("blogModeTab").setAttribute("aria-selected","true");$("collectionsWorkspace").hidden=true;$("collectionsWorkspace").classList.add("hidden");$("blogWorkspace").hidden=false;$("blogWorkspace").classList.remove("hidden");});
+$("blogModeTab").addEventListener("click",()=>{activeMode="blog";setCollectionQueueVisible(false);$("collectionModeTab").classList.remove("active");$("collectionModeTab").setAttribute("aria-selected","false");$("blogModeTab").classList.add("active");$("blogModeTab").setAttribute("aria-selected","true");$("collectionsWorkspace").hidden=true;$("collectionsWorkspace").classList.add("hidden");$("blogWorkspace").hidden=false;$("blogWorkspace").classList.remove("hidden");});
 $("collectionType").addEventListener("change",setTypeFields);
 // Shared media workflow: same content-addressed library and crop-position model as Blog Studio.
 let collectionCropBitmap=null,collectionCropBlob=null,collectionCropFile=null,collectionCropScale=1,collectionCropX=0,collectionCropY=0,collectionCropDragging=false,collectionCropLastX=0,collectionCropLastY=0,collectionCropCtx=null,collectionCropScrollY=0;
