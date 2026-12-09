@@ -74,12 +74,7 @@ body{min-height:100vh;display:flex;flex-direction:column}.top{flex:none}.wrap{fl
 .rich-editor h3{font-size:1.2em!important;line-height:1.4;margin:.8em 0 .4em!important}
 .rich-editor ul,.rich-editor ol{font-size:1em!important;line-height:1.8}
 
-/* Match Blog Studio: editor on the left, submissions queue in the right column. */
-#collectionsWorkspace > .layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(270px,.8fr);grid-template-areas:"editor queue";align-items:start}
-#collectionsWorkspace > .layout > section{grid-area:editor;min-width:0}
-#collectionsWorkspace > .layout > aside{grid-area:queue;min-width:0}
-@media(max-width:900px){#collectionsWorkspace > .layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"editor" "queue"}}
-[hidden]{display:none!important}
+/* Shared CMS workspace layout is provided by cms-studio-shared.css. */
 </style><style>
 .rich-editor.ja-show-whitespace .ja-ws-mark{position:relative;display:inline;white-space:pre}
 .rich-editor.ja-show-whitespace .ja-ws-mark::after{content:attr(data-ja-marker);position:absolute;left:0;top:0;color:#bd702e;opacity:.9;font:700 .78em/1 Inter,system-ui,sans-serif;pointer-events:none}
@@ -87,7 +82,7 @@ body{min-height:100vh;display:flex;flex-direction:column}.top{flex:none}.wrap{fl
 .rich-editor.ja-show-whitespace br::after{content:"↵";color:#bd702e;opacity:.85;font:700 10px/1 Inter,system-ui,sans-serif}
 .whitespace-toggle[aria-pressed="true"]{background:#f4e3cf;border-color:#bd702e;color:#8d4e1d;box-shadow:inset 0 0 0 1px #bd702e}
 </style><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="stylesheet" href="/header.css?v=2">
-<link rel="stylesheet" href="/footer.css?v=1">
+<link rel="stylesheet" href="/footer.css?v=1"><link rel="stylesheet" href="/cms-studio-shared.css?v=1">
 <style>.rich-editor{min-height:280px;height:42vh;max-height:75vh;overflow-y:auto;overflow-x:hidden;resize:vertical;width:100%;padding:14px 15px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.82);color:var(--ink,#49382a);font:inherit;font-size:14px;line-height:1.7;outline:none;white-space:normal;overflow-wrap:anywhere}.rich-editor{scrollbar-gutter:stable}.rich-editor:focus{border-color:#bd7b3e;box-shadow:0 0 0 3px rgba(189,123,62,.13)}.rich-editor:empty:before{content:attr(data-placeholder);color:#988879;pointer-events:none}.rich-editor h2{font-size:1.35em;font-weight:750;margin:.8em 0 .4em}.rich-editor h3{font-size:1.15em;font-weight:700;margin:.75em 0 .35em}.rich-editor p{margin:.55em 0}.rich-editor ul,.rich-editor ol{padding-left:1.7em;margin:.5em 0}.rich-editor blockquote{border-left:3px solid #bd7b3e;padding-left:13px;margin:.7em 0;color:#806b59}.rich-editor a{color:#9b5c20;text-decoration:underline}.tool{min-width:34px;font-weight:650}.tool sub{font-size:9px}</style><style>
 /* Blog Studio readability pass */
 .eyebrow{font-size:11px;color:#795735;letter-spacing:1.7px}
@@ -320,8 +315,8 @@ body{min-height:100vh;display:flex;flex-direction:column}.top{flex:none}.wrap{fl
 </div>
 <div id="blogWorkspace">
 <div class="stats"><div class="stat"><strong id="countAll">0</strong><span>Articles in workspace</span></div><div class="stat"><strong id="countPending">0</strong><span>Awaiting approval</span></div><div class="stat"><strong id="countPublished">0</strong><span>Published</span></div><div class="stat"><strong id="countRejected">0</strong><span>Not approved</span></div></div>
-<div class="layout">
-<section class="box"><div class="boxhead"><h2 id="formTitle">Write a new article</h2><span id="roleTag" class="tag">Contributor</span></div><div class="boxbody">
+<div class="layout cms-workspace-layout">
+<section class="box cms-workspace-editor"><div class="boxhead"><h2 id="formTitle">Write a new article</h2><span id="roleTag" class="tag">Contributor</span></div><div class="boxbody">
 <div id="notice" class="status"></div>
 <form id="articleForm">
 <div class="field"><label for="title">ARTICLE TITLE</label><input id="title" maxlength="180" required placeholder="Give your article a clear title"></div>
@@ -340,11 +335,11 @@ body{min-height:100vh;display:flex;flex-direction:column}.top{flex:none}.wrap{fl
 <div class="actions"><button class="btn secondary" id="clearBlogFormBtn" type="button">Clear form</button><button class="btn" id="submitBtn" type="submit">Submit for approval</button><button class="btn secondary" id="saveDraftBtn" type="button">Save draft</button><button class="btn secondary" id="revisionBtn" type="button" disabled>Text revisions</button><button class="btn secondary" id="previewBtn" type="button">Preview article</button><button class="btn secondary hidden" id="newBtn" type="button">New article</button><button class="btn danger hidden" id="deleteBtn" type="button">Delete article</button></div>
 </form><div id="revisionHistory" class="preview"></div><div id="preview" class="preview"></div>
 </div></section>
-<aside class="box"><div class="boxhead"><h2 id="listTitle">My submissions</h2><button class="tool" id="refresh" type="button">Refresh</button></div><div class="boxbody"><div id="articleList" class="list"><div class="empty">Loading articles…</div></div></div></aside>
+<aside class="cms-workspace-queue" class="box"><div class="boxhead"><h2 id="listTitle">My submissions</h2><button class="tool" id="refresh" type="button">Refresh</button></div><div class="boxbody"><div id="articleList" class="list"><div class="empty">Loading articles…</div></div></div></aside>
 </div></div><div id="collectionsWorkspace" class="hidden" hidden>
  <div class="stats"><div class="stat"><strong id="collectionCountAll">0</strong><span>Collection entries</span></div><div class="stat"><strong id="collectionCountPending">0</strong><span>Awaiting approval</span></div><div class="stat"><strong id="collectionCountPublished">0</strong><span>Published</span></div><div class="stat"><strong id="collectionCountRejected">0</strong><span>Not approved</span></div></div>
- <div class="layout">
-  <section class="box"><div class="boxhead"><h2 id="collectionFormTitle">Create a collection entry</h2><span id="collectionRoleTag" class="tag">Contributor</span></div><div class="boxbody">
+ <div class="layout cms-workspace-layout">
+  <section class="box cms-workspace-editor"><div class="boxhead"><h2 id="collectionFormTitle">Create a collection entry</h2><span id="collectionRoleTag" class="tag">Contributor</span></div><div class="boxbody">
    <div id="collectionNotice" class="status"></div>
    <form id="collectionForm">
     <div class="field"><label for="collectionTitle">TITLE</label><input id="collectionTitle" maxlength="180" required placeholder="Give this entry a clear title"></div>
@@ -379,7 +374,7 @@ body{min-height:100vh;display:flex;flex-direction:column}.top{flex:none}.wrap{fl
     <div class="actions"><button class="btn secondary" id="clearCollectionFormBtn" type="button">Clear form</button><button class="btn" id="collectionSave" type="submit">Submit for approval</button><button class="btn secondary" id="collectionSaveDraft" type="button">Save draft</button><button class="btn secondary" id="collectionRevisionBtn" type="button" disabled>Text revisions</button><button class="btn secondary hidden" id="collectionNew" type="button">New entry</button><button class="btn danger hidden" id="collectionDelete" type="button">Delete entry</button></div>
    </form><div id="collectionRevisionHistory" class="preview"></div>
   </div></section>
-  <aside class="box"><div class="boxhead"><h2 id="collectionListTitle">My collection submissions</h2><button class="tool" id="collectionRefresh" type="button">Refresh</button></div><div class="boxbody"><div id="collectionList" class="list"><div class="empty">Loading collections…</div></div></div></aside>
+  <aside class="cms-workspace-queue" class="box"><div class="boxhead"><h2 id="collectionListTitle">My collection submissions</h2><button class="tool" id="collectionRefresh" type="button">Refresh</button></div><div class="boxbody"><div id="collectionList" class="list"><div class="empty">Loading collections…</div></div></div></aside>
  </div>
 </div></div></section><div id="cropModal" class="crop-modal hidden" role="dialog" aria-modal="true" aria-labelledby="cropTitle">
  <div class="crop-dialog">
@@ -407,10 +402,11 @@ import { renderMarkdownSource } from "./rich-content.js";
 import { serializeRichBody, deserializeRichBody, serializeRichNode } from "./rich-content-core.js";
 import { JA_RICH_PREFIX } from "./rich-content-spec.js";
 import { installRichContentEnhancements } from "./rich-content-actions.js";
+import { createCmsStudioApi } from "./cms-studio-api.js";
 const $=id=>document.getElementById(id);let accountEmail="",role="contributor",articles=[],editingId=null,expectedUpdatedAt=null,saveDraftRequested=false,seoIssues=[];
 const fields=["title","slug","category","author","excerpt","body"];let featuredImageUrl="",thumbnailImageUrl="",pendingImageFile=null,featuredPosition={x:50,y:50,zoom:1};
 function msg(text,error=false){$("notice").textContent=text;$("notice").className="status show"+(error?" error":"");}
-async function api(path,options={}){const res=await fetch(path,{...options,credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json",...options.headers}});const data=await res.json().catch(()=>({error:"Unexpected server response."}));if(res.status===401){showSignedOut();throw new Error(data.error||"Your Jupiter Astro session has expired. Please sign in again.");}if(!res.ok)throw new Error(data.error||"Request failed.");return data;}
+const api=createCmsStudioApi({onUnauthorized:showSignedOut});
 function escapeHtml(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function jaRichNode(node){return serializeRichNode(node);}
 function jaRichBody(root){return serializeRichBody(root);}
@@ -696,6 +692,6 @@ $("signout").addEventListener("click",async()=>{const button=$("signout");button
 async function initialiseStudio(){try{const response=await fetch("/api/session",{method:"GET",credentials:"same-origin",cache:"no-store"});const session=await response.json().catch(()=>({}));if(!response.ok||!session.ok){showSignedOut();return;}accountEmail=session.email||"";$("authorEmail").textContent=accountEmail;$("authorPill").classList.toggle("hidden",!accountEmail);$("welcome").textContent="";$("signedout").classList.add("hidden");$("studio").classList.remove("hidden");$("signout").classList.remove("hidden");await loadArticles();clearForm();restoreBlogRecovery();}catch(error){showSignedOut();}}
 applyEditorFontSize();
 initialiseStudio();
-</script><script type="module" src="/collections-studio.js?v=6"></script>
+</script><script type="module" src="/collections-studio.js?v=7"></script>
 <div id="collectionCropModal" class="collection-crop-modal hidden" role="dialog" aria-modal="true" aria-labelledby="collectionCropTitle"><div class="collection-crop-dialog"><div class="collection-crop-head"><div><h2 id="collectionCropTitle">Position collection image</h2><p>Drag to reposition · Zoom to adjust · The frame matches the published collection banner</p></div><button type="button" class="btn secondary" id="collectionCropClose">Cancel</button></div><div class="collection-crop-workspace"><div class="collection-crop-stage" id="collectionCropStage"><canvas id="collectionCropCanvas" width="1200" height="293" aria-label="Draggable collection image crop"></canvas><div class="collection-crop-frame" aria-hidden="true"></div></div><div class="collection-crop-controls"><label for="collectionCropZoom">Zoom</label><input id="collectionCropZoom" type="range" min="1" max="3" step=".01" value="1"><button type="button" class="btn secondary" id="collectionCropReset">Reset position</button></div><p class="collection-crop-help" id="collectionCropHelp">Drag to position the image. The original image remains unchanged.</p></div><div class="collection-crop-foot"><button type="button" class="btn secondary" id="collectionCropCancel">Cancel</button><button type="button" class="btn" id="collectionCropApply">Apply position</button></div></div></div>
 </body></html>
