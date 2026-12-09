@@ -99,7 +99,12 @@ export async function renderPublishedPage(type, record, env, requestUrl) {
   const navLabel = type==="blogs"?"Back to Blogs":"Back to Collections";
   html = html.replace(/<title>[^<]*<\/title>/i,"<title>"+escapeHtml(meta.title)+" | Jupiter Astro</title>");
   html = html.replace(/<meta name="description" content="[^"]*">/i,'<meta name="description" content="'+escapeHtml(meta.description)+'">');
-  html = html.replace(/<link rel="canonical" href="[^"]*">/i,'<link rel="canonical" href="'+escapeHtml(meta.canonical)+'">');
+  const canonicalLink = '<link rel="canonical" href="'+escapeHtml(meta.canonical)+'">';
+  if (/<link\\s+rel=["']canonical["']/i.test(html)) {
+    html = html.replace(/<link\\s+rel=["']canonical["'][^>]*>/i, canonicalLink);
+  } else {
+    html = html.replace("</head>", canonicalLink+"</head>");
+  }
   html = html.replace(/<header class="ja-site-header">([\s\S]*?)<\/header>/i, match =>
     match.replace(/<a href="[^"]*">Back to Collections<\/a>/i,'<a href="'+navHref+'">'+navLabel+'</a>')
   );
