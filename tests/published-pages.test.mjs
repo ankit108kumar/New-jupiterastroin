@@ -4,6 +4,10 @@ import { webcrypto } from "node:crypto";
 globalThis.crypto ??= webcrypto;
 import { GENERATED_PAGE_TEMPLATE_VERSION, generatedPageKey, matchesPageEtag, readGeneratedPage, storeGeneratedPage, deleteGeneratedPage } from "../src/published-pages.js";
 
+test("storing a generated page fails explicitly when the R2 binding is missing", async () => {
+  await assert.rejects(() => storeGeneratedPage({}, "blogs", "sample-article", "<!doctype html>"), /BLOG_MEDIA R2 binding is unavailable/);
+});
+
 test("generated page keys are isolated by content type and slug", () => {
   assert.equal(generatedPageKey("blogs", "sample-article"), "generated-pages/blogs/sample-article.html");
   assert.equal(generatedPageKey("collections", "gayatri-mantra"), "generated-pages/collections/gayatri-mantra.html");
