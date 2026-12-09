@@ -64,10 +64,10 @@ function arrangeToolbar(toolbar){
  const find=(selector)=>toolbar.querySelector(selector);
  const byLabel=(label)=>find('[aria-label="'+label+'"]');
  const byTitle=(title)=>find('[title="'+title+'"]');
- const textSize=find('.ribbon-group[aria-label="Text size"]');
+ const textSize=[...find('.ribbon-group[aria-label="Text size"]').querySelectorAll(".tool")];
  const ordered=[
   byTitle("Heading 1"),byLabel("Heading"),byLabel("Subheading"),
-  byTitle("Font family"),byTitle("Language and script"),textSize,
+  byTitle("Font family"),byTitle("Language and script"),...textSize,
   byLabel("Bold (Ctrl+B)"),byLabel("Italic (Ctrl+I)"),byLabel("Underline (Ctrl+U)"),
   byLabel("Superscript"),byLabel("Subscript"),byTitle("Text colour"),byTitle("Highlight colour"),
   byLabel("Align left"),byLabel("Align centre"),byLabel("Align right"),byLabel("Justify"),
