@@ -1257,9 +1257,9 @@ async function blogSeoEndpoint(request,env,url){
 async function cmsPublishedPage(request,env,url){
  const slug=decodeURIComponent(url.pathname.slice(7).replace(/\.html$/,""));const renderStartedAt=Date.now();const db=env.VISITOR_DB;if(!db)return null;await ensureBlogSchema(db);await seedLegacyBlogs(db,request,env);
  const a=await db.prepare("SELECT * FROM blog_articles WHERE slug=?").bind(slug).first();
- if(!a||a.status!=="published")return new Response("Article not found.",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
- let generated=null;try{generated=await readGeneratedPage(request,env,"blogs",slug,a.updated_at);}catch(error){console.error("Generated blog HTML read failed; using D1 renderer",slug,error);}if(generated)return generated;
- if(a){if(a.status!=="published")return new Response("Article not found.",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});const html=await renderBlogPage(a,env,url);try{await storeGeneratedPage(env,"blogs",slug,html,{updatedAt:a.updated_at});}catch(error){console.error("Legacy blog HTML backfill failed",slug,error);}return withPublicEtag(request,new Response(html,{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":PUBLIC_REVALIDATION,"X-JA-Page-Source":"worker-render","Server-Timing":"d1-render;dur="+Math.max(0,Date.now()-renderStartedAt)}}));}
+ if(a&&a.status!=="published")return new Response("Article not found.",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
+ let generated=null;if(a){try{generated=await readGeneratedPage(request,env,"blogs",slug,a.updated_at);}catch(error){console.error("Generated blog HTML read failed; using D1 renderer",slug,error);}}if(generated)return generated;
+ if(a){const html=await renderBlogPage(a,env,url);try{await storeGeneratedPage(env,"blogs",slug,html,{updatedAt:a.updated_at});}catch(error){console.error("Legacy blog HTML backfill failed",slug,error);}return withPublicEtag(request,new Response(html,{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":PUBLIC_REVALIDATION,"X-JA-Page-Source":"worker-render","Server-Timing":"d1-render;dur="+Math.max(0,Date.now()-renderStartedAt)}}));}
  const retired=await db.prepare("SELECT slug FROM blog_slug_tombstones WHERE slug=?").bind(slug).first();if(retired)return new Response("Article not found.",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
  const legacy=await env.ASSETS.fetch(new Request(url.toString(),{method:"GET",headers:request.headers}));
  return legacy.ok?legacy:new Response("Article not found.",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
@@ -1288,7 +1288,8 @@ async function processPublicationRetries(env) {
    const stored=await storeGeneratedPage(env,isBlog?"blogs":"collections",record.slug,rendered.html,{updatedAt:record.updated_at});
    if(!stored)throw new Error("Generated page was not stored in R2.");
    const now=new Date().toISOString();
-   await db.prepare("UPDATE "+table+" SET status='published',published_at=COALESCE(published_at,?) WHERE id=? AND updated_at=?").bind(now,Number(record.id),record.updated_at).run();
+   const finalized=await db.prepare("UPDATE "+table+" SET status='published',published_at=COALESCE(published_at,?) WHERE id=? AND updated_at=?").bind(now,Number(record.id),record.updated_at).run();
+   if(Number(finalized.meta?.changes||0)===0){await enqueuePublicationRetry(db,job.entity_type,record.id,record.slug,new Error("The record changed during publication; retrying the latest version."));continue;}
    await db.prepare("DELETE FROM cms_publication_jobs WHERE id=?").bind(Number(job.id)).run();
    await db.prepare("INSERT INTO cms_audit_log(entity_type,entity_id,action,actor_email,previous_status,current_status,created_at,summary) VALUES(?,?,?,?,?,?,?,?)").bind(job.entity_type,Number(record.id),"publish_retry_succeeded","system",record.status,"published",now,"Generated page restored by scheduled publication retry.").run();
   }catch(error){console.error("Scheduled publication retry failed",job.entity_type,job.entity_id,error);await markPublicationRetryFailed(db,job,error);}
