@@ -1,3 +1,4 @@
+import { processCmsImage, createCmsThumbnail } from "./cms-image-processing.js";
 import { renderMarkdownSource } from "./rich-content.js";
 import { serializeRichBody, deserializeRichBody, serializeRichNode } from "./rich-content-core.js";
 import { JA_RICH_PREFIX } from "./rich-content-spec.js";
@@ -87,7 +88,6 @@ applyCollectionEditorFontSize();updateCollectionEditorCounts();
 
 function structuredFromForm(){return {source:$("collectionSource").value,tradition:$("collectionTradition").value,sanskrit:$("collectionSanskrit").value,transliteration:$("collectionTransliteration").value,translation:$("collectionTranslation").value,word_meaning:$("collectionWordMeaning").value,characters:$("collectionCharacters").value,lesson:$("collectionLesson").value||$("collectionLessonWisdom").value,scripture:$("collectionScripture").value,chapter:$("collectionChapter").value,verse:$("collectionVerse").value,image_prompt:$("collectionImagePrompt").value};}
 function setTypeFields(){const type=$("collectionType").value;document.querySelectorAll(".collection-meta-field").forEach(el=>{el.classList.toggle("hidden",!el.dataset.types.split(" ").includes(type));});}
-async function createCmsThumbnail(bitmap){for(const maxSide of [960,720,560]){const scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));canvas.getContext("2d").drawImage(bitmap,0,0,canvas.width,canvas.height);for(const quality of [.76,.64]){const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",quality));if(blob&&blob.type==="image/webp"&&blob.size<=512*1024)return blob;}}throw new Error("Could not create a WebP thumbnail within the 512 KB limit.");}
 function syncImagePosition(){}
 function setImage(url,thumbnail=""){featuredImageUrl=url||"";thumbnailImageUrl=thumbnail||"";$("collectionImagePreview").src=featuredImageUrl;$("collectionImagePreview").classList.toggle("hidden",!featuredImageUrl);$("collectionImageStatus").textContent=featuredImageUrl?"Featured image selected from the shared media library.":"No image selected.";syncImagePosition();updateCollectionImagePreview();}
 function clearForm(){
@@ -115,15 +115,16 @@ function loadEntry(id){
 }
 async function uploadImage(){
  if(collectionUploadPromise)return collectionUploadPromise;const file=$("collectionImageFile").files?.[0];if(!file)return featuredImageUrl;const uploadToken=++collectionUploadToken;
- const task=(async()=>{let bitmap;try{
-  $("collectionImageStatus").style.color="#15803d";$("collectionImageStatus").textContent="Uploading image…";bitmap=await createImageBitmap(file);
-  const full=document.createElement("canvas");full.width=bitmap.width;full.height=bitmap.height;full.getContext("2d").drawImage(bitmap,0,0);
-  const blob=await new Promise(resolve=>full.toBlob(resolve,"image/webp",.86));if(!blob)throw new Error("Could not prepare this image.");if(blob.size>5*1024*1024)throw new Error("Optimised image exceeds the 5 MB upload limit.");
-  const thumbnail=await createCmsThumbnail(bitmap),form=new FormData();form.append("featured",blob,"featured.webp");form.append("thumbnail",thumbnail,"thumbnail.webp");
+ const task=(async()=>{try{
+  $("collectionImageStatus").style.color="#15803d";$("collectionImageStatus").textContent="Optimizing image and thumbnail…";
+  const {featuredBlob,thumbnailBlob,featuredName}=await processCmsImage(file);
+  if(uploadToken!==collectionUploadToken)return featuredImageUrl;
+  const form=new FormData();form.append("featured",featuredBlob,featuredName);form.append("thumbnail",thumbnailBlob,"thumbnail.webp");
+  $("collectionImageStatus").textContent="Uploading optimized image and thumbnail…";
   const result=await api("/api/cms/images",{method:"POST",body:form});if(uploadToken!==collectionUploadToken)return featuredImageUrl;featuredImageUrl=result.featuredImageUrl;thumbnailImageUrl=result.thumbnailImageUrl||"";featuredPosition={x:50,y:50,zoom:1};
   $("collectionImageFile").value="";$("collectionImagePreview").src=featuredImageUrl;$("collectionImagePreview").classList.remove("hidden");$("collectionEditImage").disabled=false;$("collectionRemoveImage").disabled=false;
-  $("collectionImageStatus").textContent="✓ Image uploaded successfully to the shared media library.";$("collectionImageStatus").style.color="#15803d";syncImagePosition();updateCollectionImagePreview();return featuredImageUrl;
- }catch(error){$("collectionImageStatus").textContent="Upload failed: "+error.message;$("collectionImageStatus").style.color="#b42318";throw error;}finally{bitmap?.close?.();}})();
+  $("collectionImageStatus").textContent="✓ Image and thumbnail uploaded successfully.";$("collectionImageStatus").style.color="#15803d";syncImagePosition();updateCollectionImagePreview();return featuredImageUrl;
+ }catch(error){if(uploadToken===collectionUploadToken){$("collectionImageStatus").textContent="Upload failed: "+error.message;$("collectionImageStatus").style.color="#b42318";}throw error;}})();
  const wrapped=task.finally(()=>{if(collectionUploadPromise===wrapped)collectionUploadPromise=null;});collectionUploadPromise=wrapped;return wrapped;
 }
 async function browseMedia(){
