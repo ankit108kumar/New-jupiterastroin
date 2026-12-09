@@ -65,8 +65,9 @@ if (!workerSource.includes("blog_legacy_migration_items") ||
 }
 
 const generatedPagesSource = fs.readFileSync(path.join(srcDir, "published-pages.js"), "utf8");
+const publishedRendererSource = fs.readFileSync(path.join(srcDir, "published-page-renderer.js"), "utf8");
 if (!workerSource.includes('readGeneratedPage(request,env,"blogs",slug)') ||
-    !workerSource.includes('storeGeneratedPage(env,"blogs",slug,renderBlogPage(published)') ||
+    !workerSource.includes('storeGeneratedPage(env,"blogs",slug,renderBlogPage(published,env,url)') ||
     !workerSource.includes('deleteGeneratedPage(env,"blogs",a.slug)') ||
     !generatedPagesSource.includes('generated-pages/') ||
     !generatedPagesSource.includes('X-JA-Page-Source') ||
@@ -78,7 +79,7 @@ if (!collectionSource.includes("rawBody.length>100000") || !collectionSource.inc
 if (!collectionSource.includes('readGeneratedPage(request,env,"collections",slug)') ||
     !collectionSource.includes('storeGeneratedPage(env,"collections",slug,rendered.html') ||
     !collectionSource.includes('deleteGeneratedPage(env,"collections",entry.slug)') ||
-    !collectionSource.includes('data-ssr-rendered="true"')) {
+    !publishedRendererSource.includes('data-ssr-rendered="true"')) {
   errors.push("published collections: HTML must be generated into R2 at publication/update, served from R2, and safely invalidated");
 }
 const collectionStudioSource = fs.readFileSync(path.join(publicDir, "collections-studio.js"), "utf8");
@@ -135,23 +136,26 @@ if (!studioSource.includes('function loadArticle(id){const a=articles.find(x=>x.
   errors.push("public/blog-studio.html: loading an article must clear any pending image from the previous article");
 }
 const articleCssSource = fs.readFileSync(path.join(publicDir, "blogs/article.css"), "utf8");
-const articleTemplateStart = workerSource.indexOf("function renderBlogPage(a){");
-const articleTemplateEnd = workerSource.indexOf("\\n}\\n\\nasync function seedLegacyBlogs", articleTemplateStart);
-const articleTemplate = workerSource.slice(articleTemplateStart, articleTemplateEnd);
-if (articleTemplateStart < 0 ||
-    !articleTemplate.includes('<link rel="stylesheet" href="/footer.css?v=1">') ||
-    !articleTemplate.includes('class="ja-site-footer"') ||
-    !articleTemplate.includes('class="ja-footer-copy"') ||
-    !articleTemplate.includes('class="ja-footer-links"')) {
-  errors.push("src/worker.js: dynamically generated blog articles must load the shared footer stylesheet and use the shared footer markup");
+const sharedPublishedTemplateSource = fs.readFileSync(path.join(publicDir, "collection-entry.html"), "utf8");
+if (!sharedPublishedTemplateSource.includes('<link rel="stylesheet" href="/footer.css?v=1">') ||
+    !sharedPublishedTemplateSource.includes('class="ja-site-footer"') ||
+    !sharedPublishedTemplateSource.includes('class="ja-footer-copy"') ||
+    !sharedPublishedTemplateSource.includes('class="ja-footer-links"')) {
+  errors.push("shared published-page template must load and use the shared footer");
 }
 const sharedHeaderCssSource = fs.readFileSync(path.join(publicDir, "header.css"), "utf8");
-if (!articleTemplate.includes('<link rel="stylesheet" href="/header.css?v=3">') ||
+if (!sharedPublishedTemplateSource.includes('<link rel="stylesheet" href="/header.css?v=4">') ||
     !sharedHeaderCssSource.includes(".ja-site-header{") ||
     !sharedHeaderCssSource.includes("position:sticky;top:0;z-index:100") ||
     !sharedHeaderCssSource.includes("background:var(--ja-glass)") ||
     !sharedHeaderCssSource.includes("backdrop-filter:blur(18px) saturate(135%)")) {
-  errors.push("src/worker.js and public/header.css: generated article pages must load the canonical translucent sticky header stylesheet");
+  errors.push("shared published-page template and public/header.css must use the canonical translucent sticky header");
+}
+if (!publishedRendererSource.includes('renderPublishedPage("blogs"') ||
+    !publishedRendererSource.includes('renderPublishedPage("collections"') ||
+    !workerSource.includes('renderPublishedPage("blogs",a,env,url)') ||
+    !collectionSource.includes('renderPublishedPage("collections",entry,env,url)')) {
+  errors.push("Blog and Collection pages must use the same server-side HTML renderer");
 }
 if (!sharedHeaderCssSource.includes(".ja-brand{") ||
     !sharedHeaderCssSource.includes(".ja-header-nav{")) {
