@@ -101,7 +101,7 @@ export async function renderPublishedPage(type, record, env, requestUrl) {
   html = html.replace(/<meta name="description" content="[^"]*">/i,'<meta name="description" content="'+escapeHtml(meta.description)+'">');
   html = html.replace(/<link rel="canonical" href="[^"]*">/i,'<link rel="canonical" href="'+escapeHtml(meta.canonical)+'">');
   html = html.replace(/<header class="ja-site-header">([\s\S]*?)<\/header>/i, match =>
-    match.replace(/<a href="[^"]*">Back to Collections<\\/a>/i,'<a href="'+navHref+'">'+navLabel+'</a>')
+    match.replace(/<a href="[^"]*">Back to Collections<\/a>/i,'<a href="'+navHref+'">'+navLabel+'</a>')
   );
   html = html.replace(
     '<article class="article-card" id="collectionArticle"><div class="collection-loading">Loading collection entry…</div></article>',
