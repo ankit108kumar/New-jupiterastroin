@@ -455,6 +455,7 @@ async function blogImageApi(request,env,url){
  if(url.pathname==="/api/cms/images"&&request.method==="POST"){
   let user;try{user=await protectedResearchIdentity(request,env);}catch{return json({ok:false,error:"Unable to validate session."},503);}
   if(!user)return json({ok:false,error:"Please sign in."},401);
+  const contentLength=Number(request.headers.get("Content-Length")||0);if(contentLength>6*1024*1024)return json({ok:false,error:"Processed image upload exceeds the 6 MB request limit."},413);
   const form=await request.formData(),featured=form.get("featured"),thumbnail=form.get("thumbnail");
   const valid=file=>file&&typeof file==="object"&&file.size>0&&file.size<=5*1024*1024&&["image/webp","image/jpeg"].includes(file.type);
   const signatureValid=async file=>{const b=new Uint8Array(await file.slice(0,12).arrayBuffer());return file.type==="image/jpeg"?b[0]===0xff&&b[1]===0xd8&&b[2]===0xff:file.type==="image/webp"?b.length>=12&&String.fromCharCode(...b.slice(0,4))==="RIFF"&&String.fromCharCode(...b.slice(8,12))==="WEBP":false;};
