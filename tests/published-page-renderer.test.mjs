@@ -67,6 +67,19 @@ test("sanitizer to shared renderer to R2 to public response preserves current co
   assert.match(html, /Safe <strong>formatted<\/strong> content\./);
 });
 
+test("Collection content survives sanitizer, shared renderer and R2 delivery", async () => {
+  const bucket=memoryBucket(),storageEnv={BLOG_MEDIA:bucket};
+  const record={slug:"collection-roundtrip",title:"Collection round-trip",summary:"Collection summary",collection_type:"scripture",structured_data:JSON.stringify({scripture:"Bhagavad Gita",verse:"2.47"}),body:sanitizeRichBody(richBody),created_at:now,updated_at:now,published_at:now};
+  const rendered=await renderPublishedPage("collections",record,env,new URL("https://jupiterastro.in/"));
+  await storeGeneratedPage(storageEnv,"collections",record.slug,rendered.html,{updatedAt:record.updated_at});
+  const response=await readGeneratedPage(new Request("https://jupiterastro.in/collections/collection-roundtrip.html"),storageEnv,"collections",record.slug,record.updated_at);
+  assert.equal(response.status,200);
+  const html=await response.text();
+  assert.match(html,/Collection round-trip/);
+  assert.match(html,/Bhagavad Gita/);
+  assert.match(html,/Safe <strong>formatted<\/strong> content\./);
+});
+
 test("stale D1 updated_at or template version prevents serving generated R2 HTML", async () => {
   const bucket = memoryBucket();
   const storageEnv = { BLOG_MEDIA: bucket };
