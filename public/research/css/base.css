@@ -1,0 +1,43 @@
+/* Shared research-page foundation. Scoped to the workspace; no site/auth reset. */
+#researchAppRoot,
+.ja-analysis-scope {
+  min-width: 0;
+  color: var(--ja-color-text);
+  font-family: var(--ja-font-ui);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+#researchAppRoot *,
+.ja-analysis-scope * {
+  box-sizing: border-box;
+}
+#researchAppRoot :where(button, input, select, textarea),
+.ja-analysis-scope :where(button, input, select, textarea) {
+  font: inherit;
+}
+#researchAppRoot :where(button),
+.ja-analysis-scope :where(button) {
+  color: inherit;
+}
+#researchAppRoot :where(button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible),
+.ja-analysis-scope :where(button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible) {
+  outline: 2px solid var(--ja-color-accent);
+  outline-offset: 2px;
+}
+#researchAppRoot :where([hidden]),
+.ja-analysis-scope :where([hidden]) {
+  display: none !important;
+}
+.ja-text-muted { color: var(--ja-color-text-muted) !important; }
+.ja-text-data { font-family: var(--ja-font-data); font-variant-numeric: tabular-nums; }
+.ja-divider { height: 1px; border: 0; background: var(--ja-color-border); }
+@media (prefers-reduced-motion: reduce) {
+  #researchAppRoot *, .ja-analysis-scope * {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}

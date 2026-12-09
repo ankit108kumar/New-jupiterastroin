@@ -1,0 +1,109 @@
+/* Shared reusable components for Kundali analysis pages and popup windows.
+   Feature-specific controls retain their own geometry and interaction logic. */
+.ja-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: var(--ja-control-height-md);
+  padding: 7px 13px;
+  border: 1px solid transparent;
+  border-radius: var(--ja-radius-md);
+  font: 600 13px/1.2 var(--ja-font-ui);
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition: color var(--ja-motion-fast), background var(--ja-motion-fast), border-color var(--ja-motion-fast), box-shadow var(--ja-motion-fast), transform var(--ja-motion-fast);
+}
+.ja-btn:active:not(:disabled) { transform: translateY(1px); }
+.ja-btn:disabled, .ja-btn[aria-disabled="true"] { opacity: .48; cursor: not-allowed; transform: none; }
+.ja-btn--primary { color: #fff; background: var(--ja-color-accent); border-color: var(--ja-color-accent); }
+.ja-btn--primary:hover:not(:disabled) { background: var(--ja-color-accent-hover); border-color: var(--ja-color-accent-hover); }
+.ja-btn--secondary { color: var(--ja-color-text); background: var(--ja-color-surface-muted); border-color: var(--ja-color-border); }
+.ja-btn--secondary:hover:not(:disabled) { background: #E8EEF5; border-color: var(--ja-color-border-strong); }
+.ja-btn--outline { color: var(--ja-color-text); background: var(--ja-color-surface); border-color: var(--ja-color-border-strong); }
+.ja-btn--outline:hover:not(:disabled) { color: var(--ja-color-accent); border-color: var(--ja-color-accent); background: var(--ja-color-accent-soft); }
+.ja-btn--ghost { color: var(--ja-color-text-muted); background: transparent; border-color: transparent; }
+.ja-btn--ghost:hover:not(:disabled) { color: var(--ja-color-accent); background: var(--ja-color-accent-soft); }
+.ja-btn--danger { color: #fff; background: var(--ja-color-danger); border-color: var(--ja-color-danger); }
+.ja-btn--danger:hover:not(:disabled) { filter: brightness(.92); }
+.ja-btn--sm { min-height: var(--ja-control-height-sm); padding: 5px 9px; font-size: 12px; }
+.ja-btn--lg { min-height: var(--ja-control-height-lg); padding: 10px 17px; font-size: 14px; }
+.ja-btn.is-active, .ja-btn[aria-pressed="true"], .ja-btn[aria-current="true"] { color: var(--ja-color-accent); border-color: var(--ja-color-accent); background: var(--ja-color-accent-soft); }
+
+.ja-icon-btn {
+  appearance: none;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--ja-color-border);
+  border-radius: var(--ja-radius-md);
+  color: var(--ja-color-text-muted);
+  background: var(--ja-color-surface);
+  cursor: pointer;
+  transition: color var(--ja-motion-fast), background var(--ja-motion-fast), border-color var(--ja-motion-fast);
+}
+.ja-icon-btn:hover { color: var(--ja-color-accent); border-color: var(--ja-color-border-strong); background: var(--ja-color-accent-soft); }
+.ja-icon-btn svg { width: 17px; height: 17px; }
+
+.ja-field { display: grid; gap: 5px; min-width: 0; }
+.ja-field__label { color: var(--ja-color-text); font-size: 12px; font-weight: 650; }
+.ja-input, .ja-select, .ja-textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--ja-control-height-md);
+  padding: 7px 10px;
+  border: 1px solid var(--ja-color-border-strong);
+  border-radius: var(--ja-radius-md);
+  color: var(--ja-color-text);
+  background: var(--ja-color-surface);
+  font: 400 13px/1.4 var(--ja-font-ui);
+}
+.ja-textarea { min-height: 84px; resize: vertical; }
+.ja-input::placeholder, .ja-textarea::placeholder { color: #94A3B8; }
+.ja-input:focus, .ja-select:focus, .ja-textarea:focus { border-color: var(--ja-color-accent); box-shadow: var(--ja-focus-ring); outline: 0; }
+
+.ja-card, .ja-panel {
+  min-width: 0;
+  border: 1px solid var(--ja-color-border);
+  border-radius: var(--ja-radius-lg);
+  background: var(--ja-color-surface);
+  box-shadow: var(--ja-shadow-sm);
+}
+.ja-card { padding: var(--ja-space-4); }
+.ja-panel { padding: var(--ja-space-3); }
+
+.ja-tabs { display: flex; align-items: center; gap: 4px; min-width: 0; border-bottom: 1px solid var(--ja-color-border); }
+.ja-tab {
+  appearance: none;
+  min-height: 36px;
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 6px 6px 0 0;
+  color: var(--ja-color-text-muted);
+  background: transparent;
+  font: 600 12px/1.2 var(--ja-font-ui);
+  cursor: pointer;
+}
+.ja-tab:hover { color: var(--ja-color-text); background: var(--ja-color-surface-muted); }
+.ja-tab[aria-selected="true"], .ja-tab.is-active { color: var(--ja-color-accent); border-bottom-color: var(--ja-color-accent); }
+
+.ja-table-wrap { width: 100%; min-width: 0; overflow: auto; border: 1px solid var(--ja-color-border); border-radius: var(--ja-radius-lg); background: var(--ja-color-surface); }
+.ja-table { width: 100%; border-collapse: separate; border-spacing: 0; color: var(--ja-color-text); font-size: 12px; }
+.ja-table th { position: sticky; top: 0; z-index: 1; padding: 9px 10px; border-bottom: 1px solid var(--ja-color-border-strong); color: var(--ja-color-text); background: var(--ja-color-surface-muted); font-weight: 700; text-align: left; }
+.ja-table td { padding: 8px 10px; border-bottom: 1px solid var(--ja-color-border); vertical-align: middle; }
+.ja-table tbody tr:last-child td { border-bottom: 0; }
+.ja-table tbody tr:hover { background: rgba(234, 88, 12, .045); }
+
+.ja-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border: 1px solid var(--ja-color-border); border-radius: var(--ja-radius-pill); color: var(--ja-color-text-muted); background: var(--ja-color-surface-muted); font-size: 10px; font-weight: 700; line-height: 1.3; }
+.ja-badge--success { color: var(--ja-color-success); border-color: rgba(5,150,105,.25); background: var(--ja-color-success-soft); }
+.ja-badge--warning { color: var(--ja-color-warning); border-color: rgba(217,119,6,.25); background: var(--ja-color-warning-soft); }
+.ja-badge--danger { color: var(--ja-color-danger); border-color: rgba(220,38,38,.25); background: var(--ja-color-danger-soft); }
+.ja-badge--info { color: var(--ja-color-info); border-color: rgba(37,99,235,.22); background: var(--ja-color-info-soft); }
