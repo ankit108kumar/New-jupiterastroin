@@ -86,6 +86,12 @@ export async function deleteGeneratedPage(env, type, slug) {
   const bucket = env && env.BLOG_MEDIA;
   if (!bucket || typeof bucket.delete !== "function") return false;
   await bucket.delete(generatedPageKey(type, slug));
+  try {
+    const cache = typeof caches !== "undefined" && caches.default;
+    if (cache) await cache.delete(new Request("https://jupiterastro.in/" + type + "/" + slug + ".html", { method: "GET" }));
+  } catch (error) {
+    console.warn("Deleted page edge-cache invalidation failed", type, slug, error);
+  }
   return true;
 }
 
