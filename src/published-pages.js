@@ -95,6 +95,21 @@ export async function deleteGeneratedPage(env, type, slug) {
   return true;
 }
 
+// Clear the anonymous listing cache immediately after a CMS record mutation.
+export async function invalidatePublicListingCache(env, type) {
+  const kind = String(type || "");
+  if (kind !== "blogs" && kind !== "collections") return false;
+  try {
+    const cache = typeof caches !== "undefined" && caches.default;
+    if (!cache) return false;
+    await cache.delete(new Request("https://jupiterastro.in/api/" + kind, { method: "GET" }));
+    return true;
+  } catch (error) {
+    console.warn("Public listing cache invalidation failed", kind, error);
+    return false;
+  }
+}
+
 
 export async function ensurePublicationQueue(db) {
   if (!db) throw new Error("D1 database is required for the publication retry queue.");
