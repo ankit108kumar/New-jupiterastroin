@@ -143,11 +143,12 @@ async function buildCollectionPageHtml(entry,env,url) {
 export async function collectionPageRoute(request,env,url) {
   return cachedPublicPage(request,async()=>{
     const slug=decodeURIComponent(url.pathname.slice("/collections/".length).replace(/\.html$/,""));
-    const renderStartedAt=Date.now();const db=env.VISITOR_DB;if(!db)return null;
+    const renderStartedAt=Date.now();
+    // A versioned R2 artifact is written only after successful publication. Serve it before D1 on a cold edge.
+    try{const generated=await readGeneratedPage(request,env,"collections",slug);if(generated)return generated;}catch(error){console.error("Generated collection HTML read failed; checking D1",slug,error);}
+    const db=env.VISITOR_DB;if(!db)return null;
     const entry=await db.prepare("SELECT * FROM collection_entries WHERE slug=? AND status='published'").bind(slug).first();
     if(!entry)return new Response("Collection entry not found.",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
-    let generated=null;try{generated=await readGeneratedPage(request,env,"collections",slug,entry.updated_at);}catch(error){console.error("Generated collection HTML read failed; using D1 renderer",slug,error);}
-    if(generated)return generated;
     const rendered=await buildCollectionPageHtml(entry,env,url,request.headers);
     if(!rendered)return new Response("Collection page template is unavailable.",{status:503,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
     try{await storeGeneratedPage(env,"collections",slug,rendered.html,{updatedAt:entry.updated_at});}catch(error){console.error("Legacy collection HTML backfill failed",slug,error);}
