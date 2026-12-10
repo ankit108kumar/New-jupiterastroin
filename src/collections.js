@@ -16,6 +16,10 @@ export async function ensureCollectionSchema(db) {
     await db.prepare("CREATE TABLE IF NOT EXISTS collection_seed_state (seed_key TEXT PRIMARY KEY, seeded_at TEXT NOT NULL)").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS collection_entry_revisions (id INTEGER PRIMARY KEY AUTOINCREMENT,entry_id INTEGER NOT NULL,title TEXT NOT NULL,summary TEXT NOT NULL,body TEXT NOT NULL,structured_data TEXT NOT NULL,author TEXT NOT NULL,seo_title TEXT NOT NULL,seo_description TEXT NOT NULL,seo_keywords TEXT NOT NULL,actor_email TEXT NOT NULL,created_at TEXT NOT NULL)").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS cms_audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT,entity_type TEXT NOT NULL,entity_id INTEGER NOT NULL,action TEXT NOT NULL,actor_email TEXT NOT NULL,previous_status TEXT,current_status TEXT,created_at TEXT NOT NULL,summary TEXT NOT NULL DEFAULT '')").run();
+    // Cover public listing order and both editor/contributor queue access paths.
+    await db.prepare("CREATE INDEX IF NOT EXISTS idx_collection_entries_public_order ON collection_entries(status,published_at,created_at)").run();
+    await db.prepare("CREATE INDEX IF NOT EXISTS idx_collection_entries_editor_queue ON collection_entries(status,updated_at)").run();
+    await db.prepare("CREATE INDEX IF NOT EXISTS idx_collection_entries_owner_queue ON collection_entries(created_by_email,updated_at)").run();
   })().catch(error => { ready = null; throw error; });
   await ready;
 }
@@ -71,7 +75,7 @@ export async function collectionsApi(request,env,url,auth,cleanupMedia) {
     return cachedPublicResponse(request,env,async()=>{
       const r=await db.prepare("SELECT id,slug,title,collection_type,summary,structured_data,author,status,created_at,updated_at,published_at,featured_image_url,thumbnail_image_url,featured_image_position,image_alt FROM collection_entries WHERE status='published' ORDER BY published_at DESC,created_at DESC").all();
       return reply({ok:true,entries:r.results||[]});
-    },15);
+    },120);
   }
   if(p.startsWith("/api/collections/")&&m==="GET"){const slug=decodeURIComponent(p.slice("/api/collections/".length));const a=await db.prepare("SELECT * FROM collection_entries WHERE slug=? AND status='published'").bind(slug).first();return a?withPublicEtag(request,reply({ok:true,entry:{...a,body:sanitizeCollectionRichBody(a.body)}},200,{"Cache-Control":PUBLIC_REVALIDATION})):reply({ok:false,error:"Collection entry not found."},404);}
   // Collection schema upgrades and sample seeding run in scheduled maintenance,
