@@ -20,6 +20,21 @@ test("preserves rich academic formatting and horizontal rules", () => {
   }
 });
 
+test("counts visible text rather than rich HTML markup", () => {
+  const phrase = "हिंदी English ";
+  const formatted = Array.from({ length: 6000 }, () => '<span style="color:#123456">' + phrase + "</span>").join("");
+  const output = sanitizeRichBody(prefix + "<p>" + formatted + "</p>");
+  assert.ok(output.startsWith(prefix));
+  assert.ok(output.length > 100000, "formatted HTML should be allowed when visible text is within the limit");
+  assert.ok(output.includes("हिंदी English"));
+});
+
+test("rejects rich content whose visible text exceeds the limit", () => {
+  const phrase = "हिंदी English ";
+  const formatted = Array.from({ length: 8000 }, () => '<span style="color:#123456">' + phrase + "</span>").join("");
+  assert.equal(sanitizeRichBody(prefix + "<p>" + formatted + "</p>"), "");
+});
+
 test("removes executable markup and unsafe attributes while retaining text", () => {
   const input = prefix + '<p onclick="alert(1)">Safe <script>alert(2)</script><img src=x onerror=alert(3)> text</p><a href="javascript:alert(4)">link</a>';
   const output = sanitizeRichBody(input);
