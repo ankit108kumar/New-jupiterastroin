@@ -2,7 +2,7 @@ import { processCmsImage, createCmsThumbnail, showCmsToast } from "./cms-image-p
 import { renderMarkdownSource } from "./rich-content.js";
 import { serializeRichBody, deserializeRichBody, serializeRichNode } from "./rich-content-core.js?v=2";
 import { JA_RICH_PREFIX } from "./rich-content-spec.js";
-import { installRichContentEnhancements, recordRichEditorChange, resetRichEditorHistory, scaleRichEditorFontSize } from "./rich-content-actions.js?v=4";
+import { installRichContentEnhancements, recordRichEditorChange, resetRichEditorHistory, scaleRichEditorFontSize } from "./rich-content-actions.js?v=5";
 import { createCmsStudioApi } from "./cms-studio-api.js";
 const COLLECTION_RICH_PREFIX=JA_RICH_PREFIX;
 const $=id=>document.getElementById(id);
