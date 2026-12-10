@@ -1,6 +1,6 @@
 import { processCmsImage, createCmsThumbnail, showCmsToast } from "./cms-image-processing.js";
 import { renderMarkdownSource } from "./rich-content.js";
-import { serializeRichBody, deserializeRichBody, serializeRichNode } from "./rich-content-core.js";
+import { serializeRichBody, deserializeRichBody, serializeRichNode } from "./rich-content-core.js?v=2";
 import { JA_RICH_PREFIX } from "./rich-content-spec.js";
 import { installRichContentEnhancements, recordRichEditorChange, resetRichEditorHistory, scaleRichEditorFontSize } from "./rich-content-actions.js?v=4";
 import { createCmsStudioApi } from "./cms-studio-api.js";
