@@ -147,7 +147,7 @@ export async function markPublicationRetryFailed(db,job,error) {
 
 // Short-lived edge cache for anonymous public listing JSON. This avoids repeat
 // D1 reads without caching authenticated CMS responses or hashing every body.
-export async function cachedPublicResponse(request, env, buildResponse, ttlSeconds = 15) {
+export async function cachedPublicResponse(request, env, buildResponse, ttlSeconds = 120) {
   if (!request || request.method !== "GET") return buildResponse();
   const cache = typeof caches !== "undefined" && caches.default;
   const url = new URL(request.url);
@@ -157,6 +157,7 @@ export async function cachedPublicResponse(request, env, buildResponse, ttlSecon
       const hit = await cache.match(key);
       if (hit) {
         const headers = new Headers(hit.headers);
+        headers.set("Cache-Control", "public, max-age=0, must-revalidate");
         headers.set("X-JA-Listing-Cache", "HIT");
         return new Response(hit.body, { status: hit.status, statusText: hit.statusText, headers });
       }
@@ -167,18 +168,21 @@ export async function cachedPublicResponse(request, env, buildResponse, ttlSecon
   const response = await buildResponse();
   if (response.status !== 200 || !cache) return response;
   const headers = new Headers(response.headers);
-  headers.set("Cache-Control", "public, max-age=" + Math.max(1, Number(ttlSeconds) || 15));
-  headers.set("X-JA-Listing-Cache", "MISS");
-  const cached = new Response(response.clone().body, { status: response.status, statusText: response.statusText, headers });
+  const cacheHeaders = new Headers(headers);
+  cacheHeaders.set("Cache-Control", "public, max-age=" + Math.max(1, Number(ttlSeconds) || 120));
+  cacheHeaders.set("X-JA-Listing-Cache", "STORED");
+  const cached = new Response(response.clone().body, { status: response.status, statusText: response.statusText, headers: cacheHeaders });
   try { await cache.put(key, cached); }
   catch (error) { console.warn("Public listing cache write failed", error); }
+  headers.set("Cache-Control", "public, max-age=0, must-revalidate");
+  headers.set("X-JA-Listing-Cache", "MISS");
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
 
 // Short-lived Cloudflare edge cache for anonymous published HTML. Browser
 // clients revalidate while repeat visits in the same colo avoid D1/R2 work.
-export async function cachedPublicPage(request, buildResponse, ttlSeconds = 45) {
+export async function cachedPublicPage(request, buildResponse, ttlSeconds = 900) {
   if (!request || request.method !== "GET") return buildResponse();
   const cache = typeof caches !== "undefined" && caches.default;
   if (!cache) return buildResponse();
@@ -204,7 +208,7 @@ export async function cachedPublicPage(request, buildResponse, ttlSeconds = 45) 
   const response = await buildResponse();
   if (!response || response.status !== 200 || !response.headers.get("Content-Type")?.toLowerCase().includes("text/html") || response.headers.has("Set-Cookie")) return response;
   const storedHeaders = new Headers(response.headers);
-  storedHeaders.set("Cache-Control", "public, max-age=" + Math.max(1, Number(ttlSeconds) || 45));
+  storedHeaders.set("Cache-Control", "public, max-age=" + Math.max(1, Number(ttlSeconds) || 900));
   storedHeaders.set("X-JA-Page-Cache", "STORED");
   try {
     await cache.put(key, new Response(response.clone().body, { status: response.status, statusText: response.statusText, headers: storedHeaders }));
