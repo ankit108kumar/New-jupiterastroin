@@ -1,7 +1,7 @@
 import { ensureCollectionSchema, seedCollectionSamples, collectionsApi, collectionPageRoute } from "./collections.js";
 import { logVisitorEvent, visitorAnalyticsApi } from "./visitor-analytics.js";
 import { sanitizeRichBody as sanitizeJaRichBody, renderMarkdownBody } from "./rich-content.js";
-import { readGeneratedPage, storeGeneratedPage, deleteGeneratedPage, enqueuePublicationRetry, removePublicationRetry, duePublicationRetries, markPublicationRetryProcessing, markPublicationRetryFailed, cachedPublicResponse } from "./published-pages.js";
+import { readGeneratedPage, storeGeneratedPage, deleteGeneratedPage, enqueuePublicationRetry, removePublicationRetry, duePublicationRetries, markPublicationRetryProcessing, markPublicationRetryFailed, cachedPublicResponse, cachedPublicPage } from "./published-pages.js";
 import { renderPublishedPage } from "./published-page-renderer.js";
 import { parseLegacyBlogHtml } from "./legacy-blog-migration.js";
 const JA_RICH_PREFIX="JA-RICH-1:";
@@ -41,7 +41,7 @@ async function isResearchEmailAuthorized(email){
       headers:{Accept:"application/javascript, text/javascript, application/json"},
       cache:"no-store",
       redirect:"follow",
-      signal:AbortSignal.timeout(30000)
+      signal:AbortSignal.timeout(8000)
     });
   }catch(error){
     console.error("JA_AUTH_SHEET_FETCH_FAILED",{
@@ -79,7 +79,7 @@ async function isResearchEmailAuthorized(email){
     });
     throw new Error("Google Sheet authorization service did not confirm access.");
   }
-  authAllowlistCache.set(normalized,{authorized:result.authorized,expiresAt:Date.now()+60000});
+  authAllowlistCache.set(normalized,{authorized:result.authorized,expiresAt:Date.now()+300000});
   return result.authorized;
 }
 const json = (data, status=200, headers={}) => new Response(JSON.stringify(data), {status, headers:{...JSON_HEADERS,...headers}});
@@ -689,14 +689,16 @@ async function blogSeoEndpoint(request,env,url){
 }
 
 async function cmsPublishedPage(request,env,url){
- const slug=decodeURIComponent(url.pathname.slice(7).replace(/\.html$/,""));const renderStartedAt=Date.now();const db=env.VISITOR_DB;if(!db)return null;
- const a=await db.prepare("SELECT * FROM blog_articles WHERE slug=?").bind(slug).first();
- if(a&&a.status!=="published")return new Response("Article not found.",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
- let generated=null;if(a){try{generated=await readGeneratedPage(request,env,"blogs",slug,a.updated_at);}catch(error){console.error("Generated blog HTML read failed; using D1 renderer",slug,error);}}if(generated)return generated;
- if(a){const html=await renderBlogPage(a,env,url);try{await storeGeneratedPage(env,"blogs",slug,html,{updatedAt:a.updated_at});}catch(error){console.error("Legacy blog HTML backfill failed",slug,error);}return withPublicEtag(request,new Response(html,{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":PUBLIC_REVALIDATION,"X-JA-Page-Source":"worker-render","Server-Timing":"d1-render;dur="+Math.max(0,Date.now()-renderStartedAt)}}));}
- const retired=await db.prepare("SELECT slug FROM blog_slug_tombstones WHERE slug=?").bind(slug).first();if(retired)return new Response("Article not found.",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
- const legacy=await env.ASSETS.fetch(new Request(url.toString(),{method:"GET",headers:request.headers}));
- return legacy.ok?legacy:new Response("Article not found.",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
+ return cachedPublicPage(request,async()=>{
+  const slug=decodeURIComponent(url.pathname.slice(7).replace(/\\.html$/,""));const renderStartedAt=Date.now();const db=env.VISITOR_DB;if(!db)return null;
+  const a=await db.prepare("SELECT * FROM blog_articles WHERE slug=?").bind(slug).first();
+  if(a&&a.status!=="published")return new Response("Article not found.",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
+  let generated=null;if(a){try{generated=await readGeneratedPage(request,env,"blogs",slug,a.updated_at);}catch(error){console.error("Generated blog HTML read failed; using D1 renderer",slug,error);}}if(generated)return generated;
+  if(a){const html=await renderBlogPage(a,env,url);try{await storeGeneratedPage(env,"blogs",slug,html,{updatedAt:a.updated_at});}catch(error){console.error("Legacy blog HTML backfill failed",slug,error);}return withPublicEtag(request,new Response(html,{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":PUBLIC_REVALIDATION,"X-JA-Page-Source":"worker-render","Server-Timing":"d1-render;dur="+Math.max(0,Date.now()-renderStartedAt)}}));}
+  const retired=await db.prepare("SELECT slug FROM blog_slug_tombstones WHERE slug=?").bind(slug).first();if(retired)return new Response("Article not found.",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
+  const legacy=await env.ASSETS.fetch(new Request(url.toString(),{method:"GET",headers:request.headers}));
+  return legacy.ok?legacy:new Response("Article not found.",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
+ });
 }
 
 async function processPublicationRetries(env) {
