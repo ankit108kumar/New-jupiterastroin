@@ -116,13 +116,18 @@ if (!generatedPagesSource.includes("export async function cachedPublicPage") ||
 }
 
 const publishedRendererSource = fs.readFileSync(path.join(srcDir, "published-page-renderer.js"), "utf8");
+const publishedRelatedCssSource = fs.readFileSync(path.join(publicDir, "blogs/article.css"), "utf8");
 if (!publishedRendererSource.includes("async function loadRelatedRecords") ||
-    !publishedRendererSource.includes("LIMIT 3") ||
+    !publishedRendererSource.includes("LIMIT 5") ||
     !publishedRendererSource.includes("renderRelatedSection(type,relatedRecords)") ||
-    !publishedRendererSource.includes('class="related-content-grid"') ||
-    !fs.readFileSync(path.join(srcDir, "published-pages.js"), "utf8").includes('GENERATED_PAGE_TEMPLATE_VERSION = "9"') ||
-    !fs.readFileSync(path.join(publicDir, "blogs/article.css"), "utf8").includes(".related-content-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))")) {
-  errors.push("published Blog and Collection pages must render three related-content cards and invalidate older generated HTML");
+    !publishedRendererSource.includes('class="related-content-track"') ||
+    !publishedRendererSource.includes('class="related-card related-card-all"') ||
+    publishedRendererSource.includes("article-bottom") ||
+    !fs.readFileSync(path.join(srcDir, "published-pages.js"), "utf8").includes('GENERATED_PAGE_TEMPLATE_VERSION = "10"') ||
+    !publishedRelatedCssSource.includes(".related-content-track{display:flex") ||
+    !publishedRelatedCssSource.includes("scroll-snap-type:x mandatory") ||
+    !fs.readFileSync(path.join(publicDir, "collection-entry.html"), "utf8").includes("blogs/article.css?v=7")) {
+  errors.push("published Blog and Collection pages must use the six-card horizontal related-content carousel and invalidate older generated HTML");
 }
 
 if (!workerSource.includes('readGeneratedPage(request,env,"blogs",slug,a.updated_at)') ||
