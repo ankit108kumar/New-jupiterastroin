@@ -12,8 +12,8 @@ function restoreEditorSelection(editor,snapshot){
  if(!snapshot)return;const resolve=path=>path?.reduce((node,index)=>node?.childNodes?.[index]||null,editor)||editor;
  try{const start=resolve(snapshot.start),end=resolve(snapshot.end),range=document.createRange(),offset=(node,value)=>Math.min(value,node.nodeType===3?node.length:node.childNodes.length);range.setStart(start,offset(start,snapshot.startOffset));range.setEnd(end,offset(end,snapshot.endOffset));const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);}catch{}
 }
-function editorState(editor){return {html:editor.innerHTML,style:editor.getAttribute("style"),lang:editor.getAttribute("lang"),selection:selectionSnapshot(editor)};}
-function sameEditorState(a,b){return a.html===b.html&&a.style===b.style&&a.lang===b.lang;}
+function editorState(editor){return {html:editor.innerHTML,style:editor.getAttribute("style"),lang:editor.getAttribute("lang"),whitespace:editor.classList.contains("ja-show-whitespace"),selection:selectionSnapshot(editor)};}
+function sameEditorState(a,b){return a.html===b.html&&a.style===b.style&&a.lang===b.lang&&a.whitespace===b.whitespace;}
 export function resetRichEditorHistory(editor){
  if(!editor)return;const state=editorState(editor),existing=editorHistories.get(editor);if(existing){existing.undo.length=0;existing.redo.length=0;existing.current=state;existing.restoring=false;}else editorHistories.set(editor,{undo:[],redo:[],current:state,restoring:false});
 }
@@ -22,7 +22,7 @@ export function recordRichEditorChange(editor){
 }
 export function installRichEditorHistory(editor,onChange){
  if(!editor||editor.dataset.jaHistoryInstalled==="1")return;editor.dataset.jaHistoryInstalled="1";resetRichEditorHistory(editor);const history=editorHistories.get(editor);
- const apply=state=>{history.restoring=true;try{editor.innerHTML=state.html;if(state.style===null)editor.removeAttribute("style");else editor.setAttribute("style",state.style);if(state.lang===null)editor.removeAttribute("lang");else editor.setAttribute("lang",state.lang);history.current=state;editor.focus();restoreEditorSelection(editor,state.selection);onChange?.();}finally{history.restoring=false;}};
+ const apply=state=>{history.restoring=true;try{editor.innerHTML=state.html;if(state.style===null)editor.removeAttribute("style");else editor.setAttribute("style",state.style);if(state.lang===null)editor.removeAttribute("lang");else editor.setAttribute("lang",state.lang);editor.classList.toggle("ja-show-whitespace",!!state.whitespace);const whitespaceButton=document.getElementById(editor.id==="bodyEditor"?"toggleBlogWhitespace":editor.id==="collectionBodyEditor"?"toggleCollectionWhitespace":"");if(whitespaceButton){whitespaceButton.setAttribute("aria-pressed",String(!!state.whitespace));whitespaceButton.textContent=state.whitespace?"¶ Hide marks":"¶";whitespaceButton.title=state.whitespace?"Hide non-printing characters":"Show non-printing characters";whitespaceButton.setAttribute("aria-label",whitespaceButton.title);}history.current=state;editor.focus();restoreEditorSelection(editor,state.selection);onChange?.();}finally{history.restoring=false;}};
  const undo=()=>{if(!history.undo.length)return;history.redo.push(editorState(editor));apply(history.undo.pop());};
  const redo=()=>{if(!history.redo.length)return;history.undo.push(editorState(editor));apply(history.redo.pop());};
  editor.addEventListener("keydown",event=>{if(!(event.ctrlKey||event.metaKey)||event.altKey)return;const key=event.key.toLowerCase();if(key==="z"||key==="y"){event.preventDefault();event.stopImmediatePropagation();if(key==="y"||event.shiftKey)redo();else undo();}},true);
