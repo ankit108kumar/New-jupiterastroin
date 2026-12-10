@@ -83,6 +83,14 @@ if (!blogApiSource.includes('if(m!=="GET")await ensureBlogSchema(db);') ||
     sitemapSource.includes("seedCollectionSamples")) {
   errors.push("interactive CMS APIs and public sitemap must not perform schema provisioning or legacy/sample seeding");
 }
+const blogPageRouteSource = workerSource.slice(workerSource.indexOf("async function cmsPublishedPage"), workerSource.indexOf("async function processPublicationRetries"));
+const collectionPageRouteSource = collectionSource.slice(collectionSource.indexOf("export async function collectionPageRoute"));
+if (blogPageRouteSource.indexOf("readGeneratedPage(request,env,\"blogs\",slug)") < 0 || blogPageRouteSource.indexOf("readGeneratedPage(request,env,\"blogs\",slug)") > blogPageRouteSource.indexOf("SELECT * FROM blog_articles") ||
+    collectionPageRouteSource.indexOf("readGeneratedPage(request,env,\"collections\",slug)") < 0 || collectionPageRouteSource.indexOf("readGeneratedPage(request,env,\"collections\",slug)") > collectionPageRouteSource.indexOf("SELECT * FROM collection_entries") ||
+    !generatedPagesSource.includes('publicationState: "published"')) {
+  errors.push("Published HTML cold-cache reads must check versioned R2 artifacts before querying D1");
+}
+
 if (!workerSource.includes("idx_blog_articles_public_order_v2") ||
     !workerSource.includes("idx_blog_articles_editor_queue_order") ||
     !collectionSource.includes("idx_collection_entries_public_order_v2") ||
