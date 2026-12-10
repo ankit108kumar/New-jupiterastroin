@@ -74,7 +74,8 @@ export async function collectionsApi(request,env,url,auth,cleanupMedia) {
     },15);
   }
   if(p.startsWith("/api/collections/")&&m==="GET"){const slug=decodeURIComponent(p.slice("/api/collections/".length));const a=await db.prepare("SELECT * FROM collection_entries WHERE slug=? AND status='published'").bind(slug).first();return a?withPublicEtag(request,reply({ok:true,entry:{...a,body:sanitizeCollectionRichBody(a.body)}},200,{"Cache-Control":PUBLIC_REVALIDATION})):reply({ok:false,error:"Collection entry not found."},404);}
-  await ensureCollectionSchema(db);await seedCollectionSamples(db);
+  // Collection schema upgrades and sample seeding run in scheduled maintenance,
+  // never while an editor is waiting for the queue to load.
   if(!p.startsWith("/api/cms/collections"))return reply({ok:false,error:"Not found."},404);
   let user;try{user=await auth.protectedResearchIdentity(request,env);}catch(e){console.error("Collections session validation failed",e);return reply({ok:false,error:"Unable to validate your Jupiter Astro session."},503);}
   if(!user)return reply({ok:false,error:"Your Jupiter Astro session has expired. Please sign in again."},401);
