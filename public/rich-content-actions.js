@@ -55,24 +55,66 @@ export function restoreRichEditorSelection(bookmark){
   return true;
  }catch(error){start.remove();end?.remove();console.error("Could not restore editor selection.",error);return false;}
 }
-export function replaceRichEditorSelection(editor,node){
+export function replaceRichEditorSelection(editor,node,{preserveSelection=false}={}){
+ if(!editor||!node||(node.nodeType===11&&!node.firstChild))return false;
  const bookmark=saveRichEditorSelection(editor);
- if(!bookmark){editor.append(node);editor.focus();return false;}
- const range=document.createRange(),backupRange=document.createRange();
- range.setStartAfter(bookmark.start);if(bookmark.end)range.setEndBefore(bookmark.end);else range.collapse(true);
- backupRange.setStartAfter(bookmark.start);if(bookmark.end)backupRange.setEndBefore(bookmark.end);else backupRange.collapse(true);
- const backup=backupRange.cloneContents(),lastNode=node.nodeType===11?node.lastChild:node;
+ // Never append to an arbitrary location when the user's selection cannot be recovered.
+ if(!bookmark)return false;
+ const firstNode=node.nodeType===11?node.firstChild:node;
+ const lastNode=node.nodeType===11?node.lastChild:node;
+ if(!firstNode||!lastNode){bookmark.start.remove();bookmark.end?.remove();return false;}
+ let range,backup;
  try{
-  range.deleteContents();range.insertNode(node);bookmark.start.remove();bookmark.end?.remove();
-  if(lastNode?.isConnected){const caret=document.createRange();caret.setStartAfter(lastNode);caret.collapse(true);const selection=window.getSelection();selection?.removeAllRanges();selection?.addRange(caret);}
-  editor.focus();return true;
+  range=document.createRange();range.setStartAfter(bookmark.start);
+  if(bookmark.end)range.setEndBefore(bookmark.end);else range.collapse(true);
+  backup=range.cloneContents();
+  range.deleteContents();range.insertNode(node);
  }catch(error){
-  try{const recovery=document.createRange();recovery.setStartAfter(bookmark.start);if(bookmark.end)recovery.setEndBefore(bookmark.end);else recovery.collapse(true);recovery.deleteContents();recovery.insertNode(backup);restoreRichEditorSelection(bookmark);}
-  catch(restoreError){bookmark.start.remove();bookmark.end?.remove();console.error("Could not restore content after editor insertion failed.",restoreError);}
-  console.error("Rich editor replacement failed; original content recovery was attempted.",error);return false;
+  try{
+   const recovery=document.createRange();recovery.setStartAfter(bookmark.start);
+   if(bookmark.end)recovery.setEndBefore(bookmark.end);else recovery.collapse(true);
+   recovery.deleteContents();if(backup?.childNodes.length)recovery.insertNode(backup);
+   restoreRichEditorSelection(bookmark);
+  }catch(restoreError){
+   bookmark.start.remove();bookmark.end?.remove();
+   console.error("Could not restore content after editor insertion failed.",restoreError);
+  }
+  console.error("Rich editor replacement failed; original content recovery was attempted.",error);
+  return false;
  }
+ bookmark.start.remove();bookmark.end?.remove();
+ const selection=window.getSelection();
+ try{
+  const caret=document.createRange();
+  if(preserveSelection){
+   caret.setStartBefore(firstNode);caret.setEndAfter(lastNode);
+  }else{
+   caret.setStartAfter(lastNode);caret.collapse(true);
+  }
+  selection?.removeAllRanges();selection?.addRange(caret);
+ }catch(error){console.error("Inserted editor content, but could not update its selection.",error);}
+ editor.focus();
+ return true;
 }
 function replaceSelection(editor,node){replaceRichEditorSelection(editor,node);}
+function applyRichEditorInlineStyle(editor,property,value,onChange){
+ const allowed={fontFamily:"fontFamily",color:"color",backgroundColor:"backgroundColor"};
+ const styleProperty=allowed[property];
+ const range=selectionRange(editor);
+ if(!styleProperty||!range||range.collapsed||!String(value||"").trim())return false;
+ const fragment=range.cloneContents(),walker=document.createTreeWalker(fragment,NodeFilter.SHOW_TEXT),textNodes=[];
+ while(walker.nextNode())textNodes.push(walker.currentNode);
+ let changed=false;
+ for(const textNode of textNodes){
+  if(!textNode.nodeValue)continue;
+  const span=document.createElement("span");span.style[styleProperty]=value;
+  textNode.parentNode.replaceChild(span,textNode);span.append(textNode);changed=true;
+ }
+ if(!changed)return false;
+ const inserted=replaceRichEditorSelection(editor,fragment,{preserveSelection:true});
+ if(inserted)onChange?.();
+ return inserted;
+}
 function wrapSelection(editor,tag,attrs={}){
  const range=selectionRange(editor),wrapper=$(tag,attrs);
  if(range&&!range.collapsed){wrapper.append(range.cloneContents());replaceRichEditorSelection(editor,wrapper);}
@@ -86,7 +128,7 @@ function applyRichEditorFontSize(editor,size,onChange){
  let last=null;
  for(const node of nodes){if(!node.nodeValue)continue;const span=document.createElement("span");span.style.fontSize=size+"px";node.parentNode.replaceChild(span,node);span.append(node);last=span;}
  if(!last)return false;
- const inserted=replaceRichEditorSelection(editor,fragment);if(inserted)onChange?.();return inserted;
+ const inserted=replaceRichEditorSelection(editor,fragment,{preserveSelection:true});if(inserted)onChange?.();return inserted;
 }
 function wrapCallout(editor,kind){const range=selectionRange(editor);let node=range?.startContainer;if(node?.nodeType===3)node=node.parentElement;const block=node?.closest("p");if(block&&editor.contains(block)){const box=$("blockquote",{"data-ja-callout":kind});while(block.firstChild)box.append(block.firstChild);block.replaceWith(box);editor.focus();return;}wrapSelection(editor,"blockquote",{"data-ja-callout":kind});}
 
@@ -248,7 +290,7 @@ export function installRichContentEnhancements(editor,onChange){
  addButton(toolbar,"▤","Callout box",()=>{const kind=(prompt("Callout type: note, important, or warning","note")||"").toLowerCase();if(!["note","important","warning"].includes(kind))return;wrapCallout(editor,kind);onChange();});
  addButton(toolbar,"▣","Collapsible section",()=>{const heading=prompt("Section heading:","Read more");if(!heading?.trim())return;const details=$("details"),summary=$("summary");summary.textContent=heading.trim();details.append(summary);const range=selectionRange(editor);if(range&&!range.collapsed)details.append(range.cloneContents());else{const p=$("p");p.append(document.createElement("br"));details.append(p);}replaceSelection(editor,details);onChange();});
  addButton(toolbar,"¶","Expandable references",()=>{let details=editor.querySelector("details[data-ja-references]"),list=details?.querySelector("ol[data-ja-footnotes]");if(!details){details=$("details",{"data-ja-references":"1"});const summary=$("summary");summary.textContent="References & source notes";list=$("ol",{"data-ja-footnotes":"1"});details.append(summary,list);editor.append(details);}const note=prompt("Add a reference or source note:");if(!note?.trim())return;const item=$("li");item.textContent=note.trim();list.append(item);onChange();});
- addButton(toolbar,"¹","Insert numbered footnote",()=>{const note=prompt("Footnote or reference text:");if(!note?.trim())return;let details=editor.querySelector("details[data-ja-references]"),list=details?.querySelector("ol[data-ja-footnotes]");if(!details){details=$("details",{"data-ja-references":"1"});const summary=$("summary");summary.textContent="References & footnotes";list=$("ol",{"data-ja-footnotes":"1"});details.append(summary,list);editor.append(details);}if(!list){list=$("ol",{"data-ja-footnotes":"1"});details.append(list);}const number=list.querySelectorAll("li[data-ja-footnote]").length+1,id="ja-fn-"+number,refId=id+"-ref",sup=$("sup"),link=$("a",{href:"#"+id,id:refId});link.textContent=String(number);sup.append(link);replaceSelection(editor,sup);const item=$("li",{id,"data-ja-footnote":"1"});item.append(document.createTextNode(note.trim()+" "));const back=$("a",{href:"#"+refId,"aria-label":"Return to footnote reference"});back.textContent="↩";item.append(back);list.append(item);details.open=false;onChange();});
+ addButton(toolbar,"¹","Insert numbered footnote",()=>{const note=prompt("Footnote or reference text:");if(!note?.trim())return;let details=editor.querySelector("details[data-ja-references]"),list=details?.querySelector("ol[data-ja-footnotes]");if(!details){details=$("details",{"data-ja-references":"1"});const summary=$("summary");summary.textContent="References & footnotes";list=$("ol",{"data-ja-footnotes":"1"});details.append(summary,list);editor.append(details);}if(!list){list=$("ol",{"data-ja-footnotes":"1"});details.append(list);}let number=1;while(editor.querySelector('[id="ja-fn-'+number+'"],[id="ja-fn-'+number+'-ref"]'))number++;const id="ja-fn-"+number,refId=id+"-ref",sup=$("sup"),link=$("a",{href:"#"+id,id:refId});link.textContent=String(number);sup.append(link);replaceSelection(editor,sup);const item=$("li",{id,"data-ja-footnote":"1"});item.append(document.createTextNode(note.trim()+" "));const back=$("a",{href:"#"+refId,"aria-label":"Return to footnote reference"});back.textContent="↩";item.append(back);list.append(item);details.open=false;onChange();});
  addButton(toolbar,"▧","Insert inline image",()=>{const savedBookmark=saveRichEditorSelection(editor);const picker=$("input",{type:"file",accept:"image/jpeg,image/png,image/webp,image/avif"});picker.hidden=true;document.body.append(picker);picker.addEventListener("cancel",()=>restoreRichEditorSelection(savedBookmark));picker.addEventListener("change",async()=>{const file=picker.files?.[0];picker.remove();if(!file){restoreRichEditorSelection(savedBookmark);return;}if(file.size>5*1024*1024){restoreRichEditorSelection(savedBookmark);alert("Choose an image no larger than 5 MB.");return;}const alt=prompt("Image alt text (required for accessibility):");if(!alt?.trim()){restoreRichEditorSelection(savedBookmark);alert("Please provide descriptive alt text.");return;}const caption=prompt("Optional image caption:","");try{const url=await uploadInlineImage(file);restoreRichEditorSelection(savedBookmark);const figure=$("figure"),img=$("img",{src:url,alt:alt.trim()});figure.append(img);if(caption?.trim()){const figcaption=$("figcaption");figcaption.textContent=caption.trim();figure.append(figcaption);}replaceSelection(editor,figure);onChange();}catch(error){restoreRichEditorSelection(savedBookmark);alert(error.message||"Unable to upload this image.");}});picker.click();});
  addButton(toolbar,"▦","Insert structured content block",()=>{const types=[["definition","Definition / terminology"],["verse","Sanskrit verse or mantra"],["example","Worked example"],["takeaway","Key takeaway"],["quotation","Quotation"],["source","Source attribution"]];const choice=prompt("Choose block type:\n"+types.map((x,i)=>(i+1)+". "+x[1]).join("\n"),"1");const type=types[Number(choice)-1]?.[0];if(!type)return;const title=prompt("Block heading:",types[Number(choice)-1][1]);if(!title?.trim())return;const block=$("div",{"data-ja-block":type}),heading=$("h3");heading.textContent=title.trim();block.append(heading);const range=selectionRange(editor);if(range&&!range.collapsed)block.append(range.cloneContents());else{const p=$("p");p.append(document.createElement("br"));block.append(p);}replaceSelection(editor,block);onChange();});
  addButton(toolbar,"↧","Add table row below",()=>tableAction(editor,"row-below",onChange));
@@ -262,7 +304,7 @@ export function installRichContentEnhancements(editor,onChange){
  enhanceToolbarIcons(toolbar);
  const referenceDetails=editor.querySelector("details[data-ja-references]");if(referenceDetails)referenceDetails.open=false;
  const size=$("select",{class:"ja-rich-select ja-rich-size", "aria-label":"Selected text size",title:"Apply saved font size"});size.append($("option",{value:"",text:"Size"}));for(const n of [12,13,14,15,16,18,20,22,24,28,32])size.append($("option",{value:String(n),text:n+" px"}));let savedSizeBookmark=null;size.addEventListener("pointerdown",()=>{savedSizeBookmark=saveRichEditorSelection(editor);});size.addEventListener("change",()=>{const n=Number(size.value);if(!n)return;if(savedSizeBookmark)restoreRichEditorSelection(savedSizeBookmark);savedSizeBookmark=null;const range=selectionRange(editor);if(!range||range.collapsed){alert("Select text before applying a custom font size.");size.value="";return;}editor.focus();if(!applyRichEditorFontSize(editor,n,onChange))alert("The selected content could not be formatted. No content was removed.");size.value="";});toolbar.append(size);
- const leading=$("select",{class:"ja-rich-select ja-rich-leading","aria-label":"Paragraph line spacing",title:"Apply saved line spacing"});leading.append($("option",{value:"",text:"Line spacing"}));for(const n of ["1.2","1.4","1.5","1.6","1.8","2","2.2"])leading.append($("option",{value:n,text:n+"×"}));leading.addEventListener("change",()=>{const value=leading.value;if(!value)return;const range=selectionRange(editor);let node=range?.startContainer;if(node?.nodeType===3)node=node.parentElement;const block=node?.closest("p,h1,h2,h3,li,blockquote,div");if(!block||!editor.contains(block)){alert("Place the cursor in a paragraph or select a paragraph first.");leading.value="";return;}block.style.lineHeight=value;editor.focus();leading.value="";onChange();});toolbar.append(leading);
+ const leading=$("select",{class:"ja-rich-select ja-rich-leading","aria-label":"Paragraph line spacing",title:"Apply saved line spacing"});leading.append($("option",{value:"",text:"Line spacing"}));for(const n of ["1.2","1.4","1.5","1.6","1.8","2","2.2"])leading.append($("option",{value:n,text:n+"×"}));let leadingBookmark=null;leading.addEventListener("pointerdown",()=>{leadingBookmark=saveRichEditorSelection(editor);});leading.addEventListener("change",()=>{const value=leading.value;if(!value)return;const restored=leadingBookmark?restoreRichEditorSelection(leadingBookmark):false;leadingBookmark=null;if(!restored){leading.value="";return;}const range=selectionRange(editor);let node=range?.startContainer;if(node?.nodeType===3)node=node.parentElement;const block=node?.closest("p,h1,h2,h3,li,blockquote,div");if(!block||!editor.contains(block)){alert("Place the cursor in a paragraph or select a paragraph first.");leading.value="";return;}block.style.lineHeight=value;editor.focus();leading.value="";onChange();});toolbar.append(leading);
  arrangeToolbar(toolbar);
 }
  // Apply proportional typography changes to saved content, not editor-only zoom.
@@ -299,7 +341,7 @@ export function installRichContentEnhancements(editor,onChange){
   const factor=next/current;if(Math.abs(factor-1)<0.0001)return;
   editor.style.fontSize=next.toFixed(3)+"px";
   editor.querySelectorAll("*").forEach(node=>{
-   const match=(node.style?.fontSize||"").match(/^(\\d+(?:\\.\\d+)?)(px|pt)$/i);
+   const match=(node.style?.fontSize||"").match(/^(\d+(?:\.\d+)?)(px|pt)$/i);
    if(match)node.style.fontSize=(Number(match[1])*factor).toFixed(3)+match[2];
   });
  }
