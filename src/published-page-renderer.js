@@ -65,6 +65,49 @@ function renderContent(type, record) {
     renderHero(record,type)+
     '<div class="article-content"><div class="reader-content">'+content+'</div><div class="article-bottom"><a href="'+backHref+'">'+backText+'</a><a href="'+backHref+'">'+moreText+'</a></div></div>';
 }
+async function loadRelatedRecords(type, record, env) {
+  const db = env?.VISITOR_DB;
+  if (!db) return [];
+  try {
+    if (type === "blogs") {
+      const result = await db.prepare(
+        "SELECT slug,title,excerpt,category,featured_image_url,thumbnail_image_url FROM blog_articles WHERE status='published' AND slug<>? ORDER BY CASE WHEN category=? THEN 0 ELSE 1 END,pinned DESC,COALESCE(published_at,created_at) DESC LIMIT 3"
+      ).bind(record.slug, record.category || "General").all();
+      return result.results || [];
+    }
+    const result = await db.prepare(
+      "SELECT slug,title,summary,collection_type,featured_image_url,thumbnail_image_url FROM collection_entries WHERE status='published' AND slug<>? ORDER BY CASE WHEN collection_type=? THEN 0 ELSE 1 END,COALESCE(published_at,created_at) DESC LIMIT 3"
+    ).bind(record.slug, record.collection_type || "wisdom").all();
+    return result.results || [];
+  } catch (error) {
+    console.error("Related content lookup failed", type, record.slug, error);
+    return [];
+  }
+}
+function renderRelatedSection(type, records) {
+  if (!records.length) return "";
+  const isBlog = type === "blogs";
+  const heading = isBlog ? "Continue reading" : "Explore more collections";
+  const intro = isBlog
+    ? "Keep exploring ideas and insights from the Jupiter Astro Journal."
+    : "Discover more mantras, scriptures and traditional knowledge.";
+  const cards = records.map(item => {
+    const title = item.title || (isBlog ? "Read article" : "Explore collection");
+    const description = isBlog ? item.excerpt : item.summary;
+    const image = item.thumbnail_image_url || item.featured_image_url || DEFAULT_IMAGE;
+    const href = (isBlog ? "/blogs/" : "/collections/") + encodeURIComponent(item.slug) + ".html";
+    const label = isBlog ? (item.category || "Article") : (TYPE_LABELS[item.collection_type] || "Collection");
+    return '<a class="related-card" href="' + escapeHtml(href) + '">' +
+      '<div class="related-card-image"><img src="' + escapeHtml(image) + '" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=\'' + DEFAULT_IMAGE + '\'"></div>' +
+      '<div class="related-card-copy"><span class="related-card-label">' + escapeHtml(label) + '</span>' +
+      '<h3>' + escapeHtml(title) + '</h3>' +
+      (description ? '<p>' + escapeHtml(description) + '</p>' : '') +
+      '<span class="related-card-cta">' + (isBlog ? "Read article" : "Explore collection") + ' <span aria-hidden="true">→</span></span></div></a>';
+  }).join("");
+  return '<section class="related-content" aria-labelledby="relatedContentHeading">' +
+    '<div class="related-content-heading"><div><p class="related-content-eyebrow">Jupiter Astro</p><h2 id="relatedContentHeading">' + heading + '</h2></div><p>' + intro + '</p></div>' +
+    '<div class="related-content-grid">' + cards + '</div></section>';
+}
 function metadata(type, record, url) {
   const isBlog = type === "blogs";
   const title = String(record.seo_title || record.title || (isBlog?"Article":"Collection"));
@@ -94,6 +137,7 @@ export async function renderPublishedPage(type, record, env, requestUrl) {
   }));
   if(!asset.ok) throw new Error("The shared published-page template could not be loaded.");
   let html = await asset.text();
+  const relatedRecords = await loadRelatedRecords(type,record,env);
   const meta = metadata(type,record,requestUrl);
   const navHref = type==="blogs"?"/blogs.html":"/collections.html";
   const navLabel = type==="blogs"?"Back to Blogs":"Back to Collections";
@@ -113,7 +157,7 @@ export async function renderPublishedPage(type, record, env, requestUrl) {
     /<article\b(?=[^>]*\bid=["']collectionArticle["'])[^>]*>[\s\S]*?<\/article>/i,
     () => {
       articleTemplateReplaced = true;
-      return '<article class="article-card" id="collectionArticle" data-ssr-rendered="true">'+renderContent(type,record)+'</article>';
+      return '<article class="article-card" id="collectionArticle" data-ssr-rendered="true">'+renderContent(type,record)+'</article>'+renderRelatedSection(type,relatedRecords);
     }
   );
   if (!articleTemplateReplaced) {
