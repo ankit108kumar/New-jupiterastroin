@@ -448,10 +448,17 @@ const researchAppInitSource = fs.readFileSync(path.join(publicDir, "research/js/
 const researchShellSource = fs.readFileSync(path.join(publicDir, "research/js/research-shell.js"), "utf8");
 const researchLoaderSource = fs.readFileSync(path.join(publicDir, "research/js/planetary-correction-v4-loader.js"), "utf8");
 const wranglerAssetsConfig = wranglerConfig.assets;
-if (wranglerAssetsConfig.run_worker_first !== true ||
+const workerFirstRules = wranglerAssetsConfig.run_worker_first;
+if (!Array.isArray(workerFirstRules) ||
+    !workerFirstRules.includes("/*") ||
+    workerFirstRules.some(rule => /!\/.*\.(?:webp|png|jpe?g|gif|ico|avif)$/i.test(rule)) ||
     !workerSource.includes('url.pathname.startsWith("/media/blogs/")') ||
     !workerSource.includes("env.BLOG_MEDIA.get(key)")) {
-  errors.push("Cloudflare must route all requests through the Worker first so R2-backed /media/blogs/* images are served by BLOG_MEDIA");
+  errors.push("Cloudflare must bypass only ordinary static assets while keeping R2-backed /media/blogs/* requests on the Worker; raster image extensions must never be excluded");
+}
+if (!publicBlogsSource.includes('featured?\' loading="eager" fetchpriority="high"\':\' loading="lazy"\'') ||
+    !publicCollectionsSource.includes('featured?\' loading="eager" fetchpriority="high"\':\' loading="lazy"\'')) {
+  errors.push("The first visible Blog and Collection card image must be eager/high-priority while subsequent images remain lazy-loaded");
 }
 if (researchShellSource.includes('fetch("/api/session"') ||
     !researchAppInitSource.includes("AbortSignal.timeout(8000)") ||
