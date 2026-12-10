@@ -81,6 +81,7 @@ export async function collectionsApi(request,env,url,auth,cleanupMedia) {
   if(!user)return reply({ok:false,error:"Your Jupiter Astro session has expired. Please sign in again."},401);
   const editor=auth.BLOG_EDITORS.has(user.email);
   if(p==="/api/cms/collections"&&m==="GET"){const r=editor?await db.prepare("SELECT * FROM collection_entries ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'published' THEN 1 ELSE 2 END,updated_at DESC").all():await db.prepare("SELECT * FROM collection_entries WHERE created_by_email=? ORDER BY updated_at DESC").bind(user.email).all();const entries=(r.results||[]).map(entry=>({...entry,status:Number(entry.is_draft)?"draft":entry.status,body:sanitizeCollectionRichBody(entry.body)}));return reply({ok:true,role:editor?"editor":"contributor",email:user.email,entries});}
+  if(m!=="GET")await ensureCollectionSchema(db);
   if(p==="/api/cms/collections"&&m==="POST"){
     const d=await request.json().catch(()=>null);if(!d)return reply({ok:false,error:"Invalid request."},400);
     const rawBody=String(d.body??"");if(richTextLength(rawBody)>100000)return reply({ok:false,error:"Collection text exceeds the 100,000-character limit. Shorten the entry before saving."},413);
