@@ -221,6 +221,9 @@ async function ensureBlogSchema(db){
   // Cover public listing order and both editor/contributor queue access paths.
   await db.prepare("CREATE INDEX IF NOT EXISTS idx_blog_articles_public_order ON blog_articles(status,pinned,published_at,created_at)").run();
   await db.prepare("CREATE INDEX IF NOT EXISTS idx_blog_articles_editor_queue ON blog_articles(status,updated_at)").run();
+  // Match the exact expressions used by the public and editorial queue ORDER BY clauses.
+  await db.prepare("CREATE INDEX IF NOT EXISTS idx_blog_articles_public_order_v2 ON blog_articles(status,pinned DESC,COALESCE(published_at,created_at) DESC)").run();
+  await db.prepare("CREATE INDEX IF NOT EXISTS idx_blog_articles_editor_queue_order ON blog_articles((CASE status WHEN 'pending' THEN 0 WHEN 'published' THEN 1 ELSE 2 END),updated_at DESC)").run();
   await db.prepare("CREATE INDEX IF NOT EXISTS idx_blog_articles_owner_queue ON blog_articles(created_by_email,updated_at)").run();
  })().catch(error=>{blogSchemaReady=null;throw error;});
  await blogSchemaReady;
