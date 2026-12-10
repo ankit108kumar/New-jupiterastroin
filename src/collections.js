@@ -1,4 +1,4 @@
-import { sanitizeRichBody as sanitizeCollectionRichBody, renderMarkdownBody } from "./rich-content.js";
+import { sanitizeRichBody as sanitizeCollectionRichBody } from "./rich-content.js";
 import { JA_RICH_PREFIX } from "../public/rich-content-spec.js";
 import { readGeneratedPage, storeGeneratedPage, deleteGeneratedPage, enqueuePublicationRetry, removePublicationRetry, cachedPublicResponse, cachedPublicPage } from "./published-pages.js";
 import { renderPublishedPage } from "./published-page-renderer.js";
@@ -111,22 +111,6 @@ export async function collectionsApi(request,env,url,auth,cleanupMedia) {
     const id=Number(match[1]),entry=await db.prepare("SELECT slug,title,status,featured_image_url,thumbnail_image_url FROM collection_entries WHERE id=?").bind(id).first();if(entry){try{await deleteGeneratedPage(env,"collections",entry.slug);}catch(error){console.error("Unable to remove generated collection HTML",entry.slug,error);return reply({ok:false,error:"The published page could not be safely removed. Please retry."},503);}}if(entry)await db.prepare("INSERT INTO cms_audit_log(entity_type,entity_id,action,actor_email,previous_status,current_status,created_at,summary) VALUES(?,?,?,?,?,?,?,?)").bind("collection",id,"delete",user.email,entry.status,null,new Date().toISOString(),entry.title).run();await db.prepare("DELETE FROM collection_entries WHERE id=?").bind(id).run();if(entry)await cleanupMedia([entry.featured_image_url,entry.thumbnail_image_url]);return reply({ok:true});
   }
   return reply({ok:false,error:"Not found."},404);
-}
-
-const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function renderCollectionBody(value){return renderMarkdownBody(value);}
-
-function renderCollectionEntryMarkup(entry){
-  const data=(()=>{try{return JSON.parse(entry.structured_data||"{}")}catch{return {}}})();
-  const labels={mantra:"Mantras",story:"Ancient Stories",scripture:"Scriptures",wisdom:"Traditional Wisdom",aarti:"Aarti",chalisa:"Chalisa",stotram:"Stotram",ashtakam:"Ashtakam","puja-vidhi":"Puja Vidhi",other:"Other"};
-  const type=labels[entry.collection_type]||"Collections",dateValue=entry.published_at||entry.created_at;
-  let date="";
-  if(dateValue){const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date(dateValue));const values=Object.fromEntries(parts.map(part=>[part.type,part.value]));date=values.day+"-"+values.month+"-"+values.year+" · "+values.hour+":"+values.minute;}
-  const updated=!!(entry.published_at&&entry.updated_at&&entry.updated_at>entry.published_at);
-  const detail=(label,value,extra="")=>value?'<section class="collection-detail"><h2>'+label+'</h2><p class="'+extra+'">'+escapeHtml(value).replace(/\n/g,"<br>")+'</p></section>':"";
-  const image=(()=>{let pos={x:50,y:50,zoom:1};try{pos=JSON.parse(entry.featured_image_position||"{}")}catch{}const num=(v,d,min,max)=>Math.max(min,Math.min(max,Number.isFinite(Number(v))?Number(v):d));const x=num(pos.x,50,0,100),y=num(pos.y,50,0,100),zoom=num(pos.zoom,1,1,3),imageUrl=entry.featured_image_url||"/images/jupiter-astro-blog-default.svg";return '<figure class="article-hero"><img src="'+escapeHtml(imageUrl)+'" alt="'+escapeHtml(entry.image_alt||"Jupiter Astro collection image")+'" style="object-position:'+x+'% '+y+'%;transform:scale('+zoom+');transform-origin:'+x+'% '+y+'%" loading="eager" fetchpriority="high" decoding="async" onerror="this.onerror=null;this.src=\'/images/jupiter-astro-blog-default.svg\'"></figure>';})();
-  const fields=[["Source",data.source],["Tradition",data.tradition],["Scripture",data.scripture],["Chapter",data.chapter],["Verse",data.verse],["Characters",data.characters],["Central teaching",data.lesson],["Transliteration",data.transliteration],["Translation",data.translation],["Word-by-word meaning",data.word_meaning]];
-  return '<header class="article-head"><div class="article-meta-row"><p class="eyebrow">Jupiter Astro · '+escapeHtml(type)+(entry.author?' · '+escapeHtml(entry.author):"")+'</p><p class="date-label">'+(updated?"Last updated":"Published on")+' : '+escapeHtml(date)+'</p></div><h1>'+escapeHtml(entry.title)+'</h1><p class="dek">'+escapeHtml(entry.summary)+'</p></header>'+image+'<div class="article-content"><div class="reader-content">'+detail("Original text",data.sanskrit,"collection-script")+fields.map(field=>detail(field[0],field[1])).join("")+renderCollectionBody(entry.body)+'</div><div class="article-bottom"><a href="/collections.html">← Back to Collections</a><a href="/collections.html">Explore more collections →</a></div></div>';
 }
 
 async function buildCollectionPageHtml(entry,env,url) {
