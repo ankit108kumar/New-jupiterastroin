@@ -13,7 +13,7 @@ test("CMS GET retries one transient server failure", async () => {
   try {
     const api = createCmsStudioApi();
     assert.deepEqual(await api("/api/cms/blogs"), {ok:true});
-    assert.equal(calls, 1);
+    assert.equal(calls, 2);
   } finally { globalThis.fetch = original; }
 });
 
@@ -52,6 +52,6 @@ test("CMS reads are not replayed after a request timeout", async () => {
   try {
     const api = createCmsStudioApi();
     await assert.rejects(() => api("/api/cms/blogs", {timeoutMs:10}), /timed out/i);
-    assert.equal(calls, 2);
+    assert.equal(calls, 1);
   } finally { globalThis.fetch = original; }
 });
