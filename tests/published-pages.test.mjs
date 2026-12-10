@@ -37,6 +37,7 @@ test("generated pages round-trip through R2 and support conditional responses", 
   const stored = await storeGeneratedPage(env, "blogs", "sample-article", "<!doctype html><title>Sample</title>");
   assert.ok(stored.etag);
   assert.equal(objects.get(stored.key).customMetadata.templateVersion, GENERATED_PAGE_TEMPLATE_VERSION);
+  assert.equal(objects.get(stored.key).customMetadata.publicationState, "published");
   const request = new Request("https://jupiterastro.in/blogs/sample-article.html");
   const response = await readGeneratedPage(request, env, "blogs", "sample-article");
   assert.equal(response.status, 200);
@@ -45,6 +46,13 @@ test("generated pages round-trip through R2 and support conditional responses", 
   const conditional = new Request(request, { headers: { "If-None-Match": stored.etag } });
   assert.equal((await readGeneratedPage(conditional, env, "blogs", "sample-article")).status, 304);
   await deleteGeneratedPage(env, "blogs", "sample-article");
+  assert.equal(await readGeneratedPage(request, env, "blogs", "sample-article"), null);
+});
+
+test("generated HTML without an explicit published marker is rejected for regeneration", async () => {
+  const key = generatedPageKey("blogs", "sample-article");
+  const env = { BLOG_MEDIA: { async get() { return { body: "<html>stale</html>", customMetadata: { templateVersion: GENERATED_PAGE_TEMPLATE_VERSION }, httpMetadata: {} }; } } };
+  const request = new Request("https://jupiterastro.in/blogs/sample-article.html");
   assert.equal(await readGeneratedPage(request, env, "blogs", "sample-article"), null);
 });
 
