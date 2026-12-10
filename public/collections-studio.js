@@ -2,7 +2,7 @@ import { processCmsImage, createCmsThumbnail, showCmsToast } from "./cms-image-p
 import { renderMarkdownSource } from "./rich-content.js";
 import { serializeRichBody, deserializeRichBody, serializeRichNode } from "./rich-content-core.js";
 import { JA_RICH_PREFIX } from "./rich-content-spec.js";
-import { installRichContentEnhancements, recordRichEditorChange, resetRichEditorHistory } from "./rich-content-actions.js?v=3";
+import { installRichContentEnhancements, recordRichEditorChange, resetRichEditorHistory, scaleRichEditorFontSize } from "./rich-content-actions.js?v=4";
 import { createCmsStudioApi } from "./cms-studio-api.js";
 const COLLECTION_RICH_PREFIX=JA_RICH_PREFIX;
 const $=id=>document.getElementById(id);
@@ -66,12 +66,9 @@ function collectionEditorToMarkdown(root){
 function updateCollectionEditorCounts(){const value=$("collectionBody").value,words=value.trim()?value.trim().split(/\s+/).length:0;$("collectionWordCount").textContent=words+" "+(words===1?"word":"words");$("collectionCharCount").textContent=value.length.toLocaleString("en-IN")+" "+(value.length===1?"character":"characters");}
 function syncCollectionEditor(){$("collectionBody").value=collectionRichBody($("collectionBodyEditor"));updateCollectionEditorCounts();recordRichEditorChange($("collectionBodyEditor"));}
 const collectionWhitespaceButton=$("toggleCollectionWhitespace");collectionWhitespaceButton?.addEventListener("mousedown",event=>event.preventDefault());collectionWhitespaceButton?.addEventListener("click",()=>{window.jaToggleWhitespaceMarks($("collectionBodyEditor"),collectionWhitespaceButton);syncCollectionEditor();});
-const COLLECTION_EDITOR_FONT_KEY="ja_collection_editor_font_size_v1";let collectionEditorFontSize=16;
-try{const saved=Number(localStorage.getItem(COLLECTION_EDITOR_FONT_KEY));if(Number.isFinite(saved)&&saved>=14&&saved<=22)collectionEditorFontSize=saved;}catch{}
-function applyCollectionEditorFontSize(){const editor=$("collectionBodyEditor");const currentScale=Number(editor.dataset.jaEditorFontScale)||1;editor.querySelectorAll("*").forEach(node=>{if(node.hasAttribute("data-ja-editor-scale"))return;const size=parseFloat(getComputedStyle(node).fontSize);if(size>0){node.style.setProperty("--ja-editor-base-size",(parseFloat(node.style.fontSize)||size/currentScale).toFixed(3)+"px");node.setAttribute("data-ja-editor-scale","1");}});const nextScale=collectionEditorFontSize/16;editor.style.setProperty("--ja-editor-font-scale",String(nextScale));editor.dataset.jaEditorFontScale=String(nextScale);editor.style.fontSize=collectionEditorFontSize+"px";$("collectionFontSmaller").disabled=collectionEditorFontSize<=14;$("collectionFontLarger").disabled=collectionEditorFontSize>=22;}
-$("collectionFontSmaller").addEventListener("click",()=>{collectionEditorFontSize=Math.max(14,collectionEditorFontSize-1);applyCollectionEditorFontSize();try{localStorage.setItem(COLLECTION_EDITOR_FONT_KEY,String(collectionEditorFontSize));}catch{}});
-$("collectionFontLarger").addEventListener("click",()=>{collectionEditorFontSize=Math.min(22,collectionEditorFontSize+1);applyCollectionEditorFontSize();try{localStorage.setItem(COLLECTION_EDITOR_FONT_KEY,String(collectionEditorFontSize));}catch{}});
-const collectionEditorScaleObserver=new MutationObserver(()=>applyCollectionEditorFontSize());collectionEditorScaleObserver.observe($("collectionBodyEditor"),{childList:true,subtree:true});applyCollectionEditorFontSize();
+$("collectionFontSmaller").addEventListener("click",()=>scaleRichEditorFontSize($("collectionBodyEditor"),-1,syncCollectionEditor));
+$("collectionFontLarger").addEventListener("click",()=>scaleRichEditorFontSize($("collectionBodyEditor"),1,syncCollectionEditor));
+$("collectionFontSmaller").title="Decrease saved content font size";$("collectionFontLarger").title="Increase saved content font size";
 function collectionInsertTable(editor){const rows=Math.max(1,Math.min(12,Number(prompt("Number of rows (1–12):","3"))||0));if(!rows)return;const cols=Math.max(1,Math.min(8,Number(prompt("Number of columns (1–8):","3"))||0));if(!cols)return;const table=document.createElement("table"),body=document.createElement("tbody");for(let r=0;r<rows;r++){const tr=document.createElement("tr");for(let col=0;col<cols;col++){const cell=document.createElement(r===0?"th":"td");cell.append(document.createElement("br"));tr.append(cell);}body.append(tr);}table.append(body);const sel=window.getSelection();if(sel&&sel.rangeCount){const range=sel.getRangeAt(0);range.deleteContents();range.insertNode(table);range.setStartAfter(table);range.collapse(true);sel.removeAllRanges();sel.addRange(range);}else editor.append(table);}
 installRichContentEnhancements($("collectionBodyEditor"),syncCollectionEditor);
 $("collectionBodyEditor").addEventListener("input",syncCollectionEditor);
@@ -91,7 +88,7 @@ document.querySelectorAll("[data-collection-command]").forEach(button=>{button.a
  syncCollectionEditor();
 });});
 $("collectionPreviewBtn").addEventListener("click",()=>{syncCollectionEditor();$("collectionPreview").innerHTML="<h1>"+collectionEscapeHtml($("collectionTitle").value)+"</h1>"+collectionMarkdownToHtml($("collectionBody").value);$("collectionPreview").classList.add("show");});
-applyCollectionEditorFontSize();updateCollectionEditorCounts();
+updateCollectionEditorCounts();
 
 function structuredFromForm(){return {source:$("collectionSource").value,tradition:$("collectionTradition").value,sanskrit:$("collectionSanskrit").value,transliteration:$("collectionTransliteration").value,translation:$("collectionTranslation").value,word_meaning:$("collectionWordMeaning").value,characters:$("collectionCharacters").value,lesson:$("collectionLesson").value||$("collectionLessonWisdom").value,scripture:$("collectionScripture").value,chapter:$("collectionChapter").value,verse:$("collectionVerse").value,image_prompt:$("collectionImagePrompt").value};}
 function setTypeFields(){const type=$("collectionType").value;document.querySelectorAll(".collection-meta-field").forEach(el=>{el.classList.toggle("hidden",!el.dataset.types.split(" ").includes(type));});}
