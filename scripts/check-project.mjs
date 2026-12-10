@@ -173,7 +173,7 @@ const studioSource = studioHtmlSource + "\n" + studioControllerSource;
 const collectionsStudioSource = fs.readFileSync(path.join(publicDir, "collections-studio.js"), "utf8");
 const richActionsSource = fs.readFileSync(path.join(publicDir, "rich-content-actions.js"), "utf8");
 const adminVisitorsSource = fs.readFileSync(path.join(publicDir, "admin-visitors.html"), "utf8");
-if (adminVisitorsSource.includes("JASkeletonController") || fs.existsSync(path.join(publicDir, "blog-studio.css")) || fs.existsSync(path.join(publicDir, "skeleton"))) {
+if (adminVisitorsSource.includes("JASkeletonController") || adminVisitorsSource.includes("statsLoaded") || fs.existsSync(path.join(publicDir, "blog-studio.css")) || fs.existsSync(path.join(publicDir, "skeleton"))) {
   errors.push("obsolete Blog Studio shim and disabled skeleton engine must remain removed");
 }
 const studioStylesSource = ["cms-studio-layout.css", "cms-studio-rich-content.css", "cms-studio-toolbar.css"]
