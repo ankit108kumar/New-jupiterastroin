@@ -93,9 +93,23 @@ if (!tableActionsSource.includes("buildLogicalTableGrid(rows)") || !tableActions
 const studioSource = fs.readFileSync(path.join(publicDir, "blog-studio.html"), "utf8");
 const collectionsStudioSource = fs.readFileSync(path.join(publicDir, "collections-studio.js"), "utf8");
 const richActionsSource = fs.readFileSync(path.join(publicDir, "rich-content-actions.js"), "utf8");
+const studioEntryCssSource = fs.readFileSync(path.join(publicDir, "blog-studio.css"), "utf8");
 const studioStylesSource = ["cms-studio-layout.css", "cms-studio-rich-content.css", "cms-studio-toolbar.css"]
   .map(file => fs.readFileSync(path.join(publicDir, file), "utf8"))
   .join("\n");
+if (studioSource.includes("applyEditorFontSize()") ||
+    !studioSource.includes('installRichEditorHistory($("bodyEditor"),()=>{syncEditor();syncBlogTypographyControls();});') ||
+    !studioSource.includes('function resetBlogTypography(){const editor=$("bodyEditor");editor.removeAttribute("style");editor.removeAttribute("lang");$("blogFontFamily").value="Inter";$("blogLanguage").value="auto";}') ||
+    !studioSource.includes('syncBlogTypographyControls();resetRichEditorHistory($("bodyEditor"));') ||
+    !richActionsSource.includes('style:editor.getAttribute("style"),lang:editor.getAttribute("lang")') ||
+    !richActionsSource.includes('sameEditorState(next,history.current)') ||
+    !richActionsSource.includes('editor.setAttribute("style",state.style)') ||
+    !studioSource.includes("Original files up to 25 MB are automatically resized and compressed to a featured image under 4.8 MB and a thumbnail under 512 KB.") ||
+    !studioEntryCssSource.includes("cms-studio-toolbar.css?v=3") ||
+    !collectionsStudioSource.includes('rich-content-actions.js?v=5')) {
+  errors.push("Blog Studio must initialize without removed functions, install root-typography-aware undo/redo, reset document typography between articles, describe the actual optimized image limits, and refresh shared editor assets");
+}
+
 const articleToolbarStart = studioSource.indexOf('aria-label="Article formatting"');
 const collectionToolbarStart = studioSource.indexOf('aria-label="Collection entry formatting"');
 const articleToolbarEnd = studioSource.indexOf('</div><div class="content-count" aria-live="polite"><span id="wordCount">', articleToolbarStart);
