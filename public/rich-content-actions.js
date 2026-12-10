@@ -97,7 +97,7 @@ export function replaceRichEditorSelection(editor,node,{preserveSelection=false}
  return true;
 }
 function replaceSelection(editor,node){replaceRichEditorSelection(editor,node);}
-function applyRichEditorInlineStyle(editor,property,value,onChange){
+export function applyRichEditorInlineStyle(editor,property,value,onChange){
  const allowed={fontFamily:"fontFamily",color:"color",backgroundColor:"backgroundColor"};
  const styleProperty=allowed[property];
  const range=selectionRange(editor);
