@@ -39,7 +39,8 @@ export async function storeGeneratedPage(env, type, slug, html, metadata = {}) {
       sha256,
       generatedAt,
       updatedAt: String(metadata.updatedAt || ""),
-      templateVersion: GENERATED_PAGE_TEMPLATE_VERSION
+      templateVersion: GENERATED_PAGE_TEMPLATE_VERSION,
+      publicationState: "published"
     }
   });
   // Purge the local-colo HTML cache whenever a new generated version is stored.
@@ -63,6 +64,7 @@ export async function readGeneratedPage(request, env, type, slug, expectedUpdate
   // Missing versions are treated as stale so pre-versioned objects refresh automatically.
   const metadata = object.customMetadata || {};
   if (metadata.templateVersion !== GENERATED_PAGE_TEMPLATE_VERSION) return null;
+  if (metadata.publicationState !== "published") return null;
   if (expectedUpdatedAt != null && String(metadata.updatedAt || "") !== String(expectedUpdatedAt || "")) return null;
   const sha256 = object.customMetadata && object.customMetadata.sha256;
   const etag = sha256 ? '"' + sha256 + '"' : (object.httpEtag || "");
