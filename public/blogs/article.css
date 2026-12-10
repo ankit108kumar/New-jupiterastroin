@@ -7,7 +7,7 @@
 @media(max-width:560px){.article-hero img{max-height:260px;aspect-ratio:4.1/1}}
 
 /* Shared published reader system: Blog and Collection pages. */
-.reader-content{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.8;color:#655447}
+.reader-content{font-family:Inter,"Noto Serif Devanagari","Noto Sans Devanagari",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.8;color:#655447}
 .reader-content p{font-size:16px;line-height:1.8;margin:0 0 16px;color:#655447}
 .reader-content h1{font-size:29px;line-height:1.25;font-weight:750;margin:0 0 16px;color:#593719;letter-spacing:-.45px}
 .reader-content h2{font-size:24px;line-height:1.35;font-weight:750;margin:1.55em 0 .55em;color:#593719;letter-spacing:-.45px}
