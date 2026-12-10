@@ -19,6 +19,9 @@ export async function ensureCollectionSchema(db) {
     // Cover public listing order and both editor/contributor queue access paths.
     await db.prepare("CREATE INDEX IF NOT EXISTS idx_collection_entries_public_order ON collection_entries(status,published_at,created_at)").run();
     await db.prepare("CREATE INDEX IF NOT EXISTS idx_collection_entries_editor_queue ON collection_entries(status,updated_at)").run();
+    // Match the exact expressions and descending order used by collection listings and queues.
+    await db.prepare("CREATE INDEX IF NOT EXISTS idx_collection_entries_public_order_v2 ON collection_entries(status,published_at DESC,created_at DESC)").run();
+    await db.prepare("CREATE INDEX IF NOT EXISTS idx_collection_entries_editor_queue_order ON collection_entries((CASE status WHEN 'pending' THEN 0 WHEN 'published' THEN 1 ELSE 2 END),updated_at DESC)").run();
     await db.prepare("CREATE INDEX IF NOT EXISTS idx_collection_entries_owner_queue ON collection_entries(created_by_email,updated_at)").run();
   })().catch(error => { ready = null; throw error; });
   await ready;
