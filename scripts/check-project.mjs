@@ -40,6 +40,7 @@ for (const file of checked) {
   }
 }
 const workerSource = fs.readFileSync(worker, "utf8");
+const collectionSource = fs.readFileSync(path.join(srcDir, "collections.js"), "utf8");
 if (/Sitemap: .*\\\\n/.test(workerSource)) errors.push("src/worker.js: robots.txt sitemap directive contains a literal escaped newline");
 if (!workerSource.includes("path:url.pathname,")) errors.push("src/worker.js: visitor paths should not persist query strings");
 if (!workerSource.includes("MAX_MEDIA_OBJECTS")) errors.push("src/worker.js: media library pagination guard is missing");
@@ -95,7 +96,6 @@ if (!workerSource.includes('readGeneratedPage(request,env,"blogs",slug,a.updated
     !generatedPagesSource.includes('If-None-Match')) {
   errors.push("published blogs: HTML must be generated into R2 at publication/update, served from R2, and safely invalidated");
 }
-const collectionSource = fs.readFileSync(path.join(srcDir, "collections.js"), "utf8");
 if (!workerSource.includes("processPublicationRetries(env)") || !workerSource.includes("enqueuePublicationRetry(db,\"blog\"") || !collectionSource.includes("enqueuePublicationRetry(db,\"collection\"") || !generatedPagesSource.includes("cms_publication_jobs") || !wranglerConfigPlaceholder) errors.push("publication failures must enter a D1 retry queue and be retried by the scheduled Worker");
 
 if (!collectionSource.includes("richTextLength(rawBody)>100000") || !collectionSource.includes("Collection text exceeds the 100,000-character limit")) errors.push("src/collections.js: collection API must reject oversized bodies before sanitisation can truncate them");
