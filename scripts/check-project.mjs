@@ -87,7 +87,7 @@ const blogPageRouteSource = workerSource.slice(workerSource.indexOf("async funct
 const collectionPageRouteSource = collectionSource.slice(collectionSource.indexOf("export async function collectionPageRoute"));
 if (blogPageRouteSource.indexOf("readGeneratedPage(request,env,\"blogs\",slug)") < 0 || blogPageRouteSource.indexOf("readGeneratedPage(request,env,\"blogs\",slug)") > blogPageRouteSource.indexOf("SELECT * FROM blog_articles") ||
     collectionPageRouteSource.indexOf("readGeneratedPage(request,env,\"collections\",slug)") < 0 || collectionPageRouteSource.indexOf("readGeneratedPage(request,env,\"collections\",slug)") > collectionPageRouteSource.indexOf("SELECT * FROM collection_entries") ||
-    !generatedPagesSource.includes('publicationState: "published"')) {
+    !fs.readFileSync(path.join(srcDir, "published-pages.js"), "utf8").includes('publicationState: "published"')) {
   errors.push("Published HTML cold-cache reads must check versioned R2 artifacts before querying D1");
 }
 
