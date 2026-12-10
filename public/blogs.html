@@ -99,7 +99,7 @@
   }).join("");
   empty.style.display=list.length?"none":"block";
  }
- fetch("/api/blogs").then(r=>r.ok?r.json():Promise.reject()).then(data=>{
+ fetch("/api/blogs",{signal:AbortSignal.timeout(10000)}).then(r=>r.ok?r.json():Promise.reject(new Error("Blog listing request failed ("+r.status+")."))).then(data=>{
   articles=data.articles||[];
   draw();
  }).catch(()=>{articles=[...grid.querySelectorAll(".blog-card")].map(card=>({slug:"",href:card.getAttribute("href")||"",originalHtml:card.outerHTML,searchText:card.dataset.search||"",title:card.querySelector("h3")?.textContent||"",excerpt:card.querySelector(".card-body>p:not(.card-category)")?.textContent||"",category:card.dataset.category||"General",author:card.querySelector(".card-byline")?.textContent||""}));});
