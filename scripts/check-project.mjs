@@ -40,7 +40,9 @@ for (const file of checked) {
   }
 }
 const cmsApiSource = fs.readFileSync(path.join(publicDir, "cms-studio-api.js"), "utf8");
-const blogStudioSource = fs.readFileSync(path.join(publicDir, "blog-studio.html"), "utf8");
+const blogStudioHtmlSource = fs.readFileSync(path.join(publicDir, "blog-studio.html"), "utf8");
+const blogStudioControllerSource = fs.readFileSync(path.join(publicDir, "blog-studio.js"), "utf8");
+const blogStudioSource = blogStudioHtmlSource + "\n" + blogStudioControllerSource;
 const publicBlogsSource = fs.readFileSync(path.join(publicDir, "blogs.html"), "utf8");
 const publicCollectionsSource = fs.readFileSync(path.join(publicDir, "collections.html"), "utf8");
 const workerSource = fs.readFileSync(worker, "utf8");
@@ -135,7 +137,9 @@ const collectionStudioSource = fs.readFileSync(path.join(publicDir, "collections
 if (!collectionStudioSource.includes("editingId,expectedUpdatedAt,featuredImageUrl,thumbnailImageUrl,featuredPosition") || !collectionStudioSource.includes("loadEntry(id);expectedUpdatedAt=d.expectedUpdatedAt")) errors.push("public/collections-studio.js: collection recovery must retain record identity, concurrency token and image metadata");
 const tableActionsSource = fs.readFileSync(path.join(publicDir, "rich-content-actions.js"), "utf8");
 if (!tableActionsSource.includes("buildLogicalTableGrid(rows)") || !tableActionsSource.includes("Array.from(table.rows)") || !tableActionsSource.includes("document.createTextNode(\" \")")) errors.push("public/rich-content-actions.js: table operations must use logical grid positions and preserve merged-cell text separation");
-const studioSource = fs.readFileSync(path.join(publicDir, "blog-studio.html"), "utf8");
+const studioHtmlSource = fs.readFileSync(path.join(publicDir, "blog-studio.html"), "utf8");
+const studioControllerSource = fs.readFileSync(path.join(publicDir, "blog-studio.js"), "utf8");
+const studioSource = studioHtmlSource + "\n" + studioControllerSource;
 const collectionsStudioSource = fs.readFileSync(path.join(publicDir, "collections-studio.js"), "utf8");
 const richActionsSource = fs.readFileSync(path.join(publicDir, "rich-content-actions.js"), "utf8");
 const studioEntryCssSource = fs.readFileSync(path.join(publicDir, "blog-studio.css"), "utf8");
@@ -159,7 +163,7 @@ if (studioSource.includes("applyEditorFontSize()") ||
     !studioEntryCssSource.includes("cms-studio-layout.css?v=3") ||
     !studioEntryCssSource.includes("cms-studio-rich-content.css?v=5") ||
     !studioEntryCssSource.includes("cms-studio-toolbar.css?v=6") ||
-    !studioSource.includes('/collections-studio.js?v=17') ||
+    !studioHtmlSource.includes('/collections-studio.js?v=18') ||
     !collectionsStudioSource.includes('rich-content-actions.js?v=16') ||
     !collectionsStudioSource.includes("function invalidateCollectionImageUpload()") ||
     !collectionsStudioSource.includes('cms-studio-api.js?v=2') ||
@@ -206,7 +210,7 @@ if (!workerSource.includes("featuredPosition=JSON.stringify(parseImagePosition(d
 if (!workerSource.includes("featuredPosition,thumbnailPosition")) {
   errors.push("src/worker.js: article updates must bind both validated image positions");
 }
-const imageUploadStart = studioSource.indexOf("async function uploadSelectedBlogImage(file)");
+const imageUploadStart = studioSource.indexOf("async function uploadSelectedBlogImage(");
 const imageUploadEnd = studioSource.indexOf('$("blogImageFile").addEventListener("change"', imageUploadStart);
 const imageUploadHandler = studioSource.slice(imageUploadStart, imageUploadEnd);
 const imageChangeHandlers = [...studioSource.matchAll(/\$\("blogImageFile"\)\.addEventListener\("change"/g)];
@@ -219,10 +223,13 @@ if (imageUploadStart < 0 || imageUploadEnd < 0 ||
     !imageUploadHandler.includes("featuredImageUrl=result.featuredImageUrl") ||
     !imageUploadHandler.includes("thumbnailImageUrl=result.thumbnailImageUrl") ||
     imageChangeHandlers.length !== 1 ||
-    !studioSource.includes("const task=uploadSelectedBlogImage(file)")) {
+    !studioSource.includes("const task=uploadSelectedBlogImage(file,uploadToken,controller)")) {
   errors.push("public/blog-studio.html: selected images must be optimized into one featured image and one thumbnail, uploaded once, and both returned URLs retained");
 }
-if (!studioSource.includes('function loadArticle(id){const a=articles.find(x=>x.id===id);if(!a)return;pendingImageFile=null;$("blogImageFile").value="";')) {
+const loadArticleStart = studioSource.indexOf("function loadArticle(id){");
+const loadArticleEnd = studioSource.indexOf("\n", loadArticleStart);
+const loadArticleSource = studioSource.slice(loadArticleStart, loadArticleEnd < 0 ? undefined : loadArticleEnd);
+if (loadArticleStart < 0 || !loadArticleSource.includes("invalidateBlogImageUpload();$("blogImageFile").value="";")) {
   errors.push("public/blog-studio.html: loading an article must clear any pending image from the previous article");
 }
 const articleCssSource = fs.readFileSync(path.join(publicDir, "blogs/article.css"), "utf8");
