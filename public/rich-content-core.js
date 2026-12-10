@@ -5,6 +5,7 @@ const orphan = node => !String(node?.textContent ?? node?.nodeValue ?? "").repla
 const orphanBlock = node => node?.nodeType===1 && JA_RICH_BLOCK_TAGS.includes(node.tagName.toLowerCase()) && orphan(node);
 export function serializeRichNode(node){
  if(node.nodeType===1&&node.hasAttribute("data-ja-ws"))return esc(node.textContent||"");
+ if(node.nodeType===1&&node.hasAttribute("data-ja-selection-bookmark"))return "";
  if(node.nodeType===3)return esc(node.nodeValue);
  if(node.nodeType!==1)return "";
  const tag=node.tagName.toLowerCase();
