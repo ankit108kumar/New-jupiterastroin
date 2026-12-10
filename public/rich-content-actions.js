@@ -211,3 +211,34 @@ export function installRichContentEnhancements(editor,onChange){
  const leading=$("select",{class:"ja-rich-select ja-rich-leading","aria-label":"Paragraph line spacing",title:"Apply saved line spacing"});leading.append($("option",{value:"",text:"Line spacing"}));for(const n of ["1.2","1.4","1.5","1.6","1.8","2","2.2"])leading.append($("option",{value:n,text:n+"×"}));leading.addEventListener("change",()=>{const value=leading.value;if(!value)return;const range=selectionRange(editor);let node=range?.startContainer;if(node?.nodeType===3)node=node.parentElement;const block=node?.closest("p,h1,h2,h3,li,blockquote,div");if(!block||!editor.contains(block)){alert("Place the cursor in a paragraph or select a paragraph first.");leading.value="";return;}block.style.lineHeight=value;editor.focus();leading.value="";onChange();});toolbar.append(leading);
  arrangeToolbar(toolbar);
 }
+ // Apply proportional typography changes to saved content, not editor-only zoom.
+ export function scaleRichEditorFontSize(editor,direction,onChange){
+  if(!editor||![-1,1].includes(direction))return;
+  const selection=window.getSelection();
+  const range=selection?.rangeCount?selection.getRangeAt(0):null;
+  if(range&&editor.contains(range.commonAncestorContainer)&&!range.collapsed){
+   const fragment=range.extractContents();
+   const walker=document.createTreeWalker(fragment,NodeFilter.SHOW_TEXT);
+   const textNodes=[];while(walker.nextNode())textNodes.push(walker.currentNode);
+   const factor=direction>0?1.1:1/1.1;let last=null;
+   for(const textNode of textNodes){
+    if(!textNode.nodeValue)continue;
+    const span=document.createElement("span");span.style.fontSize=(factor*100).toFixed(4)+"%";
+    textNode.parentNode.replaceChild(span,textNode);span.append(textNode);last=span;
+   }
+   if(!last){range.insertNode(fragment);return;}
+   range.insertNode(fragment);
+   const nextRange=document.createRange();nextRange.setStartAfter(last);nextRange.collapse(true);
+   selection.removeAllRanges();selection.addRange(nextRange);
+  }else{
+   const current=parseFloat(getComputedStyle(editor).fontSize)||16;
+   const next=Math.min(32,Math.max(10,current*(direction>0?1.1:1/1.1)));
+   const factor=next/current;if(Math.abs(factor-1)<0.0001)return;
+   editor.style.fontSize=next.toFixed(3)+"px";
+   editor.querySelectorAll("*").forEach(node=>{
+    const match=(node.style?.fontSize||"").match(/^(\d+(?:\.\d+)?)(px|pt)$/i);
+    if(match)node.style.fontSize=(Number(match[1])*factor).toFixed(3)+match[2];
+   });
+  }
+  editor.focus();onChange?.();
+}
