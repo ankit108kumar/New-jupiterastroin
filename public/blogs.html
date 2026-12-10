@@ -124,7 +124,7 @@
  async function loadArticles(){
   listingStatus.hidden=false;listingStatus.textContent="Loading articles…";grid.setAttribute("aria-busy","true");grid.innerHTML="";empty.style.display="none";pagination.hidden=true;
   try{
-   const response=await fetch("/api/blogs",{signal:AbortSignal.timeout(10000),cache:"no-store"});
+   const response=await fetch("/api/blogs",{signal:AbortSignal.timeout(8000),cache:"default"});
    if(!response.ok)throw new Error("Blog listing request failed (HTTP "+response.status+").");
    const data=await response.json();
    if(!data||!Array.isArray(data.articles))throw new Error("The blog listing service returned an invalid response.");
