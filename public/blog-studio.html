@@ -111,7 +111,7 @@ import { processCmsImage, createCmsThumbnail, showCmsToast } from "./cms-image-p
 import { renderMarkdownSource } from "./rich-content.js";
 import { serializeRichBody, deserializeRichBody, serializeRichNode } from "./rich-content-core.js?v=4";
 import { JA_RICH_PREFIX } from "./rich-content-spec.js";
-import { installRichContentEnhancements, installRichEditorHistory, recordRichEditorChange, resetRichEditorHistory, scaleRichEditorFontSize, saveRichEditorSelection, restoreRichEditorSelection } from "./rich-content-actions.js?v=10";
+import { installRichContentEnhancements, installRichEditorHistory, recordRichEditorChange, resetRichEditorHistory, scaleRichEditorFontSize, saveRichEditorSelection, restoreRichEditorSelection, applyRichEditorInlineStyle, replaceRichEditorSelection } from "./rich-content-actions.js?v=11";
 import { createCmsStudioApi } from "./cms-studio-api.js";
 const $=id=>document.getElementById(id);let accountEmail="",role="contributor",articles=[],editingId=null,expectedUpdatedAt=null,saveDraftRequested=false,seoIssues=[];
 const fields=["title","slug","category","author","excerpt","body"];let featuredImageUrl="",thumbnailImageUrl="",pendingImageFile=null,imageUploadPromise=null,featuredPosition={x:50,y:50,zoom:1};
@@ -157,17 +157,16 @@ function jaApplyEditorTools(prefix,editor){
  family?.addEventListener("pointerdown",()=>{familyBookmark=saveRichEditorSelection(editor);});
  [textColor,highlight].forEach(control=>control?.addEventListener("pointerdown",()=>{colorBookmark=saveRichEditorSelection(editor);}));
  family?.addEventListener("change",()=>{
-  if(familyBookmark)restoreRichEditorSelection(familyBookmark);else editor.focus();
-  familyBookmark=null;document.execCommand("fontName",false,family.value);syncEditor();
+  const restored=familyBookmark?restoreRichEditorSelection(familyBookmark):false;familyBookmark=null;
+  if(restored)applyRichEditorInlineStyle(editor,"fontFamily",family.value,syncEditor);
  });
- const applyColor=(command,value)=>{
-  if(colorBookmark)restoreRichEditorSelection(colorBookmark);else editor.focus();
-  document.execCommand(command,false,value);syncEditor();
-  // Native colour pickers may emit several input events; re-bookmark after each applied value.
-  colorBookmark=saveRichEditorSelection(editor);
+ const applyColor=(property,value)=>{
+  const restored=colorBookmark?restoreRichEditorSelection(colorBookmark):false;colorBookmark=null;
+  if(!restored)return;
+  if(applyRichEditorInlineStyle(editor,property,value,syncEditor))colorBookmark=saveRichEditorSelection(editor);
  };
- textColor?.addEventListener("input",()=>applyColor("foreColor",textColor.value));
- highlight?.addEventListener("input",()=>applyColor("hiliteColor",highlight.value));
+ textColor?.addEventListener("input",()=>applyColor("color",textColor.value));
+ highlight?.addEventListener("input",()=>applyColor("backgroundColor",highlight.value));
  [textColor,highlight].forEach(control=>control?.addEventListener("change",()=>{
   if(colorBookmark)restoreRichEditorSelection(colorBookmark);colorBookmark=null;
  }));
@@ -234,7 +233,7 @@ const blogWhitespaceButton=$("toggleBlogWhitespace");blogWhitespaceButton?.addEv
 jaApplyEditorTools("blog",$("bodyEditor"));
 installRichContentEnhancements($("bodyEditor"),syncEditor);
 installRichEditorHistory($("bodyEditor"),()=>{syncEditor();syncBlogTypographyControls();});
-function jaInsertTable(editor){const rows=Math.max(1,Math.min(12,Number(prompt("Number of rows (1–12):","3"))||0));if(!rows)return;const cols=Math.max(1,Math.min(8,Number(prompt("Number of columns (1–8):","3"))||0));if(!cols)return;const table=document.createElement("table"),body=document.createElement("tbody");for(let r=0;r<rows;r++){const tr=document.createElement("tr");for(let col=0;col<cols;col++){const cell=document.createElement(r===0?"th":"td");cell.append(document.createElement("br"));tr.append(cell);}body.append(tr);}table.append(body);const sel=window.getSelection();if(sel&&sel.rangeCount){const range=sel.getRangeAt(0);range.deleteContents();range.insertNode(table);range.setStartAfter(table);range.collapse(true);sel.removeAllRanges();sel.addRange(range);}else editor.append(table);}
+function jaInsertTable(editor){const rows=Math.max(1,Math.min(12,Number(prompt("Number of rows (1–12):","3"))||0));if(!rows)return;const cols=Math.max(1,Math.min(8,Number(prompt("Number of columns (1–8):","3"))||0));if(!cols)return;const table=document.createElement("table"),body=document.createElement("tbody");for(let r=0;r<rows;r++){const tr=document.createElement("tr");for(let col=0;col<cols;col++){const cell=document.createElement(r===0?"th":"td");cell.append(document.createElement("br"));tr.append(cell);}body.append(tr);}table.append(body);if(!replaceRichEditorSelection(editor,table))msg("Select an insertion point inside the article before inserting a table.",true);}
 document.querySelectorAll(".toolbar [data-command]").forEach(button=>{button.addEventListener("mousedown",event=>event.preventDefault());button.addEventListener("click",()=>{const editor=$("bodyEditor");editor.focus();const command=button.dataset.command;if(command==="createLink"){const url=prompt("Enter the link URL (https://…)");if(url&&/^https?:\/\//i.test(url))document.execCommand("createLink",false,url);}else if(command==="insertTable")jaInsertTable(editor);else document.execCommand(command,false,button.dataset.value||null);syncEditor();});});
 function updateSeoCounts(){$("seoTitleCount").textContent=$("seoTitle").value.length;$("seoDescriptionCount").textContent=$("seoDescription").value.length;}
 ["seoTitle","seoDescription"].forEach(id=>$(id).addEventListener("input",updateSeoCounts));
