@@ -94,7 +94,8 @@ const wranglerConfigPlaceholder = fs.readFileSync(path.join(root, "wrangler.json
 const generatedPagesSource = fs.readFileSync(path.join(srcDir, "published-pages.js"), "utf8");
 
 if (!cmsApiSource.includes("AbortController") ||
-    !cmsApiSource.includes("DEFAULT_READ_TIMEOUT_MS=12000") ||
+    !cmsApiSource.includes("DEFAULT_READ_TIMEOUT_MS=10000") ||
+    cmsApiSource.includes("if(isRead&&attempt+1<attempts){await wait(350);continue;}") ||
     !cmsApiSource.includes("const attempts=isRead?2:1") ||
     !blogStudioSource.includes('cms-studio-api.js?v=2') ||
     !blogStudioSource.includes('signal:AbortSignal.timeout(10000)') ||
@@ -174,9 +175,10 @@ if (studioSource.includes("applyEditorFontSize()") ||
     !richActionsSource.includes('editor.setAttribute("style",state.style)') ||
     !fs.readFileSync(path.join(publicDir, "rich-content-core.js"), "utf8").includes('editor.removeAttribute("style");editor.removeAttribute("lang");') ||
     !studioSource.includes("Original files up to 25 MB are automatically resized and compressed to a featured image under 4.8 MB and a thumbnail under 512 KB.") ||
-    !studioEntryCssSource.includes("cms-studio-layout.css?v=3") ||
-    !studioEntryCssSource.includes("cms-studio-rich-content.css?v=5") ||
-    !studioEntryCssSource.includes("cms-studio-toolbar.css?v=6") ||
+    !studioHtmlSource.includes('href="/cms-studio-layout.css?v=3"') ||
+    !studioHtmlSource.includes('href="/cms-studio-rich-content.css?v=5"') ||
+    !studioHtmlSource.includes('href="/cms-studio-toolbar.css?v=6"') ||
+    studioEntryCssSource.includes("@import") ||
     !studioControllerSource.includes('import("./collections-studio.js?v=19")') ||
     !collectionsStudioSource.includes('rich-content-actions.js?v=16') ||
     !collectionsStudioSource.includes("function invalidateCollectionImageUpload()") ||
@@ -262,6 +264,8 @@ if (!publicBlogsSource.includes('id="listingStatus"') ||
   errors.push("public blog listing must use explicit loading/error/retry states without stale hard-coded fallback articles");
 }
 if (!blogStudioControllerSource.includes('api("/api/cms/blogs/"+encodeURIComponent(id))') ||
+    !blogStudioControllerSource.includes('accountEmail=data.email||accountEmail') ||
+    blogStudioControllerSource.includes('fetch("/api/session",{method:"GET"') ||
     !blogStudioControllerSource.includes('await restoreBlogRecovery()') ||
     !blogStudioHtmlSource.includes('id="welcome" class="workspace-status"')) {
   errors.push("Blog Studio must show initial session status and load full article content only when selected");
