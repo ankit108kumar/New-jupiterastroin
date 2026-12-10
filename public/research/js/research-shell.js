@@ -9,7 +9,6 @@
   const increase=document.getElementById("fontSizeIncrease");
   const accountButton=document.getElementById("accountInitial");
   const menu=document.getElementById("accountMenu");
-  const emailLabel=document.getElementById("accountEmail");
 
   const applyScale=()=>{
     root.style.setProperty("--header-scale",String(scale));
@@ -43,16 +42,4 @@
     if(event.key==="Escape")closeMenu();
   });
 
-  fetch("/api/session",{credentials:"same-origin",cache:"no-store"})
-    .then(response=>response.ok?response.json():Promise.reject(new Error("Session unavailable")))
-    .then(session=>{
-      if(session?.email){
-        if(accountButton){
-          accountButton.textContent=session.email.trim().charAt(0).toUpperCase();
-          accountButton.title="Signed in as "+session.email;
-        }
-        if(emailLabel)emailLabel.textContent=session.email;
-      }
-    })
-    .catch(()=>{/* The Worker remains authoritative; keep the shell usable. */});
 })();
