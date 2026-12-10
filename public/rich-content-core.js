@@ -47,7 +47,7 @@ export function serializeRichBody(root){
  return JA_RICH_PREFIX+"<div"+lang+style+">"+[...root.childNodes].filter(n=>!(n.nodeType===3&&orphan(n))&&!orphanBlock(n)).map(serializeRichNode).join("")+"</div>";
 }
 export function deserializeRichBody(source,editor){
- if(editor)editor.style.fontSize="";
+ if(editor){editor.removeAttribute("style");editor.removeAttribute("lang");}
  const holder=document.createElement("div");holder.innerHTML=String(source||"");
  const first=holder.firstElementChild;
  if(holder.childElementCount===1&&first?.tagName==="DIV"&&(!first.hasAttribute("style")||/^(?:font-family|font-size)\s*:/i.test(first.getAttribute("style")||""))){
