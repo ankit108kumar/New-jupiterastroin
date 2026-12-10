@@ -44,6 +44,7 @@ function collectionApplyEditorTools(){
    swatch.addEventListener("click",event=>{
     event.preventDefault();event.stopPropagation();
     control.value=swatch.dataset.colorValue;
+    palette.querySelectorAll("[data-color-value]").forEach(item=>item.classList.toggle("is-selected",item===swatch));
     const current=control.querySelector(".editor-color-current");
     if(current)current.style.backgroundColor=control.value;
     palette.classList.remove("is-open");
