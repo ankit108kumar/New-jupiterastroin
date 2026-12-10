@@ -2,7 +2,7 @@ import { processCmsImage, createCmsThumbnail, showCmsToast } from "./cms-image-p
 import { renderMarkdownSource } from "./rich-content.js";
 import { serializeRichBody, deserializeRichBody, serializeRichNode } from "./rich-content-core.js?v=3";
 import { JA_RICH_PREFIX } from "./rich-content-spec.js";
-import { installRichContentEnhancements, installRichEditorHistory, recordRichEditorChange, resetRichEditorHistory, scaleRichEditorFontSize } from "./rich-content-actions.js?v=7";
+import { installRichContentEnhancements, installRichEditorHistory, recordRichEditorChange, resetRichEditorHistory, scaleRichEditorFontSize, saveRichEditorSelection, restoreRichEditorSelection } from "./rich-content-actions.js?v=8";
 import { createCmsStudioApi } from "./cms-studio-api.js";
 const COLLECTION_RICH_PREFIX=JA_RICH_PREFIX;
 const $=id=>document.getElementById(id);
@@ -23,16 +23,25 @@ function collectionEditorHtml(source,editor){return deserializeRichBody(source,e
 
 function collectionApplyEditorTools(){
  const editor=$("collectionBodyEditor"),family=$("collectionFontFamily"),color=$("collectionTextColor"),highlight=$("collectionHighlightColor");
- let savedRange=null;
- const capture=()=>{const selection=window.getSelection();return selection?.rangeCount&&editor.contains(selection.getRangeAt(0).commonAncestorContainer)?selection.getRangeAt(0).cloneRange():null;};
- const restore=()=>{if(!savedRange)return;const selection=window.getSelection();selection.removeAllRanges();selection.addRange(savedRange);};
- [family,color,highlight].forEach(control=>control?.addEventListener("pointerdown",()=>{savedRange=capture();}));
- family?.addEventListener("change",()=>{editor.focus();restore();document.execCommand("fontName",false,family.value);savedRange=null;syncCollectionEditor();});
- const apply=(command,value)=>{editor.focus();restore();document.execCommand(command,false,value);syncCollectionEditor();};
- [color,highlight].forEach(control=>control?.addEventListener("change",()=>{savedRange=null;}));
- color?.addEventListener("input",()=>apply("foreColor",color.value));
- highlight?.addEventListener("input",()=>apply("hiliteColor",highlight.value));
+ let familyBookmark=null,colorBookmark=null;
+ family?.addEventListener("pointerdown",()=>{familyBookmark=saveRichEditorSelection(editor);});
+ [color,highlight].forEach(control=>control?.addEventListener("pointerdown",()=>{colorBookmark=saveRichEditorSelection(editor);}));
+ family?.addEventListener("change",()=>{
+  if(familyBookmark)restoreRichEditorSelection(familyBookmark);else editor.focus();
+  familyBookmark=null;document.execCommand("fontName",false,family.value);syncCollectionEditor();
+ });
+ const applyColor=(command,value)=>{
+  if(colorBookmark)restoreRichEditorSelection(colorBookmark);else editor.focus();
+  document.execCommand(command,false,value);syncCollectionEditor();
+  colorBookmark=saveRichEditorSelection(editor);
+ };
+ color?.addEventListener("input",()=>applyColor("foreColor",color.value));
+ highlight?.addEventListener("input",()=>applyColor("hiliteColor",highlight.value));
+ [color,highlight].forEach(control=>control?.addEventListener("change",()=>{
+  if(colorBookmark)restoreRichEditorSelection(colorBookmark);colorBookmark=null;
+ }));
 }
+
 function collectionEscapeHtml(value){return String(value||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function collectionInlineHtml(value){return value.replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>").replace(/&lt;u&gt;(.*?)&lt;\/u&gt;/g,"<u>$1</u>").replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" rel="noopener noreferrer">$1</a>');}
 function collectionMarkdownToHtml(source){return renderMarkdownSource(source);}
