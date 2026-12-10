@@ -2,7 +2,7 @@ import { processCmsImage, createCmsThumbnail, showCmsToast } from "./cms-image-p
 import { renderMarkdownSource } from "./rich-content.js";
 import { serializeRichBody, deserializeRichBody, serializeRichNode } from "./rich-content-core.js?v=4";
 import { JA_RICH_PREFIX } from "./rich-content-spec.js";
-import { installRichContentEnhancements, installRichEditorHistory, recordRichEditorChange, resetRichEditorHistory, scaleRichEditorFontSize, saveRichEditorSelection, restoreRichEditorSelection, replaceRichEditorSelection } from "./rich-content-actions.js?v=10";
+import { installRichContentEnhancements, installRichEditorHistory, recordRichEditorChange, resetRichEditorHistory, scaleRichEditorFontSize, saveRichEditorSelection, restoreRichEditorSelection, replaceRichEditorSelection, applyRichEditorInlineStyle } from "./rich-content-actions.js?v=11";
 import { createCmsStudioApi } from "./cms-studio-api.js";
 const COLLECTION_RICH_PREFIX=JA_RICH_PREFIX;
 const $=id=>document.getElementById(id);
@@ -27,16 +27,16 @@ function collectionApplyEditorTools(){
  family?.addEventListener("pointerdown",()=>{familyBookmark=saveRichEditorSelection(editor);});
  [color,highlight].forEach(control=>control?.addEventListener("pointerdown",()=>{colorBookmark=saveRichEditorSelection(editor);}));
  family?.addEventListener("change",()=>{
-  if(familyBookmark)restoreRichEditorSelection(familyBookmark);else editor.focus();
-  familyBookmark=null;document.execCommand("fontName",false,family.value);syncCollectionEditor();
+  const restored=familyBookmark?restoreRichEditorSelection(familyBookmark):false;familyBookmark=null;
+  if(restored)applyRichEditorInlineStyle(editor,"fontFamily",family.value,syncCollectionEditor);
  });
- const applyColor=(command,value)=>{
-  if(colorBookmark)restoreRichEditorSelection(colorBookmark);else editor.focus();
-  document.execCommand(command,false,value);syncCollectionEditor();
-  colorBookmark=saveRichEditorSelection(editor);
+ const applyColor=(property,value)=>{
+  const restored=colorBookmark?restoreRichEditorSelection(colorBookmark):false;colorBookmark=null;
+  if(!restored)return;
+  if(applyRichEditorInlineStyle(editor,property,value,syncCollectionEditor))colorBookmark=saveRichEditorSelection(editor);
  };
- color?.addEventListener("input",()=>applyColor("foreColor",color.value));
- highlight?.addEventListener("input",()=>applyColor("hiliteColor",highlight.value));
+ color?.addEventListener("input",()=>applyColor("color",color.value));
+ highlight?.addEventListener("input",()=>applyColor("backgroundColor",highlight.value));
  [color,highlight].forEach(control=>control?.addEventListener("change",()=>{
   if(colorBookmark)restoreRichEditorSelection(colorBookmark);colorBookmark=null;
  }));
