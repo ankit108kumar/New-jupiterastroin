@@ -27,8 +27,8 @@ function collectionApplyEditorTools(){
  const capture=()=>{const selection=window.getSelection();return selection?.rangeCount&&editor.contains(selection.getRangeAt(0).commonAncestorContainer)?selection.getRangeAt(0).cloneRange():null;};
  const restore=()=>{if(!savedRange)return;const selection=window.getSelection();selection.removeAllRanges();selection.addRange(savedRange);};
  [family,color,highlight].forEach(control=>control?.addEventListener("pointerdown",()=>{savedRange=capture();}));
- family?.addEventListener("change",()=>{restore();editor.focus();document.execCommand("fontName",false,family.value);savedRange=null;syncCollectionEditor();});
- const apply=(command,value)=>{restore();editor.focus();document.execCommand(command,false,value);syncCollectionEditor();};
+ family?.addEventListener("change",()=>{editor.focus();restore();document.execCommand("fontName",false,family.value);savedRange=null;syncCollectionEditor();});
+ const apply=(command,value)=>{editor.focus();restore();document.execCommand(command,false,value);syncCollectionEditor();};
  [color,highlight].forEach(control=>control?.addEventListener("change",()=>{savedRange=null;}));
  color?.addEventListener("input",()=>apply("foreColor",color.value));
  highlight?.addEventListener("input",()=>apply("hiliteColor",highlight.value));
@@ -68,6 +68,7 @@ function resetCollectionTypography(){const editor=$("collectionBodyEditor");edit
 function syncCollectionTypographyControls(){const editor=$("collectionBodyEditor"),family=(editor.style.fontFamily||"").replace(/[\u0022\u0027]/g,"").split(",")[0].trim(),select=$("collectionFontFamily");select.value=[...select.options].some(option=>option.value===family)?family:"Inter";}
 resetCollectionTypography();
 const collectionWhitespaceButton=$("toggleCollectionWhitespace");collectionWhitespaceButton?.addEventListener("mousedown",event=>event.preventDefault());collectionWhitespaceButton?.addEventListener("click",()=>{window.jaToggleWhitespaceMarks($("collectionBodyEditor"),collectionWhitespaceButton);syncCollectionEditor();});
+["collectionFontSmaller","collectionFontLarger"].forEach(id=>$(id).addEventListener("mousedown",event=>event.preventDefault()));
 $("collectionFontSmaller").addEventListener("click",()=>scaleRichEditorFontSize($("collectionBodyEditor"),-1,syncCollectionEditor));
 $("collectionFontLarger").addEventListener("click",()=>scaleRichEditorFontSize($("collectionBodyEditor"),1,syncCollectionEditor));
 $("collectionFontSmaller").title="Decrease saved content font size";$("collectionFontLarger").title="Increase saved content font size";$("collectionFontSmaller").setAttribute("aria-label","Decrease saved content font size");$("collectionFontLarger").setAttribute("aria-label","Increase saved content font size");
