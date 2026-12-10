@@ -102,6 +102,8 @@ if (studioSource.includes("applyEditorFontSize()") ||
     !studioSource.includes('function resetBlogTypography(){const editor=$("bodyEditor");editor.removeAttribute("style");editor.removeAttribute("lang");$("blogFontFamily").value="Inter";}') ||
     !studioSource.includes('syncBlogTypographyControls();resetRichEditorHistory($("bodyEditor"));') ||
     !richActionsSource.includes('style:editor.getAttribute("style"),lang:editor.getAttribute("lang")') ||
+    !richActionsSource.includes('byTitle("Text colour")?.closest(".editor-color-palette")') ||
+    !richActionsSource.includes('byTitle("Highlight colour")?.closest(".editor-color-palette")') ||
     !richActionsSource.includes('sameEditorState(next,history.current)') ||
     !richActionsSource.includes('whitespace:editor.classList.contains("ja-show-whitespace")') ||
     !richActionsSource.includes('editor.classList.toggle("ja-show-whitespace",!!state.whitespace)') ||
