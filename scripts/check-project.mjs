@@ -99,18 +99,22 @@ const studioStylesSource = ["cms-studio-layout.css", "cms-studio-rich-content.cs
   .join("\n");
 if (studioSource.includes("applyEditorFontSize()") ||
     !studioSource.includes('installRichEditorHistory($("bodyEditor"),()=>{syncEditor();syncBlogTypographyControls();});') ||
-    !studioSource.includes('function resetBlogTypography(){const editor=$("bodyEditor");editor.removeAttribute("style");editor.removeAttribute("lang");$("blogFontFamily").value="Inter";$("blogLanguage").value="auto";}') ||
+    !studioSource.includes('function resetBlogTypography(){const editor=$("bodyEditor");editor.removeAttribute("style");editor.removeAttribute("lang");$("blogFontFamily").value="Inter";}') ||
     !studioSource.includes('syncBlogTypographyControls();resetRichEditorHistory($("bodyEditor"));') ||
     !richActionsSource.includes('style:editor.getAttribute("style"),lang:editor.getAttribute("lang")') ||
     !richActionsSource.includes('sameEditorState(next,history.current)') ||
+    richActionsSource.includes('editor.addEventListener("input",()=>recordRichEditorChange(editor));') ||
     !richActionsSource.includes('editor.setAttribute("style",state.style)') ||
+    !fs.readFileSync(path.join(publicDir, "rich-content-core.js"), "utf8").includes('editor.removeAttribute("style");editor.removeAttribute("lang");') ||
     !studioSource.includes("Original files up to 25 MB are automatically resized and compressed to a featured image under 4.8 MB and a thumbnail under 512 KB.") ||
     !studioEntryCssSource.includes("cms-studio-toolbar.css?v=3") ||
-    !collectionsStudioSource.includes('rich-content-actions.js?v=5') ||
-    !collectionsStudioSource.includes('installRichEditorHistory($("collectionBodyEditor"),syncCollectionEditor);') ||
+    !collectionsStudioSource.includes('rich-content-actions.js?v=6') ||
+    !collectionsStudioSource.includes('installRichEditorHistory($("collectionBodyEditor"),()=>{syncCollectionEditor();syncCollectionTypographyControls();});') ||
     (collectionsStudioSource.match(/resetRichEditorHistory\(\$\("collectionBodyEditor"\)\);/g)||[]).length < 3) {
-  errors.push("Blog and Collection Studios must install shared undo/redo, reset history between content records, preserve Blog typography lifecycle, describe optimized image limits, and refresh shared editor assets");
+  errors.push("Blog and Collection Studios must install shared undo/redo without duplicate input recording, reset typography/history between content records, describe optimized image limits, and refresh shared editor assets");
 }
+
+if (studioSource.includes('id="blogLanguage"') || studioSource.includes('id="collectionLanguage"') || collectionsStudioSource.includes('collectionLanguage') || !collectionsStudioSource.includes("function resetCollectionTypography()") || !collectionsStudioSource.includes("syncCollectionTypographyControls()")) errors.push("Blog and Collection Studios must use font-based script rendering without language selectors and must reset/synchronize Collection typography on record changes");
 
 const articleToolbarStart = studioSource.indexOf('aria-label="Article formatting"');
 const collectionToolbarStart = studioSource.indexOf('aria-label="Collection entry formatting"');
