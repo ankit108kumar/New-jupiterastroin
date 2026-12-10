@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
 globalThis.crypto ??= webcrypto;
-import { GENERATED_PAGE_TEMPLATE_VERSION, generatedPageKey, matchesPageEtag, readGeneratedPage, storeGeneratedPage, deleteGeneratedPage } from "../src/published-pages.js";
+import { GENERATED_PAGE_TEMPLATE_VERSION, generatedPageKey, matchesPageEtag, readGeneratedPage, storeGeneratedPage, deleteGeneratedPage, cachedPublicPage } from "../src/published-pages.js";
 
 test("storing a generated page fails explicitly when the R2 binding is missing", async () => {
   await assert.rejects(() => storeGeneratedPage({}, "blogs", "sample-article", "<!doctype html>"), /BLOG_MEDIA R2 binding is unavailable/);
@@ -72,4 +72,38 @@ test("generated HTML with an obsolete template version is rejected", async () =>
   const env = { BLOG_MEDIA: { async get(name) { return objects.get(name) || null; } } };
   const request = new Request("https://jupiterastro.in/blogs/sample-article.html");
   assert.equal(await readGeneratedPage(request, env, "blogs", "sample-article"), null);
+});
+
+
+test("public HTML edge cache serves repeat requests without rebuilding and honors ETags", async () => {
+  const previous = globalThis.caches;
+  const objects = new Map();
+  globalThis.caches = { default: {
+    async match(key) { return objects.get(key.url)?.clone() || null; },
+    async put(key, response) { objects.set(key.url, response.clone()); },
+    async delete(key) { return objects.delete(key.url); }
+  }};
+  try {
+    const request = new Request("https://jupiterastro.in/blogs/sample.html?utm_source=test");
+    let builds = 0;
+    const build = async () => {
+      builds++;
+      return new Response("<!doctype html><title>Cached</title>", {
+        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=0, must-revalidate", ETag: '"cached-v1"' }
+      });
+    };
+    const first = await cachedPublicPage(request, build, 45);
+    assert.equal(first.headers.get("X-JA-Page-Cache"), "MISS");
+    assert.equal(first.headers.get("Cache-Control"), "public, max-age=0, must-revalidate");
+    const second = await cachedPublicPage(new Request("https://jupiterastro.in/blogs/sample.html"), build, 45);
+    assert.equal(second.headers.get("X-JA-Page-Cache"), "HIT");
+    assert.equal(await second.text(), "<!doctype html><title>Cached</title>");
+    assert.equal(builds, 1);
+    const conditional = await cachedPublicPage(new Request("https://jupiterastro.in/blogs/sample.html", { headers: { "If-None-Match": '"cached-v1"' } }), build, 45);
+    assert.equal(conditional.status, 304);
+    assert.equal(builds, 1);
+  } finally {
+    if (previous === undefined) delete globalThis.caches;
+    else globalThis.caches = previous;
+  }
 });
