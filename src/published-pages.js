@@ -161,3 +161,45 @@ export async function cachedPublicResponse(request, env, buildResponse, ttlSecon
   catch (error) { console.warn("Public listing cache write failed", error); }
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
+
+
+// Short-lived Cloudflare edge cache for anonymous published HTML. Browser
+// clients revalidate while repeat visits in the same colo avoid D1/R2 work.
+export async function cachedPublicPage(request, buildResponse, ttlSeconds = 45) {
+  if (!request || request.method !== "GET") return buildResponse();
+  const cache = typeof caches !== "undefined" && caches.default;
+  if (!cache) return buildResponse();
+  const url = new URL(request.url);
+  url.search = "";
+  const key = new Request(url.toString(), { method: "GET" });
+  try {
+    const hit = await cache.match(key);
+    if (hit) {
+      const headers = new Headers(hit.headers);
+      headers.set("Cache-Control", "public, max-age=0, must-revalidate");
+      headers.set("X-JA-Page-Cache", "HIT");
+      const etag = headers.get("ETag");
+      if (matchesPageEtag(request, etag)) {
+        headers.delete("Content-Length");
+        return new Response(null, { status: 304, headers });
+      }
+      return new Response(hit.body, { status: hit.status, statusText: hit.statusText, headers });
+    }
+  } catch (error) {
+    console.warn("Public page cache read failed; rebuilding page", error);
+  }
+  const response = await buildResponse();
+  if (!response || response.status !== 200 || !response.headers.get("Content-Type")?.toLowerCase().includes("text/html") || response.headers.has("Set-Cookie")) return response;
+  const storedHeaders = new Headers(response.headers);
+  storedHeaders.set("Cache-Control", "public, max-age=" + Math.max(1, Number(ttlSeconds) || 45));
+  storedHeaders.set("X-JA-Page-Cache", "STORED");
+  try {
+    await cache.put(key, new Response(response.clone().body, { status: response.status, statusText: response.statusText, headers: storedHeaders }));
+  } catch (error) {
+    console.warn("Public page cache write failed", error);
+  }
+  const headers = new Headers(response.headers);
+  headers.set("Cache-Control", "public, max-age=0, must-revalidate");
+  headers.set("X-JA-Page-Cache", "MISS");
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
