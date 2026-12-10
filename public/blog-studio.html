@@ -166,8 +166,23 @@ function jaApplyEditorTools(prefix,editor){
   if(!restored)return;
   applyRichEditorInlineStyle(editor,property,control.value,syncEditor);
  };
- textColor?.addEventListener("change",()=>applyColor("color",textColor));
- highlight?.addEventListener("change",()=>applyColor("backgroundColor",highlight));
+ const bindPalette=(control,property)=>{
+  const palette=control?.closest(".editor-color-palette");
+  control?.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();palette?.classList.toggle("is-open");});
+  palette?.querySelectorAll("[data-color-value]").forEach(swatch=>{
+   swatch.addEventListener("pointerdown",event=>event.preventDefault());
+   swatch.addEventListener("click",event=>{
+    event.preventDefault();event.stopPropagation();
+    control.value=swatch.dataset.colorValue;
+    const current=control.querySelector(".editor-color-current");
+    if(current)current.style.backgroundColor=control.value;
+    palette.classList.remove("is-open");
+    applyColor(property,control);
+   });
+  });
+ };
+ bindPalette(textColor,"color");
+ bindPalette(highlight,"backgroundColor");
 }
 
 function previewMarkdown(source){return renderMarkdownSource(source);}
