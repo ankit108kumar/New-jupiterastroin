@@ -37,4 +37,3 @@
 .studio-tabs{display:flex;gap:8px;margin:0 0 18px;padding:5px;border:1px solid var(--line);border-radius:13px;background:rgba(255,250,244,.55);width:max-content;max-width:100%}.studio-tab{border:0;border-radius:9px;padding:10px 17px;background:transparent;color:var(--muted);font:700 13px var(--sans);cursor:pointer}.studio-tab.active{background:rgba(189,112,46,.15);color:#75451f;box-shadow:inset 0 0 0 1px rgba(125,83,48,.12)}.studio-tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #collectionBody:focus{outline:2px solid rgba(189,112,46,.25);border-color:var(--accent)}.collection-entry-meta{color:var(--muted);font-size:12px}.ja-rich-action{white-space:nowrap}
 
-.rich-editor [data-ja-editor-scale]{font-size:calc(var(--ja-editor-base-size) * var(--ja-editor-font-scale,1))!important}
