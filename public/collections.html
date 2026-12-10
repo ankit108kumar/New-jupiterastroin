@@ -56,7 +56,7 @@
 (() => {
  const grid=document.getElementById("blogGrid"),buttons=[...document.querySelectorAll(".filter")],search=document.getElementById("blogSearch"),empty=document.getElementById("emptyState"),pagination=document.getElementById("listingPagination");
  const PAGE_SIZE=7;
- let entries=[],category="all",currentPage=1,listingState="loading";
+ let entries=[],category="all",currentPage=1,listingState="loading",listingError="";
  const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const labels={mantra:"Mantras",story:"Ancient Stories",scripture:"Scriptures",wisdom:"Traditional Wisdom",aarti:"Aarti",chalisa:"Chalisa",stotram:"Stotram",ashtakam:"Ashtakam","puja-vidhi":"Puja Vidhi",other:"Other"};
  const artClasses=["art-two","art-three","art-four","art-five","art-six",""];
@@ -92,7 +92,12 @@
   pagination.innerHTML='<span class="pagination-summary">Showing '+from+'–'+to+' of '+total+' collections</span><div class="pagination-controls"><button class="pagination-button" type="button" data-page="'+(currentPage-1)+'"'+(currentPage===1?' disabled':'')+' aria-label="Previous page">‹</button>'+numberLinks+'<button class="pagination-button" type="button" data-page="'+(currentPage+1)+'"'+(currentPage===totalPages?' disabled':'')+' aria-label="Next page">›</button></div>';
  }
  function draw(){
-  if(listingState!=="ready"){grid.innerHTML="";pagination.hidden=true;empty.style.display="block";empty.textContent=listingState==="loading"?"Loading collections…":"Collections are temporarily unavailable.";return;}
+  if(listingState!=="ready"){
+   grid.innerHTML="";pagination.hidden=true;empty.style.display="block";empty.replaceChildren();
+   empty.append(document.createTextNode(listingState==="loading"?"Loading collections…":"Collections could not be loaded. "+listingError+" "));
+   if(listingState==="error"){const retry=document.createElement("button");retry.type="button";retry.className="filter";retry.textContent="Retry loading collections";retry.addEventListener("click",loadCollections);empty.append(retry);}
+   return;
+  }
   const q=search.value.trim().toLowerCase();
   const list=entries.filter(a=>(category==="all"||a.collection_type===category)&&(!q||(a.title+" "+a.summary+" "+a.collection_type+" "+(a.structured_data||"")).toLowerCase().includes(q)));
   const totalPages=Math.max(1,Math.ceil(list.length/PAGE_SIZE));
@@ -122,9 +127,7 @@
    if(!data||!Array.isArray(data.entries))throw new Error("The collection listing response was incomplete.");
    entries=data.entries;listingState="ready";draw();
   }catch(error){
-   entries=[];listingState="error";draw();
-   empty.textContent="Collections could not be loaded. "+(error?.name==="TimeoutError"?"The request timed out. ":error?.message+" ");
-   const retry=document.createElement("button");retry.type="button";retry.className="filter";retry.textContent="Retry loading collections";retry.addEventListener("click",loadCollections);empty.append(retry);
+   entries=[];listingState="error";listingError=error?.name==="TimeoutError"?"The request timed out.":String(error?.message||"Please try again.");draw();
   }
  }
  loadCollections();
