@@ -134,11 +134,15 @@ const imageUploadHandler = studioSource.slice(imageUploadStart, imageUploadEnd);
 const imageChangeHandlers = [...studioSource.matchAll(/\$\("blogImageFile"\)\.addEventListener\("change"/g)];
 if (imageUploadStart < 0 || imageUploadEnd < 0 ||
     !imageUploadHandler.includes("pendingImageFile=file") ||
-    !imageUploadHandler.includes('form.append("featured",original,') ||
-    !imageUploadHandler.includes('form.append("thumbnail",thumbnail,') ||
+    !imageUploadHandler.includes("const {featuredBlob,thumbnailBlob,featuredName}=await processCmsImage(file)") ||
+    !imageUploadHandler.includes('form.append("featured",featuredBlob,featuredName)') ||
+    !imageUploadHandler.includes('form.append("thumbnail",thumbnailBlob,"thumbnail.webp")') ||
+    !imageUploadHandler.includes('fetch("/api/cms/images"') ||
+    !imageUploadHandler.includes("featuredImageUrl=result.featuredImageUrl") ||
+    !imageUploadHandler.includes("thumbnailImageUrl=result.thumbnailImageUrl") ||
     imageChangeHandlers.length !== 1 ||
     !studioSource.includes("const uploadTask=uploadSelectedBlogImage(file)")) {
-  errors.push("public/blog-studio.html: replacing an existing image must immediately upload the newly selected full-frame image and thumbnail exactly once");
+  errors.push("public/blog-studio.html: selected images must be optimized into one featured image and one thumbnail, uploaded once, and both returned URLs retained");
 }
 if (!studioSource.includes('function loadArticle(id){const a=articles.find(x=>x.id===id);if(!a)return;pendingImageFile=null;$("blogImageFile").value="";')) {
   errors.push("public/blog-studio.html: loading an article must clear any pending image from the previous article");
@@ -215,9 +219,9 @@ if (!studioSource.includes('class="image-display-previews hidden"') ||
     studioSource.includes("editSquarePosition") ||
     studioSource.includes("thumbnailPosition") ||
     studioSource.includes("thumbnail-image-stage") ||
-    !studioSource.includes("async function createCmsThumbnail(bitmap)") ||
-    !studioSource.includes('form.append("thumbnail",thumbnail,"thumbnail.webp")')) {
-  errors.push("public/blog-studio.html: only a conditional single-banner preview and single-image upload workflow should remain");
+    !studioSource.includes("processCmsImage(file)") ||
+    !studioSource.includes('form.append("thumbnail",thumbnailBlob,"thumbnail.webp")')) {
+  errors.push("public/blog-studio.html: only a conditional single-banner preview and shared optimized featured-image/thumbnail upload workflow should remain");
 }
 if (!workerSource.includes('const form=await request.formData(),featured=form.get("featured"),thumbnail=form.get("thumbnail");') ||
     !workerSource.includes('key="blogs/"+hash+"/featured."+extension') ||
