@@ -246,6 +246,26 @@ const loadArticleSource = studioSource.slice(loadArticleStart, loadArticleEnd < 
 if (loadArticleStart < 0 || !loadArticleSource.includes('invalidateBlogImageUpload();$("blogImageFile").value="";')) {
   errors.push("public/blog-studio.html: loading an article must clear any pending image from the previous article");
 }
+if (!workerSource.includes('const columns="id,slug,title,excerpt,category,author,status,is_draft,pinned,created_by_email,created_at,updated_at,published_at,featured_image_url,thumbnail_image_url,featured_image_position,thumbnail_image_position,image_alt,image_prompt,seo_title,seo_description,seo_keywords"') ||
+    !workerSource.includes('if(mt&&m==="GET")') ||
+    !workerSource.includes('body:sanitizeJaRichBody(article.body)')) {
+  errors.push("Blog Studio must load queue metadata separately from permission-checked full article details");
+}
+if (workerSource.includes("const readerControlsMarkup") || collectionSource.includes("function renderCollectionEntryMarkup") || collectionSource.includes("function renderCollectionBody")) {
+  errors.push("obsolete duplicate published-page rendering helpers must remain removed");
+}
+if (!publicBlogsSource.includes('id="listingStatus"') ||
+    !publicBlogsSource.includes("Retry loading articles") ||
+    publicBlogsSource.includes("reading-a-birth-chart.html") ||
+    publicBlogsSource.includes("shadbala-planetary-strength.html") ||
+    !publicBlogsSource.includes('grid.setAttribute("aria-busy","true")')) {
+  errors.push("public blog listing must use explicit loading/error/retry states without stale hard-coded fallback articles");
+}
+if (!blogStudioControllerSource.includes('api("/api/cms/blogs/"+encodeURIComponent(id))') ||
+    !blogStudioControllerSource.includes('await restoreBlogRecovery()') ||
+    !blogStudioHtmlSource.includes('id="welcome" class="workspace-status"')) {
+  errors.push("Blog Studio must show initial session status and load full article content only when selected");
+}
 const articleCssSource = fs.readFileSync(path.join(publicDir, "blogs/article.css"), "utf8");
 if (!articleCssSource.includes('font-family:Inter,"Noto Serif Devanagari","Noto Sans Devanagari"')) errors.push("published reader typography must render Devanagari through font fallback without requiring language metadata");
 const sharedPublishedTemplateSource = fs.readFileSync(path.join(publicDir, "collection-entry.html"), "utf8");
