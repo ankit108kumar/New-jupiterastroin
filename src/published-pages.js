@@ -42,6 +42,13 @@ export async function storeGeneratedPage(env, type, slug, html, metadata = {}) {
       templateVersion: GENERATED_PAGE_TEMPLATE_VERSION
     }
   });
+  // Purge the local-colo HTML cache whenever a new generated version is stored.
+  try {
+    const cache = typeof caches !== "undefined" && caches.default;
+    if (cache) await cache.delete(new Request("https://jupiterastro.in/" + type + "/" + slug + ".html", { method: "GET" }));
+  } catch (error) {
+    console.warn("Generated page edge-cache invalidation failed", type, slug, error);
+  }
   return { key, etag: '"' + sha256 + '"', generatedAt };
 }
 
