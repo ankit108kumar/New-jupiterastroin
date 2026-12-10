@@ -123,7 +123,7 @@ if (!publishedRendererSource.includes("async function loadRelatedRecords") ||
     !publishedRendererSource.includes('class="related-content-track"') ||
     !publishedRendererSource.includes('class="related-card related-card-all"') ||
     publishedRendererSource.includes("article-bottom") ||
-    !fs.readFileSync(path.join(srcDir, "published-pages.js"), "utf8").includes('GENERATED_PAGE_TEMPLATE_VERSION = "10"') ||
+    !fs.readFileSync(path.join(srcDir, "published-pages.js"), "utf8").includes('GENERATED_PAGE_TEMPLATE_VERSION = "11"') ||
     !publishedRelatedCssSource.includes(".related-content-track{display:flex") ||
     !publishedRelatedCssSource.includes("scroll-snap-type:x mandatory") ||
     !fs.readFileSync(path.join(publicDir, "collection-entry.html"), "utf8").includes("blogs/article.css?v=7")) {
