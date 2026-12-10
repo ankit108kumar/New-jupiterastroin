@@ -36,8 +36,23 @@ function collectionApplyEditorTools(){
   if(!restored)return;
   applyRichEditorInlineStyle(editor,property,control.value,syncCollectionEditor);
  };
- color?.addEventListener("change",()=>applyColor("color",color));
- highlight?.addEventListener("change",()=>applyColor("backgroundColor",highlight));
+ const bindPalette=(control,property)=>{
+  const palette=control?.closest(".editor-color-palette");
+  control?.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();palette?.classList.toggle("is-open");});
+  palette?.querySelectorAll("[data-color-value]").forEach(swatch=>{
+   swatch.addEventListener("pointerdown",event=>event.preventDefault());
+   swatch.addEventListener("click",event=>{
+    event.preventDefault();event.stopPropagation();
+    control.value=swatch.dataset.colorValue;
+    const current=control.querySelector(".editor-color-current");
+    if(current)current.style.backgroundColor=control.value;
+    palette.classList.remove("is-open");
+    applyColor(property,control);
+   });
+  });
+ };
+ bindPalette(color,"color");
+ bindPalette(highlight,"backgroundColor");
 }
 
 function collectionEscapeHtml(value){return String(value||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
