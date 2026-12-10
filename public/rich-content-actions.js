@@ -15,16 +15,16 @@ function restoreEditorSelection(editor,snapshot){
 function editorState(editor){return {html:editor.innerHTML,style:editor.getAttribute("style"),lang:editor.getAttribute("lang"),whitespace:editor.classList.contains("ja-show-whitespace"),selection:selectionSnapshot(editor)};}
 function sameEditorState(a,b){return a.html===b.html&&a.style===b.style&&a.lang===b.lang&&a.whitespace===b.whitespace;}
 export function resetRichEditorHistory(editor){
- if(!editor)return;const state=editorState(editor),existing=editorHistories.get(editor);if(existing){existing.undo.length=0;existing.redo.length=0;existing.current=state;existing.restoring=false;}else editorHistories.set(editor,{undo:[],redo:[],current:state,restoring:false});
+ if(!editor)return;const state=editorState(editor),existing=editorHistories.get(editor);if(existing){existing.undo.length=0;existing.redo.length=0;existing.current=state;existing.restoring=false;existing.lastRecordedAt=0;}else editorHistories.set(editor,{undo:[],redo:[],current:state,restoring:false,lastRecordedAt:0});
 }
 export function recordRichEditorChange(editor){
- const history=editorHistories.get(editor);if(!history||history.restoring)return;const next=editorState(editor);if(sameEditorState(next,history.current))return;history.undo.push(history.current);if(history.undo.length>100)history.undo.shift();history.current=next;history.redo.length=0;
+ const history=editorHistories.get(editor);if(!history||history.restoring)return;const next=editorState(editor);if(sameEditorState(next,history.current))return;const now=Date.now();if(!history.lastRecordedAt||now-history.lastRecordedAt>1000){history.undo.push(history.current);if(history.undo.length>100)history.undo.shift();}history.current=next;history.lastRecordedAt=now;history.redo.length=0;
 }
 export function installRichEditorHistory(editor,onChange){
  if(!editor||editor.dataset.jaHistoryInstalled==="1")return;editor.dataset.jaHistoryInstalled="1";resetRichEditorHistory(editor);const history=editorHistories.get(editor);
  const apply=state=>{history.restoring=true;try{editor.innerHTML=state.html;if(state.style===null)editor.removeAttribute("style");else editor.setAttribute("style",state.style);if(state.lang===null)editor.removeAttribute("lang");else editor.setAttribute("lang",state.lang);editor.classList.toggle("ja-show-whitespace",!!state.whitespace);const whitespaceButton=document.getElementById(editor.id==="bodyEditor"?"toggleBlogWhitespace":editor.id==="collectionBodyEditor"?"toggleCollectionWhitespace":"");if(whitespaceButton){whitespaceButton.setAttribute("aria-pressed",String(!!state.whitespace));whitespaceButton.textContent=state.whitespace?"¶ Hide marks":"¶";whitespaceButton.title=state.whitespace?"Hide non-printing characters":"Show non-printing characters";whitespaceButton.setAttribute("aria-label",whitespaceButton.title);}history.current=state;editor.focus();restoreEditorSelection(editor,state.selection);onChange?.();}finally{history.restoring=false;}};
- const undo=()=>{if(!history.undo.length)return;history.redo.push(editorState(editor));apply(history.undo.pop());};
- const redo=()=>{if(!history.redo.length)return;history.undo.push(editorState(editor));apply(history.redo.pop());};
+ const undo=()=>{if(!history.undo.length)return;history.redo.push(editorState(editor));history.lastRecordedAt=0;apply(history.undo.pop());};
+ const redo=()=>{if(!history.redo.length)return;history.undo.push(editorState(editor));history.lastRecordedAt=0;apply(history.redo.pop());};
  editor.addEventListener("keydown",event=>{if(!(event.ctrlKey||event.metaKey)||event.altKey)return;const key=event.key.toLowerCase();if(key==="z"||key==="y"){event.preventDefault();event.stopImmediatePropagation();if(key==="y"||event.shiftKey)redo();else undo();}},true);
  editor.addEventListener("beforeinput",event=>{if(event.inputType==="historyUndo"||event.inputType==="historyRedo"){event.preventDefault();if(event.inputType==="historyUndo")undo();else redo();}},true);
  const toolbar=editor.closest(".field")?.querySelector(".editor-toolbar-row .toolbar")||editor.parentElement?.querySelector(".toolbar");
@@ -32,6 +32,29 @@ export function installRichEditorHistory(editor,onChange){
 }
 
 function selectionRange(editor){const selection=window.getSelection();if(!selection?.rangeCount)return null;const range=selection.getRangeAt(0);return editor.contains(range.commonAncestorContainer)?range:null;}
+
+// Selection bookmarks adapted from Jodit's marker-based selection strategy.
+// Unlike a cloned Range, boundary markers remain anchored when toolbar focus changes.
+export function saveRichEditorSelection(editor){
+ const range=selectionRange(editor);if(!range)return null;
+ const selection=window.getSelection(),backward=!!selection&&!range.collapsed&&selection.anchorNode===range.endContainer&&selection.anchorOffset===range.endOffset;
+ const makeMarker=()=>{const marker=document.createElement("span");marker.setAttribute("data-ja-selection-bookmark","1");marker.setAttribute("aria-hidden","true");marker.contentEditable="false";marker.style.cssText="display:none!important;line-height:0!important";return marker;};
+ const start=makeMarker(),end=range.collapsed?null:makeMarker();
+ try{if(end){const endRange=range.cloneRange();endRange.collapse(false);endRange.insertNode(end);}const startRange=range.cloneRange();startRange.collapse(true);startRange.insertNode(start);return {editor,start,end,backward};}
+ catch(error){start.remove();end?.remove();console.error("Could not bookmark editor selection.",error);return null;}
+}
+export function restoreRichEditorSelection(bookmark){
+ if(!bookmark)return false;const {editor,start,end,backward}=bookmark;
+ if(!start?.isConnected||!editor.contains(start)||(end&&(!end.isConnected||!editor.contains(end))))return false;
+ try{
+  const range=document.createRange();range.setStartAfter(start);if(end)range.setEndBefore(end);else range.collapse(true);
+  start.remove();end?.remove();
+  const selection=window.getSelection();if(!selection)return false;selection.removeAllRanges();
+  if(backward&&end&&selection.setBaseAndExtent)selection.setBaseAndExtent(range.endContainer,range.endOffset,range.startContainer,range.startOffset);
+  else selection.addRange(range);
+  return true;
+ }catch(error){start.remove();end?.remove();console.error("Could not restore editor selection.",error);return false;}
+}
 function replaceSelection(editor,node){const range=selectionRange(editor);if(range){range.deleteContents();range.insertNode(node);range.setStartAfter(node);range.collapse(true);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);}else editor.append(node);editor.focus();}
 function wrapSelection(editor,tag,attrs={}){const range=selectionRange(editor);const wrapper=$(tag,attrs);if(range&&!range.collapsed){wrapper.append(range.extractContents());range.insertNode(wrapper);}else{const p=editor.querySelector(":scope > p:last-child")||editor.appendChild($("p"));wrapper.append(document.createElement("br"));p.after(wrapper);}editor.focus();}
 function wrapCallout(editor,kind){const range=selectionRange(editor);let node=range?.startContainer;if(node?.nodeType===3)node=node.parentElement;const block=node?.closest("p");if(block&&editor.contains(block)){const box=$("blockquote",{"data-ja-callout":kind});while(block.firstChild)box.append(block.firstChild);block.replaceWith(box);editor.focus();return;}wrapSelection(editor,"blockquote",{"data-ja-callout":kind});}
@@ -213,42 +236,41 @@ export function installRichContentEnhancements(editor,onChange){
 }
  // Apply proportional typography changes to saved content, not editor-only zoom.
  export function scaleRichEditorFontSize(editor,direction,onChange){
-  if(!editor||![-1,1].includes(direction))return;
-  const selection=window.getSelection();
-  const selectedRange=selection?.rangeCount?selection.getRangeAt(0):null;
-  const range=selectedRange&&editor.contains(selectedRange.commonAncestorContainer)&&!selectedRange.collapsed?selectedRange.cloneRange():null;
-  if(range){
-   // Keep a recoverable copy until the replacement fragment is safely back in the editor.
-   const backup=range.cloneContents();
-   let fragment=null,inserted=false;
-   try{
-    fragment=range.extractContents();
-    const walker=document.createTreeWalker(fragment,NodeFilter.SHOW_TEXT);
-    const textNodes=[];while(walker.nextNode())textNodes.push(walker.currentNode);
-    const factor=direction>0?1.1:1/1.1;let last=null;
-    for(const textNode of textNodes){
-     if(!textNode.nodeValue)continue;
-     const span=document.createElement("span");span.style.fontSize=(factor*100).toFixed(4)+"%";
-     textNode.parentNode.replaceChild(span,textNode);span.append(textNode);last=span;
-    }
-    range.insertNode(fragment);inserted=true;
-    if(last){const nextRange=document.createRange();nextRange.setStartAfter(last);nextRange.collapse(true);selection.removeAllRanges();selection.addRange(nextRange);}
-   }catch(error){
-    if(!inserted){
-     try{range.insertNode(backup);selection.removeAllRanges();selection.addRange(range);}catch(restoreError){console.error("Could not restore editor selection after font-size change.",restoreError);}
-    }
-    console.error("Font-size formatting failed; the original selection was restored where possible.",error);
-    return;
-   }
-  }else{
-   const current=parseFloat(getComputedStyle(editor).fontSize)||16;
-   const next=Math.min(32,Math.max(10,current*(direction>0?1.1:1/1.1)));
-   const factor=next/current;if(Math.abs(factor-1)<0.0001)return;
-   editor.style.fontSize=next.toFixed(3)+"px";
-   editor.querySelectorAll("*").forEach(node=>{
-    const match=(node.style?.fontSize||"").match(/^(\d+(?:\.\d+)?)(px|pt)$/i);
-    if(match)node.style.fontSize=(Number(match[1])*factor).toFixed(3)+match[2];
-   });
+ if(!editor||![-1,1].includes(direction))return;
+ const originalRange=selectionRange(editor);
+ if(originalRange&&!originalRange.collapsed){
+  // Format a detached copy first; never extract live user content while preparing styles.
+  const backup=originalRange.cloneContents(),fragment=originalRange.cloneContents();
+  const walker=document.createTreeWalker(fragment,NodeFilter.SHOW_TEXT),textNodes=[];
+  while(walker.nextNode())textNodes.push(walker.currentNode);
+  const factor=direction>0?1.1:1/1.1;let last=null;
+  for(const textNode of textNodes){
+   if(!textNode.nodeValue)continue;
+   const span=document.createElement("span");span.style.fontSize=(factor*100).toFixed(4)+"%";
+   textNode.parentNode.replaceChild(span,textNode);span.append(textNode);last=span;
   }
-  editor.focus();onChange?.();
+  const bookmark=saveRichEditorSelection(editor);if(!bookmark)return;
+  try{
+   const range=document.createRange();range.setStartAfter(bookmark.start);range.setEndBefore(bookmark.end);
+   range.deleteContents();range.insertNode(fragment);
+   bookmark.start.remove();bookmark.end?.remove();
+   if(last?.isConnected){const caret=document.createRange();caret.setStartAfter(last);caret.collapse(true);const selection=window.getSelection();selection?.removeAllRanges();selection?.addRange(caret);}
+  }catch(error){
+   try{
+    const recovery=document.createRange();recovery.setStartAfter(bookmark.start);recovery.setEndBefore(bookmark.end);recovery.deleteContents();recovery.insertNode(backup);
+    restoreRichEditorSelection(bookmark);
+   }catch(restoreError){bookmark.start.remove();bookmark.end?.remove();console.error("Could not restore selected content after font-size formatting.",restoreError);}
+   console.error("Font-size formatting failed; original selected content recovery was attempted.",error);return;
+  }
+ }else{
+  const current=parseFloat(getComputedStyle(editor).fontSize)||16;
+  const next=Math.min(32,Math.max(10,current*(direction>0?1.1:1/1.1)));
+  const factor=next/current;if(Math.abs(factor-1)<0.0001)return;
+  editor.style.fontSize=next.toFixed(3)+"px";
+  editor.querySelectorAll("*").forEach(node=>{
+   const match=(node.style?.fontSize||"").match(/^(\\d+(?:\\.\\d+)?)(px|pt)$/i);
+   if(match)node.style.fontSize=(Number(match[1])*factor).toFixed(3)+match[2];
+  });
+ }
+ editor.focus();onChange?.();
 }
