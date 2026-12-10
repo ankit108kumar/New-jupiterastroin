@@ -28,7 +28,8 @@ function collectionApplyEditorTools(){
  const restore=()=>{if(!savedRange)return;const selection=window.getSelection();selection.removeAllRanges();selection.addRange(savedRange);};
  [family,language,color,highlight].forEach(control=>control?.addEventListener("pointerdown",()=>{savedRange=capture();}));
  family?.addEventListener("change",()=>{restore();editor.focus();document.execCommand("fontName",false,family.value);savedRange=null;syncCollectionEditor();});
- const apply=(command,value)=>{restore();editor.focus();document.execCommand(command,false,value);savedRange=null;syncCollectionEditor();};
+ const apply=(command,value)=>{restore();editor.focus();document.execCommand(command,false,value);syncCollectionEditor();};
+ [color,highlight].forEach(control=>control?.addEventListener("change",()=>{savedRange=null;}));
  color?.addEventListener("input",()=>apply("foreColor",color.value));
  highlight?.addEventListener("input",()=>apply("hiliteColor",highlight.value));
  language?.addEventListener("change",()=>{restore();if(language.value==="auto"){editor.removeAttribute("lang");syncCollectionEditor();return;}editor.lang=language.value;editor.focus();const selection=window.getSelection();if(selection?.rangeCount&&!selection.isCollapsed){const range=selection.getRangeAt(0),span=document.createElement("span");span.lang=language.value;if(language.value!=="en")span.style.fontFamily="'Noto Serif Devanagari', 'Noto Sans Devanagari', serif";range.surroundContents(span);}savedRange=null;syncCollectionEditor();});
