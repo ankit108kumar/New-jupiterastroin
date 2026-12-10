@@ -215,21 +215,31 @@ export function installRichContentEnhancements(editor,onChange){
  export function scaleRichEditorFontSize(editor,direction,onChange){
   if(!editor||![-1,1].includes(direction))return;
   const selection=window.getSelection();
-  const range=selection?.rangeCount?selection.getRangeAt(0):null;
-  if(range&&editor.contains(range.commonAncestorContainer)&&!range.collapsed){
-   const fragment=range.extractContents();
-   const walker=document.createTreeWalker(fragment,NodeFilter.SHOW_TEXT);
-   const textNodes=[];while(walker.nextNode())textNodes.push(walker.currentNode);
-   const factor=direction>0?1.1:1/1.1;let last=null;
-   for(const textNode of textNodes){
-    if(!textNode.nodeValue)continue;
-    const span=document.createElement("span");span.style.fontSize=(factor*100).toFixed(4)+"%";
-    textNode.parentNode.replaceChild(span,textNode);span.append(textNode);last=span;
+  const selectedRange=selection?.rangeCount?selection.getRangeAt(0):null;
+  const range=selectedRange&&editor.contains(selectedRange.commonAncestorContainer)&&!selectedRange.collapsed?selectedRange.cloneRange():null;
+  if(range){
+   // Keep a recoverable copy until the replacement fragment is safely back in the editor.
+   const backup=range.cloneContents();
+   let fragment=null,inserted=false;
+   try{
+    fragment=range.extractContents();
+    const walker=document.createTreeWalker(fragment,NodeFilter.SHOW_TEXT);
+    const textNodes=[];while(walker.nextNode())textNodes.push(walker.currentNode);
+    const factor=direction>0?1.1:1/1.1;let last=null;
+    for(const textNode of textNodes){
+     if(!textNode.nodeValue)continue;
+     const span=document.createElement("span");span.style.fontSize=(factor*100).toFixed(4)+"%";
+     textNode.parentNode.replaceChild(span,textNode);span.append(textNode);last=span;
+    }
+    range.insertNode(fragment);inserted=true;
+    if(last){const nextRange=document.createRange();nextRange.setStartAfter(last);nextRange.collapse(true);selection.removeAllRanges();selection.addRange(nextRange);}
+   }catch(error){
+    if(!inserted){
+     try{range.insertNode(backup);selection.removeAllRanges();selection.addRange(range);}catch(restoreError){console.error("Could not restore editor selection after font-size change.",restoreError);}
+    }
+    console.error("Font-size formatting failed; the original selection was restored where possible.",error);
+    return;
    }
-   if(!last){range.insertNode(fragment);return;}
-   range.insertNode(fragment);
-   const nextRange=document.createRange();nextRange.setStartAfter(last);nextRange.collapse(true);
-   selection.removeAllRanges();selection.addRange(nextRange);
   }else{
    const current=parseFloat(getComputedStyle(editor).fontSize)||16;
    const next=Math.min(32,Math.max(10,current*(direction>0?1.1:1/1.1)));
