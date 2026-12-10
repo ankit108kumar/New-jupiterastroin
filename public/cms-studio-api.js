@@ -1,5 +1,5 @@
 /* One authenticated fetch contract shared by both CMS workspaces. */
-const DEFAULT_READ_TIMEOUT_MS=12000;
+const DEFAULT_READ_TIMEOUT_MS=10000;
 const DEFAULT_WRITE_TIMEOUT_MS=30000;
 const RETRYABLE_STATUS=new Set([502,503,504]);
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -32,7 +32,6 @@ export function createCmsStudioApi({onUnauthorized}={}){
     if(Number.isInteger(error?.status))throw error;
     if(error?.name==="AbortError"||timedOut){
      if(externalSignal?.aborted)throw error;
-     if(isRead&&attempt+1<attempts){await wait(350);continue;}
      const timeoutError=new Error(timedOut?"The request timed out. Check your connection and retry.":"The request was cancelled.");
      timeoutError.name=timedOut?"TimeoutError":"AbortError";throw timeoutError;
     }
