@@ -66,9 +66,9 @@ const collectionsApiSource = collectionSource.slice(collectionsApiStart);
 const sitemapStart = workerSource.indexOf('if(url.pathname==="/sitemap.xml")');
 const sitemapEnd = workerSource.indexOf("\n return null;", sitemapStart);
 const sitemapSource = workerSource.slice(sitemapStart, sitemapEnd);
-if (blogApiSource.includes("await ensureBlogSchema(db)") ||
+if (!blogApiSource.includes('if(m!=="GET")await ensureBlogSchema(db);') ||
     blogApiSource.includes("await seedLegacyBlogs(") ||
-    collectionsApiSource.includes("await ensureCollectionSchema(db)") ||
+    !collectionsApiSource.includes('if(m!=="GET")await ensureCollectionSchema(db);') ||
     collectionsApiSource.includes("await seedCollectionSamples(db)") ||
     sitemapSource.includes("ensureBlogSchema") ||
     sitemapSource.includes("ensureCollectionSchema") ||
