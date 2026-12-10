@@ -172,7 +172,10 @@ const studioControllerSource = fs.readFileSync(path.join(publicDir, "blog-studio
 const studioSource = studioHtmlSource + "\n" + studioControllerSource;
 const collectionsStudioSource = fs.readFileSync(path.join(publicDir, "collections-studio.js"), "utf8");
 const richActionsSource = fs.readFileSync(path.join(publicDir, "rich-content-actions.js"), "utf8");
-const studioEntryCssSource = fs.readFileSync(path.join(publicDir, "blog-studio.css"), "utf8");
+const adminVisitorsSource = fs.readFileSync(path.join(publicDir, "admin-visitors.html"), "utf8");
+if (adminVisitorsSource.includes("JASkeletonController") || fs.existsSync(path.join(publicDir, "blog-studio.css")) || fs.existsSync(path.join(publicDir, "skeleton"))) {
+  errors.push("obsolete Blog Studio shim and disabled skeleton engine must remain removed");
+}
 const studioStylesSource = ["cms-studio-layout.css", "cms-studio-rich-content.css", "cms-studio-toolbar.css"]
   .map(file => fs.readFileSync(path.join(publicDir, file), "utf8"))
   .join("\n");
@@ -193,7 +196,6 @@ if (studioSource.includes("applyEditorFontSize()") ||
     !studioHtmlSource.includes('href="/cms-studio-layout.css?v=3"') ||
     !studioHtmlSource.includes('href="/cms-studio-rich-content.css?v=5"') ||
     !studioHtmlSource.includes('href="/cms-studio-toolbar.css?v=6"') ||
-    studioEntryCssSource.includes("@import") ||
     !studioControllerSource.includes('import("./collections-studio.js?v=19")') ||
     !collectionsStudioSource.includes('rich-content-actions.js?v=16') ||
     !collectionsStudioSource.includes("function invalidateCollectionImageUpload()") ||
