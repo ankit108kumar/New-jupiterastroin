@@ -690,7 +690,7 @@ async function blogSeoEndpoint(request,env,url){
 
 async function cmsPublishedPage(request,env,url){
  return cachedPublicPage(request,async()=>{
-  const slug=decodeURIComponent(url.pathname.slice(7).replace(/\\.html$/,""));const renderStartedAt=Date.now();const db=env.VISITOR_DB;if(!db)return null;
+  const slug=decodeURIComponent(url.pathname.slice(7).replace(/\.html$/,""));const renderStartedAt=Date.now();const db=env.VISITOR_DB;if(!db)return null;
   const a=await db.prepare("SELECT * FROM blog_articles WHERE slug=?").bind(slug).first();
   if(a&&a.status!=="published")return new Response("Article not found.",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
   let generated=null;if(a){try{generated=await readGeneratedPage(request,env,"blogs",slug,a.updated_at);}catch(error){console.error("Generated blog HTML read failed; using D1 renderer",slug,error);}}if(generated)return generated;
