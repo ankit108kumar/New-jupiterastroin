@@ -51,3 +51,68 @@ h1{margin:0;color:#432b1a;font-size:clamp(36px,5vw,56px);line-height:1.04;letter
 /* Listing typography; shared header styling is owned by header.css. */
 body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#34271e}
 body :is(button,input,select,textarea){font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+
+
+/* Editorial lead card appears only at the top of the first listing page. */
+.blog-card.featured-card{
+  grid-column:1/-1;
+  display:grid;
+  grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);
+  min-height:280px;
+}
+.blog-card.featured-card .card-art{
+  height:100%;
+  min-height:280px;
+  aspect-ratio:auto;
+}
+.blog-card.featured-card .card-body{
+  justify-content:center;
+  padding:clamp(25px,4vw,48px);
+}
+.blog-card.featured-card .card-category{font-size:12px}
+.blog-card.featured-card .card-body h3{font-size:clamp(25px,3.2vw,38px);line-height:1.2;letter-spacing:-.8px}
+.blog-card.featured-card .card-byline{margin-top:20px}
+.listing-pagination{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:14px;
+  margin:28px 0 4px;
+  padding-top:20px;
+  border-top:1px solid rgba(125,83,48,.14);
+}
+.listing-pagination[hidden]{display:none!important}
+.pagination-summary{color:#887565;font-size:12px}
+.pagination-controls{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px}
+.pagination-button{
+  min-width:36px;
+  height:36px;
+  padding:0 11px;
+  border:1px solid rgba(139,91,49,.2);
+  border-radius:10px;
+  background:rgba(255,255,255,.55);
+  color:#755b44;
+  font:600 12px Inter,ui-sans-serif,system-ui,sans-serif;
+  cursor:pointer;
+  transition:background .16s,border-color .16s,color .16s;
+}
+.pagination-button:hover:not(:disabled),.pagination-button.active{
+  border-color:#c27a39;
+  background:rgba(190,119,54,.14);
+  color:#884714;
+}
+.pagination-button:disabled{cursor:default;opacity:.48}
+.pagination-button:focus-visible{outline:2px solid #b77a3c;outline-offset:2px}
+.pagination-ellipsis{padding:0 3px;color:#9b8877}
+@media(max-width:700px){
+  .blog-card.featured-card{grid-template-columns:1fr;min-height:0}
+  .blog-card.featured-card .card-art{min-height:0;aspect-ratio:16/7}
+  .blog-card.featured-card .card-body{padding:22px}
+  .blog-card.featured-card .card-body h3{font-size:clamp(23px,5vw,30px)}
+}
+@media(max-width:560px){
+  .listing-pagination{align-items:center;flex-direction:column;gap:12px}
+  .pagination-controls{gap:5px}
+  .pagination-button{min-width:33px;height:34px;padding:0 9px}
+}
