@@ -57,6 +57,25 @@ if (!workerSource.includes('request.method==="DELETE"') ||
 }
 
 if (!workerSource.includes("Only authorised editors")) errors.push("src/worker.js: CMS editor authorization guard is missing");
+
+const blogApiStart = workerSource.indexOf("async function blogApi(");
+const blogApiEnd = workerSource.indexOf("async function dashaOverviewApi", blogApiStart);
+const blogApiSource = workerSource.slice(blogApiStart, blogApiEnd);
+const collectionsApiStart = collectionSource.indexOf("export async function collectionsApi");
+const collectionsApiSource = collectionSource.slice(collectionsApiStart);
+const sitemapStart = workerSource.indexOf('if(url.pathname==="/sitemap.xml")');
+const sitemapEnd = workerSource.indexOf("\n return null;", sitemapStart);
+const sitemapSource = workerSource.slice(sitemapStart, sitemapEnd);
+if (blogApiSource.includes("await ensureBlogSchema(db)") ||
+    blogApiSource.includes("await seedLegacyBlogs(") ||
+    collectionsApiSource.includes("await ensureCollectionSchema(db)") ||
+    collectionsApiSource.includes("await seedCollectionSamples(db)") ||
+    sitemapSource.includes("ensureBlogSchema") ||
+    sitemapSource.includes("ensureCollectionSchema") ||
+    sitemapSource.includes("seedLegacyBlogs") ||
+    sitemapSource.includes("seedCollectionSamples")) {
+  errors.push("interactive CMS APIs and public sitemap must not perform schema provisioning or legacy/sample seeding");
+}
 if (!workerSource.includes("blog_legacy_migration_items") ||
     !workerSource.includes('previous.status!=="failed"') ||
     !workerSource.includes("parseLegacyBlogHtml") ||
