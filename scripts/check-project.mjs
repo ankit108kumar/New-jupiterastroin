@@ -240,7 +240,7 @@ if (imageUploadStart < 0 || imageUploadEnd < 0 ||
     !studioSource.includes("const task=uploadSelectedBlogImage(file,uploadToken,controller)")) {
   errors.push("public/blog-studio.html: selected images must be optimized into one featured image and one thumbnail, uploaded once, and both returned URLs retained");
 }
-const loadArticleStart = studioSource.indexOf("function loadArticle(id){");
+const loadArticleStart = studioSource.indexOf("async function loadArticle(id){");
 const loadArticleEnd = studioSource.indexOf("\n", loadArticleStart);
 const loadArticleSource = studioSource.slice(loadArticleStart, loadArticleEnd < 0 ? undefined : loadArticleEnd);
 if (loadArticleStart < 0 || !loadArticleSource.includes('invalidateBlogImageUpload();$("blogImageFile").value="";')) {
