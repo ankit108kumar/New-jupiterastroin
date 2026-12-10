@@ -157,7 +157,8 @@ function jaApplyEditorTools(prefix,editor){
  const capture=()=>{const selection=window.getSelection();return selection?.rangeCount&&editor.contains(selection.getRangeAt(0).commonAncestorContainer)?selection.getRangeAt(0).cloneRange():null;};
  const restore=range=>{if(!range)return false;const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);return true;};
  [family,textColor,highlight,language].forEach(control=>control?.addEventListener("pointerdown",()=>{savedFamilyRange=capture();savedColorRange=savedFamilyRange;}));
- const apply=(command,value)=>{restore(savedColorRange);editor.focus();document.execCommand(command,false,value);savedColorRange=null;syncEditor();};
+ const apply=(command,value)=>{restore(savedColorRange);editor.focus();document.execCommand(command,false,value);syncEditor();};
+ [textColor,highlight].forEach(control=>control?.addEventListener("change",()=>{savedColorRange=null;}));
  family?.addEventListener("change",()=>{restore(savedFamilyRange);editor.focus();document.execCommand("fontName",false,family.value);savedFamilyRange=null;syncEditor();});
  textColor?.addEventListener("input",()=>apply("foreColor",textColor.value));
  highlight?.addEventListener("input",()=>apply("hiliteColor",highlight.value));
