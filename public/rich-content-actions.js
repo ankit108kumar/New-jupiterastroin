@@ -254,7 +254,7 @@ export function installRichContentEnhancements(editor,onChange){
    const range=document.createRange();range.setStartAfter(bookmark.start);range.setEndBefore(bookmark.end);
    range.deleteContents();range.insertNode(fragment);
    bookmark.start.remove();bookmark.end?.remove();
-   if(last?.isConnected){const caret=document.createRange();caret.setStartAfter(last);caret.collapse(true);const selection=window.getSelection();selection?.removeAllRanges();selection?.addRange(caret);}
+   if(last?.isConnected){const caret=document.createRange();caret.setStartAfter(last);caret.collapse(true);const selection=window.getSelection();selection?.removeAllRanges();selection?.addRange(caret);}else restoreRichEditorSelection(bookmark);
   }catch(error){
    try{
     const recovery=document.createRange();recovery.setStartAfter(bookmark.start);recovery.setEndBefore(bookmark.end);recovery.deleteContents();recovery.insertNode(backup);
