@@ -68,7 +68,7 @@
 .reader-content [data-ja-reader-scale]{font-size:calc(var(--ja-reader-base-size) * var(--reader-font-scale,1))!important}
 
 /* Related content: full-width horizontal carousel below the article divider. */
-.related-content{width:100%;margin:26px 0 38px;padding-top:18px;border-top:1px solid rgba(125,83,48,.2)}
+.related-content{position:relative;width:100%;margin:26px 0 38px;padding-top:28px;border-top:0}.related-content:before{content:"";position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent 0%,rgba(125,83,48,.08) 10%,rgba(125,83,48,.28) 50%,rgba(125,83,48,.08) 90%,transparent 100%);pointer-events:none}
 .related-content-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 15px}
 .related-content-heading h2{margin:0;color:#432b1a;font-size:clamp(20px,2.4vw,25px);letter-spacing:-.55px}
 .related-content-heading>span{color:#806b58;font-size:12px;white-space:nowrap}
