@@ -362,14 +362,20 @@ async function uploadSelectedBlogImage(file){
  }catch(error){if(pendingImageFile===file){pendingImageFile=file;status.textContent="Upload failed: "+error.message;status.style.color="#b42318";}throw error;}
 }
 function startBlogImageUpload(file=pendingImageFile){
- if(!file)return Promise.resolve();if(imageUploadPromise)return imageUploadPromise;
- const task=uploadSelectedBlogImage(file);const wrapped=task.finally(()=>{if(imageUploadPromise===wrapped)imageUploadPromise=null;});imageUploadPromise=wrapped;return wrapped;
+ if(!file)return Promise.resolve();
+ if(imageUploadPromise){
+  if(pendingImageFile===file)return imageUploadPromise;
+  const current=imageUploadPromise;let queued;
+  queued=current.catch(()=>{}).then(()=>{if(imageUploadPromise===queued)imageUploadPromise=null;if(pendingImageFile===file)return startBlogImageUpload(file);});
+  imageUploadPromise=queued;return queued;
+ }
+ pendingImageFile=file;const task=uploadSelectedBlogImage(file);const wrapped=task.finally(()=>{if(imageUploadPromise===wrapped)imageUploadPromise=null;});imageUploadPromise=wrapped;return wrapped;
 }
 $("blogImageFile").addEventListener("change",()=>{
  const file=$("blogImageFile").files?.[0];if(!file)return;const status=$("imageStatus");
  if(!/^image\/(jpeg|png|webp|avif)$/.test(file.type)){status.textContent="Use JPEG, PNG, WebP or AVIF.";status.style.color="#b42318";$("blogImageFile").value="";return;}
  if(file.size>25*1024*1024){status.textContent="Original image exceeds the 25 MB processing limit.";status.style.color="#b42318";$("blogImageFile").value="";return;}
- featuredPosition={x:50,y:50,zoom:1};const previewUrl=URL.createObjectURL(file);if(blogPreviewObjectUrl)URL.revokeObjectURL(blogPreviewObjectUrl);blogPreviewObjectUrl=previewUrl;$("blogImagePreview").src=previewUrl;$("blogImagePreview").classList.remove("hidden");$("editBlogImage").classList.remove("hidden");updateSocialPreview();updateImageDisplayPreviews();
+ pendingImageFile=file;featuredPosition={x:50,y:50,zoom:1};const previewUrl=URL.createObjectURL(file);if(blogPreviewObjectUrl)URL.revokeObjectURL(blogPreviewObjectUrl);blogPreviewObjectUrl=previewUrl;$("blogImagePreview").src=previewUrl;$("blogImagePreview").classList.remove("hidden");$("editBlogImage").classList.remove("hidden");updateSocialPreview();updateImageDisplayPreviews();
  startBlogImageUpload(file).catch(error=>{if(pendingImageFile===file)pendingImageFile=file;msg(error.message,true);});
 });
 
