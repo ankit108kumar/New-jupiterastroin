@@ -449,9 +449,12 @@ const researchShellSource = fs.readFileSync(path.join(publicDir, "research/js/re
 const researchLoaderSource = fs.readFileSync(path.join(publicDir, "research/js/planetary-correction-v4-loader.js"), "utf8");
 const wranglerAssetsConfig = wranglerConfig.assets;
 if (!Array.isArray(wranglerAssetsConfig.run_worker_first) ||
+    !wranglerAssetsConfig.run_worker_first.includes("/*") ||
     !wranglerAssetsConfig.run_worker_first.includes("!/*.css") ||
-    !wranglerAssetsConfig.run_worker_first.includes("!/research/data/*")) {
-  errors.push("Cloudflare must serve static assets and research data directly while preserving Worker-first navigation handling");
+    !wranglerAssetsConfig.run_worker_first.includes("!/research/data/*") ||
+    [".svg", ".webp", ".png", ".jpg", ".jpeg", ".gif", ".ico"].some(ext => wranglerAssetsConfig.run_worker_first.includes("!/*" + ext)) ||
+    !workerSource.includes('url.pathname.startsWith("/media/blogs/")')) {
+  errors.push("Cloudflare must keep R2-backed /media/blogs/* image requests Worker-first while serving eligible static assets directly");
 }
 if (researchShellSource.includes('fetch("/api/session"') ||
     !researchAppInitSource.includes("AbortSignal.timeout(8000)") ||
