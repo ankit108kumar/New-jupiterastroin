@@ -111,7 +111,8 @@ if (studioSource.includes("applyEditorFontSize()") ||
     !studioSource.includes("Original files up to 25 MB are automatically resized and compressed to a featured image under 4.8 MB and a thumbnail under 512 KB.") ||
     !studioEntryCssSource.includes("cms-studio-layout.css?v=3") ||
     !studioEntryCssSource.includes("cms-studio-rich-content.css?v=5") ||
-    !studioEntryCssSource.includes("cms-studio-toolbar.css?v=5") ||
+    !studioEntryCssSource.includes("cms-studio-toolbar.css?v=6") ||
+    !studioSource.includes('/collections-studio.js?v=16') ||
     !collectionsStudioSource.includes('rich-content-actions.js?v=15') ||
     !collectionsStudioSource.includes("function invalidateCollectionImageUpload()") ||
     !collectionsStudioSource.includes('invalidateCollectionImageUpload();$("collectionImageFile").value="";') ||
