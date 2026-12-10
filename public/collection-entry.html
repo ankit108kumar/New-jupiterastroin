@@ -47,7 +47,13 @@
  document.querySelector("[data-reader-decrease]")?.addEventListener("click",()=>{scale=Math.max(MIN,Math.round((scale-STEP)*100)/100);applyScale();});
  document.querySelector("[data-reader-reset]")?.addEventListener("click",()=>{scale=1;applyScale();});
 
- applyScale();
+ // The default scale needs no DOM work. If a saved non-default scale exists,
+ // apply it after the first paint so long articles do not block initial rendering.
+ if(scale!==1){
+  const schedule=()=>applyScale();
+  if("requestIdleCallback" in window)window.requestIdleCallback(schedule,{timeout:1200});
+  else setTimeout(schedule,0);
+ }
  const panel=document.querySelector(".reader-size-controls");
  if(!panel)return;
  let saved=null;try{saved=JSON.parse(localStorage.getItem(POSITION_KEY)||"null");}catch{}
