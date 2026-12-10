@@ -1,4 +1,5 @@
 import { sanitizeRichBody as sanitizeCollectionRichBody, renderMarkdownBody } from "./rich-content.js";
+import { JA_RICH_PREFIX } from "../public/rich-content-spec.js";
 import { readGeneratedPage, storeGeneratedPage, deleteGeneratedPage, enqueuePublicationRetry, removePublicationRetry, cachedPublicResponse } from "./published-pages.js";
 import { renderPublishedPage } from "./published-page-renderer.js";
 const TYPES = new Set(["mantra","story","scripture","wisdom","aarti","chalisa","stotram","ashtakam","puja-vidhi","other"]);
@@ -19,6 +20,7 @@ export async function ensureCollectionSchema(db) {
   await ready;
 }
 const clean = (v,n) => String(v ?? "").trim().slice(0,n);
+function richTextLength(value){const raw=String(value??"");if(!raw.startsWith(JA_RICH_PREFIX))return raw.length;return raw.slice(JA_RICH_PREFIX.length).replace(/<[^>]*>/g,"").replace(/&(?:amp|lt|gt|quot|#39|nbsp|#\\d+|#x[0-9a-f]+);/gi,"x").length;}
 function safeCollectionThumbnailUrl(featuredUrl,thumbnailUrl){const featured=String(featuredUrl||"").split("/"),thumbnail=String(thumbnailUrl||"").split("/");return featured.length===5&&thumbnail.length===5&&featured[1]==="media"&&thumbnail[1]==="media"&&featured[2]==="blogs"&&thumbnail[2]==="blogs"&&/^[A-Za-z0-9_-]{8,80}$/.test(featured[3])&&featured[3]===thumbnail[3]&&/^featured\.(?:webp|jpg)$/.test(featured[4])&&thumbnail[4]==="thumbnail.webp"?String(thumbnailUrl):"";}
 const slugify = v => String(v || "entry").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,90) || "entry";
 const reply = (data,status=200,extraHeaders={}) => new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store",...extraHeaders}});
@@ -80,7 +82,7 @@ export async function collectionsApi(request,env,url,auth,cleanupMedia) {
   if(p==="/api/cms/collections"&&m==="GET"){const r=editor?await db.prepare("SELECT * FROM collection_entries ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'published' THEN 1 ELSE 2 END,updated_at DESC").all():await db.prepare("SELECT * FROM collection_entries WHERE created_by_email=? ORDER BY updated_at DESC").bind(user.email).all();const entries=(r.results||[]).map(entry=>({...entry,status:Number(entry.is_draft)?"draft":entry.status,body:sanitizeCollectionRichBody(entry.body)}));return reply({ok:true,role:editor?"editor":"contributor",email:user.email,entries});}
   if(p==="/api/cms/collections"&&m==="POST"){
     const d=await request.json().catch(()=>null);if(!d)return reply({ok:false,error:"Invalid request."},400);
-    const rawBody=String(d.body??"");if(rawBody.length>100000)return reply({ok:false,error:"Collection content exceeds the 100,000-character limit. Shorten the entry before saving."},413);
+    const rawBody=String(d.body??"");if(richTextLength(rawBody)>100000)return reply({ok:false,error:"Collection text exceeds the 100,000-character limit. Shorten the entry before saving."},413);
     const title=clean(d.title,180),body=sanitizeCollectionRichBody(rawBody,100000),type=TYPES.has(d.collection_type)?d.collection_type:"wisdom",summary=clean(d.summary,420),data=structured(d.structured_data),author=clean(d.author,120),image=clean(d.featured_image_url,500),thumbnail=safeCollectionThumbnailUrl(image,clean(d.thumbnail_image_url,500)),position=JSON.stringify(d.featured_image_position||{x:50,y:50,zoom:1}),alt=clean(d.image_alt,240),seoTitle=clean(d.seo_title,180),seoDescription=clean(d.seo_description,320),seoKeywords=clean(d.seo_keywords,500);
     if(!title||!body)return reply({ok:false,error:"Title and content are required."},400);
     let slug=slugify(d.slug||title),base=slug,n=1;while(await db.prepare("SELECT id FROM collection_entries WHERE slug=?").bind(slug).first())slug=base+"-"+(++n);
@@ -93,7 +95,7 @@ export async function collectionsApi(request,env,url,auth,cleanupMedia) {
   const match=p.match(/^\/api\/cms\/collections\/(\d+)$/);
   if(match&&m==="PUT"){
     const id=Number(match[1]),d=await request.json().catch(()=>null),entry=await db.prepare("SELECT * FROM collection_entries WHERE id=?").bind(id).first();if(!d||!entry)return reply({ok:false,error:"Collection entry not found."},404);const owner=String(entry.created_by_email||"").toLowerCase()===String(user.email||"").toLowerCase();if(!editor&&(!owner||!["pending","draft"].includes(Number(entry.is_draft)?"draft":entry.status)))return reply({ok:false,error:"Contributors may edit only their own pending submissions or drafts."},403);if(!d.expected_updated_at||d.expected_updated_at!==entry.updated_at)return reply({ok:false,error:"This collection changed after you opened it. Reload before saving."},409);
-    const rawBody=String(d.body??"");if(rawBody.length>100000)return reply({ok:false,error:"Collection content exceeds the 100,000-character limit. Shorten the entry before saving."},413);
+    const rawBody=String(d.body??"");if(richTextLength(rawBody)>100000)return reply({ok:false,error:"Collection text exceeds the 100,000-character limit. Shorten the entry before saving."},413);
     const title=clean(d.title,180),body=sanitizeCollectionRichBody(rawBody,100000),type=TYPES.has(d.collection_type)?d.collection_type:entry.collection_type,summary=clean(d.summary,420),data=structured(d.structured_data),author=clean(d.author,120),image=clean(d.featured_image_url,500),thumbnail=safeCollectionThumbnailUrl(image,clean(d.thumbnail_image_url,500)),position=JSON.stringify(d.featured_image_position||entry.featured_image_position),alt=clean(d.image_alt,240),seoTitle=clean(d.seo_title,180),seoDescription=clean(d.seo_description,320),seoKeywords=clean(d.seo_keywords,500),isDraft=d.save_draft===true||d.status==="draft",status=isDraft?(entry.status==="published"?"pending":entry.status):(editor&&["pending","published","rejected"].includes(d.status)?d.status:entry.status),slug=slugify(d.slug||entry.slug),now=new Date().toISOString();
     if(!title||!body)return reply({ok:false,error:"Title and content are required."},400);
     if(await db.prepare("SELECT id FROM collection_entries WHERE slug=? AND id<>?").bind(slug,id).first())return reply({ok:false,error:"Collection URL already exists."},409);
