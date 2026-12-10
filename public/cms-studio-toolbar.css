@@ -54,7 +54,6 @@
 .editor-toolbar-row .editor-select-label{padding:0 9px;gap:7px}
 .editor-toolbar-row .editor-select-label select{font-size:11px}
 .editor-toolbar-row .editor-color-label{padding:3px 7px;gap:6px}
-.editor-toolbar-row .editor-color-label input{width:22px;height:22px}
 .editor-toolbar-row .font-size-controls{gap:5px;margin-left:2px;padding-left:9px;border-left:1px solid rgba(107,126,153,.18)}
 .editor-toolbar-row .font-size-btn{flex-basis:35px!important;width:35px!important;min-width:35px!important;height:35px!important;min-height:35px!important;border-radius:10px}
 .editor-toolbar-row .whitespace-toggle{color:#68788d}
