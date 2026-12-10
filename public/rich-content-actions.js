@@ -100,20 +100,54 @@ function replaceSelection(editor,node){replaceRichEditorSelection(editor,node);}
 export function applyRichEditorInlineStyle(editor,property,value,onChange){
  const allowed={fontFamily:"fontFamily",color:"color",backgroundColor:"backgroundColor"};
  const styleProperty=allowed[property];
+ const initialRange=selectionRange(editor);
+ if(!editor||!styleProperty||!initialRange||initialRange.collapsed||!String(value||"").trim())return false;
+
+ // Apply styles to the selected text nodes in place. This deliberately avoids
+ // clone-and-replace of the selected fragment, which can discard content when
+ // a selection crosses nested inline elements or multiple paragraphs.
+ const bookmark=saveRichEditorSelection(editor);
+ if(!bookmark||!restoreRichEditorSelection(bookmark))return false;
  const range=selectionRange(editor);
- if(!styleProperty||!range||range.collapsed||!String(value||"").trim())return false;
- const fragment=range.cloneContents(),walker=document.createTreeWalker(fragment,NodeFilter.SHOW_TEXT),textNodes=[];
- while(walker.nextNode())textNodes.push(walker.currentNode);
- let changed=false;
- for(const textNode of textNodes){
-  if(!textNode.nodeValue)continue;
-  const span=document.createElement("span");span.style[styleProperty]=value;
-  textNode.parentNode.replaceChild(span,textNode);span.append(textNode);changed=true;
+ if(!range||range.collapsed)return false;
+
+ const walker=document.createTreeWalker(editor,NodeFilter.SHOW_TEXT);
+ const segments=[];
+ while(walker.nextNode()){
+  const node=walker.currentNode;
+  if(!node.nodeValue||!range.intersectsNode(node))continue;
+  const start=node===range.startContainer?range.startOffset:0;
+  const end=node===range.endContainer?range.endOffset:node.nodeValue.length;
+  if(end>start)segments.push({node,start,end});
  }
- if(!changed)return false;
- const inserted=replaceRichEditorSelection(editor,fragment,{preserveSelection:true});
- if(inserted)onChange?.();
- return inserted;
+ if(!segments.length)return false;
+
+ const wrappers=new Array(segments.length);
+ for(let i=segments.length-1;i>=0;i--){
+  const {node,start,end}=segments[i];
+  if(!node.parentNode)continue;
+  let selected=node;
+  if(end<selected.length)selected.splitText(end);
+  if(start>0)selected=selected.splitText(start);
+  const span=document.createElement("span");
+  span.style[styleProperty]=value;
+  selected.parentNode.insertBefore(span,selected);
+  span.appendChild(selected);
+  wrappers[i]=span;
+ }
+ const first=wrappers.find(Boolean),last=[...wrappers].reverse().find(Boolean);
+ if(!first||!last)return false;
+ try{
+  const selectedRange=document.createRange();
+  selectedRange.setStartBefore(first);
+  selectedRange.setEndAfter(last);
+  const selection=window.getSelection();
+  selection?.removeAllRanges();
+  selection?.addRange(selectedRange);
+ }catch(error){console.error("Could not preserve the formatted text selection.",error);}
+ editor.focus();
+ onChange?.();
+ return true;
 }
 function wrapSelection(editor,tag,attrs={}){
  const range=selectionRange(editor),wrapper=$(tag,attrs);
