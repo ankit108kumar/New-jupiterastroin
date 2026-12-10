@@ -1,4 +1,4 @@
 /* CMS Studio stylesheet entry point. Import order preserves the existing cascade. */
 @import url("/cms-studio-layout.css?v=3");
 @import url("/cms-studio-rich-content.css?v=5");
-@import url("/cms-studio-toolbar.css?v=5");
+@import url("/cms-studio-toolbar.css?v=6");
