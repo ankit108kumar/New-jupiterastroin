@@ -448,13 +448,10 @@ const researchAppInitSource = fs.readFileSync(path.join(publicDir, "research/js/
 const researchShellSource = fs.readFileSync(path.join(publicDir, "research/js/research-shell.js"), "utf8");
 const researchLoaderSource = fs.readFileSync(path.join(publicDir, "research/js/planetary-correction-v4-loader.js"), "utf8");
 const wranglerAssetsConfig = wranglerConfig.assets;
-if (!Array.isArray(wranglerAssetsConfig.run_worker_first) ||
-    !wranglerAssetsConfig.run_worker_first.includes("/*") ||
-    !wranglerAssetsConfig.run_worker_first.includes("!/*.css") ||
-    !wranglerAssetsConfig.run_worker_first.includes("!/research/data/*") ||
-    [".webp", ".png", ".jpg", ".jpeg", ".gif", ".ico"].some(ext => wranglerAssetsConfig.run_worker_first.includes("!/*" + ext)) ||
-    !workerSource.includes('url.pathname.startsWith("/media/blogs/")')) {
-  errors.push("Cloudflare must keep R2-backed /media/blogs/* image requests Worker-first while serving eligible static assets directly");
+if (wranglerAssetsConfig.run_worker_first !== true ||
+    !workerSource.includes('url.pathname.startsWith("/media/blogs/")') ||
+    !workerSource.includes("env.BLOG_MEDIA.get(key)")) {
+  errors.push("Cloudflare must route all requests through the Worker first so R2-backed /media/blogs/* images are served by BLOG_MEDIA");
 }
 if (researchShellSource.includes('fetch("/api/session"') ||
     !researchAppInitSource.includes("AbortSignal.timeout(8000)") ||
