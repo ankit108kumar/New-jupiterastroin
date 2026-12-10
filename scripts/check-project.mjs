@@ -98,7 +98,7 @@ if (!cmsApiSource.includes("AbortController") ||
     cmsApiSource.includes("if(isRead&&attempt+1<attempts){await wait(350);continue;}") ||
     !cmsApiSource.includes("const attempts=isRead?2:1") ||
     !blogStudioSource.includes('cms-studio-api.js?v=2') ||
-    !blogStudioSource.includes('signal:AbortSignal.timeout(10000)') ||
+    blogStudioSource.includes('fetch("/api/session",{method:"GET"') ||
     !blogStudioSource.includes('id="studioConnectionRetry"') ||
     !blogStudioSource.includes("showStudioConnectionError") ||
     !publicBlogsSource.includes('signal:AbortSignal.timeout(10000)') ||
