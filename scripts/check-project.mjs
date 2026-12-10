@@ -116,6 +116,7 @@ if (studioSource.includes("applyEditorFontSize()") ||
     !collectionsStudioSource.includes("function invalidateCollectionImageUpload()") ||
     !collectionsStudioSource.includes('invalidateCollectionImageUpload();$("collectionImageFile").value="";') ||
     !studioSource.includes("function startBlogImageUpload(file=pendingImageFile)") ||
+    !studioSource.includes("activeBlogImageFile===file") ||
     !studioSource.includes("await startBlogImageUpload(pendingImageFile)") ||
     !collectionsStudioSource.includes('installRichEditorHistory($("collectionBodyEditor"),()=>{syncCollectionEditor();syncCollectionTypographyControls();});') ||
     (collectionsStudioSource.match(/resetRichEditorHistory\(\$\("collectionBodyEditor"\)\);/g)||[]).length < 3) {
