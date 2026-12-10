@@ -80,7 +80,23 @@ export async function collectionsApi(request,env,url,auth,cleanupMedia) {
   let user;try{user=await auth.protectedResearchIdentity(request,env);}catch(e){console.error("Collections session validation failed",e);return reply({ok:false,error:"Unable to validate your Jupiter Astro session."},503);}
   if(!user)return reply({ok:false,error:"Your Jupiter Astro session has expired. Please sign in again."},401);
   const editor=auth.BLOG_EDITORS.has(user.email);
-  if(p==="/api/cms/collections"&&m==="GET"){const r=editor?await db.prepare("SELECT * FROM collection_entries ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'published' THEN 1 ELSE 2 END,updated_at DESC").all():await db.prepare("SELECT * FROM collection_entries WHERE created_by_email=? ORDER BY updated_at DESC").bind(user.email).all();const entries=(r.results||[]).map(entry=>({...entry,status:Number(entry.is_draft)?"draft":entry.status,body:sanitizeCollectionRichBody(entry.body)}));return reply({ok:true,role:editor?"editor":"contributor",email:user.email,entries});}
+  const metadataColumns="id,slug,title,collection_type,summary,author,status,is_draft,created_by_email,created_at,updated_at,published_at,featured_image_url,thumbnail_image_url,featured_image_position,image_alt,seo_title,seo_description,seo_keywords";
+  const detailMatch=p.match(/^\\/api\\/cms\\/collections\\/(\\d+)$/);
+  if(detailMatch&&m==="GET"){
+    const id=Number(detailMatch[1]),entry=await db.prepare("SELECT * FROM collection_entries WHERE id=?").bind(id).first();
+    if(!entry)return reply({ok:false,error:"Collection entry not found."},404);
+    const owner=String(entry.created_by_email||"").toLowerCase()===String(user.email||"").toLowerCase();
+    const status=Number(entry.is_draft)?"draft":entry.status;
+    if(!editor&&(!owner||!["pending","draft"].includes(status)))return reply({ok:false,error:"You are not authorised to open this collection entry."},403);
+    return reply({ok:true,entry:{...entry,status,body:sanitizeCollectionRichBody(entry.body)}});
+  }
+  if(p==="/api/cms/collections"&&m==="GET"){
+    const r=editor
+      ? await db.prepare("SELECT "+metadataColumns+" FROM collection_entries ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'published' THEN 1 ELSE 2 END,updated_at DESC").all()
+      : await db.prepare("SELECT "+metadataColumns+" FROM collection_entries WHERE created_by_email=? ORDER BY updated_at DESC").bind(user.email).all();
+    const entries=(r.results||[]).map(entry=>({...entry,status:Number(entry.is_draft)?"draft":entry.status}));
+    return reply({ok:true,role:editor?"editor":"contributor",email:user.email,entries});
+  }
   if(m!=="GET")await ensureCollectionSchema(db);
   if(p==="/api/cms/collections"&&m==="POST"){
     const d=await request.json().catch(()=>null);if(!d)return reply({ok:false,error:"Invalid request."},400);
