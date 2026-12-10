@@ -135,7 +135,7 @@ async function buildCollectionPageHtml(entry,env,url) {
 
 export async function collectionPageRoute(request,env,url) {
   return cachedPublicPage(request,async()=>{
-    const slug=decodeURIComponent(url.pathname.slice("/collections/".length).replace(/\\.html$/,""));
+    const slug=decodeURIComponent(url.pathname.slice("/collections/".length).replace(/\.html$/,""));
     const renderStartedAt=Date.now();const db=env.VISITOR_DB;if(!db)return null;
     const entry=await db.prepare("SELECT * FROM collection_entries WHERE slug=? AND status='published'").bind(slug).first();
     if(!entry)return new Response("Collection entry not found.",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
