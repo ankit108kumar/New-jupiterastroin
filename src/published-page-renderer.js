@@ -92,7 +92,7 @@ function renderRelatedSection(type, records) {
     const href = (isBlog ? "/blogs/" : "/collections/") + encodeURIComponent(item.slug) + ".html";
     const label = isBlog ? (item.category || "Article") : (TYPE_LABELS[item.collection_type] || "Collection");
     return '<a class="related-card" href="' + escapeHtml(href) + '">' +
-      '<div class="related-card-image"><img src="' + escapeHtml(image) + '" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=\\'' + DEFAULT_IMAGE + '\\'"></div>' +
+      '<div class="related-card-image"><img src="' + escapeHtml(image) + '" alt="" loading="lazy" decoding="async"></div>' +
       '<div class="related-card-copy"><span class="related-card-label">' + escapeHtml(label) + '</span>' +
       '<h3>' + escapeHtml(title) + '</h3>' +
       (description ? '<p>' + escapeHtml(description) + '</p>' : '') +
