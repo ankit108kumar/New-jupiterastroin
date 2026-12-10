@@ -267,7 +267,7 @@ const blogsSource = fs.readFileSync(path.join(publicDir, "blogs.html"), "utf8");
 const contentListingCssSource = fs.readFileSync(path.join(publicDir, "content-listing.css"), "utf8");
 const collectionsSource = fs.readFileSync(path.join(srcDir, "collections.js"), "utf8");
 const collectionsListingSource = fs.readFileSync(path.join(publicDir, "collections.html"), "utf8");
-if (!blogsSource.includes('content-listing.css?v=6') || !collectionsListingSource.includes('content-listing.css?v=6')) errors.push("public blog and collection listings must reference the current shared content-listing stylesheet version");
+if (!blogsSource.includes('content-listing.css?v=7') || !collectionsListingSource.includes('content-listing.css?v=7')) errors.push("public blog and collection listings must reference the current shared content-listing stylesheet version");
 if (!contentListingCssSource.includes(".blog-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:20px}") || !contentListingCssSource.includes(".blog-card .card-art{position:relative;width:100%;aspect-ratio:4.1/1")) errors.push("public listing CSS must retain the canonical responsive card grid and 4.1:1 banner geometry");
 if (!collectionsSource.includes("thumbnail_image_url TEXT NOT NULL DEFAULT") ||
     !collectionsSource.includes("thumbnail_image_url,featured_image_position") ||
@@ -285,10 +285,15 @@ if (!blogsSource.includes("a.featured_image_position") ||
     !blogsSource.includes("object-position:") ||
     !blogsSource.includes("aspect-ratio:4.1/1") ||
     !blogsSource.includes("a.thumbnail_image_url||a.featured_image_url") ||
+    !blogsSource.includes("const PAGE_SIZE=7") ||
+    !collectionsListingSource.includes("const PAGE_SIZE=7") ||
+    !blogsSource.includes("currentPage===1&&i===0") ||
+    !collectionsListingSource.includes("currentPage===1&&i===0") ||
+    !blogsSource.includes("featured-card") ||
+    !collectionsListingSource.includes("featured-card") ||
     blogsSource.includes("card-art:before") ||
-    blogsSource.includes("card-art:after") ||
-    blogsSource.includes('class="featured"')) {
-  errors.push("public/blogs.html: compact cards must use the same wide banner and saved image position, without square thumbnails or a separate featured hero");
+    blogsSource.includes("card-art:after")) {
+  errors.push("public listings: preserve compact 4.1:1 cards, feature only the first article on page one, and paginate seven items per page");
 }
 
 if (!studioSource.includes("let cropCanvas=null") ||
