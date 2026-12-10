@@ -52,3 +52,9 @@ test("shared Markdown renderer retains numbered lists and escapes HTML", async (
   assert.ok(!output.includes("<script>"));
   assert.ok(output.includes("&lt;script&gt;"));
 });
+
+test("preserves saved WYSIWYG base font size through rich-content sanitization", () => {
+  const input = prefix + '<div style="font-size:18.4px"><p>Scaled paragraph</p></div>';
+  const output = sanitizeRichBody(input);
+  assert.match(output, /<div style="font-size:18\.4px">/);
+});
