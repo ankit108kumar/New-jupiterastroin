@@ -229,7 +229,7 @@ if (imageUploadStart < 0 || imageUploadEnd < 0 ||
 const loadArticleStart = studioSource.indexOf("function loadArticle(id){");
 const loadArticleEnd = studioSource.indexOf("\n", loadArticleStart);
 const loadArticleSource = studioSource.slice(loadArticleStart, loadArticleEnd < 0 ? undefined : loadArticleEnd);
-if (loadArticleStart < 0 || !loadArticleSource.includes("invalidateBlogImageUpload();$("blogImageFile").value="";")) {
+if (loadArticleStart < 0 || !loadArticleSource.includes('invalidateBlogImageUpload();$("blogImageFile").value="";')) {
   errors.push("public/blog-studio.html: loading an article must clear any pending image from the previous article");
 }
 const articleCssSource = fs.readFileSync(path.join(publicDir, "blogs/article.css"), "utf8");
