@@ -26,6 +26,9 @@
 .editor-toolbar-row .editor-select-label[title="Language and script"] select{width:58px!important}
 .editor-toolbar-row .editor-color-label{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;min-width:32px!important;height:30px!important;padding:0 5px!important;border:1px solid rgba(107,126,153,.25)!important;border-radius:7px!important;background:rgba(255,255,255,.72)!important;color:#34445b!important;font:700 12px Inter,system-ui,sans-serif!important}
 .editor-toolbar-row .editor-color-palette{position:relative!important;z-index:8!important;min-width:54px!important;gap:5px!important}
+/* Keep the Collection Studio colour popovers above and outside the rounded editor card. */
+#collectionWorkspaceEditor{position:relative!important;z-index:20!important;overflow:visible!important}
+#collectionWorkspaceEditor .editor-color-palette.is-open{z-index:1001!important}
 .editor-toolbar-row .editor-color-trigger{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;width:34px!important;height:25px!important;padding:3px 4px!important;border:1px solid #cbd3df!important;border-radius:6px!important;background:#fff!important;cursor:pointer!important}
 .editor-toolbar-row .editor-color-current{display:block!important;width:17px!important;height:17px!important;border:1px solid rgba(25,35,50,.28)!important;border-radius:4px!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)!important}
 .editor-toolbar-row .editor-color-caret{font:700 9px/1 Inter,system-ui,sans-serif!important;color:#596579!important}
