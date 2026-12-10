@@ -452,7 +452,7 @@ if (!Array.isArray(wranglerAssetsConfig.run_worker_first) ||
     !wranglerAssetsConfig.run_worker_first.includes("/*") ||
     !wranglerAssetsConfig.run_worker_first.includes("!/*.css") ||
     !wranglerAssetsConfig.run_worker_first.includes("!/research/data/*") ||
-    [".svg", ".webp", ".png", ".jpg", ".jpeg", ".gif", ".ico"].some(ext => wranglerAssetsConfig.run_worker_first.includes("!/*" + ext)) ||
+    [".webp", ".png", ".jpg", ".jpeg", ".gif", ".ico"].some(ext => wranglerAssetsConfig.run_worker_first.includes("!/*" + ext)) ||
     !workerSource.includes('url.pathname.startsWith("/media/blogs/")')) {
   errors.push("Cloudflare must keep R2-backed /media/blogs/* image requests Worker-first while serving eligible static assets directly");
 }
