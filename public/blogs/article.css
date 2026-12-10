@@ -8,13 +8,13 @@
 
 /* Shared published reader system: Blog and Collection pages. */
 .reader-content{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.8;color:#655447}
-.reader-content p{font-size:calc(16px * var(--reader-font-scale,1));line-height:1.8;margin:0 0 16px;color:#655447}
-.reader-content h1{font-size:calc(29px * var(--reader-font-scale,1));line-height:1.25;font-weight:750;margin:0 0 16px;color:#593719;letter-spacing:-.45px}
-.reader-content h2{font-size:calc(24px * var(--reader-font-scale,1));line-height:1.35;font-weight:750;margin:1.55em 0 .55em;color:#593719;letter-spacing:-.45px}
-.reader-content h3{font-size:calc(20px * var(--reader-font-scale,1));line-height:1.4;font-weight:700;margin:1.3em 0 .5em;color:#593719}
+.reader-content p{font-size:16px;line-height:1.8;margin:0 0 16px;color:#655447}
+.reader-content h1{font-size:29px;line-height:1.25;font-weight:750;margin:0 0 16px;color:#593719;letter-spacing:-.45px}
+.reader-content h2{font-size:24px;line-height:1.35;font-weight:750;margin:1.55em 0 .55em;color:#593719;letter-spacing:-.45px}
+.reader-content h3{font-size:20px;line-height:1.4;font-weight:700;margin:1.3em 0 .5em;color:#593719}
 .reader-content h1:first-child,.reader-content h2:first-child,.reader-content h3:first-child{margin-top:0}
-.reader-content ul,.reader-content ol{font-size:calc(16px * var(--reader-font-scale,1));line-height:1.8;margin:.55em 0 1.1em;padding-left:1.65em}
-.reader-content li,.reader-content blockquote{font-size:calc(16px * var(--reader-font-scale,1));line-height:1.8}
+.reader-content ul,.reader-content ol{font-size:16px;line-height:1.8;margin:.55em 0 1.1em;padding-left:1.65em}
+.reader-content li,.reader-content blockquote{font-size:16px;line-height:1.8}
 .reader-content li{padding-left:.15em;margin:.25em 0}
 .reader-content strong,.reader-content b{font-weight:750}
 .reader-content a{color:#94551f;text-decoration:underline;text-underline-offset:2px}
@@ -64,3 +64,6 @@
  .article-head{padding:22px 19px}
  .article-content{padding:25px 21px 30px}
 }
+
+/* Scale all rendered text from its original computed size, including inline-sized spans. */
+.reader-content [data-ja-reader-scale]{font-size:calc(var(--ja-reader-base-size) * var(--reader-font-scale,1))!important}

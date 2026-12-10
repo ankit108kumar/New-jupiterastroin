@@ -8,6 +8,8 @@ function wrapCallout(editor,kind){const range=selectionRange(editor);let node=ra
 
 const JA_TOOL_ICONS={
  heading:"M4 5v14|M4 12h10|M14 5v14|M18 8v11|M18 8h3|M18 19h3",
+ paragraph:"M5 5h14|M5 9h14|M5 13h10|M5 17h10",
+ clearFormat:"M4 6h16|M7 6v12|M17 6v12|M4 18h16|M3 3l18 18",
  subheading:"M4 5v14|M4 12h9|M13 5v14|M17 14l2 2 2-2|M19 16v4",
  undo:"M9 14 4 9l5-5|M4 9h10a6 6 0 0 1 0 12h-2",
  redo:"m15 14 5-5-5-5|M20 9H10a6 6 0 0 0 0 12h2",
@@ -50,7 +52,7 @@ function jaIconMarkup(name){
 function enhanceToolbarIcons(toolbar){
  if(!toolbar)return;
  const commands={formatBlock:"heading",undo:"undo",redo:"redo",bold:"bold",italic:"italic",underline:"underline",superscript:"superscript",subscript:"subscript",justifyLeft:"alignLeft",justifyCenter:"alignCenter",justifyRight:"alignRight",justifyFull:"justify",insertUnorderedList:"list",insertOrderedList:"orderedList",createLink:"link",insertHorizontalRule:"divider",insertTable:"table"};
- const titles={"Heading":"heading","Subheading":"subheading","Undo (Ctrl+Z)":"undo","Redo (Ctrl+Y)":"redo","Bold (Ctrl+B)":"bold","Italic (Ctrl+I)":"italic","Underline (Ctrl+U)":"underline","Superscript":"superscript","Subscript":"subscript","Align left":"alignLeft","Align centre":"alignCenter","Align right":"alignRight","Justify":"justify","Bullet list":"list","Numbered list":"orderedList","Quote":"quote","Insert link (Ctrl+K)":"link","Horizontal divider":"divider","Insert table":"table","Heading 1":"heading","Code block":"code","Callout box":"callout","Collapsible section":"collapse","Expandable references":"reference","Insert numbered footnote":"footnote","Insert inline image":"image","Insert structured content block":"block","Add table row below":"rowBelow","Add table row above":"rowAbove","Add table column right":"columnRight","Delete table row":"deleteRow","Delete table column":"deleteColumn","Merge cell right":"merge","Split merged cell":"split","Toggle header cell":"header"};
+ const titles={"Heading":"heading","Subheading":"subheading","Normal paragraph":"paragraph","Clear formatting":"clearFormat","Undo (Ctrl+Z)":"undo","Redo (Ctrl+Y)":"redo","Bold (Ctrl+B)":"bold","Italic (Ctrl+I)":"italic","Underline (Ctrl+U)":"underline","Superscript":"superscript","Subscript":"subscript","Align left":"alignLeft","Align centre":"alignCenter","Align right":"alignRight","Justify":"justify","Bullet list":"list","Numbered list":"orderedList","Quote":"quote","Insert link (Ctrl+K)":"link","Horizontal divider":"divider","Insert table":"table","Heading 1":"heading","Code block":"code","Callout box":"callout","Collapsible section":"collapse","Expandable references":"reference","Insert numbered footnote":"footnote","Insert inline image":"image","Insert structured content block":"block","Add table row below":"rowBelow","Add table row above":"rowAbove","Add table column right":"columnRight","Delete table row":"deleteRow","Delete table column":"deleteColumn","Merge cell right":"merge","Split merged cell":"split","Toggle header cell":"header"};
  toolbar.querySelectorAll(".tool").forEach(button=>{
   if(button.classList.contains("whitespace-toggle"))return;
   const command=button.dataset.command||button.dataset.collectionCommand;
@@ -66,8 +68,8 @@ function arrangeToolbar(toolbar){
  const byTitle=(title)=>find('[title="'+title+'"]');
  const textSize=[...find('.ribbon-group[aria-label="Text size"]').querySelectorAll(".tool")];
  const ordered=[
-  byTitle("Heading 1"),byLabel("Heading"),byLabel("Subheading"),
-  byTitle("Font family"),byTitle("Language and script"),...textSize,find(".ja-rich-size"),
+  byTitle("Normal paragraph"),byTitle("Heading 1"),byLabel("Heading"),byLabel("Subheading"),
+  byTitle("Font family"),byTitle("Language and script"),...textSize,find(".ja-rich-size"),byTitle("Clear formatting"),
   byLabel("Bold (Ctrl+B)"),byLabel("Italic (Ctrl+I)"),byLabel("Underline (Ctrl+U)"),
   byLabel("Superscript"),byLabel("Subscript"),byTitle("Text colour"),byTitle("Highlight colour"),
   byLabel("Align left"),byLabel("Align centre"),byLabel("Align right"),byLabel("Justify"),
@@ -155,7 +157,9 @@ export function installRichContentEnhancements(editor,onChange){
  const toolbar=field?.querySelector(".editor-toolbar-row .ribbon-toolbar")||field?.querySelector(".editor-toolbar-row .toolbar")||field?.querySelector(".toolbar")||editor.parentElement?.querySelector(".toolbar");
  if(!toolbar)return;
  editor.dataset.jaRichEnhancements="1";
+ addButton(toolbar,"¶","Normal paragraph",()=>{editor.focus();document.execCommand("formatBlock",false,"P");onChange();});
  addButton(toolbar,"H₁","Heading 1",()=>{editor.focus();document.execCommand("formatBlock",false,"H1");onChange();});
+ addButton(toolbar,"Tx","Clear formatting",()=>{editor.focus();document.execCommand("removeFormat",false,null);onChange();});
  addButton(toolbar,"</>","Code block",()=>{const selected=window.getSelection()?.toString()||"";const source=selected||prompt("Enter or paste code for the code block:");if(source===null||source==="")return;const pre=$("pre"),code=$("code");code.textContent=source;pre.append(code);replaceSelection(editor,pre);onChange();});
  addButton(toolbar,"▤","Callout box",()=>{const kind=(prompt("Callout type: note, important, or warning","note")||"").toLowerCase();if(!["note","important","warning"].includes(kind))return;wrapCallout(editor,kind);onChange();});
  addButton(toolbar,"▣","Collapsible section",()=>{const heading=prompt("Section heading:","Read more");if(!heading?.trim())return;const details=$("details"),summary=$("summary");summary.textContent=heading.trim();details.append(summary);const range=selectionRange(editor);if(range&&!range.collapsed)details.append(range.extractContents());else{const p=$("p");p.append(document.createElement("br"));details.append(p);}replaceSelection(editor,details);onChange();});
@@ -173,7 +177,7 @@ export function installRichContentEnhancements(editor,onChange){
  addButton(toolbar,"TH","Toggle header cell",()=>tableAction(editor,"header",onChange));
  enhanceToolbarIcons(toolbar);
  const referenceDetails=editor.querySelector("details[data-ja-references]");if(referenceDetails)referenceDetails.open=false;
- const size=$("select",{class:"ja-rich-select ja-rich-size", "aria-label":"Selected text size",title:"Apply saved font size"});size.append($("option",{value:"",text:"Size"}));for(const n of [12,13,14,15,16,18,20,22,24,28,32])size.append($("option",{value:String(n),text:n+" px"}));size.addEventListener("change",()=>{const n=Number(size.value);if(!n)return;const range=selectionRange(editor);if(!range||range.collapsed){alert("Select text before applying a custom font size.");size.value="";return;}const span=$("span");span.style.fontSize=n+"px";span.append(range.extractContents());range.insertNode(span);editor.focus();size.value="";onChange();});toolbar.append(size);
+ const size=$("select",{class:"ja-rich-select ja-rich-size", "aria-label":"Selected text size",title:"Apply saved font size"});size.append($("option",{value:"",text:"Size"}));for(const n of [12,13,14,15,16,18,20,22,24,28,32])size.append($("option",{value:String(n),text:n+" px"}));let savedSizeRange=null;size.addEventListener("mousedown",()=>{const range=selectionRange(editor);savedSizeRange=range?.cloneRange()||null;});size.addEventListener("change",()=>{const n=Number(size.value);if(!n)return;if(savedSizeRange){const selection=window.getSelection();selection.removeAllRanges();selection.addRange(savedSizeRange);}const range=selectionRange(editor);if(!range||range.collapsed){alert("Select text before applying a custom font size.");size.value="";savedSizeRange=null;return;}const span=$("span");span.style.fontSize=n+"px";span.append(range.extractContents());range.insertNode(span);editor.focus();size.value="";savedSizeRange=null;onChange();});toolbar.append(size);
  const leading=$("select",{class:"ja-rich-select ja-rich-leading","aria-label":"Paragraph line spacing",title:"Apply saved line spacing"});leading.append($("option",{value:"",text:"Line spacing"}));for(const n of ["1.2","1.4","1.5","1.6","1.8","2","2.2"])leading.append($("option",{value:n,text:n+"×"}));leading.addEventListener("change",()=>{const value=leading.value;if(!value)return;const range=selectionRange(editor);let node=range?.startContainer;if(node?.nodeType===3)node=node.parentElement;const block=node?.closest("p,h1,h2,h3,li,blockquote,div");if(!block||!editor.contains(block)){alert("Place the cursor in a paragraph or select a paragraph first.");leading.value="";return;}block.style.lineHeight=value;editor.focus();leading.value="";onChange();});toolbar.append(leading);
  arrangeToolbar(toolbar);
 }
