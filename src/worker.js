@@ -337,47 +337,6 @@ function inlineBlog(s){return s.replace(/&lt;u&gt;(.*?)&lt;\/u&gt;/g,"<u>$1</u>"
 function renderBlogMarkdown(md){return renderMarkdownBody(md);}
 
 function parseImagePosition(value){try{const p=typeof value==="string"?JSON.parse(value):value,n=(v,d)=>Number.isFinite(Number(v))?Number(v):d;return {x:Math.max(0,Math.min(100,n(p?.x,50))),y:Math.max(0,Math.min(100,n(p?.y,50))),zoom:Math.max(1,Math.min(3,n(p?.zoom,1)))}}catch{return {x:50,y:50,zoom:1}}}
-const readerControlsMarkup = `<style>
-.reader-size-controls{position:fixed;z-index:999;top:50%;right:18px;display:flex;flex-direction:column;gap:6px;padding:7px;border:1.5px solid #171717;border-radius:14px;background:rgba(255,255,255,.3);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 5px 18px rgba(0,0,0,.12);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
-.reader-size-controls{display:flex!important;flex-direction:column!important;flex-flow:column nowrap!important;align-items:stretch!important;justify-content:flex-start!important;width:max-content!important;min-width:0!important;height:auto!important;right:18px}
-.reader-size-controls button{display:flex!important;flex:0 0 42px!important;align-items:center!important;justify-content:center!important;width:42px!important;min-width:42px!important;max-width:42px!important;height:42px!important;margin:0!important;writing-mode:horizontal-tb!important}
-@media(max-width:560px){.reader-size-controls button{flex-basis:36px!important;width:36px!important;min-width:36px!important;max-width:36px!important;height:36px!important}}
-.reader-size-controls:active{cursor:grabbing}
-.reader-size-controls button{width:42px;height:42px;border:1.5px solid #171717;border-radius:10px;background:rgba(255,255,255,.88);color:#111;font:750 14px/1 Inter,Arial,sans-serif;cursor:pointer;touch-action:manipulation;transition:background .15s,transform .15s}
-.reader-size-controls button:hover{background:#fff;transform:translateY(-1px)}
-.reader-size-controls button:focus-visible{outline:2px solid #a96d35;outline-offset:2px}
-.reader-size-controls button[data-reader-reset]{font-size:12px;background:rgba(255,255,255,.94);color:#111;border:1.5px solid #171717}
-.reader-content{--reader-font-scale:1}
-.reader-content p,.reader-content li,.reader-content blockquote{font-size:calc(15px * var(--reader-font-scale,1))}
-@media(max-width:560px){.reader-size-controls{right:10px;padding:5px;gap:5px;border-radius:12px}.reader-size-controls button{width:36px;height:36px;border-radius:9px;font-size:12px}}
-</style><aside class="reader-size-controls" aria-label="Reading text size"><button type="button" data-reader-increase aria-label="Increase content text size" title="Increase text size">A+</button><button type="button" data-reader-reset aria-label="Reset content text size" title="Reset text size">A</button><button type="button" data-reader-decrease aria-label="Decrease content text size" title="Decrease text size">-A</button></aside><script>(function(){document.addEventListener("contextmenu",function(event){event.preventDefault();},true);const KEY="ja_reader_content_font_scale_v1",MIN=.8,MAX=1.8,STEP=.1;let scale=1;try{const saved=Number(localStorage.getItem(KEY));if(Number.isFinite(saved)&&saved>=MIN&&saved<=MAX)scale=saved;}catch{}const content=document.querySelector(".reader-content");if(!content)return;function apply(){content.style.setProperty("--reader-font-scale",String(scale.toFixed(2)));try{localStorage.setItem(KEY,String(scale.toFixed(2)));}catch{}}document.querySelector("[data-reader-increase]")?.addEventListener("click",()=>{scale=Math.min(MAX,Math.round((scale+STEP)*100)/100);apply();});document.querySelector("[data-reader-decrease]")?.addEventListener("click",()=>{scale=Math.max(MIN,Math.round((scale-STEP)*100)/100);apply();});document.querySelector("[data-reader-reset]")?.addEventListener("click",()=>{scale=1;apply();});apply();function makeReaderControlsDraggable(){
- const panel=document.querySelector(".reader-size-controls");if(!panel)return;
- const POS_KEY="ja_reader_controls_position_v1";let saved=null;
- try{saved=JSON.parse(localStorage.getItem(POS_KEY)||"null");}catch{}
- const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
- function place(x,y,persist=true){
-  const rect=panel.getBoundingClientRect(),left=clamp(x,0,Math.max(0,innerWidth-rect.width)),top=clamp(y,0,Math.max(0,innerHeight-rect.height));
-  panel.style.left=left+"px";panel.style.top=top+"px";panel.style.right="auto";panel.style.bottom="auto";panel.style.transform="none";
-  if(persist){try{localStorage.setItem(POS_KEY,JSON.stringify({x:left,y:top}));}catch{}}
- }
- if(saved&&Number.isFinite(saved.x)&&Number.isFinite(saved.y))place(saved.x,saved.y,false);
- else {panel.style.left="auto";panel.style.right="18px";panel.style.top="50%";panel.style.transform="translateY(-50%)";}
- let pointer=null,moved=false;
- panel.addEventListener("pointerdown",e=>{
-  if(e.target.closest("button"))return;
-  const r=panel.getBoundingClientRect();pointer={id:e.pointerId,startX:e.clientX,startY:e.clientY,left:r.left,top:r.top};moved=false;
-  panel.setPointerCapture?.(e.pointerId);
- });
- panel.addEventListener("pointermove",e=>{
-  if(!pointer||pointer.id!==e.pointerId)return;
-  const dx=e.clientX-pointer.startX,dy=e.clientY-pointer.startY;
-  if(Math.abs(dx)+Math.abs(dy)>3)moved=true;
-  if(moved){e.preventDefault();place(pointer.left+dx,pointer.top+dy);}
- });
- const finish=e=>{if(pointer&&pointer.id===e.pointerId){pointer=null;}};
- panel.addEventListener("pointerup",finish);panel.addEventListener("pointercancel",finish);
- addEventListener("resize",()=>{const r=panel.getBoundingClientRect();if(panel.style.left!=="auto")place(r.left,r.top);});
-}makeReaderControlsDraggable();})();</script>`;
 async function renderBlogPage(a,env,url){
  const rendered=await renderPublishedPage("blogs",a,env,url);
  return rendered.html;
@@ -567,7 +526,7 @@ async function blogApi(request,env,url){
  catch(error){console.error("CMS session validation failed",error);return json({ok:false,error:"Unable to validate your Jupiter Astro session. Please try again."},503);}
  if(!user)return json({ok:false,error:"Your Jupiter Astro session has expired. Please sign in again."},401);
  const editor=BLOG_EDITORS.has(user.email);const revisionMatch=p.match(/^\/api\/cms\/blogs\/(\d+)\/revisions$/);if(revisionMatch&&m==="GET"){const revisionId=Number(revisionMatch[1]),article=await db.prepare("SELECT created_by_email FROM blog_articles WHERE id=?").bind(revisionId).first();if(!article)return json({ok:false,error:"Article not found."},404);if(!editor&&String(article.created_by_email||"").toLowerCase()!==String(user.email||"").toLowerCase())return json({ok:false,error:"Not authorised."},403);const revisions=await db.prepare("SELECT id,title,excerpt,category,author,body,seo_title,seo_description,seo_keywords,actor_email,created_at FROM blog_article_revisions WHERE article_id=? ORDER BY id DESC LIMIT 50").bind(revisionId).all();const audit=await db.prepare("SELECT action,actor_email,previous_status,current_status,created_at,summary FROM cms_audit_log WHERE entity_type=? AND entity_id=? ORDER BY id DESC LIMIT 50").bind("blog",revisionId).all();return json({ok:true,revisions:revisions.results||[],audit:audit.results||[]});}
- if(p==="/api/cms/blogs"&&m==="GET"){const r=editor?await db.prepare("SELECT * FROM blog_articles ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'published' THEN 1 ELSE 2 END,updated_at DESC").all():await db.prepare("SELECT * FROM blog_articles WHERE created_by_email=? ORDER BY updated_at DESC").bind(user.email).all();const articles=(r.results||[]).map(article=>({...article,status:Number(article.is_draft)?"draft":article.status,body:sanitizeJaRichBody(article.body)}));return json({ok:true,role:editor?"editor":"contributor",articles});}
+ if(p==="/api/cms/blogs"&&m==="GET"){const columns="id,slug,title,excerpt,category,author,status,is_draft,pinned,created_by_email,created_at,updated_at,published_at,featured_image_url,thumbnail_image_url,featured_image_position,thumbnail_image_position,image_alt,image_prompt,seo_title,seo_description,seo_keywords";const r=editor?await db.prepare("SELECT "+columns+" FROM blog_articles ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'published' THEN 1 ELSE 2 END,updated_at DESC").all():await db.prepare("SELECT "+columns+" FROM blog_articles WHERE created_by_email=? ORDER BY updated_at DESC").bind(user.email).all();const articles=(r.results||[]).map(article=>({...article,status:Number(article.is_draft)?"draft":article.status}));return json({ok:true,role:editor?"editor":"contributor",articles});}
  if(m!=="GET")await ensureBlogSchema(db);
  if(p==="/api/cms/blogs"&&m==="POST"){
   const d=await request.json().catch(()=>null);if(!d)return json({ok:false,error:"Invalid request."},400);
@@ -580,6 +539,7 @@ async function blogApi(request,env,url){
   if(status==="published"){try{const published=await db.prepare("SELECT * FROM blog_articles WHERE id=?").bind(Number(inserted.meta?.last_row_id||0)).first();if(!published)throw new Error("The saved article could not be reloaded for publication.");const html=await renderBlogPage(published,env,url);const stored=await storeGeneratedPage(env,"blogs",slug,html,{updatedAt:published.updated_at});if(!stored)throw new Error("Generated blog HTML was not stored.");await removePublicationRetry(db,"blog",Number(inserted.meta?.last_row_id||0));}catch(error){console.error("Published blog HTML generation failed",slug,error);await db.prepare("UPDATE blog_articles SET status='pending',published_at=NULL,pinned=0 WHERE id=?").bind(Number(inserted.meta?.last_row_id||0)).run();await enqueuePublicationRetry(db,"blog",Number(inserted.meta?.last_row_id||0),slug,error);await db.prepare("UPDATE cms_audit_log SET action='publish_failed',current_status='pending',summary=? WHERE entity_type='blog' AND entity_id=? AND action='publish'").bind(String(error&&error.message||error).slice(0,500),Number(inserted.meta?.last_row_id||0)).run();return json({ok:false,slug,status:"pending",saved:true,error:"The article was saved, but its public page could not be generated. It remains pending; retry publication after the publishing service is available."},503);}}
   return json({ok:true,slug,status:isDraft?"draft":status,message:isDraft?"Draft saved.":status==="published"?"Article published.":"Article submitted for approval."},201);
  }
+ if(mt&&m==="GET"){const id=Number(mt[1]),article=await db.prepare("SELECT * FROM blog_articles WHERE id=?").bind(id).first();if(!article)return json({ok:false,error:"Article not found."},404);const owner=String(article.created_by_email||"").toLowerCase()===String(user.email||"").toLowerCase(),status=Number(article.is_draft)?"draft":article.status;if(!editor&&(!owner||!["pending","draft"].includes(status)))return json({ok:false,error:"You are not authorised to open this article."},403);return json({ok:true,article:{...article,status,body:sanitizeJaRichBody(article.body)}});}
  const mt=p.match(/^\/api\/cms\/blogs\/(\d+)$/);
  if(mt&&m==="PUT"){
   const id=+mt[1],d=await request.json().catch(()=>null),a=await db.prepare("SELECT * FROM blog_articles WHERE id=?").bind(id).first();if(!d||!a)return json({ok:false,error:"Article not found."},404);const owner=String(a.created_by_email||"").toLowerCase()===String(user.email||"").toLowerCase();if(!editor&&(!owner||!["pending","draft"].includes(Number(a.is_draft)?"draft":a.status)))return json({ok:false,error:"Contributors may edit only their own pending submissions or drafts."},403);if(!d.expected_updated_at||d.expected_updated_at!==a.updated_at)return json({ok:false,error:"This article changed after you opened it. Reload before saving."},409);
