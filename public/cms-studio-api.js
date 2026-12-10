@@ -20,15 +20,16 @@ export function createCmsStudioApi({onUnauthorized}={}){
    try{
     const response=await fetch(path,{...fetchOptions,credentials:"same-origin",cache:"no-store",headers,signal:controller.signal});
     const data=await response.json().catch(()=>({error:"Unexpected server response."}));
-    if(response.status===401){onUnauthorized?.();throw new Error(data.error||"Your Jupiter Astro session has expired. Please sign in again.");}
+    if(response.status===401){onUnauthorized?.();const error=new Error(data.error||"Your Jupiter Astro session has expired. Please sign in again.");error.status=401;throw error;}
     if(!response.ok){
-     const error=new Error(data.error||"Request failed ("+response.status+").");
+     const error=new Error(data.error||"Request failed ("+response.status+").");error.status=response.status;
      if(isRead&&attempt+1<attempts&&RETRYABLE_STATUS.has(response.status)){lastError=error;await wait(350);continue;}
      throw error;
     }
     return data;
    }catch(error){
     lastError=error;
+    if(Number.isInteger(error?.status))throw error;
     if(error?.name==="AbortError"||timedOut){
      if(externalSignal?.aborted)throw error;
      if(isRead&&attempt+1<attempts){await wait(350);continue;}
