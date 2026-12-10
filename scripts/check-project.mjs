@@ -266,6 +266,18 @@ if (!blogStudioControllerSource.includes('api("/api/cms/blogs/"+encodeURICompone
     !blogStudioHtmlSource.includes('id="welcome" class="workspace-status"')) {
   errors.push("Blog Studio must show initial session status and load full article content only when selected");
 }
+
+if (!collectionsSource.includes('const metadataColumns="id,slug,title,collection_type,summary,author,status,is_draft,created_by_email,created_at,updated_at,published_at,featured_image_url,thumbnail_image_url,featured_image_position,image_alt,seo_title,seo_description,seo_keywords"') ||
+    !collectionsSource.includes('const detailMatch=p.match(/^\\/api\\/cms\\/collections\\/(\\d+)$/)') ||
+    !collectionsSource.includes('body:sanitizeCollectionRichBody(entry.body)') ||
+    collectionsSource.includes('SELECT * FROM collection_entries ORDER BY CASE status WHEN \'pending\' THEN 0 WHEN \'published\' THEN 1 ELSE 2 END,updated_at DESC') ||
+    !collectionsStudioSource.includes('api("/api/cms/collections/"+encodeURIComponent(id))') ||
+    !collectionsStudioSource.includes('async function loadEntry(id){') ||
+    !collectionsStudioSource.includes('const loaded=await loadEntry(id)') ||
+    !collectionsStudioSource.includes('await restoreCollectionRecovery()') ||
+    !collectionsStudioSource.includes('expectedUpdatedAt=d.expectedUpdatedAt')) {
+  errors.push("Collection Studio must use a metadata-only queue, permission-checked lazy entry details, and awaited identity/concurrency-safe recovery");
+}
 const articleCssSource = fs.readFileSync(path.join(publicDir, "blogs/article.css"), "utf8");
 if (!articleCssSource.includes('font-family:Inter,"Noto Serif Devanagari","Noto Sans Devanagari"')) errors.push("published reader typography must render Devanagari through font fallback without requiring language metadata");
 const sharedPublishedTemplateSource = fs.readFileSync(path.join(publicDir, "collection-entry.html"), "utf8");
