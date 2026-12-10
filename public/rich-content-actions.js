@@ -231,7 +231,7 @@ function arrangeToolbar(toolbar){
   byTitle("Normal paragraph"),byTitle("Heading 1"),byLabel("Heading"),byLabel("Subheading"),
   byTitle("Font family"),byTitle("Language and script"),...textSize,find(".ja-rich-size"),byTitle("Clear formatting"),
   byLabel("Bold (Ctrl+B)"),byLabel("Italic (Ctrl+I)"),byLabel("Underline (Ctrl+U)"),
-  byLabel("Superscript"),byLabel("Subscript"),byTitle("Text colour"),byTitle("Highlight colour"),
+  byLabel("Superscript"),byLabel("Subscript"),byTitle("Text colour")?.closest(".editor-color-palette"),byTitle("Highlight colour")?.closest(".editor-color-palette"),
   byLabel("Align left"),byLabel("Align centre"),byLabel("Align right"),byLabel("Justify"),
   byLabel("Bullet list"),byLabel("Numbered list"),find(".ja-rich-leading"),
   byLabel("Quote"),byLabel("Insert link (Ctrl+K)"),byTitle("Insert inline image"),
