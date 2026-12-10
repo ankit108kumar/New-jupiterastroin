@@ -407,8 +407,8 @@ if (!publishedRendererSource.includes('data-ssr-rendered="true"') ||
     !collectionEntryTemplateSource.includes('id="collectionArticle"') || collectionEntryTemplateSource.includes('<script type="module">')) {
   errors.push("collection pages: article content must be server-rendered and must not be rebuilt on the client");
 }
-if (!collectionsModuleSource.includes('function renderCollectionEntryMarkup(entry)')) {
-  errors.push("src/collections.js: server-side collection article renderer is missing");
+if (!collectionsModuleSource.includes('renderPublishedPage("collections",entry,env,url)')) {
+  errors.push("src/collections.js: shared server-side published-page renderer is missing");
 }
 if (collectionEntryTemplateSource.includes('dateText(')) {
   errors.push("public/collection-entry.html: public collection fallback fetch must permit HTTP cache revalidation");
@@ -421,6 +421,38 @@ if (!Object.prototype.hasOwnProperty.call(wranglerConfig, "previews")) {
 
 const richContentTests = spawnSync(process.execPath, ["--experimental-default-type=module", "--test", "tests/rich-content.test.mjs", "tests/rich-content-table-grid.test.mjs", "tests/published-pages.test.mjs", "tests/cms-studio-api.test.mjs", "tests/published-page-renderer.test.mjs", "tests/publication-queue.test.mjs", "tests/legacy-blog-migration.test.mjs"], { encoding: "utf8" });
 if (richContentTests.status !== 0) errors.push("rich-content regression tests: " + (richContentTests.stderr || richContentTests.stdout).trim());
+
+
+const researchAppInitSource = fs.readFileSync(path.join(publicDir, "research/js/app-init.js"), "utf8");
+const researchShellSource = fs.readFileSync(path.join(publicDir, "research/js/research-shell.js"), "utf8");
+const researchLoaderSource = fs.readFileSync(path.join(publicDir, "research/js/planetary-correction-v4-loader.js"), "utf8");
+const wranglerAssetsConfig = wranglerConfig.assets;
+if (!Array.isArray(wranglerAssetsConfig.run_worker_first) ||
+    !wranglerAssetsConfig.run_worker_first.includes("!/*.css") ||
+    !wranglerAssetsConfig.run_worker_first.includes("!/research/data/*")) {
+  errors.push("Cloudflare must serve static assets and research data directly while preserving Worker-first navigation handling");
+}
+if (researchShellSource.includes('fetch("/api/session"') ||
+    !researchAppInitSource.includes("AbortSignal.timeout(8000)") ||
+    !researchLoaderSource.includes("indexedDB") ||
+    !researchLoaderSource.includes("force-cache") ||
+    !researchLoaderSource.includes("persistentCache:true") ||
+    !researchLoaderSource.includes("toString(16)")) {
+  errors.push("Research startup must avoid duplicate browser session requests and persist integrity-verified correction data with bounded waits");
+}
+if (blogStudioHtmlSource.includes('src="/collections-studio.js') ||
+    !blogStudioControllerSource.includes('import("./collections-studio.js?v=19")')) {
+  errors.push("Collection Studio controller must load only when its tab is first opened");
+}
+if (!collectionsPageSource.includes("Loading collections…") ||
+    !collectionsPageSource.includes("async function loadCollections()") ||
+    !collectionsPageSource.includes('retry.addEventListener("click",loadCollections)') ||
+    collectionsPageSource.includes('retry.addEventListener("click",()=>location.reload())')) {
+  errors.push("Collection listing must expose loading and retry failed requests without reloading the page");
+}
+if (!publicBlogsSource.includes('cache:"default"')) {
+  errors.push("Public blog listing must use the short-lived browser/edge cache");
+}
 
 console.log("Checked " + checked.length + " source files.");
 if (errors.length) {
