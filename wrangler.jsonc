@@ -9,6 +9,7 @@
     "binding": "ASSETS",
     "run_worker_first": [
       "/*",
+      "!/welcome-background.webp", "!/images/*.webp",
       "!/*.css", "!/*.js", "!/*.mjs", "!/*.svg",
       "!/*.woff", "!/*.woff2", "!/*.ttf", "!/*.json", "!/*.map",
       "!/research/css/*", "!/research/js/*", "!/research/data/*"
