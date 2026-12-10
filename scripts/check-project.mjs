@@ -146,7 +146,7 @@ if (!publishedRendererSource.includes("async function loadRelatedRecords") ||
   errors.push("published Blog and Collection pages must use the six-card horizontal related-content carousel and invalidate older generated HTML");
 }
 
-if (!workerSource.includes('readGeneratedPage(request,env,"blogs",slug,a.updated_at)') ||
+if (!workerSource.includes('readGeneratedPage(request,env,"blogs",slug)') ||
     !workerSource.includes('storeGeneratedPage(env,"blogs",slug,html,{updatedAt:published.updated_at})') ||
     !workerSource.includes('deleteGeneratedPage(env,"blogs",a.slug)') ||
     !generatedPagesSource.includes('generated-pages/') ||
@@ -157,7 +157,7 @@ if (!workerSource.includes('readGeneratedPage(request,env,"blogs",slug,a.updated
 if (!workerSource.includes("processPublicationRetries(env)") || !workerSource.includes("enqueuePublicationRetry(db,\"blog\"") || !collectionSource.includes("enqueuePublicationRetry(db,\"collection\"") || !generatedPagesSource.includes("cms_publication_jobs") || !wranglerConfigPlaceholder) errors.push("publication failures must enter a D1 retry queue and be retried by the scheduled Worker");
 
 if (!collectionSource.includes("richTextLength(rawBody)>100000") || !collectionSource.includes("Collection text exceeds the 100,000-character limit")) errors.push("src/collections.js: collection API must reject oversized bodies before sanitisation can truncate them");
-if (!collectionSource.includes('readGeneratedPage(request,env,"collections",slug,entry.updated_at)') ||
+if (!collectionSource.includes('readGeneratedPage(request,env,"collections",slug)') ||
     !collectionSource.includes('storeGeneratedPage(env,"collections",slug,rendered.html') ||
     !collectionSource.includes('deleteGeneratedPage(env,"collections",entry.slug)') ||
     !publishedRendererSource.includes('data-ssr-rendered="true"')) {
