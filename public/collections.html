@@ -121,7 +121,7 @@
  async function loadCollections(){
   listingState="loading";draw();
   try{
-   const response=await fetch("/api/collections",{credentials:"same-origin",cache:"default",signal:AbortSignal.timeout(8000)});
+   const response=await fetch("/api/collections",{credentials:"same-origin",cache:"default",signal:AbortSignal.timeout(10000)});
    if(!response.ok)throw new Error("Collection listing request failed ("+response.status+").");
    const data=await response.json();
    if(!data||!Array.isArray(data.entries))throw new Error("The collection listing response was incomplete.");
