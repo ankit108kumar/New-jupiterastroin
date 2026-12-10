@@ -167,7 +167,7 @@ if (imageUploadStart < 0 || imageUploadEnd < 0 ||
     !imageUploadHandler.includes("featuredImageUrl=result.featuredImageUrl") ||
     !imageUploadHandler.includes("thumbnailImageUrl=result.thumbnailImageUrl") ||
     imageChangeHandlers.length !== 1 ||
-    !studioSource.includes("const uploadTask=uploadSelectedBlogImage(file)")) {
+    !studioSource.includes("const task=uploadSelectedBlogImage(file)")) {
   errors.push("public/blog-studio.html: selected images must be optimized into one featured image and one thumbnail, uploaded once, and both returned URLs retained");
 }
 if (!studioSource.includes('function loadArticle(id){const a=articles.find(x=>x.id===id);if(!a)return;pendingImageFile=null;$("blogImageFile").value="";')) {
