@@ -267,10 +267,10 @@ if (!blogStudioControllerSource.includes('api("/api/cms/blogs/"+encodeURICompone
   errors.push("Blog Studio must show initial session status and load full article content only when selected");
 }
 
-if (!collectionsSource.includes('const metadataColumns="id,slug,title,collection_type,summary,author,status,is_draft,created_by_email,created_at,updated_at,published_at,featured_image_url,thumbnail_image_url,featured_image_position,image_alt,seo_title,seo_description,seo_keywords"') ||
-    !collectionsSource.includes('const detailMatch=p.match(') ||
-    !collectionsSource.includes('body:sanitizeCollectionRichBody(entry.body)') ||
-    collectionsSource.includes('SELECT * FROM collection_entries ORDER BY CASE status WHEN \'pending\' THEN 0 WHEN \'published\' THEN 1 ELSE 2 END,updated_at DESC') ||
+if (!collectionSource.includes('const metadataColumns="id,slug,title,collection_type,summary,author,status,is_draft,created_by_email,created_at,updated_at,published_at,featured_image_url,thumbnail_image_url,featured_image_position,image_alt,seo_title,seo_description,seo_keywords"') ||
+    !collectionSource.includes('const detailMatch=p.match(') ||
+    !collectionSource.includes('body:sanitizeCollectionRichBody(entry.body)') ||
+    collectionSource.includes('SELECT * FROM collection_entries ORDER BY CASE status WHEN \'pending\' THEN 0 WHEN \'published\' THEN 1 ELSE 2 END,updated_at DESC') ||
     !collectionsStudioSource.includes('api("/api/cms/collections/"+encodeURIComponent(id))') ||
     !collectionsStudioSource.includes('async function loadEntry(id){') ||
     !collectionsStudioSource.includes('const loaded=await loadEntry(id)') ||
