@@ -116,6 +116,15 @@ if (!generatedPagesSource.includes("export async function cachedPublicPage") ||
 }
 
 const publishedRendererSource = fs.readFileSync(path.join(srcDir, "published-page-renderer.js"), "utf8");
+if (!publishedRendererSource.includes("async function loadRelatedRecords") ||
+    !publishedRendererSource.includes("LIMIT 3") ||
+    !publishedRendererSource.includes("renderRelatedSection(type,relatedRecords)") ||
+    !publishedRendererSource.includes('class="related-content-grid"') ||
+    !fs.readFileSync(path.join(srcDir, "published-pages.js"), "utf8").includes('GENERATED_PAGE_TEMPLATE_VERSION = "9"') ||
+    !fs.readFileSync(path.join(publicDir, "blogs/article.css"), "utf8").includes(".related-content-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))")) {
+  errors.push("published Blog and Collection pages must render three related-content cards and invalidate older generated HTML");
+}
+
 if (!workerSource.includes('readGeneratedPage(request,env,"blogs",slug,a.updated_at)') ||
     !workerSource.includes('storeGeneratedPage(env,"blogs",slug,html,{updatedAt:published.updated_at})') ||
     !workerSource.includes('deleteGeneratedPage(env,"blogs",a.slug)') ||
