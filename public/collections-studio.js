@@ -30,16 +30,14 @@ function collectionApplyEditorTools(){
   const restored=familyBookmark?restoreRichEditorSelection(familyBookmark):false;familyBookmark=null;
   if(restored)applyRichEditorInlineStyle(editor,"fontFamily",family.value,syncCollectionEditor);
  });
- const applyColor=(property,value)=>{
-  const restored=colorBookmark?restoreRichEditorSelection(colorBookmark):false;colorBookmark=null;
+ const applyColor=(property,control)=>{
+  const bookmark=colorBookmark;colorBookmark=null;
+  const restored=bookmark?restoreRichEditorSelection(bookmark):false;
   if(!restored)return;
-  if(applyRichEditorInlineStyle(editor,property,value,syncCollectionEditor))colorBookmark=saveRichEditorSelection(editor);
+  applyRichEditorInlineStyle(editor,property,control.value,syncCollectionEditor);
  };
- color?.addEventListener("input",()=>applyColor("color",color.value));
- highlight?.addEventListener("input",()=>applyColor("backgroundColor",highlight.value));
- [color,highlight].forEach(control=>control?.addEventListener("change",()=>{
-  if(colorBookmark)restoreRichEditorSelection(colorBookmark);colorBookmark=null;
- }));
+ color?.addEventListener("change",()=>applyColor("color",color));
+ highlight?.addEventListener("change",()=>applyColor("backgroundColor",highlight));
 }
 
 function collectionEscapeHtml(value){return String(value||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
