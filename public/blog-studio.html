@@ -114,7 +114,7 @@ import { JA_RICH_PREFIX } from "./rich-content-spec.js";
 import { installRichContentEnhancements, installRichEditorHistory, recordRichEditorChange, resetRichEditorHistory, scaleRichEditorFontSize, saveRichEditorSelection, restoreRichEditorSelection, applyRichEditorInlineStyle, replaceRichEditorSelection } from "./rich-content-actions.js?v=15";
 import { createCmsStudioApi } from "./cms-studio-api.js";
 const $=id=>document.getElementById(id);let accountEmail="",role="contributor",articles=[],editingId=null,expectedUpdatedAt=null,saveDraftRequested=false,seoIssues=[];
-const fields=["title","slug","category","author","excerpt","body"];let featuredImageUrl="",thumbnailImageUrl="",pendingImageFile=null,imageUploadPromise=null,featuredPosition={x:50,y:50,zoom:1};
+const fields=["title","slug","category","author","excerpt","body"];let featuredImageUrl="",thumbnailImageUrl="",pendingImageFile=null,imageUploadPromise=null,activeBlogImageFile=null,featuredPosition={x:50,y:50,zoom:1};
 let noticeTimer=null;function msg(text,error=false){const notice=$("notice");clearTimeout(noticeTimer);notice.textContent=text;notice.className="status show"+(error?" error":"");noticeTimer=setTimeout(()=>{notice.classList.remove("show");},error?4000:1000);}
 const api=createCmsStudioApi({onUnauthorized:showSignedOut});
 function escapeHtml(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -364,12 +364,12 @@ async function uploadSelectedBlogImage(file){
 function startBlogImageUpload(file=pendingImageFile){
  if(!file)return Promise.resolve();
  if(imageUploadPromise){
-  if(pendingImageFile===file)return imageUploadPromise;
+  if(activeBlogImageFile===file)return imageUploadPromise;
   const current=imageUploadPromise;let queued;
   queued=current.catch(()=>{}).then(()=>{if(imageUploadPromise===queued)imageUploadPromise=null;if(pendingImageFile===file)return startBlogImageUpload(file);});
   imageUploadPromise=queued;return queued;
  }
- pendingImageFile=file;const task=uploadSelectedBlogImage(file);const wrapped=task.finally(()=>{if(imageUploadPromise===wrapped)imageUploadPromise=null;});imageUploadPromise=wrapped;return wrapped;
+ pendingImageFile=file;activeBlogImageFile=file;const task=uploadSelectedBlogImage(file);const wrapped=task.finally(()=>{if(activeBlogImageFile===file)activeBlogImageFile=null;if(imageUploadPromise===wrapped)imageUploadPromise=null;});imageUploadPromise=wrapped;return wrapped;
 }
 $("blogImageFile").addEventListener("change",()=>{
  const file=$("blogImageFile").files?.[0];if(!file)return;const status=$("imageStatus");
