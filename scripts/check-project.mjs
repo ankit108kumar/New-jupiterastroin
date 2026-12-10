@@ -109,6 +109,8 @@ if (studioSource.includes("applyEditorFontSize()") ||
     !richActionsSource.includes('editor.setAttribute("style",state.style)') ||
     !fs.readFileSync(path.join(publicDir, "rich-content-core.js"), "utf8").includes('editor.removeAttribute("style");editor.removeAttribute("lang");') ||
     !studioSource.includes("Original files up to 25 MB are automatically resized and compressed to a featured image under 4.8 MB and a thumbnail under 512 KB.") ||
+    !studioEntryCssSource.includes("cms-studio-layout.css?v=3") ||
+    !studioEntryCssSource.includes("cms-studio-rich-content.css?v=5") ||
     !studioEntryCssSource.includes("cms-studio-toolbar.css?v=5") ||
     !collectionsStudioSource.includes('rich-content-actions.js?v=15') ||
     !collectionsStudioSource.includes("function invalidateCollectionImageUpload()") ||
@@ -207,6 +209,7 @@ if (!siteBaseSource.includes('background:url("/welcome-background.webp") center/
 const blogsSource = fs.readFileSync(path.join(publicDir, "blogs.html"), "utf8");
 const collectionsSource = fs.readFileSync(path.join(srcDir, "collections.js"), "utf8");
 const collectionsListingSource = fs.readFileSync(path.join(publicDir, "collections.html"), "utf8");
+if (!blogsSource.includes('content-listing.css?v=5') || !collectionsListingSource.includes('content-listing.css?v=5')) errors.push("public blog and collection listings must reference the current shared content-listing stylesheet version");
 if (!collectionsSource.includes("thumbnail_image_url TEXT NOT NULL DEFAULT") ||
     !collectionsSource.includes("thumbnail_image_url,featured_image_position") ||
     !collectionsListingSource.includes("a.thumbnail_image_url||a.featured_image_url")) {
