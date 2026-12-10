@@ -103,6 +103,8 @@ if (studioSource.includes("applyEditorFontSize()") ||
     !studioSource.includes('syncBlogTypographyControls();resetRichEditorHistory($("bodyEditor"));') ||
     !richActionsSource.includes('style:editor.getAttribute("style"),lang:editor.getAttribute("lang")') ||
     !richActionsSource.includes('sameEditorState(next,history.current)') ||
+    !richActionsSource.includes('whitespace:editor.classList.contains("ja-show-whitespace")') ||
+    !richActionsSource.includes('editor.classList.toggle("ja-show-whitespace",!!state.whitespace)') ||
     richActionsSource.includes('editor.addEventListener("input",()=>recordRichEditorChange(editor));') ||
     !richActionsSource.includes('editor.setAttribute("style",state.style)') ||
     !fs.readFileSync(path.join(publicDir, "rich-content-core.js"), "utf8").includes('editor.removeAttribute("style");editor.removeAttribute("lang");') ||
@@ -168,6 +170,7 @@ if (!studioSource.includes('function loadArticle(id){const a=articles.find(x=>x.
   errors.push("public/blog-studio.html: loading an article must clear any pending image from the previous article");
 }
 const articleCssSource = fs.readFileSync(path.join(publicDir, "blogs/article.css"), "utf8");
+if (!articleCssSource.includes('font-family:Inter,"Noto Serif Devanagari","Noto Sans Devanagari"')) errors.push("published reader typography must render Devanagari through font fallback without requiring language metadata");
 const sharedPublishedTemplateSource = fs.readFileSync(path.join(publicDir, "collection-entry.html"), "utf8");
 if (!sharedPublishedTemplateSource.includes('<link rel="stylesheet" href="/footer.css?v=1">') ||
     !sharedPublishedTemplateSource.includes('class="ja-site-footer"') ||
