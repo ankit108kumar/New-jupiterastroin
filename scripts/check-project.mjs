@@ -347,6 +347,12 @@ if (!workerSource.includes('thumbnailKey="blogs/"+hash+"/thumbnail.webp"') ||
   errors.push("src/worker.js: R2 thumbnail objects must be included in reference-aware delayed deletion");
 }
 
+if (!blogsSource.includes('href="/welcome-background.webp" fetchpriority="high"') ||
+    !collectionsListingSource.includes('href="/welcome-background.webp" fetchpriority="high"') ||
+    !siteBaseSource.includes('background:url("/welcome-background.webp") center/cover no-repeat')) {
+  errors.push("Blog and Collection listings must preload the shared welcome background and retain its CSS background layer");
+}
+
 if (!blogsSource.includes("a.featured_image_position") ||
     !blogsSource.includes("transform:scale('+fp.zoom+')") ||
     !blogsSource.includes("object-position:") ||
