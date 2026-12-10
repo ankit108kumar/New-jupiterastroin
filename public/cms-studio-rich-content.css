@@ -19,7 +19,7 @@
 .rich-editor :lang(hi),.rich-editor :lang(sa){font-family:"Noto Serif Devanagari","Noto Sans Devanagari","Nirmala UI","Mangal",serif}
 .rich-editor figure{margin:18px auto;max-width:100%;text-align:center}
 .rich-editor figure img{display:block;max-width:100%;height:auto;max-height:620px;margin:0 auto;border-radius:10px}
-.rich-editor figcaption{margin-top:7px;color:#806e5d;font-size:11px;text-align:center}
+.rich-editor figcaption{margin-top:7px;color:#806e5d;font-size:.7em;text-align:center}
 .rich-editor details{margin:16px 0;padding:12px 14px;border:1px solid rgba(125,83,48,.22);border-radius:10px;background:rgba(255,250,242,.7)}
 .rich-editor details>summary{cursor:pointer;font-weight:750;color:#684522}
 .rich-editor details[open]>summary{margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
