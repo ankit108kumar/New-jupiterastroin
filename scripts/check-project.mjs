@@ -45,26 +45,6 @@ const publicBlogsSource = fs.readFileSync(path.join(publicDir, "blogs.html"), "u
 const publicCollectionsSource = fs.readFileSync(path.join(publicDir, "collections.html"), "utf8");
 const workerSource = fs.readFileSync(worker, "utf8");
 const collectionSource = fs.readFileSync(path.join(srcDir, "collections.js"), "utf8");
-if (!cmsApiSource.includes("AbortController") ||
-    !cmsApiSource.includes("DEFAULT_READ_TIMEOUT_MS=12000") ||
-    !cmsApiSource.includes("const attempts=isRead?2:1") ||
-    !blogStudioSource.includes('signal:AbortSignal.timeout(10000)') ||
-    !blogStudioSource.includes('id="studioConnectionRetry"') ||
-    !blogStudioSource.includes("showStudioConnectionError") ||
-    !publicBlogsSource.includes('signal:AbortSignal.timeout(10000)') ||
-    !publicCollectionsSource.includes('signal:AbortSignal.timeout(10000)')) {
-  errors.push("CMS and public listing requests must have bounded waits, retryable reads, and visible recovery controls");
-}
-if (!workerSource.includes("signal:AbortSignal.timeout(8000)") ||
-    !workerSource.includes("expiresAt:Date.now()+300000") ||
-    !workerSource.includes("cachedPublicPage(request,async()=>")) {
-  errors.push("session authorization must have a bounded upstream wait and published Blog HTML must use the public edge cache");
-}
-if (!generatedPagesSource.includes("export async function cachedPublicPage") ||
-    !generatedPagesSource.includes("Generated page edge-cache invalidation failed") ||
-    !collectionSource.includes("cachedPublicPage(request,async()=>")) {
-  errors.push("published Blog and Collection HTML must use short-lived edge caching with regeneration invalidation");
-}
 if (/Sitemap: .*\\\\n/.test(workerSource)) errors.push("src/worker.js: robots.txt sitemap directive contains a literal escaped newline");
 if (!workerSource.includes("path:url.pathname,")) errors.push("src/worker.js: visitor paths should not persist query strings");
 if (!workerSource.includes("MAX_MEDIA_OBJECTS")) errors.push("src/worker.js: media library pagination guard is missing");
@@ -110,6 +90,27 @@ if (!workerSource.includes("blog_legacy_migration_items") ||
 
 const wranglerConfigPlaceholder = fs.readFileSync(path.join(root, "wrangler.jsonc"), "utf8").includes("*/15 * * * *");
 const generatedPagesSource = fs.readFileSync(path.join(srcDir, "published-pages.js"), "utf8");
+
+if (!cmsApiSource.includes("AbortController") ||
+    !cmsApiSource.includes("DEFAULT_READ_TIMEOUT_MS=12000") ||
+    !cmsApiSource.includes("const attempts=isRead?2:1") ||
+    !blogStudioSource.includes('signal:AbortSignal.timeout(10000)') ||
+    !blogStudioSource.includes('id="studioConnectionRetry"') ||
+    !blogStudioSource.includes("showStudioConnectionError") ||
+    !publicBlogsSource.includes('signal:AbortSignal.timeout(10000)') ||
+    !publicCollectionsSource.includes('signal:AbortSignal.timeout(10000)')) {
+  errors.push("CMS and public listing requests must have bounded waits, retryable reads, and visible recovery controls");
+}
+if (!workerSource.includes("signal:AbortSignal.timeout(8000)") ||
+    !workerSource.includes("expiresAt:Date.now()+300000") ||
+    !workerSource.includes("cachedPublicPage(request,async()=>")) {
+  errors.push("session authorization must have a bounded upstream wait and published Blog HTML must use the public edge cache");
+}
+if (!generatedPagesSource.includes("export async function cachedPublicPage") ||
+    !generatedPagesSource.includes("Generated page edge-cache invalidation failed") ||
+    !collectionSource.includes("cachedPublicPage(request,async()=>")) {
+  errors.push("published Blog and Collection HTML must use short-lived edge caching with regeneration invalidation");
+}
 
 const publishedRendererSource = fs.readFileSync(path.join(srcDir, "published-page-renderer.js"), "utf8");
 if (!workerSource.includes('readGeneratedPage(request,env,"blogs",slug,a.updated_at)') ||
