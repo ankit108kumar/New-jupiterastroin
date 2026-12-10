@@ -94,6 +94,8 @@ const generatedPagesSource = fs.readFileSync(path.join(srcDir, "published-pages.
 if (!cmsApiSource.includes("AbortController") ||
     !cmsApiSource.includes("DEFAULT_READ_TIMEOUT_MS=12000") ||
     !cmsApiSource.includes("const attempts=isRead?2:1") ||
+    !blogStudioSource.includes('cms-studio-api.js?v=2') ||
+    !collectionsStudioSource.includes('cms-studio-api.js?v=2') ||
     !blogStudioSource.includes('signal:AbortSignal.timeout(10000)') ||
     !blogStudioSource.includes('id="studioConnectionRetry"') ||
     !blogStudioSource.includes("showStudioConnectionError") ||
@@ -158,7 +160,7 @@ if (studioSource.includes("applyEditorFontSize()") ||
     !studioEntryCssSource.includes("cms-studio-layout.css?v=3") ||
     !studioEntryCssSource.includes("cms-studio-rich-content.css?v=5") ||
     !studioEntryCssSource.includes("cms-studio-toolbar.css?v=6") ||
-    !studioSource.includes('/collections-studio.js?v=16') ||
+    !studioSource.includes('/collections-studio.js?v=17') ||
     !collectionsStudioSource.includes('rich-content-actions.js?v=16') ||
     !collectionsStudioSource.includes("function invalidateCollectionImageUpload()") ||
     !collectionsStudioSource.includes('invalidateCollectionImageUpload();$("collectionImageFile").value="";') ||
