@@ -338,7 +338,29 @@ export function installRichContentEnhancements(editor,onChange){
  enhanceToolbarIcons(toolbar);
  const referenceDetails=editor.querySelector("details[data-ja-references]");if(referenceDetails)referenceDetails.open=false;
  const size=$("select",{class:"ja-rich-select ja-rich-size", "aria-label":"Selected text size",title:"Apply saved font size"});size.append($("option",{value:"",text:"Size"}));for(const n of [12,13,14,15,16,18,20,22,24,28,32])size.append($("option",{value:String(n),text:n+" px"}));let savedSizeBookmark=null;size.addEventListener("pointerdown",()=>{savedSizeBookmark=saveRichEditorSelection(editor);});size.addEventListener("change",()=>{const n=Number(size.value);if(!n)return;if(savedSizeBookmark)restoreRichEditorSelection(savedSizeBookmark);savedSizeBookmark=null;const range=selectionRange(editor);if(!range||range.collapsed){alert("Select text before applying a custom font size.");size.value="";return;}editor.focus();if(!applyRichEditorFontSize(editor,n,onChange))alert("The selected content could not be formatted. No content was removed.");size.value="";});toolbar.append(size);
- const leading=$("select",{class:"ja-rich-select ja-rich-leading","aria-label":"Paragraph line spacing",title:"Apply saved line spacing"});leading.append($("option",{value:"",text:"Line spacing"}));for(const n of ["1.2","1.4","1.5","1.6","1.8","2","2.2"])leading.append($("option",{value:n,text:n+"×"}));let leadingBookmark=null;leading.addEventListener("pointerdown",()=>{leadingBookmark=saveRichEditorSelection(editor);});leading.addEventListener("change",()=>{const value=leading.value;if(!value)return;const restored=leadingBookmark?restoreRichEditorSelection(leadingBookmark):false;leadingBookmark=null;if(!restored){leading.value="";return;}const range=selectionRange(editor);let node=range?.startContainer;if(node?.nodeType===3)node=node.parentElement;const block=node?.closest("p,h1,h2,h3,li,blockquote,div");if(!block||!editor.contains(block)){alert("Place the cursor in a paragraph or select a paragraph first.");leading.value="";return;}block.style.lineHeight=value;editor.focus();leading.value="";onChange();});toolbar.append(leading);
+ const leading=$("select",{class:"ja-rich-select ja-rich-leading","aria-label":"Paragraph line spacing",title:"Apply line spacing to the selected paragraph(s)"});leading.append($("option",{value:"",text:"Line spacing"}));for(const n of ["1.2","1.4","1.5","1.6","1.8","2","2.2"])leading.append($("option",{value:n,text:n+"×"}));let leadingBookmark=null;leading.addEventListener("pointerdown",()=>{leadingBookmark=saveRichEditorSelection(editor);});leading.addEventListener("change",()=>{
+  const value=leading.value;if(!value)return;
+  const bookmark=leadingBookmark;leadingBookmark=null;
+  const restored=bookmark?restoreRichEditorSelection(bookmark):false;
+  if(!restored){leading.value="";return;}
+  const range=selectionRange(editor);
+  if(!range){leading.value="";return;}
+  let blocks=[];
+  if(range.collapsed){
+   let node=range.startContainer;if(node?.nodeType===3)node=node.parentElement;
+   const block=node?.closest("p,h1,h2,h3,h4,h5,h6,li,blockquote,pre");
+   if(block&&editor.contains(block))blocks=[block];
+  }else{
+   const candidates=[...editor.querySelectorAll("p,h1,h2,h3,h4,h5,h6,li,blockquote,pre,div")];
+   blocks=candidates.filter(block=>{
+    if(block.tagName==="DIV"&&block.querySelector("p,h1,h2,h3,h4,h5,h6,li,blockquote,pre"))return false;
+    try{return range.intersectsNode(block);}catch{return false;}
+   });
+  }
+  if(!blocks.length){alert("Place the cursor in a paragraph or select text within the paragraph(s) to change line spacing.");leading.value="";return;}
+  blocks.forEach(block=>{block.style.lineHeight=value;});
+  editor.focus();leading.value="";onChange();
+ });toolbar.append(leading);
  arrangeToolbar(toolbar);
 }
  // Apply proportional typography changes to saved content, not editor-only zoom.
