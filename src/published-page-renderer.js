@@ -158,7 +158,7 @@ export async function renderPublishedPage(type, record, env, requestUrl) {
     /<article\b(?=[^>]*\bid=["']collectionArticle["'])[^>]*>[\s\S]*?<\/article>/i,
     () => {
       articleTemplateReplaced = true;
-      return '<article class="article-card" id="collectionArticle" data-ssr-rendered="true">'+renderContent(type,record)+'</article>'+renderRelatedSection(type,relatedRecords);
+      return '<article class="article-card" id="collectionArticle" data-ssr-rendered="true">'+renderContent(type,record)+renderRelatedSection(type,relatedRecords)+'</article>';
     }
   );
   if (!articleTemplateReplaced) {
