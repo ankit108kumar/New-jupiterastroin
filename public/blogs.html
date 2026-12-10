@@ -36,27 +36,9 @@
         </div>
         <input class="search" id="blogSearch" type="search" placeholder="Search articles…" aria-label="Search articles">
       </div>
-      <div class="blog-grid" id="blogGrid">
-        <a class="blog-card" data-category="foundations" data-search="birth chart foundations houses signs planets" href="/blogs/reading-a-birth-chart.html">
-          <div class="card-art art-two" aria-hidden="true"></div><div class="card-body"><p class="card-category">Foundations</p><h3>Reading a birth chart: where should you begin?</h3><p class="card-byline">By Author Name</p></div>
-        </a>
-        <a class="blog-card" data-category="research" data-search="shadbala planetary strength research" href="/blogs/shadbala-planetary-strength.html">
-          <div class="card-art art-two" aria-hidden="true"></div><div class="card-body"><p class="card-category">Research</p><h3>Shadbala: understanding planetary strength</h3><p class="card-byline">By Author Name</p></div>
-        </a>
-        <a class="blog-card" data-category="practice" data-search="transit analysis practical observation timing" href="/blogs/systematic-transit-analysis.html">
-          <div class="card-art art-two" aria-hidden="true"></div><div class="card-body"><p class="card-category">Practice</p><h3>Making transit analysis more systematic</h3><p class="card-byline">By Author Name</p></div>
-        </a>
-        <a class="blog-card" data-category="research" data-search="nakshatra pada planetary movement" href="/blogs/nakshatras-and-padas.html">
-          <div class="card-art art-two" aria-hidden="true"></div><div class="card-body"><p class="card-category">Research</p><h3>Nakshatras and padas: a closer look</h3><p class="card-byline">By Author Name</p></div>
-        </a>
-        <a class="blog-card" data-category="perspectives" data-search="astrologer tools technology convenience judgement" href="/blogs/technology-in-astrological-practice.html">
-          <div class="card-art art-two" aria-hidden="true"></div><div class="card-body"><p class="card-category">Perspectives</p><h3>Technology as an aid to astrological practice</h3><p class="card-byline">By Author Name</p></div>
-        </a>
-        <a class="blog-card" data-category="foundations" data-search="divisional charts varga d9 d10" href="/blogs/introduction-to-divisional-charts.html">
-          <div class="card-art art-two" aria-hidden="true"></div><div class="card-body"><p class="card-category">Foundations</p><h3>Getting familiar with divisional charts</h3><p class="card-byline">By Author Name</p></div>
-        </a>
-      </div>      <div class="empty-state" id="emptyState">No articles match your search. Try another keyword or category.</div>
-      <nav class="listing-pagination" id="listingPagination" aria-label="Blog pagination" hidden></nav>
+      <div class="blog-grid" id="blogGrid" aria-busy="true"></div>
+      <div class="listing-status" id="listingStatus" role="status" aria-live="polite" style="padding:28px 12px;text-align:center">Loading articles…</div>
+      <div class="empty-state" id="emptyState">No articles match your search. Try another keyword or category.</div>      <nav class="listing-pagination" id="listingPagination" aria-label="Blog pagination" hidden></nav>
     </section>
   </section>
 </main>
@@ -68,7 +50,7 @@
 </footer>
 <script>
 (() => {
- const grid=document.getElementById("blogGrid"),buttons=[...document.querySelectorAll(".filter")],search=document.getElementById("blogSearch"),empty=document.getElementById("emptyState"),pagination=document.getElementById("listingPagination");
+ const grid=document.getElementById("blogGrid"),buttons=[...document.querySelectorAll(".filter")],search=document.getElementById("blogSearch"),empty=document.getElementById("emptyState"),pagination=document.getElementById("listingPagination"),listingStatus=document.getElementById("listingStatus");
  const PAGE_SIZE=7;
  let articles=[],category="all",currentPage=1;
  const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -138,13 +120,21 @@
   if(currentPage!==Number(new URLSearchParams(location.search).get("page")||1))writeUrlState(false);
  }
  readUrlState();
- fetch("/api/blogs",{signal:AbortSignal.timeout(10000)}).then(r=>r.ok?r.json():Promise.reject(new Error("Blog listing request failed ("+r.status+")."))).then(data=>{
-  articles=data.articles||[];
-  draw();
- }).catch(()=>{
-  articles=[...grid.querySelectorAll(".blog-card")].map(card=>({slug:"",href:card.getAttribute("href")||"",originalHtml:card.outerHTML,searchText:card.dataset.search||"",title:card.querySelector("h3")?.textContent||"",excerpt:card.querySelector(".card-body>p:not(.card-category)")?.textContent||"",category:card.dataset.category||"General",author:card.querySelector(".card-byline")?.textContent||""}));
-  draw();
- });
+ async function loadArticles(){
+  listingStatus.hidden=false;listingStatus.textContent="Loading articles…";grid.setAttribute("aria-busy","true");grid.innerHTML="";empty.style.display="none";pagination.hidden=true;
+  try{
+   const response=await fetch("/api/blogs",{signal:AbortSignal.timeout(10000),cache:"no-store"});
+   if(!response.ok)throw new Error("Blog listing request failed (HTTP "+response.status+").");
+   const data=await response.json();
+   if(!data||!Array.isArray(data.articles))throw new Error("The blog listing service returned an invalid response.");
+   articles=data.articles;grid.removeAttribute("aria-busy");listingStatus.hidden=true;draw();
+  }catch(error){
+   articles=[];grid.removeAttribute("aria-busy");grid.innerHTML="";empty.style.display="none";pagination.hidden=true;
+   listingStatus.replaceChildren(document.createTextNode("Articles could not be loaded. "+(error&&error.message?error.message:"Please check your connection.")+" "));
+   const retry=document.createElement("button");retry.type="button";retry.className="pagination-button";retry.textContent="Retry loading articles";retry.addEventListener("click",loadArticles);listingStatus.append(retry);
+  }
+ }
+ loadArticles();
  buttons.forEach(button=>button.addEventListener("click",()=>{category=button.dataset.filter;currentPage=1;buttons.forEach(b=>b.classList.toggle("active",b===button));writeUrlState(false);draw();}));
  search.addEventListener("input",()=>{currentPage=1;writeUrlState(false);draw();});
  pagination.addEventListener("click",event=>{
