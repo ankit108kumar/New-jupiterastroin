@@ -58,12 +58,9 @@ function renderContent(type, record) {
   const updated = !!(record.published_at && record.updated_at && record.updated_at > record.published_at);
   const eyebrow = isBlog ? "Jupiter Astro Journal · " : "Jupiter Astro · ";
   const content = (isBlog ? "" : renderCollectionDetails(record)) + renderMarkdownBody(sanitizeRichBody(record.body || ""));
-  const backHref = isBlog ? "/blogs.html" : "/collections.html";
-  const backText = isBlog ? "← Back to all articles" : "← Back to Collections";
-  const moreText = isBlog ? "Explore more articles →" : "Explore more collections →";
   return '<header class="article-head"><div class="article-meta-row"><p class="eyebrow">'+eyebrow+escapeHtml(category)+author+'</p><p class="date-label">'+(updated?"Last updated":"Published on")+' : '+escapeHtml(formattedDate(dateValue))+'</p></div><h1>'+escapeHtml(title)+'</h1><p class="dek">'+escapeHtml(description)+'</p></header>'+
     renderHero(record,type)+
-    '<div class="article-content"><div class="reader-content">'+content+'</div><div class="article-bottom"><a href="'+backHref+'">'+backText+'</a><a href="'+backHref+'">'+moreText+'</a></div></div>';
+    '<div class="article-content"><div class="reader-content">'+content+'</div></div>';
 }
 async function loadRelatedRecords(type, record, env) {
   const db = env?.VISITOR_DB;
@@ -71,12 +68,12 @@ async function loadRelatedRecords(type, record, env) {
   try {
     if (type === "blogs") {
       const result = await db.prepare(
-        "SELECT slug,title,excerpt,category,featured_image_url,thumbnail_image_url FROM blog_articles WHERE status='published' AND slug<>? ORDER BY CASE WHEN category=? THEN 0 ELSE 1 END,pinned DESC,COALESCE(published_at,created_at) DESC LIMIT 3"
+        "SELECT slug,title,excerpt,category,featured_image_url,thumbnail_image_url FROM blog_articles WHERE status='published' AND slug<>? ORDER BY CASE WHEN category=? THEN 0 ELSE 1 END,pinned DESC,COALESCE(published_at,created_at) DESC LIMIT 5"
       ).bind(record.slug, record.category || "General").all();
       return result.results || [];
     }
     const result = await db.prepare(
-      "SELECT slug,title,summary,collection_type,featured_image_url,thumbnail_image_url FROM collection_entries WHERE status='published' AND slug<>? ORDER BY CASE WHEN collection_type=? THEN 0 ELSE 1 END,COALESCE(published_at,created_at) DESC LIMIT 3"
+      "SELECT slug,title,summary,collection_type,featured_image_url,thumbnail_image_url FROM collection_entries WHERE status='published' AND slug<>? ORDER BY CASE WHEN collection_type=? THEN 0 ELSE 1 END,COALESCE(published_at,created_at) DESC LIMIT 5"
     ).bind(record.slug, record.collection_type || "wisdom").all();
     return result.results || [];
   } catch (error) {
@@ -85,12 +82,9 @@ async function loadRelatedRecords(type, record, env) {
   }
 }
 function renderRelatedSection(type, records) {
-  if (!records.length) return "";
   const isBlog = type === "blogs";
+  const listingHref = isBlog ? "/blogs.html" : "/collections.html";
   const heading = isBlog ? "Continue reading" : "Explore more collections";
-  const intro = isBlog
-    ? "Keep exploring ideas and insights from the Jupiter Astro Journal."
-    : "Discover more mantras, scriptures and traditional knowledge.";
   const cards = records.map(item => {
     const title = item.title || (isBlog ? "Read article" : "Explore collection");
     const description = isBlog ? item.excerpt : item.summary;
@@ -98,15 +92,22 @@ function renderRelatedSection(type, records) {
     const href = (isBlog ? "/blogs/" : "/collections/") + encodeURIComponent(item.slug) + ".html";
     const label = isBlog ? (item.category || "Article") : (TYPE_LABELS[item.collection_type] || "Collection");
     return '<a class="related-card" href="' + escapeHtml(href) + '">' +
-      '<div class="related-card-image"><img src="' + escapeHtml(image) + '" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=\'' + DEFAULT_IMAGE + '\'"></div>' +
+      '<div class="related-card-image"><img src="' + escapeHtml(image) + '" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=\\'' + DEFAULT_IMAGE + '\\'"></div>' +
       '<div class="related-card-copy"><span class="related-card-label">' + escapeHtml(label) + '</span>' +
       '<h3>' + escapeHtml(title) + '</h3>' +
       (description ? '<p>' + escapeHtml(description) + '</p>' : '') +
       '<span class="related-card-cta">' + (isBlog ? "Read article" : "Explore collection") + ' <span aria-hidden="true">→</span></span></div></a>';
   }).join("");
+  const ctaTitle = isBlog ? "Explore all articles" : "Explore all collections";
+  const ctaText = isBlog ? "Discover every article in the Jupiter Astro Journal." : "Browse all mantras, scriptures and traditional collections.";
+  const cta = '<a class="related-card related-card-all" href="' + listingHref + '">' +
+    '<div class="related-card-all-mark" aria-hidden="true"><span>✦</span></div>' +
+    '<div class="related-card-copy"><span class="related-card-label">Jupiter Astro</span>' +
+    '<h3>' + ctaTitle + '</h3><p>' + ctaText + '</p>' +
+    '<span class="related-card-cta">View all ' + (isBlog ? "articles" : "collections") + ' <span aria-hidden="true">→</span></span></div></a>';
   return '<section class="related-content" aria-labelledby="relatedContentHeading">' +
-    '<div class="related-content-heading"><div><p class="related-content-eyebrow">Jupiter Astro</p><h2 id="relatedContentHeading">' + heading + '</h2></div><p>' + intro + '</p></div>' +
-    '<div class="related-content-grid">' + cards + '</div></section>';
+    '<div class="related-content-heading"><h2 id="relatedContentHeading">' + heading + '</h2><span>Scroll to explore <span aria-hidden="true">→</span></span></div>' +
+    '<div class="related-content-track" tabindex="0" aria-label="' + (isBlog ? "Related articles" : "Related collections") + '">' + cards + cta + '</div></section>';
 }
 function metadata(type, record, url) {
   const isBlog = type === "blogs";
