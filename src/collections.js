@@ -81,7 +81,7 @@ export async function collectionsApi(request,env,url,auth,cleanupMedia) {
   if(!user)return reply({ok:false,error:"Your Jupiter Astro session has expired. Please sign in again."},401);
   const editor=auth.BLOG_EDITORS.has(user.email);
   const metadataColumns="id,slug,title,collection_type,summary,author,status,is_draft,created_by_email,created_at,updated_at,published_at,featured_image_url,thumbnail_image_url,featured_image_position,image_alt,seo_title,seo_description,seo_keywords";
-  const detailMatch=p.match(/^\\/api\\/cms\\/collections\\/(\\d+)$/);
+  const detailMatch=p.match(/^\/api\/cms\/collections\/(\d+)$/);
   if(detailMatch&&m==="GET"){
     const id=Number(detailMatch[1]),entry=await db.prepare("SELECT * FROM collection_entries WHERE id=?").bind(id).first();
     if(!entry)return reply({ok:false,error:"Collection entry not found."},404);
