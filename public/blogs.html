@@ -100,6 +100,7 @@
   pagination.innerHTML='<span class="pagination-summary">Showing '+from+'–'+to+' of '+total+' articles</span><div class="pagination-controls"><button class="pagination-button" type="button" data-page="'+(currentPage-1)+'"'+(currentPage===1?' disabled':'')+' aria-label="Previous page">‹</button>'+numberLinks+'<button class="pagination-button" type="button" data-page="'+(currentPage+1)+'"'+(currentPage===totalPages?' disabled':'')+' aria-label="Next page">›</button></div>';
  }
  function draw(){
+  if(!listingStatus.hidden){empty.style.display="none";pagination.hidden=true;return;}
   const q=search.value.trim().toLowerCase();
   const list=articles.filter(a=>(category==="all"||String(a.category||"").toLowerCase()===category)&&(!q||String(a.searchText||(a.title+" "+a.excerpt+" "+a.category+" "+a.author)).toLowerCase().includes(q)));
   const totalPages=Math.max(1,Math.ceil(list.length/PAGE_SIZE));
