@@ -1,7 +1,10 @@
 import { JA_RICH_PREFIX, JA_RICH_TAG_SET, JA_RICH_STYLE_TAGS, JA_RICH_CELL_SPAN_MAX } from "./rich-content-spec.js";
 export function sanitizeRichBody(value,max=100000){
- let raw=String(value??"").trim().slice(0,max);
- if(!raw.startsWith(JA_RICH_PREFIX))return raw;
+ let raw=String(value??"").trim();
+ if(!raw.startsWith(JA_RICH_PREFIX))return raw.slice(0,max);
+ // Rich HTML contains structural and formatting markup. Limit its transport size
+ // separately, then enforce the 100k limit against the actual text content below.
+ if(raw.length>Math.max(max*32,1000000))return "";
  let html=raw.slice(JA_RICH_PREFIX.length)
   .replace(/<!--[\s\S]*?-->/g,"")
   .replace(/<(script|style|iframe|object|svg|math)[^>]*>[\s\S]*?<\/\1\s*>/gi,"");
@@ -47,5 +50,10 @@ export function sanitizeRichBody(value,max=100000){
  });
  // Remove only genuinely empty structural blocks. Preserve punctuation-only text and blocks.
  html=html.replace(/<(p|div|h1|h2|h3|li|blockquote)\b[^>]*>\s*<\/\1>/gi,"");
+ // Enforce the limit against visible text, not HTML tags or formatting attributes.
+ // Decode serialized entities as one visible character; Hindi and English count
+ // identically, regardless of the formatting markup around them.
+ const visibleText=html.replace(/<[^>]*>/g,"").replace(/&(?:amp|lt|gt|quot|#39|nbsp|#\d+|#x[0-9a-f]+);/gi,"x");
+ if(visibleText.length>max)return "";
  return JA_RICH_PREFIX+html;
 }
