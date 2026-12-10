@@ -83,6 +83,13 @@ if (!blogApiSource.includes('if(m!=="GET")await ensureBlogSchema(db);') ||
     sitemapSource.includes("seedCollectionSamples")) {
   errors.push("interactive CMS APIs and public sitemap must not perform schema provisioning or legacy/sample seeding");
 }
+if (!workerSource.includes("idx_blog_articles_public_order_v2") ||
+    !workerSource.includes("idx_blog_articles_editor_queue_order") ||
+    !collectionSource.includes("idx_collection_entries_public_order_v2") ||
+    !collectionSource.includes("idx_collection_entries_editor_queue_order")) {
+  errors.push("Blog and Collection queue/list queries must have indexes matching their exact sort expressions");
+}
+
 if (!workerSource.includes("blog_legacy_migration_items") ||
     !workerSource.includes('previous.status!=="failed"') ||
     !workerSource.includes("parseLegacyBlogHtml") ||
