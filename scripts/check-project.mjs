@@ -457,10 +457,10 @@ const wranglerAssetsConfig = wranglerConfig.assets;
 const workerFirstRules = wranglerAssetsConfig.run_worker_first;
 if (!Array.isArray(workerFirstRules) ||
     !workerFirstRules.includes("/*") ||
-    workerFirstRules.some(rule => /!\/.*\.(?:webp|png|jpe?g|gif|ico|avif)$/i.test(rule)) ||
+    (!workerFirstRules.includes("!/welcome-background.webp") || !workerFirstRules.includes("!/images/*.webp") || workerFirstRules.some(rule => /^!\/media\/blogs\//i.test(rule))) ||
     !workerSource.includes('url.pathname.startsWith("/media/blogs/")') ||
     !workerSource.includes("env.BLOG_MEDIA.get(key)")) {
-  errors.push("Cloudflare must bypass only ordinary static assets while keeping R2-backed /media/blogs/* requests on the Worker; raster image extensions must never be excluded");
+  errors.push("Cloudflare must bypass the known public raster assets while keeping R2-backed /media/blogs/* requests on the Worker");
 }
 if (!publicBlogsSource.includes('featured?\' loading="eager" fetchpriority="high"\':\' loading="lazy"\'') ||
     !publicCollectionsSource.includes('featured?\' loading="eager" fetchpriority="high"\':\' loading="lazy"\'')) {
