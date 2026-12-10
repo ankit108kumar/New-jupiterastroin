@@ -157,9 +157,9 @@ function jaApplyEditorTools(prefix,editor){
  const capture=()=>{const selection=window.getSelection();return selection?.rangeCount&&editor.contains(selection.getRangeAt(0).commonAncestorContainer)?selection.getRangeAt(0).cloneRange():null;};
  const restore=range=>{if(!range)return false;const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);return true;};
  [family,textColor,highlight].forEach(control=>control?.addEventListener("pointerdown",()=>{savedFamilyRange=capture();savedColorRange=savedFamilyRange;}));
- const apply=(command,value)=>{restore(savedColorRange);editor.focus();document.execCommand(command,false,value);syncEditor();};
+ const apply=(command,value)=>{editor.focus();restore(savedColorRange);document.execCommand(command,false,value);syncEditor();};
  [textColor,highlight].forEach(control=>control?.addEventListener("change",()=>{savedColorRange=null;}));
- family?.addEventListener("change",()=>{restore(savedFamilyRange);editor.focus();document.execCommand("fontName",false,family.value);savedFamilyRange=null;syncEditor();});
+ family?.addEventListener("change",()=>{editor.focus();restore(savedFamilyRange);document.execCommand("fontName",false,family.value);savedFamilyRange=null;syncEditor();});
  textColor?.addEventListener("input",()=>apply("foreColor",textColor.value));
  highlight?.addEventListener("input",()=>apply("hiliteColor",highlight.value));
 }
@@ -194,6 +194,7 @@ function editorToMarkdown(root){
 function syncEditor(){ $("body").value=jaRichBody($("bodyEditor"));updateCounts();updateSocialPreview();recordRichEditorChange($("bodyEditor")); }
 function resetBlogTypography(){const editor=$("bodyEditor");editor.removeAttribute("style");editor.removeAttribute("lang");$("blogFontFamily").value="Inter";}
 function syncBlogTypographyControls(){const editor=$("bodyEditor"),family=(editor.style.fontFamily||"").replace(/[\u0022\u0027]/g,"").split(",")[0].trim(),familySelect=$("blogFontFamily");familySelect.value=[...familySelect.options].some(option=>option.value===family)?family:"Inter";}
+["fontSmaller","fontLarger"].forEach(id=>$(id).addEventListener("mousedown",event=>event.preventDefault()));
 $("fontSmaller").addEventListener("click",()=>scaleRichEditorFontSize($("bodyEditor"),-1,syncEditor));
 $("fontLarger").addEventListener("click",()=>scaleRichEditorFontSize($("bodyEditor"),1,syncEditor));
 $("fontSmaller").title="Decrease saved content font size";$("fontLarger").title="Increase saved content font size";$("fontSmaller").setAttribute("aria-label","Decrease saved content font size");$("fontLarger").setAttribute("aria-label","Increase saved content font size");
