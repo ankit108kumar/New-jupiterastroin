@@ -66,6 +66,7 @@ function updateCollectionEditorCounts(){const value=$("collectionBody").value,wo
 function syncCollectionEditor(){$("collectionBody").value=collectionRichBody($("collectionBodyEditor"));updateCollectionEditorCounts();recordRichEditorChange($("collectionBodyEditor"));}
 function resetCollectionTypography(){const editor=$("collectionBodyEditor");editor.removeAttribute("style");editor.removeAttribute("lang");$("collectionFontFamily").value="Inter";}
 function syncCollectionTypographyControls(){const editor=$("collectionBodyEditor"),family=(editor.style.fontFamily||"").replace(/[\u0022\u0027]/g,"").split(",")[0].trim(),select=$("collectionFontFamily");select.value=[...select.options].some(option=>option.value===family)?family:"Inter";}
+resetCollectionTypography();
 const collectionWhitespaceButton=$("toggleCollectionWhitespace");collectionWhitespaceButton?.addEventListener("mousedown",event=>event.preventDefault());collectionWhitespaceButton?.addEventListener("click",()=>{window.jaToggleWhitespaceMarks($("collectionBodyEditor"),collectionWhitespaceButton);syncCollectionEditor();});
 $("collectionFontSmaller").addEventListener("click",()=>scaleRichEditorFontSize($("collectionBodyEditor"),-1,syncCollectionEditor));
 $("collectionFontLarger").addEventListener("click",()=>scaleRichEditorFontSize($("collectionBodyEditor"),1,syncCollectionEditor));
