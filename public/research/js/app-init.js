@@ -10,7 +10,7 @@ function publishSession(){
 }
 async function refreshSession(){
   try{
-    const response=await fetch("/api/session",{credentials:"same-origin",cache:"no-store"});
+    const response=await fetch("/api/session",{credentials:"same-origin",cache:"no-store",signal:AbortSignal.timeout(8000)});
     const payload=await response.json().catch(()=>({}));
     sessionState.authenticated=response.ok&&payload.ok===true;
     sessionState.email=sessionState.authenticated?String(payload.email||""):"";
