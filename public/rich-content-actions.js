@@ -1,6 +1,36 @@
 // Shared rich-content actions for Blog Studio and Collections Studio.
 import { buildLogicalTableGrid } from "./rich-content-table-grid.js";
 const $=(tag,attrs={})=>{const node=document.createElement(tag);for(const [key,value] of Object.entries(attrs)){if(key==="text")node.textContent=value;else node.setAttribute(key,value);}return node;};
+
+const editorHistories=new WeakMap();
+function selectionSnapshot(editor){
+ const selection=window.getSelection();if(!selection?.rangeCount)return null;const range=selection.getRangeAt(0);if(!editor.contains(range.commonAncestorContainer))return null;
+ const locate=node=>{const path=[];while(node&&node!==editor){const parent=node.parentNode;if(!parent)return null;path.unshift(Array.prototype.indexOf.call(parent.childNodes,node));node=parent;}return node===editor?path:null;};
+ return {start:locate(range.startContainer),startOffset:range.startOffset,end:locate(range.endContainer),endOffset:range.endOffset};
+}
+function restoreEditorSelection(editor,snapshot){
+ if(!snapshot)return;const resolve=path=>path?.reduce((node,index)=>node?.childNodes?.[index]||null,editor)||editor;
+ try{const start=resolve(snapshot.start),end=resolve(snapshot.end),range=document.createRange(),offset=(node,value)=>Math.min(value,node.nodeType===3?node.length:node.childNodes.length);range.setStart(start,offset(start,snapshot.startOffset));range.setEnd(end,offset(end,snapshot.endOffset));const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);}catch{}
+}
+function editorState(editor){return {html:editor.innerHTML,selection:selectionSnapshot(editor)};}
+export function resetRichEditorHistory(editor){
+ if(!editor)return;const state=editorState(editor),existing=editorHistories.get(editor);if(existing){existing.undo.length=0;existing.redo.length=0;existing.current=state;existing.restoring=false;}else editorHistories.set(editor,{undo:[],redo:[],current:state,restoring:false});
+}
+export function recordRichEditorChange(editor){
+ const history=editorHistories.get(editor);if(!history||history.restoring)return;const next=editorState(editor);if(next.html===history.current.html)return;history.undo.push(history.current);if(history.undo.length>100)history.undo.shift();history.current=next;history.redo.length=0;
+}
+export function installRichEditorHistory(editor,onChange){
+ if(!editor||editor.dataset.jaHistoryInstalled==="1")return;editor.dataset.jaHistoryInstalled="1";resetRichEditorHistory(editor);const history=editorHistories.get(editor);
+ const apply=state=>{history.restoring=true;editor.innerHTML=state.html;history.current=state;editor.focus();restoreEditorSelection(editor,state.selection);onChange?.();history.restoring=false;};
+ const undo=()=>{if(!history.undo.length)return;history.redo.push(editorState(editor));apply(history.undo.pop());};
+ const redo=()=>{if(!history.redo.length)return;history.undo.push(editorState(editor));apply(history.redo.pop());};
+ editor.addEventListener("input",()=>recordRichEditorChange(editor));
+ editor.addEventListener("keydown",event=>{if(!(event.ctrlKey||event.metaKey)||event.altKey)return;const key=event.key.toLowerCase();if(key==="z"||key==="y"){event.preventDefault();event.stopImmediatePropagation();if(key==="y"||event.shiftKey)redo();else undo();}},true);
+ editor.addEventListener("beforeinput",event=>{if(event.inputType==="historyUndo"||event.inputType==="historyRedo"){event.preventDefault();if(event.inputType==="historyUndo")undo();else redo();}},true);
+ const toolbar=editor.closest(".field")?.querySelector(".editor-toolbar-row .toolbar")||editor.parentElement?.querySelector(".toolbar");
+ toolbar?.addEventListener("click",event=>{const button=event.target.closest('button[data-command="undo"],button[data-command="redo"],button[data-collection-command="undo"],button[data-collection-command="redo"]');if(!button)return;event.preventDefault();event.stopImmediatePropagation();if((button.dataset.command||button.dataset.collectionCommand)==="undo")undo();else redo();},true);
+}
+
 function selectionRange(editor){const selection=window.getSelection();if(!selection?.rangeCount)return null;const range=selection.getRangeAt(0);return editor.contains(range.commonAncestorContainer)?range:null;}
 function replaceSelection(editor,node){const range=selectionRange(editor);if(range){range.deleteContents();range.insertNode(node);range.setStartAfter(node);range.collapse(true);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);}else editor.append(node);editor.focus();}
 function wrapSelection(editor,tag,attrs={}){const range=selectionRange(editor);const wrapper=$(tag,attrs);if(range&&!range.collapsed){wrapper.append(range.extractContents());range.insertNode(wrapper);}else{const p=editor.querySelector(":scope > p:last-child")||editor.appendChild($("p"));wrapper.append(document.createElement("br"));p.after(wrapper);}editor.focus();}
