@@ -106,8 +106,10 @@ if (studioSource.includes("applyEditorFontSize()") ||
     !richActionsSource.includes('editor.setAttribute("style",state.style)') ||
     !studioSource.includes("Original files up to 25 MB are automatically resized and compressed to a featured image under 4.8 MB and a thumbnail under 512 KB.") ||
     !studioEntryCssSource.includes("cms-studio-toolbar.css?v=3") ||
-    !collectionsStudioSource.includes('rich-content-actions.js?v=5')) {
-  errors.push("Blog Studio must initialize without removed functions, install root-typography-aware undo/redo, reset document typography between articles, describe the actual optimized image limits, and refresh shared editor assets");
+    !collectionsStudioSource.includes('rich-content-actions.js?v=5') ||
+    !collectionsStudioSource.includes('installRichEditorHistory($("collectionBodyEditor"),syncCollectionEditor);') ||
+    (collectionsStudioSource.match(/resetRichEditorHistory\(\$\("collectionBodyEditor"\)\);/g)||[]).length < 3) {
+  errors.push("Blog and Collection Studios must install shared undo/redo, reset history between content records, preserve Blog typography lifecycle, describe optimized image limits, and refresh shared editor assets");
 }
 
 const articleToolbarStart = studioSource.indexOf('aria-label="Article formatting"');
