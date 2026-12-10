@@ -2,7 +2,7 @@ import { processCmsImage, createCmsThumbnail, showCmsToast } from "./cms-image-p
 import { renderMarkdownSource } from "./rich-content.js";
 import { serializeRichBody, deserializeRichBody, serializeRichNode } from "./rich-content-core.js";
 import { JA_RICH_PREFIX } from "./rich-content-spec.js";
-import { installRichContentEnhancements } from "./rich-content-actions.js";
+import { installRichContentEnhancements } from "./rich-content-actions.js?v=2";
 import { createCmsStudioApi } from "./cms-studio-api.js";
 const COLLECTION_RICH_PREFIX=JA_RICH_PREFIX;
 const $=id=>document.getElementById(id);

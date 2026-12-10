@@ -46,7 +46,7 @@
  document.querySelector("[data-reader-increase]")?.addEventListener("click",()=>{scale=Math.min(MAX,Math.round((scale+STEP)*100)/100);applyScale();});
  document.querySelector("[data-reader-decrease]")?.addEventListener("click",()=>{scale=Math.max(MIN,Math.round((scale-STEP)*100)/100);applyScale();});
  document.querySelector("[data-reader-reset]")?.addEventListener("click",()=>{scale=1;applyScale();});
- if(root&&"MutationObserver" in window)new MutationObserver(applyScale).observe(root,{childList:true,subtree:true});
+
  applyScale();
  const panel=document.querySelector(".reader-size-controls");
  if(!panel)return;

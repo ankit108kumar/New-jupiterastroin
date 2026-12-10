@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#ead2bd"><title>Blog Studio | Jupiter Astro</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,700&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Serif+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="stylesheet" href="/site-tokens.css?v=2"><link rel="stylesheet" href="/site-base.css?v=2">
-<link rel="stylesheet" href="/blog-studio.css?v=2">
+<link rel="stylesheet" href="/blog-studio.css?v=3">
 <link rel="stylesheet" href="/header.css?v=3">
 <link rel="stylesheet" href="/footer.css?v=1"><link rel="stylesheet" href="/cms-studio-shared.css?v=2"></head>
 <body>
@@ -111,7 +111,7 @@ import { processCmsImage, createCmsThumbnail, showCmsToast } from "./cms-image-p
 import { renderMarkdownSource } from "./rich-content.js";
 import { serializeRichBody, deserializeRichBody, serializeRichNode } from "./rich-content-core.js";
 import { JA_RICH_PREFIX } from "./rich-content-spec.js";
-import { installRichContentEnhancements } from "./rich-content-actions.js";
+import { installRichContentEnhancements } from "./rich-content-actions.js?v=2";
 import { createCmsStudioApi } from "./cms-studio-api.js";
 const $=id=>document.getElementById(id);let accountEmail="",role="contributor",articles=[],editingId=null,expectedUpdatedAt=null,saveDraftRequested=false,seoIssues=[];
 const fields=["title","slug","category","author","excerpt","body"];let featuredImageUrl="",thumbnailImageUrl="",pendingImageFile=null,imageUploadPromise=null,featuredPosition={x:50,y:50,zoom:1};
@@ -409,6 +409,6 @@ $("signout").addEventListener("click",async()=>{const button=$("signout");button
 async function initialiseStudio(){try{const response=await fetch("/api/session",{method:"GET",credentials:"same-origin",cache:"no-store"});const session=await response.json().catch(()=>({}));if(!response.ok||!session.ok){showSignedOut();return;}accountEmail=session.email||"";$("authorEmail").textContent=accountEmail;$("authorPill").classList.toggle("hidden",!accountEmail);$("welcome").textContent="";$("signedout").classList.add("hidden");$("studio").classList.remove("hidden");$("signout").classList.remove("hidden");await loadArticles();clearForm();restoreBlogRecovery();}catch(error){showSignedOut();}}
 applyEditorFontSize();
 initialiseStudio();
-</script><script>void 0 && window.JASkeletonController?.show("#articleList","studio-queue",{state:"initial-loading"});void 0 && window.JASkeletonController?.show("#collectionList","studio-queue",{state:"initial-loading"});</script><script type="module" src="/collections-studio.js?v=7"></script>
+</script><script>void 0 && window.JASkeletonController?.show("#articleList","studio-queue",{state:"initial-loading"});void 0 && window.JASkeletonController?.show("#collectionList","studio-queue",{state:"initial-loading"});</script><script type="module" src="/collections-studio.js?v=8"></script>
 <div id="collectionCropModal" class="collection-crop-modal hidden" role="dialog" aria-modal="true" aria-labelledby="collectionCropTitle"><div class="collection-crop-dialog"><div class="collection-crop-head"><div><h2 id="collectionCropTitle">Position collection image</h2><p>Drag to reposition · Zoom to adjust · The frame matches the published collection banner</p></div><button type="button" class="btn secondary" id="collectionCropClose">Cancel</button></div><div class="collection-crop-workspace"><div class="collection-crop-stage" id="collectionCropStage"><canvas id="collectionCropCanvas" width="1230" height="300" aria-label="Draggable collection image crop"></canvas><div class="collection-crop-frame" aria-hidden="true"></div></div><div class="collection-crop-controls"><label for="collectionCropZoom">Zoom</label><input id="collectionCropZoom" type="range" min="1" max="3" step=".01" value="1"><button type="button" class="btn secondary" id="collectionCropReset">Reset position</button></div><p class="collection-crop-help" id="collectionCropHelp">Drag to position the image. The original image remains unchanged.</p></div><div class="collection-crop-foot"><button type="button" class="btn secondary" id="collectionCropCancel">Cancel</button><button type="button" class="btn" id="collectionCropApply">Apply position</button></div></div></div>
 </body></html>
