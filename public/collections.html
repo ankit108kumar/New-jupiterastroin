@@ -74,7 +74,7 @@
   }).join("");
   empty.style.display=list.length?"none":"block";
  }
- fetch("/api/collections",{credentials:"same-origin",signal:AbortSignal.timeout(10000)}).then(r=>r.ok?r.json():Promise.reject(new Error("Collection listing request failed ("+r.status+")."))).then(data=>{entries=data.entries||[];draw();void 0 && window.JASkeletonController?.finish(grid);}).catch(()=>{entries=[];draw();void 0 && window.JASkeletonController?.finish(grid);empty.textContent="Collections are temporarily unavailable. Please try again shortly.";});
+ fetch("/api/collections",{credentials:"same-origin",signal:AbortSignal.timeout(10000)}).then(r=>r.ok?r.json():Promise.reject(new Error("Collection listing request failed ("+r.status+")."))).then(data=>{entries=data.entries||[];draw();void 0 && window.JASkeletonController?.finish(grid);}).catch(error=>{entries=[];draw();void 0 && window.JASkeletonController?.finish(grid);empty.textContent="Collections are temporarily unavailable. "+(error?.name==="TimeoutError"?"The request timed out. ":"")+"Please retry. ";const retry=document.createElement("button");retry.type="button";retry.className="filter";retry.textContent="Retry loading collections";retry.addEventListener("click",()=>location.reload());empty.append(retry);});
  buttons.forEach(button=>button.addEventListener("click",()=>{category=button.dataset.filter;buttons.forEach(b=>b.classList.toggle("active",b===button));draw();}));
  search.addEventListener("input",draw);
 })();
