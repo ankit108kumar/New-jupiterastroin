@@ -423,7 +423,7 @@ async function seedLegacyBlogs(db,request,env){
   if(!Number(failures?.count||0)){
    await db.prepare("INSERT OR REPLACE INTO blog_migration_state(migration_key,completed_at) VALUES(?,?)").bind(migrationKey,new Date().toISOString()).run();
   }else{
-   // Leave failed rows retryable on a later request or scheduled run.
+   // Leave failed rows retryable for the next scheduled migration run.
    legacyBlogSeedPromise=null;
   }
  })().catch(error=>{legacyBlogSeedPromise=null;throw error;});
@@ -559,8 +559,8 @@ async function blogApi(request,env,url){
   },15);
  }
  if(p.startsWith("/api/blogs/")&&m==="GET"){const slug=decodeURIComponent(p.slice(11));const a=await db.prepare("SELECT id,slug,title,excerpt,category,author,body,created_at,updated_at,published_at,featured_image_url,thumbnail_image_url,featured_image_position,thumbnail_image_position,image_alt,seo_title,seo_description,seo_keywords FROM blog_articles WHERE slug=? AND status='published'").bind(slug).first();return a?withPublicEtag(request,json({ok:true,article:a},200,{"Cache-Control":PUBLIC_REVALIDATION})):json({ok:false,error:"Article not found."},404);}
- await ensureBlogSchema(db);
- await seedLegacyBlogs(db,request,env);
+ // Schema upgrades and legacy imports run in the scheduled maintenance task,
+ // never in an interactive CMS request.
  if(!p.startsWith("/api/cms/"))return json({ok:false,error:"Not found."},404);
  let user;
  try{user=await protectedResearchIdentity(request,env);}
@@ -670,9 +670,8 @@ async function blogSeoEndpoint(request,env,url){
  }
  if(url.pathname==="/sitemap.xml"){
   if(!env.VISITOR_DB)return new Response("Sitemap unavailable",{status:503});
-  await ensureBlogSchema(env.VISITOR_DB);
-  await seedLegacyBlogs(env.VISITOR_DB,request,env);
-  await ensureCollectionSchema(env.VISITOR_DB);await seedCollectionSamples(env.VISITOR_DB);
+  // Sitemap reads only provisioned records. Schema setup and sample imports
+  // are handled by scheduled maintenance, not by Googlebot or public visitors.
   const rows=await env.VISITOR_DB.prepare("SELECT slug,updated_at,published_at FROM blog_articles WHERE status='published' ORDER BY published_at DESC").all();
   const collectionRows=await env.VISITOR_DB.prepare("SELECT slug,updated_at,published_at FROM collection_entries WHERE status='published' ORDER BY published_at DESC").all();
   const sitemapEntries=[
