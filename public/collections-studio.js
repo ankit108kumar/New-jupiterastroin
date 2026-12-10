@@ -159,7 +159,7 @@ async function uploadImage(){
   const result=await api("/api/cms/images",{method:"POST",body:form,signal:controller.signal});if(uploadToken!==collectionUploadToken)return featuredImageUrl;featuredImageUrl=result.featuredImageUrl;thumbnailImageUrl=result.thumbnailImageUrl||"";featuredPosition={x:50,y:50,zoom:1};
   $("collectionImageFile").value="";setCollectionPreviewSource(featuredImageUrl);$("collectionImagePreview").classList.remove("hidden");$("collectionEditImage").disabled=false;$("collectionRemoveImage").disabled=false;
   $("collectionImageStatus").textContent="";showCmsToast("✓ Image uploaded successfully.");syncImagePosition();updateCollectionImagePreview();return featuredImageUrl;
- }catch(error){if(uploadToken===collectionUploadToken){$("collectionImageStatus").textContent="Upload failed: "+error.message;$("collectionImageStatus").style.color="#b42318";}throw error;}})();
+ }catch(error){if(uploadToken!==collectionUploadToken)return featuredImageUrl;$("collectionImageStatus").textContent="Upload failed: "+error.message;$("collectionImageStatus").style.color="#b42318";throw error;}})();
  const wrapped=task.finally(()=>{if(uploadToken===collectionUploadToken){if(collectionUploadController===controller)collectionUploadController=null;if(collectionUploadPromise===wrapped)collectionUploadPromise=null;}});collectionUploadPromise=wrapped;return wrapped;
 }
 async function browseMedia(){
