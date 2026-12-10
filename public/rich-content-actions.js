@@ -25,7 +25,6 @@ export function installRichEditorHistory(editor,onChange){
  const apply=state=>{history.restoring=true;try{editor.innerHTML=state.html;if(state.style===null)editor.removeAttribute("style");else editor.setAttribute("style",state.style);if(state.lang===null)editor.removeAttribute("lang");else editor.setAttribute("lang",state.lang);history.current=state;editor.focus();restoreEditorSelection(editor,state.selection);onChange?.();}finally{history.restoring=false;}};
  const undo=()=>{if(!history.undo.length)return;history.redo.push(editorState(editor));apply(history.undo.pop());};
  const redo=()=>{if(!history.redo.length)return;history.undo.push(editorState(editor));apply(history.redo.pop());};
- editor.addEventListener("input",()=>recordRichEditorChange(editor));
  editor.addEventListener("keydown",event=>{if(!(event.ctrlKey||event.metaKey)||event.altKey)return;const key=event.key.toLowerCase();if(key==="z"||key==="y"){event.preventDefault();event.stopImmediatePropagation();if(key==="y"||event.shiftKey)redo();else undo();}},true);
  editor.addEventListener("beforeinput",event=>{if(event.inputType==="historyUndo"||event.inputType==="historyRedo"){event.preventDefault();if(event.inputType==="historyUndo")undo();else redo();}},true);
  const toolbar=editor.closest(".field")?.querySelector(".editor-toolbar-row .toolbar")||editor.parentElement?.querySelector(".toolbar");
