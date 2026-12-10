@@ -95,7 +95,6 @@ if (!cmsApiSource.includes("AbortController") ||
     !cmsApiSource.includes("DEFAULT_READ_TIMEOUT_MS=12000") ||
     !cmsApiSource.includes("const attempts=isRead?2:1") ||
     !blogStudioSource.includes('cms-studio-api.js?v=2') ||
-    !collectionsStudioSource.includes('cms-studio-api.js?v=2') ||
     !blogStudioSource.includes('signal:AbortSignal.timeout(10000)') ||
     !blogStudioSource.includes('id="studioConnectionRetry"') ||
     !blogStudioSource.includes("showStudioConnectionError") ||
@@ -163,6 +162,7 @@ if (studioSource.includes("applyEditorFontSize()") ||
     !studioSource.includes('/collections-studio.js?v=17') ||
     !collectionsStudioSource.includes('rich-content-actions.js?v=16') ||
     !collectionsStudioSource.includes("function invalidateCollectionImageUpload()") ||
+    !collectionsStudioSource.includes('cms-studio-api.js?v=2') ||
     !collectionsStudioSource.includes('invalidateCollectionImageUpload();$("collectionImageFile").value="";') ||
     !studioSource.includes("function startBlogImageUpload(file=pendingImageFile)") ||
     !studioSource.includes("activeBlogImageFile===file") ||
