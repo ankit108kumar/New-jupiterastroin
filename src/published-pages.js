@@ -197,7 +197,7 @@ export async function cachedPublicResponse(request, env, buildResponse, ttlSecon
 
 // Short-lived Cloudflare edge cache for anonymous published HTML. Browser
 // clients revalidate while repeat visits in the same colo avoid D1/R2 work.
-export async function cachedPublicPage(request, buildResponse, ttlSeconds = 900) {
+export async function cachedPublicPage(request, buildResponse, ttlSeconds = 180) {
   if (!request || request.method !== "GET") return buildResponse();
   const cache = typeof caches !== "undefined" && caches.default;
   if (!cache) return buildResponse();
@@ -223,7 +223,7 @@ export async function cachedPublicPage(request, buildResponse, ttlSeconds = 900)
   const response = await buildResponse();
   if (!response || response.status !== 200 || !response.headers.get("Content-Type")?.toLowerCase().includes("text/html") || response.headers.has("Set-Cookie")) return response;
   const storedHeaders = new Headers(response.headers);
-  storedHeaders.set("Cache-Control", "public, max-age=" + Math.max(1, Number(ttlSeconds) || 900));
+  storedHeaders.set("Cache-Control", "public, max-age=" + Math.max(1, Number(ttlSeconds) || 180));
   storedHeaders.set("X-JA-Page-Cache", "STORED");
   try {
     await cache.put(key, new Response(response.clone().body, { status: response.status, statusText: response.statusText, headers: storedHeaders }));
