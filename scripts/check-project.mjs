@@ -148,7 +148,7 @@ if (!collectionSource.includes('readGeneratedPage(request,env,"collections",slug
   errors.push("published collections: HTML must be generated into R2 at publication/update, served from R2, and safely invalidated");
 }
 const collectionStudioSource = fs.readFileSync(path.join(publicDir, "collections-studio.js"), "utf8");
-if (!collectionStudioSource.includes("editingId,expectedUpdatedAt,featuredImageUrl,thumbnailImageUrl,featuredPosition") || !collectionStudioSource.includes("loadEntry(id);expectedUpdatedAt=d.expectedUpdatedAt")) errors.push("public/collections-studio.js: collection recovery must retain record identity, concurrency token and image metadata");
+if (!collectionStudioSource.includes("editingId,expectedUpdatedAt,featuredImageUrl,thumbnailImageUrl,featuredPosition") || !collectionStudioSource.includes("const loaded=await loadEntry(id)" ) || !collectionStudioSource.includes("expectedUpdatedAt=d.expectedUpdatedAt")) errors.push("public/collections-studio.js: collection recovery must retain record identity, concurrency token and image metadata");
 const tableActionsSource = fs.readFileSync(path.join(publicDir, "rich-content-actions.js"), "utf8");
 if (!tableActionsSource.includes("buildLogicalTableGrid(rows)") || !tableActionsSource.includes("Array.from(table.rows)") || !tableActionsSource.includes("document.createTextNode(\" \")")) errors.push("public/rich-content-actions.js: table operations must use logical grid positions and preserve merged-cell text separation");
 const studioHtmlSource = fs.readFileSync(path.join(publicDir, "blog-studio.html"), "utf8");
@@ -177,7 +177,7 @@ if (studioSource.includes("applyEditorFontSize()") ||
     !studioEntryCssSource.includes("cms-studio-layout.css?v=3") ||
     !studioEntryCssSource.includes("cms-studio-rich-content.css?v=5") ||
     !studioEntryCssSource.includes("cms-studio-toolbar.css?v=6") ||
-    !studioHtmlSource.includes('/collections-studio.js?v=18') ||
+    !studioControllerSource.includes('import("./collections-studio.js?v=19")') ||
     !collectionsStudioSource.includes('rich-content-actions.js?v=16') ||
     !collectionsStudioSource.includes("function invalidateCollectionImageUpload()") ||
     !collectionsStudioSource.includes('cms-studio-api.js?v=2') ||
@@ -241,7 +241,7 @@ if (imageUploadStart < 0 || imageUploadEnd < 0 ||
   errors.push("public/blog-studio.html: selected images must be optimized into one featured image and one thumbnail, uploaded once, and both returned URLs retained");
 }
 const loadArticleStart = studioSource.indexOf("async function loadArticle(id){");
-const loadArticleEnd = studioSource.indexOf("\n", loadArticleStart);
+const loadArticleEnd = studioSource.indexOf("\n}", loadArticleStart);
 const loadArticleSource = studioSource.slice(loadArticleStart, loadArticleEnd < 0 ? undefined : loadArticleEnd);
 if (loadArticleStart < 0 || !loadArticleSource.includes('invalidateBlogImageUpload();$("blogImageFile").value="";')) {
   errors.push("public/blog-studio.html: loading an article must clear any pending image from the previous article");
