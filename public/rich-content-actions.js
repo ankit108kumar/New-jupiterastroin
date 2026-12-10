@@ -312,29 +312,17 @@ export function installRichContentEnhancements(editor,onChange){
  if(!editor||![-1,1].includes(direction))return;
  const originalRange=selectionRange(editor);
  if(originalRange&&!originalRange.collapsed){
-  // Format a detached copy first; never extract live user content while preparing styles.
-  const backup=originalRange.cloneContents(),fragment=originalRange.cloneContents();
+  // Prepare a detached copy and route the actual replacement through the shared recovery path.
+  const fragment=originalRange.cloneContents();
   const walker=document.createTreeWalker(fragment,NodeFilter.SHOW_TEXT),textNodes=[];
   while(walker.nextNode())textNodes.push(walker.currentNode);
-  const factor=direction>0?1.1:1/1.1;let last=null;
+  const factor=direction>0?1.1:1/1.1;let changed=false;
   for(const textNode of textNodes){
    if(!textNode.nodeValue)continue;
    const span=document.createElement("span");span.style.fontSize=(factor*100).toFixed(4)+"%";
-   textNode.parentNode.replaceChild(span,textNode);span.append(textNode);last=span;
+   textNode.parentNode.replaceChild(span,textNode);span.append(textNode);changed=true;
   }
-  const bookmark=saveRichEditorSelection(editor);if(!bookmark)return;
-  try{
-   const range=document.createRange();range.setStartAfter(bookmark.start);range.setEndBefore(bookmark.end);
-   range.deleteContents();range.insertNode(fragment);
-   bookmark.start.remove();bookmark.end?.remove();
-   if(last?.isConnected){const caret=document.createRange();caret.setStartAfter(last);caret.collapse(true);const selection=window.getSelection();selection?.removeAllRanges();selection?.addRange(caret);}else restoreRichEditorSelection(bookmark);
-  }catch(error){
-   try{
-    const recovery=document.createRange();recovery.setStartAfter(bookmark.start);recovery.setEndBefore(bookmark.end);recovery.deleteContents();recovery.insertNode(backup);
-    restoreRichEditorSelection(bookmark);
-   }catch(restoreError){bookmark.start.remove();bookmark.end?.remove();console.error("Could not restore selected content after font-size formatting.",restoreError);}
-   console.error("Font-size formatting failed; original selected content recovery was attempted.",error);return;
-  }
+  if(!changed||!replaceRichEditorSelection(editor,fragment,{preserveSelection:true}))return;
  }else{
   const current=parseFloat(getComputedStyle(editor).fontSize)||16;
   const next=Math.min(32,Math.max(10,current*(direction>0?1.1:1/1.1)));
