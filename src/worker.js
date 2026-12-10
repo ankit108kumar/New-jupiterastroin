@@ -218,6 +218,10 @@ async function ensureBlogSchema(db){
   for(const [name,type] of columns){try{await db.prepare("ALTER TABLE blog_articles ADD COLUMN "+name+" "+type).run();}catch(error){if(!String(error).toLowerCase().includes("duplicate column"))throw error;}}
   await db.prepare("CREATE TABLE IF NOT EXISTS blog_article_revisions (id INTEGER PRIMARY KEY AUTOINCREMENT,article_id INTEGER NOT NULL,title TEXT NOT NULL,excerpt TEXT NOT NULL,category TEXT NOT NULL,author TEXT NOT NULL,body TEXT NOT NULL,seo_title TEXT NOT NULL,seo_description TEXT NOT NULL,seo_keywords TEXT NOT NULL,actor_email TEXT NOT NULL,created_at TEXT NOT NULL)").run();
   await db.prepare("CREATE TABLE IF NOT EXISTS cms_audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT,entity_type TEXT NOT NULL,entity_id INTEGER NOT NULL,action TEXT NOT NULL,actor_email TEXT NOT NULL,previous_status TEXT,current_status TEXT,created_at TEXT NOT NULL,summary TEXT NOT NULL DEFAULT '')").run();
+  // Cover public listing order and both editor/contributor queue access paths.
+  await db.prepare("CREATE INDEX IF NOT EXISTS idx_blog_articles_public_order ON blog_articles(status,pinned,published_at,created_at)").run();
+  await db.prepare("CREATE INDEX IF NOT EXISTS idx_blog_articles_editor_queue ON blog_articles(status,updated_at)").run();
+  await db.prepare("CREATE INDEX IF NOT EXISTS idx_blog_articles_owner_queue ON blog_articles(created_by_email,updated_at)").run();
  })().catch(error=>{blogSchemaReady=null;throw error;});
  await blogSchemaReady;
 }
