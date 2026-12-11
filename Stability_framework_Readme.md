@@ -1281,3 +1281,37 @@ Browser acceptance at laptop, desktop and mobile sizes:
 - [ ] Approved Editor identity pill remains visible; redundant role labels are absent.
 - [ ] Standard categories remain suggested; a custom category can be entered, saved and reopened.
 - [ ] Blog and Collection queue operations and existing role/ownership checks remain unchanged.
+
+
+---
+
+## 23. Blog Studio advisory SEO checklist and keyword suggestions (12 December 2026)
+
+### 23.1 User-facing behaviour
+
+- The SEO quality check is organised into three groups: Search optimisation; Content quality; Images and presentation.
+- All checklist results are advisory indicators only. They do not disable, delay or reject Save Draft, Submit for Approval, editor Save or Publish actions.
+- Character ranges (SEO title approximately 30–60 and meta description approximately 120–160) are recommendations, not hard validation rules.
+- Content-length indicators are heuristic and do not assert that a specific word count guarantees quality.
+- Originality, search intent and factual/technical accuracy are explicitly left for human editorial review; the client does not claim to verify them automatically.
+
+### 23.2 Content-derived keyword suggestions
+
+- The Generate keyword suggestions control analyses the current article locally in the browser: title, short introduction, headings and body text.
+- It proposes up to eight single words or two-/three-word phrases, weighted toward title/headings and repeated phrases, with a small common-word stop list.
+- Suggestions are displayed as individually selectable chips. Selecting a chip appends it to the existing optional SEO keywords field; it never rewrites article content or silently changes metadata.
+- The generator makes no network/API request and stores no additional data. Existing SEO keywords persistence remains unchanged.
+- Suggestions are heuristic candidates, not search-volume, competition or ranking data. Authors should select only phrases that accurately represent the article and reader intent.
+- Existing SEO metadata, social preview, autosave/recovery and CMS publication flows remain intact.
+
+### 23.3 Stability and acceptance checks
+
+- [ ] All three SEO groups render and refresh as article fields/content change.
+- [ ] The SEO panel is clearly labelled advisory and does not alter any publication button state or validation.
+- [ ] SEO title/meta-description ranges are presented as recommendations.
+- [ ] Generate keyword suggestions works from title, introduction, headings and body.
+- [ ] Suggested chips append to the existing keywords field without overwriting prior keywords or article content.
+- [ ] Generator works offline/client-side and does not make API calls.
+- [ ] Existing keywords load, save, recover and reopen unchanged.
+- [ ] Existing Blog Studio save, submit, preview, image and publication flows remain unchanged.
+- [ ] Run `node scripts/check-project.mjs` and the existing CMS Studio/publication regression tests.
