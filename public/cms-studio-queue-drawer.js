@@ -1,7 +1,7 @@
 // Shared on-demand queue drawer for Blog and Collection Studio.
 // No outside-click dismissal: workspace pointer/tap interactions never close the queue.
-export function installCmsQueueDrawer({drawerId,triggerId,closeId,listId,searchId,statusId,countId}){
- const $=id=>document.getElementById(id),drawer=$(drawerId),trigger=$(triggerId),close=$(closeId),list=$(listId),search=$(searchId),status=$(statusId),count=$(countId);
+export function installCmsQueueDrawer({drawerId,rootId,triggerId,closeId,listId,searchId,statusId,countId}){
+ const $=id=>document.getElementById(id),drawer=$(drawerId),root=$(rootId),trigger=$(triggerId),close=$(closeId),list=$(listId),search=$(searchId),status=$(statusId),count=$(countId);
  if(!drawer||!trigger||!close||!list)return {open(){},close(){}};
  const isEditable=target=>!!target?.closest?.('input,textarea,select,[contenteditable="true"],[role="textbox"]');
  const filter=()=>{const q=String(search?.value||"").trim().toLocaleLowerCase(),s=String(status?.value||"").toLowerCase();list.querySelectorAll(".item").forEach(item=>{const st=item.querySelector(".tag")?.textContent?.trim().toLowerCase()||"";item.hidden=!!((s&&st!==s)||(q&&!item.textContent.toLocaleLowerCase().includes(q)));});};
@@ -10,7 +10,7 @@ export function installCmsQueueDrawer({drawerId,triggerId,closeId,listId,searchI
  const closeDrawer=()=>{drawer.hidden=true;drawer.classList.add("hidden");trigger.setAttribute("aria-expanded","false");};
  trigger.addEventListener("click",open);close.addEventListener("click",closeDrawer);search?.addEventListener("input",filter);status?.addEventListener("change",filter);
  list.addEventListener("click",event=>{if(event.target.closest("[data-edit],[data-collection-edit]"))closeDrawer();});
- document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!drawer.hidden){closeDrawer();return;}if((event.key==="q"||event.key==="Q")&&!event.altKey&&!event.ctrlKey&&!event.metaKey&&!isEditable(event.target)){event.preventDefault();if(drawer.hidden)open();else closeDrawer();}});
+ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!drawer.hidden){closeDrawer();return;}if((event.key==="q"||event.key==="Q")&&root&&!root.hidden&&!root.classList.contains("hidden")&&!event.altKey&&!event.ctrlKey&&!event.metaKey&&!isEditable(event.target)){event.preventDefault();if(drawer.hidden)open();else closeDrawer();}});
  const observer=new MutationObserver(()=>{updateCount();filter();});observer.observe(list,{childList:true,subtree:true});updateCount();filter();
  return {open,close:closeDrawer,refresh:()=>{updateCount();filter();}};
 }
