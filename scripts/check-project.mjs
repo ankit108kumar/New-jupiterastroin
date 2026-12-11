@@ -220,7 +220,7 @@ const collectionsStudioSource = fs.readFileSync(path.join(publicDir, "collection
 const cmsQueueDrawerSource = fs.readFileSync(path.join(publicDir, "cms-studio-queue-drawer.js"), "utf8");
 const cmsStudioSharedCss = fs.readFileSync(path.join(publicDir, "cms-studio-shared.css"), "utf8");
 if (!studioHtmlSource.includes('cms-studio-shared.css?v=5') ||
-    !studioHtmlSource.includes('blog-studio.js?v=4') ||
+    !studioHtmlSource.includes('blog-studio.js?v=5') ||
     !studioHtmlSource.includes('class="two cms-title-slug-grid"') ||
     !studioHtmlSource.includes('id="category" list="blogCategoryOptions"') ||
     studioHtmlSource.includes('id="roleTag"') ||
