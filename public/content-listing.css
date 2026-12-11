@@ -53,11 +53,46 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-ser
 body :is(button,input,select,textarea){font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 
 
-/* Full-width editorial lead card: complete banner first, editorial details below. */
-.blog-card.featured-card{grid-column:1/-1;display:flex;flex-direction:column;min-height:0}
-.blog-card.featured-card .card-art{width:100%;height:auto;min-height:0;aspect-ratio:auto;overflow:hidden;background:rgba(226,211,190,.22)}
-.blog-card.featured-card .card-art img{display:block;width:100%;height:auto;max-height:none;object-fit:contain}
-.blog-card.featured-card .card-body{display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;padding:clamp(24px,3.5vw,42px)}
+/* Full-width editorial lead card: enforce banner above all editorial details. */
+.blog-card.featured-card{
+  grid-column:1/-1!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  width:100%;
+  min-height:0!important;
+}
+.blog-card.featured-card>.card-art{
+  display:block!important;
+  order:0!important;
+  flex:0 0 auto!important;
+  width:100%!important;
+  max-width:none!important;
+  height:auto!important;
+  min-height:0!important;
+  aspect-ratio:auto!important;
+  overflow:hidden;
+  background:rgba(226,211,190,.22);
+}
+.blog-card.featured-card>.card-art img{
+  display:block!important;
+  width:100%!important;
+  height:auto!important;
+  max-height:none!important;
+  object-fit:contain!important;
+}
+.blog-card.featured-card>.card-body{
+  display:flex!important;
+  order:1!important;
+  flex:0 0 auto!important;
+  flex-direction:column!important;
+  justify-content:flex-start!important;
+  align-items:flex-start!important;
+  width:100%!important;
+  max-width:none!important;
+  box-sizing:border-box;
+  padding:clamp(24px,3.5vw,42px);
+}
 .blog-card.featured-card .card-category{font-size:12px}
 .blog-card.featured-card .card-body h3{font-size:clamp(27px,3.2vw,40px);line-height:1.18;letter-spacing:-.8px}
 .blog-card.featured-card .card-byline{margin-top:14px}
@@ -96,7 +131,7 @@ body :is(button,input,select,textarea){font-family:Inter,ui-sans-serif,system-ui
 .pagination-button:focus-visible{outline:2px solid #b77a3c;outline-offset:2px}
 .pagination-ellipsis{padding:0 3px;color:#9b8877}
 @media(max-width:700px){
-  .blog-card.featured-card .card-body{padding:22px}
+  .blog-card.featured-card>.card-body{padding:22px}
   .blog-card.featured-card .card-body h3{font-size:clamp(24px,5vw,32px)}
   .blog-card.featured-card .featured-excerpt{font-size:14px}
 }
