@@ -69,7 +69,33 @@ const blogApiStart = workerSource.indexOf("async function blogApi(");
 const blogApiEnd = workerSource.indexOf("async function dashaOverviewApi", blogApiStart);
 const blogApiSource = workerSource.slice(blogApiStart, blogApiEnd);
 const collectionsApiStart = collectionSource.indexOf("export async function collectionsApi");
+
 const collectionsApiSource = collectionSource.slice(collectionsApiStart);
+const inventoryStart = workerSource.indexOf('if(url.pathname==="/api/admin/published-page-inventory"');
+const inventoryEnd = workerSource.indexOf('if(url.pathname==="/api/admin/visitor-stats")', inventoryStart);
+const inventorySource = workerSource.slice(inventoryStart, inventoryEnd);
+if (inventoryStart < 0 || inventoryEnd < 0 ||
+    inventorySource.includes("ensureBlogSchema") ||
+    inventorySource.includes("ensureCollectionSchema")) {
+  errors.push("published-page inventory GET must remain read-only and must not provision Blog or Collection schemas");
+}
+if (!blogApiSource.includes('SELECT created_by_email,status,is_draft FROM blog_articles WHERE id=?') ||
+    !blogApiSource.includes('!["pending","draft"].includes(status)') ||
+    !collectionSource.includes('SELECT created_by_email,status,is_draft FROM collection_entries WHERE id=?') ||
+    !collectionSource.includes('!["pending","draft"].includes(status)')) {
+  errors.push("Blog and Collection revision history must enforce the same contributor ownership and effective-status rules as record detail GET");
+}
+const blogRouteGate = blogApiSource.indexOf("const blogAllowedMethods=");
+const blogSchemaInit = blogApiSource.indexOf('if(m!=="GET")await ensureBlogSchema(db);');
+const collectionRouteGate = collectionsApiSource.indexOf("const allowedMethods=");
+const collectionSchemaInit = collectionsApiSource.indexOf('if(m!=="GET")await ensureCollectionSchema(db);');
+if (blogRouteGate < 0 || blogSchemaInit < 0 || blogRouteGate > blogSchemaInit ||
+    !blogApiSource.includes('{"Allow":blogAllowedMethods.join(", ")}') ||
+    collectionRouteGate < 0 || collectionSchemaInit < 0 || collectionRouteGate > collectionSchemaInit ||
+    !collectionsApiSource.includes('{"Allow":allowedMethods.join(", ")}')) {
+  errors.push("CMS routes must be matched before schema initialization and return explicit 405 responses with Allow headers");
+}
+
 const sitemapStart = workerSource.indexOf('if(url.pathname==="/sitemap.xml")');
 const sitemapEnd = workerSource.indexOf("\n return null;", sitemapStart);
 const sitemapSource = workerSource.slice(sitemapStart, sitemapEnd);
@@ -477,7 +503,7 @@ if (!Object.prototype.hasOwnProperty.call(wranglerConfig, "previews")) {
   errors.push("wrangler.jsonc: Cloudflare preview configuration is missing");
 }
 
-const richContentTests = spawnSync(process.execPath, ["--experimental-default-type=module", "--test", "tests/rich-content.test.mjs", "tests/rich-content-table-grid.test.mjs", "tests/published-pages.test.mjs", "tests/cms-studio-api.test.mjs", "tests/cms-studio-publication.test.mjs", "tests/published-page-renderer.test.mjs", "tests/publication-queue.test.mjs", "tests/legacy-blog-migration.test.mjs"], { encoding: "utf8" });
+const richContentTests = spawnSync(process.execPath, ["--experimental-default-type=module", "--test", "tests/rich-content.test.mjs", "tests/rich-content-table-grid.test.mjs", "tests/published-pages.test.mjs", "tests/cms-studio-api.test.mjs", "tests/cms-worker-routes.test.mjs", "tests/cms-studio-publication.test.mjs", "tests/published-page-renderer.test.mjs", "tests/publication-queue.test.mjs", "tests/legacy-blog-migration.test.mjs"], { encoding: "utf8" });
 if (richContentTests.status !== 0) errors.push("rich-content regression tests: " + (richContentTests.stderr || richContentTests.stdout).trim());
 
 
