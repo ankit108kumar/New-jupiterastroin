@@ -1148,16 +1148,20 @@ Immediately after the conditional D1 publication update reports a successful row
 
 This deliberately precedes retry-job cleanup and audit insertion. A cleanup or audit failure after D1 has committed must not leave a listing cached in its earlier pending state. The invalidation is not performed for a failed render/store, a stale version, a deleted/draft/rejected record, or a retry whose conditional D1 finalization changed zero rows. The existing cache TTL and cache implementation are unchanged.
 
-### 20.3 Regression coverage
+### 20.3 Race-safe stale R2 artifact handling
+
+If D1 changes while a scheduled retry is writing its generated HTML, the retry now attempts to mark the just-written object `publicationState="superseded"` using an R2 conditional write fenced by the object ETag and the expected `updatedAt`. It does not issue an unconditional delete: a concurrent successful retry may already have replaced the same key, and deleting by key could remove that newer page. If the ETag has changed or is unavailable, the conditional write is skipped; the authoritative D1/R2 `updatedAt` comparison still prevents the stale object from being served, and the latest D1 version remains queued for retry. Superseded objects are not served by `readGeneratedPage()` and can be replaced by the next successful publication.
+
+### 20.4 Regression coverage
 
 - `processPublicationRetries()` is exported for direct deterministic testing; the scheduled Worker continues to call the same implementation.
 - `tests/publication-retry-worker.test.mjs` exercises successful and failed Blog/Collection retry paths with D1/R2 test doubles and a controlled Cloudflare cache surface.
-- Retry tests verify exact D1 `updated_at` metadata, conditional D1 publication, success audit, cache invalidation immediately after D1 finalization and before cleanup/audit, no invalidation on R2 failure, a D1 version change after R2 storage, and a conditional finalization that affects zero rows.
+- Retry tests verify exact D1 `updated_at` metadata, conditional D1 publication, success audit, cache invalidation immediately after D1 finalization and before cleanup/audit, no invalidation on R2 failure, a D1 version change after R2 storage (including conditional superseding of the exact stale R2 object), and a conditional finalization that affects zero rows. The cache-ordering assertions inspect the exact `/api/blogs` or `/api/collections` cache key and prove it is invalidated after D1 finalization but before retry cleanup and audit.
 - Actual exported Worker `fetch()` tests cover Blog and Collection cold-cache rendering from D1, shared-template URL resolution, R2 backfill, best-effort Blog backfill failure, stale R2 rejection for both content types, and public Blog ETag revalidation.
 - `scripts/check-project.mjs` runs the new test and enforces the retry invalidation call in the source.
 - The existing publication queue, renderer, generated-page freshness and CMS Worker route suites remain in the project regression command.
 
-### 20.4 Preserved invariants
+### 20.5 Preserved invariants
 
 This correction does not change:
 
@@ -1170,7 +1174,7 @@ This correction does not change:
 - the shared renderer, public URL structure or 120-second listing-cache policy;
 - static asset routing, research calculations, correction data or `public/24641.html`.
 
-### 20.5 Verification boundary and remaining work
+### 20.6 Verification boundary and remaining work
 
 The new test is deterministic Worker-module integration coverage for the scheduled retry function, not a live Cloudflare deployment test. It does not prove cross-colo cache purge behaviour, production D1/R2 bindings, or the deployed Worker version.
 
