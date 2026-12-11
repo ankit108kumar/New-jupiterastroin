@@ -681,7 +681,7 @@ async function cmsPublishedPage(request,env,url){
  });
 }
 
-async function processPublicationRetries(env) {
+export async function processPublicationRetries(env) {
  const db=env.VISITOR_DB;if(!db)return;
  await ensureBlogSchema(db);await ensureCollectionSchema(db);
  const jobs=await duePublicationRetries(db,10);
@@ -729,6 +729,9 @@ async function processPublicationRetries(env) {
    }
    await db.prepare("DELETE FROM cms_publication_jobs WHERE id=? AND expected_updated_at=? AND status='processing'").bind(Number(job.id),String(job.expected_updated_at)).run();
    await db.prepare("INSERT INTO cms_audit_log(entity_type,entity_id,action,actor_email,previous_status,current_status,created_at,summary) VALUES(?,?,?,?,?,?,?,?)").bind(job.entity_type,Number(record.id),"publish_retry_succeeded","system",record.status,"published",now,"Generated page restored by scheduled publication retry.").run();
+   // A listing may have cached this record while its publication was pending.
+   // Invalidate only after the version-fenced D1 publication succeeds.
+   await invalidatePublicListingCache(env,isBlog?"blogs":"collections");
   }catch(error){console.error("Scheduled publication retry failed",job.entity_type,job.entity_id,error);await markPublicationRetryFailed(db,job,error);}
  }
 }
