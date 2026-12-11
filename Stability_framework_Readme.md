@@ -1148,15 +1148,17 @@ Immediately after the conditional D1 publication update reports a successful row
 
 This deliberately precedes retry-job cleanup and audit insertion. A cleanup or audit failure after D1 has committed must not leave a listing cached in its earlier pending state. The invalidation is not performed for a failed render/store, a stale version, a deleted/draft/rejected record, or a retry whose conditional D1 finalization changed zero rows. The existing cache TTL and cache implementation are unchanged.
 
-### 20.3 Race-safe stale R2 artifact handling
+### 20.3 Identity-bound stale R2 artifact handling
 
-If D1 changes while a scheduled retry is writing its generated HTML, the retry now attempts to mark the just-written object `publicationState="superseded"` using an R2 conditional write fenced by the object ETag and the expected `updatedAt`. It does not issue an unconditional delete: a concurrent successful retry may already have replaced the same key, and deleting by key could remove that newer page. If the ETag has changed or is unavailable, the conditional write is skipped; the authoritative D1/R2 `updatedAt` comparison still prevents the stale object from being served, and the latest D1 version remains queued for retry. Superseded objects are not served by `readGeneratedPage()` and can be replaced by the next successful publication.
+`storeGeneratedPage()` now returns the actual R2 object ETag from the successful `BLOG_MEDIA.put()` result as `r2Etag`, separately from the content SHA-256 ETag used for HTTP conditional responses. The retry worker passes that exact write identity to a read-only verification helper. The helper reports whether the current key still contains the object written by that retry, matching both its R2 ETag and D1 `updatedAt`.
+
+This is intentionally verification-only. Section 4.4 records that R2 does not provide compare-and-swap mutation for the mutable public slug key. Therefore the Worker must not claim that a read followed by delete/overwrite is race-safe, and it must not attempt to mark or delete the object based on a non-atomic check. If the object is still the stale retry's write, it is left in R2 for the next successful retry to replace. If a different object has replaced it, that object is left untouched. In either case, public reads continue to reject stale content because `readGeneratedPage()` requires exact agreement between R2 `updatedAt` and the authoritative D1 `updated_at`; the latest D1 version remains queued for retry.
 
 ### 20.4 Regression coverage
 
 - `processPublicationRetries()` is exported for direct deterministic testing; the scheduled Worker continues to call the same implementation.
 - `tests/publication-retry-worker.test.mjs` exercises successful and failed Blog/Collection retry paths with D1/R2 test doubles and a controlled Cloudflare cache surface.
-- Retry tests verify exact D1 `updated_at` metadata, conditional D1 publication, success audit, cache invalidation immediately after D1 finalization and before cleanup/audit, no invalidation on R2 failure, a D1 version change after R2 storage (including conditional superseding of the exact stale R2 object), and a conditional finalization that affects zero rows. The cache-ordering assertions inspect the exact `/api/blogs` or `/api/collections` cache key and prove it is invalidated after D1 finalization but before retry cleanup and audit.
+- Retry tests verify exact D1 `updated_at` metadata, conditional D1 publication, success audit, cache invalidation immediately after D1 finalization and before cleanup/audit, no invalidation on R2 failure, a D1 version change after R2 storage, exact R2 ETag identity capture, a concurrently replaced newer object left untouched, and missing object identity failing closed, and a conditional finalization that affects zero rows. The cache-ordering assertions inspect the exact `/api/blogs` or `/api/collections` cache key and prove it is invalidated after D1 finalization but before retry cleanup and audit.
 - Actual exported Worker `fetch()` tests cover Blog and Collection cold-cache rendering from D1, shared-template URL resolution, R2 backfill, best-effort Blog backfill failure, stale R2 rejection for both content types, and public Blog ETag revalidation.
 - `scripts/check-project.mjs` runs the new test and enforces the retry invalidation call in the source.
 - The existing publication queue, renderer, generated-page freshness and CMS Worker route suites remain in the project regression command.
@@ -1176,7 +1178,7 @@ This correction does not change:
 
 ### 20.6 Verification boundary and remaining work
 
-The new test is deterministic Worker-module integration coverage for the scheduled retry function, not a live Cloudflare deployment test. It does not prove cross-colo cache purge behaviour, production D1/R2 bindings, or the deployed Worker version.
+The new tests are deterministic Worker-module integration coverage for the scheduled retry function and generated-page helper, not a live Cloudflare deployment test. They verify that the exact R2 ETag returned by the stale retry's own put is captured and that a concurrently replaced object is left untouched. They do not prove production R2 consistency or deployed Worker behaviour. It does not prove cross-colo cache purge behaviour, production D1/R2 bindings, or the deployed Worker version.
 
 The broader D1/R2 publication lifecycle still requires full Worker-fetch coverage for editor publish/update, cold-cache Blog and Collection HTML reads, stale/missing R2 objects, best-effort backfill failure, slug changes, unpublish/delete, ETag revalidation and concurrent version changes. These remain explicit test targets; do not mark production verification complete from source tests or a Git commit alone.
 
