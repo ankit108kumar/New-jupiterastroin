@@ -141,7 +141,7 @@ if (!publishedRendererSource.includes("async function loadRelatedRecords") ||
     !publishedRendererSource.includes("LIMIT 5") ||
     !publishedRendererSource.includes("renderRelatedSection(type,relatedRecords)") ||
     !publishedRendererSource.includes('class="related-content-track"') ||
-    !publishedRendererSource.includes('class="related-card related-card-all"') ||
+    !publishedRendererSource.includes('class="related-card related-card-all blog-card"') ||
     publishedRendererSource.includes('if (!cards) return ""') ||
     publishedRendererSource.includes("article-bottom") ||
     !generatedTemplateVersion ||
