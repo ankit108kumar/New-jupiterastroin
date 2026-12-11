@@ -35,7 +35,7 @@ function makeDb(type,{versionDrift=false}={}){
 
 function makeBucket({failPut=false}={}){
   const objects=new Map();
-  return {objects,async put(key,body,options){if(failPut)throw new Error("simulated R2 outage");objects.set(key,{body,customMetadata:options.customMetadata,httpMetadata:options.httpMetadata});},async get(key){return objects.get(key)||null;},async delete(key){objects.delete(key);}};
+  return {objects,async put(key,body,options){if(failPut)throw new Error("simulated R2 outage");objects.set(key,{body,customMetadata:options.customMetadata,httpMetadata:options.httpMetadata});},async get(key){return objects.get(key)||null;},async delete(key){events.push("r2-delete");objects.delete(key);}};
 }
 
 for(const type of ["blog","collection"]){
@@ -202,7 +202,7 @@ test("public Blog HTML supports version-matched ETag revalidation",async()=>{
 });
 
 
-function makeRaceHarness(type,{finalizeChanges=1,mutateAfterStore=false}={}){
+function makeRaceHarness(type,{finalizeChanges=1,mutateAfterStore=false,makeDraftAfterStore=false}={}){
   const table=type==="blog"?"blog_articles":"collection_entries";
   const record=type==="blog"
     ?{id:71,slug:"race-blog",title:"Race Blog",excerpt:"Excerpt",category:"Research",author:"Editor",body:"<p>Race body</p>",status:"pending",is_draft:0,created_at:"2026-12-11T10:00:00.000Z",updated_at:"2026-12-11T11:00:00.000Z",published_at:null}
@@ -237,6 +237,7 @@ function makeRaceHarness(type,{finalizeChanges=1,mutateAfterStore=false}={}){
     objects.set(key,{body,etag,version:(previous?.version||0)+1,customMetadata:options.customMetadata,httpMetadata:options.httpMetadata});
     events.push("r2-put");
     if(mutateAfterStore)record.updated_at="2026-12-11T11:30:00.000Z";
+    if(makeDraftAfterStore)record.is_draft=1;
     return {etag};
   },async get(key){return objects.get(key)||null;},async delete(key){objects.delete(key);}};
   return {db,bucket,events,objects};
@@ -277,6 +278,23 @@ for(const type of ["blog","collection"]){
       assert.equal(h.events.includes("d1-finalize"),false,"stale R2 output must not be finalized");
       assert.equal(deleted.includes(type==="blog"?"/api/blogs":"/api/collections"),false,"stale retry must not invalidate as if published");
       assert.ok(h.events.includes("retry-enqueue"),"latest D1 version must be queued for a fresh retry");
+    }finally{
+      if(previous===undefined)delete globalThis.caches;
+      else Object.defineProperty(globalThis,"caches",{configurable:true,value:previous});
+    }
+  });
+}
+
+for(const type of ["blog","collection"]){
+  test(type+" stale retry does not delete by slug when the record becomes draft during R2 storage",async()=>{
+    const h=makeRaceHarness(type,{makeDraftAfterStore:true}),key="generated-pages/"+(type==="blog"?"blogs":"collections")+"/race-"+type+".html",previous=globalThis.caches;
+    Object.defineProperty(globalThis,"caches",{configurable:true,value:{default:{async delete(){return true;}}}});
+    try{
+      await processPublicationRetries({VISITOR_DB:h.db,BLOG_MEDIA:h.bucket,ASSETS:{async fetch(){return new Response(template,{headers:{"Content-Type":"text/html; charset=utf-8"}})}}});
+      assert.ok(h.objects.has(key),"the object is left for safe orphan reconciliation");
+      assert.equal(h.objects.get(key).customMetadata.publicationState,"published");
+      assert.equal(h.events.some(event=>event==="r2-delete"),false,"no unconditional R2 delete is issued");
+      assert.equal(h.events.includes("d1-finalize"),false);
     }finally{
       if(previous===undefined)delete globalThis.caches;
       else Object.defineProperty(globalThis,"caches",{configurable:true,value:previous});
