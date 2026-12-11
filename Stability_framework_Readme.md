@@ -1215,7 +1215,7 @@ The Blog and Collection editorial queues are on-demand right-side drawers; the e
 - Existing Collection queue data and detail flow remain in `public/collections-studio.js`.
 - Shared presentation: `public/cms-studio-shared.css`.
 - Existing queue DOM nodes are reused; no duplicate queue, API, D1 query, schema provisioning or full-record prefetch is added.
-- The Collection queue remains attached to the Collections workspace and is closed when switching back to Blog Articles.
+- The existing Collection queue node is portaled to `document.body` so its fixed drawer is not constrained by the Studio panel backdrop-filter; the active workspace still gates its keyboard shortcut. It is closed when switching between Blog Articles and Collections.
 - Existing Refresh, Review/Edit, ownership checks, revision access and editor permissions are unchanged.
 
 ### 21.3 Verification and manual acceptance
