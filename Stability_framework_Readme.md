@@ -1,0 +1,926 @@
+# Jupiter Astro — Stability Framework & Repository Operating Guide
+
+**File:** \`Stability_framework_Readme.md\`  
+**Repository:** \`ankit108kumar/New-jupiterastroin\`  
+**Branch audited:** \`main\`  
+**Audited baseline:** \`0ce8dc4b0da8b96417aad83b8b96c199caf032f1\`  
+**Audit date:** 11 December 2026  
+**Purpose:** Prevent regressions, protect shared architecture, and make every future change verifiable before it reaches production.
+
+> This document describes the repository as inspected at the baseline commit above. It is an operating contract and risk map, not a claim that every feature in the repository is currently active or production-verified. Re-audit this document whenever the architecture, bindings, entry points, or deployment model changes.
+
+---
+
+## 1. Non-negotiable operating principles
+
+1. **Preserve working behaviour.** A requested change is not permission to redesign adjacent systems.
+2. **Make the smallest safe change.** Prefer a narrowly scoped patch over broad refactoring, file replacement, or wholesale CSS/Worker edits.
+3. **Trace dependencies before editing.** Identify callers, imports, shared styles, route handlers, data consumers, cache keys, generated output, and tests.
+4. **Separate unrelated work.** Do not combine CMS, authentication, research calculations, static routing, and visual redesign in one change unless the dependency is demonstrated and documented.
+5. **Do not weaken a test to make a build green.** If an invariant changes intentionally, update the architecture contract and add a behavioural test proving the new behaviour.
+6. **No silent failure.** Loading, timeout, authorization, save, upload, publication, and retry failures must produce a bounded and visible outcome.
+7. **No production deployment based only on syntax checks.** CI, integration tests, route checks, and post-deployment smoke tests are separate requirements.
+8. **Do not infer deployment success from a Git commit.** Verify the deployed Worker/version and test the live routes.
+9. **Do not remove a shared file because one page appears not to use it.** Search all HTML, JS imports, CSS references, dynamic imports, generated templates, and Worker routes first.
+10. **Do not activate staged research modules merely because their files exist.** Their dependency and integration status must be established first.
+
+### Explicit protected constraints
+
+These are project-level constraints and must be treated as architectural invariants unless the owner explicitly approves a migration:
+
+- Cloudflare Workers remains the application runtime and routing layer.
+- Cloudflare-managed \`ja_session\` remains the application-session authority.
+- Do not introduce Firebase-managed application sessions or restore Firebase as the authorization/session authority.
+- Do not change the existing sign-in/session contract as an incidental part of another task. The current code still verifies a Firebase ID token during session establishment; see [Authentication](#7-authentication-and-authorization).
+- Keep \`public/24641.html\` as the research workspace entry point.
+- Default Light appearance only. Do not reintroduce dark mode, theme switching, palette switching, or OS-theme detection.
+- Do not add Swiss Ephemeris binaries.
+- Do not change CMS authorization/session rules while working on unrelated CMS presentation or performance.
+- Do not reintroduce Vercel hosting or Vercel-specific runtime assumptions.
+- Do not restore Google Drive, Dropbox, or OneDrive integrations without a separately approved provider/API/security implementation.
+- Preserve research calculation logic and correction data unless the task explicitly concerns those calculations and has reference fixtures.
+
+---
+
+## 2. Repository baseline and structure
+
+At the audited baseline, the repository tree contains **145 tracked files**. The principal application structure is:
+
+| Path | Responsibility |
+|---|---|
+| \`.github/workflows/\` | GitHub Actions checks |
+| \`migrations/\` | SQL migration history |
+| \`public/\` | Cloudflare static assets, public pages, CMS front ends, research workspace |
+| \`public/research/\` | Research shell, staged feature modules, styles, reference data |
+| \`src/\` | Cloudflare Worker, API modules, rendering, publication/cache utilities |
+| \`tests/\` | Node regression tests and browser integrity test |
+| \`scripts/check-project.mjs\` | Syntax and repository source-invariant checks |
+| \`wrangler.jsonc\` | Worker entry, static assets, routing exclusions, D1/R2 bindings, cron triggers |
+
+### Worker-side modules
+
+- \`src/worker.js\` — primary Worker entry point, route dispatch, authentication/session, Blog APIs, media APIs, maintenance and scheduled work.
+- \`src/collections.js\` — Collection schema, queue/detail APIs, writes, publication and public collection-page route.
+- \`src/published-pages.js\` — generated-page storage, cache helpers, ETags, publication retry queue.
+- \`src/published-page-renderer.js\` — shared Blog/Collection HTML renderer.
+- \`src/rich-content.js\` — server-side rich-content sanitization/rendering.
+- \`src/legacy-blog-migration.js\` — parsing/import support for legacy static blog pages.
+- \`src/visitor-analytics.js\` — visitor analytics API/data operations.
+
+### Test files present
+
+- \`tests/cms-studio-api.test.mjs\`
+- \`tests/correction-v4-browser-integrity.js\`
+- \`tests/legacy-blog-migration.test.mjs\`
+- \`tests/publication-queue.test.mjs\`
+- \`tests/published-page-renderer.test.mjs\`
+- \`tests/published-pages.test.mjs\`
+- \`tests/rich-content-table-grid.test.mjs\`
+- \`tests/rich-content.test.mjs\`
+
+### Public-page and CMS files
+
+The public application includes \`index.html\`, \`blogs.html\`, \`collections.html\`, \`collection-entry.html\`, \`blog-studio.html\`, \`blog-studio.js\`, \`collections-studio.js\`, \`admin-visitors.html\`, and the shared site/CMS styles and rich-content modules. The public article template files under \`public/blogs/\` are legacy/static source content and must not be confused with the current D1/R2 generated publication path.
+
+### Research files
+
+Research code is grouped under:
+
+- \`public/research/js/\` — application/session bridge, correction loader, calculation adapters, feature modules.
+- \`public/research/windows/\` — popup/window feature modules.
+- \`public/research/css/\` — design tokens, foundation, components, window framework, shell and feature styles.
+- \`public/research/data/\` — geography, Lal Kitab, Nakshatra, Panchang, planetary and transit reference data.
+- \`public/research/data/transit/correction-v4/\` — manifest and 20 text chunks for the split correction dataset.
+
+---
+
+## 3. System architecture and request flow
+
+### 3.1 High-level architecture
+
+\`\`\`text
+Browser
+  |
+  | HTTPS request
+  v
+Cloudflare edge
+  |
+  +--> Static Assets (public/) for configured bypass/exclusion paths
+  |
+  +--> Cloudflare Worker (src/worker.js)
+          |
+          +--> Public HTML / aliases / redirects
+          |
+          +--> /api/session ------------------> D1 auth_sessions
+          |                                      |
+          |                                      +--> allowlist verification service
+          |
+          +--> /api/blogs --------------------> D1 blog_articles
+          |
+          +--> /api/collections --------------> D1 collection_entries
+          |
+          +--> /api/cms/* --------------------> session + role/ownership checks
+          |                                      |
+          |                                      +--> D1 CMS records/revisions/audit
+          |
+          +--> /api/cms/images ---------------> R2 BLOG_MEDIA
+          |
+          +--> /media/blogs/* ----------------> R2 BLOG_MEDIA
+          |
+          +--> /blogs/<slug>.html ------------> R2 generated HTML, D1 fallback
+          |
+          +--> /collections/<slug>.html ------> R2 generated HTML, D1 fallback
+          |
+          +--> /api/admin/* ------------------> protected admin/analytics operations
+          |
+          +--> scheduled maintenance ---------> D1 schema/migration/queues + R2
+  |
+  +--> D1 binding: VISITOR_DB
+  +--> R2 binding: BLOG_MEDIA
+\`\`\`
+
+This is a logical map. It does not imply that every request always reaches D1 or R2: edge cache hits and static-asset bypasses are deliberate parts of the design.
+
+### 3.2 Cloudflare configuration
+
+Current \`wrangler.jsonc\` facts:
+
+- Worker name: \`new-jupiterastroin\`
+- Entry point: \`src/worker.js\`
+- Compatibility date: \`2026-12-02\`
+- Static assets directory: \`./public\`
+- Static asset binding: \`ASSETS\`
+- Worker-first routing: broad \`/*\` rule with explicit exclusions
+- D1 binding: \`VISITOR_DB\`, database \`jupiter-astro-visitors\`
+- R2 binding: \`BLOG_MEDIA\`, bucket \`jupiterastro-blog-media\`
+- Cron triggers: every 15 minutes and daily at 02:00 UTC
+
+**Routing exclusions currently present:**
+
+- \`/welcome-background.webp\`
+- \`/images/*.webp\`
+- root-level CSS, JS, MJS, SVG, WOFF, WOFF2, TTF, JSON and MAP files
+- \`/research/css/*\`
+- \`/research/js/*\`
+- \`/research/data/*\`
+
+The current configuration deliberately keeps \`/media/blogs/*\` on the Worker so the Worker can retrieve R2 objects. Do not add a broad media exclusion or a broad raster-image exclusion that changes this behaviour.
+
+### 3.3 Static Assets versus Worker routes — critical boundary
+
+There are two distinct asset classes:
+
+| Asset class | Example | Correct delivery path |
+|---|---|---|
+| Public static asset | \`/welcome-background.webp\` | Cloudflare Assets directly |
+| Public static research data | \`/research/data/...json\` | Cloudflare Assets directly |
+| Public static CSS/JS | \`/site-base.css\`, \`/research/js/...\` | Cloudflare Assets directly |
+| R2-backed editorial image | \`/media/blogs/<hash>/featured.webp\` | Worker → \`BLOG_MEDIA.get()\` |
+| R2-generated article HTML | \`generated-pages/blogs/<slug>.html\` | Worker → R2 generated-page helper |
+| R2-generated collection HTML | \`generated-pages/collections/<slug>.html\` | Worker → R2 generated-page helper |
+
+**Never “simplify” routing by treating all images as static files.** An image under \`/media/blogs/\` is not the same as a file under \`/images/\`.
+
+When changing \`run_worker_first\`:
+
+1. Read the complete \`wrangler.jsonc\` rule list.
+2. Inspect the Worker route that handles the affected path.
+3. Confirm the target object exists in the correct origin (Assets or R2).
+4. Test both the positive and negative routing cases.
+5. Update the routing regression test and this document only if the intended architecture changes.
+6. Test the deployed URL, not only local Wrangler behaviour.
+
+A static background can regress even if its CSS declaration remains correct: the request path, preload, cache headers, file path and actual response must all be checked.
+
+### 3.4 Worker route order is security-sensitive
+
+The Worker currently performs important checks before serving protected content, including:
+
+- session endpoint dispatch;
+- protected visitor-dashboard handling;
+- welcome/login gateway redirect for valid sessions;
+- protected \`/24641.html\` workspace gate;
+- API dispatch;
+- public dynamic Blog and Collection page handling;
+- visitor logging and static-asset fallback.
+
+Do not move a route above its authentication/authorization guard merely to improve response time. Do not make a protected page cacheable as a public page. Do not allow a catch-all static fallback to bypass the protected workspace check.
+
+---
+
+## 4. Data architecture: D1, R2 and generated pages
+
+### 4.1 D1
+
+The current D1 binding is \`VISITOR_DB\`. Despite its historical name, it is used by more than visitor analytics. The Worker/CMS uses it for application sessions and editorial data as well.
+
+Observed schema families include:
+
+- \`auth_sessions\` — hashed Cloudflare session token, identity, expiry, authorization recheck and revocation state.
+- \`visitor_events\` — visitor analytics.
+- \`blog_articles\` and related Blog revision/audit/migration tables.
+- \`collection_entries\` and related Collection revision/seed/audit tables.
+- \`cms_publication_jobs\` — retryable publication jobs.
+- media deletion queue/state tables.
+- migration and seed-state tables.
+
+The exact schema is defined across SQL migrations and runtime schema helpers. Before changing a table, inspect both \`migrations/\` and the relevant \`ensure...Schema()\` function. Do not assume the SQL migration directory alone describes every current table or index.
+
+### 4.2 Schema provisioning and public GET requests
+
+A key performance invariant is that public listing and editor queue GET requests must not perform schema provisioning, sample seeding, or legacy import work.
+
+Current intended pattern:
+
+- public Blog listing GET reads published metadata and can use the public listing cache;
+- public Collection listing GET reads published metadata and can use the public listing cache;
+- CMS queue GET reads metadata only;
+- full record details are loaded through a separate permission-checked individual-entry endpoint;
+- schema upgrades, seed work and legacy migration belong in controlled maintenance/write paths, not in an interactive public GET.
+
+Do not reintroduce \`ensureBlogSchema\`, \`ensureCollectionSchema\`, \`seedLegacyBlogs\` or \`seedCollectionSamples\` into public listing/sitemap GET execution.
+
+### 4.3 R2 editorial media
+
+The \`BLOG_MEDIA\` bucket stores content-addressed media and generated HTML.
+
+Observed editorial media layout:
+
+\`\`\`text
+blogs/
+  <sha256>/
+    featured.webp   (or featured.jpg)
+    thumbnail.webp
+generated-pages/
+  blogs/
+    <slug>.html
+  collections/
+    <slug>.html
+\`\`\`
+
+Important safeguards already present in the Worker:
+
+- upload type and file-signature validation;
+- file-size and dimension checks;
+- server-side SHA-256 content addressing;
+- reuse of existing identical objects;
+- separate featured image and thumbnail;
+- protected media browsing/deletion;
+- deletion protection when an image is still referenced;
+- delayed/orphan cleanup rather than immediate unsafe deletion.
+
+Do not change object-key conventions, cache metadata, URL shape, or media reference validation without reviewing both CMS clients, Worker endpoints, generated templates and old published records.
+
+### 4.4 Generated Blog/Collection HTML
+
+The shared generated-page layer is in \`src/published-pages.js\`; rendering is in \`src/published-page-renderer.js\`.
+
+Current design:
+
+1. An editor changes/publishes a D1 record.
+2. The Worker sanitizes and renders the record using the shared renderer.
+3. The generated HTML is written to R2 under \`generated-pages/<type>/<slug>.html\`.
+4. R2 object metadata records type, slug, SHA-256, generated timestamp, D1 updated timestamp, template version and publication state.
+5. Public page requests check the generated R2 artifact before querying D1.
+6. A D1/render fallback exists when the generated artifact is unavailable.
+7. Cache invalidation is attempted when a new generated page is stored.
+8. Failed publication work is persisted in the D1 publication retry queue and retried by scheduled Worker maintenance.
+
+Current generated template version: **11**. Increment \`GENERATED_PAGE_TEMPLATE_VERSION\` whenever a change alters the generated Blog/Collection HTML contract in a way that requires old generated HTML to be regenerated. Review whether existing artifacts need regeneration; a version increment alone must not be assumed to regenerate every page automatically.
+
+### 4.5 Cache policy currently visible in source
+
+| Resource | Current source-level policy |
+|---|---|
+| Public Blog listing JSON | 120-second Worker cache helper |
+| Public Collection listing JSON | 120-second Worker cache helper |
+| Published Blog/Collection HTML | 180-second Worker edge cache helper default |
+| Public HTML/JSON revalidation | ETag / conditional request handling where implemented |
+| R2 content-addressed editorial images | 1 year, immutable |
+| Authenticated CMS/API responses | Do not place in public shared cache |
+| Session and authorization endpoints | No-store / private behaviour |
+
+These are source-level defaults and headers, not a guarantee that every Cloudflare colo or browser will have a cache hit. Confirm actual response headers and \`X-JA-*\` diagnostic headers in production.
+
+**Cache invalidation is part of the write transaction's observable behaviour.** After create/update/publish/unpublish/delete, verify the listing, generated page, relevant edge cache and sitemap/metadata as applicable. Never “fix” stale content by globally disabling useful caching.
+
+---
+
+## 5. Blog Studio and Collection Studio
+
+### 5.1 Shared application model
+
+Blog Studio and Collection Studio are separate editing experiences built on a shared CMS foundation. Their shared dependencies include:
+
+- \`public/cms-studio-api.js\` — authenticated fetch contract, bounded requests and safe read retry policy.
+- \`public/rich-content-actions.js\` — shared rich-editor commands, history/undo-redo and formatting actions.
+- \`public/rich-content-core.js\` — editor serialization/deserialization and core content operations.
+- \`public/rich-content-sanitize.js\` — client-side sanitization helpers.
+- \`public/rich-content-spec.js\` — shared rich-content format contract/prefix.
+- \`public/rich-content-table-grid.js\` — logical table-grid operations.
+- \`public/rich-content.js\` — shared rich-content integration.
+- \`public/cms-image-processing.js\` — browser image processing.
+- \`public/cms-studio-layout.css\`
+- \`public/cms-studio-rich-content.css\`
+- \`public/cms-studio-toolbar.css\`
+- \`public/cms-studio-shared.css\`
+
+The Blog Studio HTML is the common Studio shell. The Collection Studio controller is dynamically imported by \`public/blog-studio.js\` when the Collections tab is first opened. Do not add a second eager script include for \`collections-studio.js\`; doing so defeats lazy loading and can create duplicate initialization.
+
+### 5.2 Queue metadata versus individual record detail
+
+The queue is intentionally metadata-only. The full body is fetched only when a record is opened, through a permission-checked endpoint.
+
+This is a performance and access-control boundary:
+
+- queue response should not carry every large rich-text body;
+- individual GET must verify role/ownership and record identity;
+- client must not trust queue metadata as permission to edit;
+- save/update must preserve concurrency tokens such as \`expectedUpdatedAt\`;
+- recovery must restore the correct record identity and must not silently overwrite a newer server version.
+
+Do not collapse the queue and detail endpoint into one large query for convenience.
+
+### 5.3 Shared editor and upload rules
+
+- Blog and Collection toolbars should remain functionally aligned.
+- Shared editor history must not record duplicate input changes.
+- Loading a different record or resetting a form must reset editor state, typography and pending image state.
+- Image upload tokens/controllers must be invalidated when a new record loads or the form resets.
+- An old asynchronous upload response must never overwrite the new record's image state.
+- Save must retry a pending selected image upload or show a clear retry action; never silently discard the selected image.
+- The client-side optimized image and thumbnail formats/sizes must match the Worker validation contract.
+- Preserve the current upload safeguards: source image processing, featured image and thumbnail generation, server-side validation, and R2 content-addressed storage.
+- Never automatically replay non-idempotent writes after a timeout. The user must be told that the outcome may need reconciliation before retrying.
+- Preserve optimistic-concurrency checks and recovery drafts.
+
+### 5.4 CMS text and content limits
+
+Current Collection API source enforces a 100,000-character body limit before sanitization. The client and server limits must agree. Do not remove or enlarge a limit casually; test actual editor payload size, Unicode, rich-content serialization, sanitization and database storage before changing it.
+
+### 5.5 Studio CSS ownership
+
+The three principal Studio stylesheets have separate responsibilities:
+
+| File | Responsibility | Caution |
+|---|---|---|
+| \`cms-studio-layout.css\` | Studio shell, columns, panels and responsive layout | Layout changes affect both editors |
+| \`cms-studio-rich-content.css\` | Editor canvas, rich-content typography and content rendering | Can change saved-content appearance and editor geometry |
+| \`cms-studio-toolbar.css\` | Ribbon/toolbars and advanced controls | Preserve all button states, menus, colour controls and keyboard affordances |
+| \`cms-studio-shared.css\` | Shared Studio rules | Check load order and duplicate selectors before changing |
+
+Do not move selectors between files without checking cascade order, both Studio modes, narrow screens, popovers, dialogs and editor focus states.
+
+---
+
+## 6. Shared files and blast-radius register
+
+A change to any file below can affect multiple pages or subsystems. These are not ordinary isolated files.
+
+### 6.1 Critical runtime and routing
+
+| File | Shared impact | Required checks before/after editing |
+|---|---|---|
+| \`wrangler.jsonc\` | Worker entry, Assets routing, D1/R2 bindings, cron | Static/Worker path matrix; bindings; scheduled events; deployed asset delivery |
+| \`src/worker.js\` | Global route dispatch, auth/session, CMS, media, SEO, maintenance | Route-order review; auth tests; API tests; static fallback; R2 media; protected path tests |
+| \`src/collections.js\` | Collection APIs, schema, publication, public HTML route | Collection queue/detail/write/publish; D1 schema; R2 page; cache invalidation |
+| \`src/published-pages.js\` | Shared Blog/Collection cache, generated artifacts, ETags, retry queue | Both content types; conditional requests; template metadata; retry tests |
+| \`src/published-page-renderer.js\` | Shared public Blog and Collection HTML | Both templates; SEO; images; related content; header/footer; SSR content |
+| \`src/rich-content.js\` | Server-side content rendering/sanitization | Blog and Collection saved content; XSS/security fixtures; tables and merged cells |
+| \`src/visitor-analytics.js\` | Visitor/admin analytics data API | Session/role checks; analytics endpoints; retention and query performance |
+
+### 6.2 Shared public-site design and navigation
+
+| File | Shared impact | Required checks |
+|---|---|---|
+| \`public/site-tokens.css\` | Public-site design tokens | All public pages, CMS, mobile layout |
+| \`public/site-base.css\` | Global base styles and shared page background | Welcome, listings, article templates, legal pages |
+| \`public/header.css\` | Shared public header | Homepage, listings, published pages, responsive navigation |
+| \`public/footer.css\` | Shared footer | Homepage, legal pages, listings, published pages, CMS |
+| \`public/content-listing.css\` | Blog and Collection listing cards/layout | Both listings, banner ratio, cards, filters, pagination |
+| \`public/blogs/article.css\` | Published article content and related-content presentation | Blog article and Collection article template |
+| \`public/collection-entry.html\` | Shared published Collection HTML template; references shared article styling | Collection SSR, header/footer, SEO, image, content, related cards |
+
+### 6.3 Shared CMS/editor files
+
+| File | Shared impact |
+|---|---|
+| \`public/cms-studio-api.js\` | Both Studio request timeout/retry/auth/error behaviour |
+| \`public/cms-image-processing.js\` | Both Studio image processing and generated thumbnail contract |
+| \`public/cms-studio-layout.css\` | Both Studio layouts |
+| \`public/cms-studio-rich-content.css\` | Both rich-text editors |
+| \`public/cms-studio-toolbar.css\` | Both editor toolbars |
+| \`public/cms-studio-shared.css\` | Shared Studio components |
+| \`public/rich-content-actions.js\` | Both editors' commands, undo/redo and formatting |
+| \`public/rich-content-core.js\` | Shared serialization and editor state |
+| \`public/rich-content-sanitize.js\` | Shared client sanitization |
+| \`public/rich-content-spec.js\` | Shared stored-format contract |
+| \`public/rich-content-table-grid.js\` | Table editing and merged-cell operations |
+| \`public/rich-content.js\` | Shared rich-content integration |
+| \`public/blog-studio.html\` | Common Studio shell and Blog markup; dynamic Collections activation |
+| \`public/blog-studio.js\` | Blog controller and Collection lazy-load trigger |
+| \`public/collections-studio.js\` | Collection editor; depends on common Studio contracts |
+
+### 6.4 Authentication and research entry
+
+| File | Shared impact |
+|---|---|
+| \`public/index.html\` | Welcome/login gateway |
+| \`public/firebase-auth.js\` | Current browser sign-in/identity bootstrap |
+| \`src/worker.js\` session functions | Token verification, session creation, validation, revocation and allowlist recheck |
+| \`public/research/js/app-init.js\` | Research browser session bridge and mount point |
+| \`public/research/js/research-shell.js\` | Research header/menu controls |
+| \`public/24641.html\` | Protected research entry point, CSS and script load order |
+
+### 6.5 Research design-system files
+
+| File | Shared impact |
+|---|---|
+| \`public/research/css/design-tokens.css\` | Research colours, typography, spacing, radii, shadows and z-index tokens |
+| \`public/research/css/base.css\` | Research base/focus/reduced-motion rules |
+| \`public/research/css/components.css\` | Shared research controls, cards, tabs, tables and badges |
+| \`public/research/css/components/controls.css\` | Shared controls |
+| \`public/research/css/components/menus.css\` | Shared menus |
+| \`public/research/css/components/data-display.css\` | Shared data display |
+| \`public/research/css/components/feedback.css\` | Shared feedback |
+| \`public/research/css/window-framework.css\` | Shared popup/window framework |
+| \`public/research/css/research-shell.css\` | Research shell and header |
+
+Feature CSS such as \`transit-timeline.css\`, \`panchang-details.css\`, \`lal-kitab-popup.css\`, \`lagna-analysis.css\` and \`detailed-dasha-overview.css\` is still high-risk when activated because it can contain broad selectors and global side effects.
+
+### 6.6 Data and calculation dependencies
+
+Treat all files under \`public/research/data/\` as calculation/reference data, not ordinary static content. Any modification requires:
+
+- schema/shape validation;
+- record-count and key checks;
+- source/version/hash verification where available;
+- a known-good comparison fixture;
+- consumer compatibility checks;
+- browser reconstruction tests for split datasets.
+
+The correction-v4 loader and manifest are especially sensitive. Do not reorder chunks, change the chunk pattern, alter encoding, insert separators, or change the source hash without regenerating and validating the complete dataset.
+
+---
+
+## 7. Authentication and authorization
+
+### 7.1 Current observed contract
+
+The current implementation has two distinct steps:
+
+1. The browser sign-in flow supplies a Firebase ID token.
+2. The Worker verifies the token and, after allowlist approval, issues a Cloudflare-managed \`ja_session\` cookie.
+
+The application then validates the Cloudflare session against D1. The cookie is Secure, HttpOnly and SameSite=Lax. The session lifetime in source is seven days; the allowlist is rechecked after 72 hours. The Google Apps Script allowlist request has an eight-second timeout and a five-minute in-memory authorization cache.
+
+**Important:** This is the current repository implementation, not an instruction to expand Firebase usage. Do not introduce Firebase session persistence, Firebase bearer-token checks across feature APIs, or a second application-session authority. Do not remove the current ID-token exchange without an explicit sign-in migration that is tested end to end.
+
+### 7.2 Authorization requirements
+
+- Protected Worker APIs must call the shared session-validation path.
+- Role checks must be performed server-side; client-side hiding is not authorization.
+- Editor and contributor access must remain distinct.
+- Contributor record access must be ownership- and status-checked.
+- Media-library and media-delete operations must remain editor-protected.
+- Media deletion must check all Blog and Collection references before scheduling deletion.
+- Session validation or allowlist errors must fail closed. A network failure must never be interpreted as authorization.
+- Never cache authenticated API responses in the public shared cache.
+- Never log raw session tokens, Firebase bearer tokens, passwords or secrets.
+
+### 7.3 Authentication regression matrix
+
+Test all of these after any auth/session change:
+
+- no session cookie;
+- valid session;
+- expired session;
+- revoked session;
+- malformed cookie;
+- allowlist denial;
+- allowlist service timeout;
+- allowlist service rate limit;
+- valid Firebase token exchange;
+- invalid/expired Firebase token;
+- unverified email;
+- contributor accessing own pending/draft record;
+- contributor accessing another user's record;
+- contributor accessing published/rejected record;
+- editor accessing permitted records;
+- logout revocation and cookie clearing;
+- protected workspace alias/case/trailing-slash variants.
+
+---
+
+## 8. Research workspace: current integration boundary
+
+### 8.1 Entry-point invariant
+
+\`public/24641.html\` is the protected research entry point. Keep its path stable. The Worker protects both \`/24641.html\` and its \`/24641\` alias.
+
+The current entry point loads the research shell, correction-v4 loader, planetary reconciliation/adapter/reconstruction scripts and \`app-init.js\`. It loads the research shell/design-system CSS bundle.
+
+### 8.2 Important current status: staged code is not an active feature
+
+The Phase 5 audit and current entry-point references show that the research migration is not equivalent to a fully restored legacy research application. The current page establishes a shell, session bridge and mount point. The legacy chart/application bootstrap and several feature dependencies are not yet integrated.
+
+The following modules/styles are present in the repository but must not be assumed to be operational merely because they exist:
+
+- Detailed Dasha Overview;
+- Panchang details;
+- Transit Timeline;
+- Lagna Analysis;
+- Lal Kitab analysis/reverse search;
+- Reference Library/preview;
+- Saved Records;
+- Quill editing and export dependencies.
+
+Before activating any such module, verify its actual globals, DOM nodes, event contracts, script order, CSS scope, API implementation, data dependencies and browser behaviour.
+
+### 8.3 Known activation blockers recorded by the repository audit
+
+The Phase 5 audit records these unresolved integration dependencies:
+
+- main chart/bootstrap/calculation environment is absent from the current destination entry;
+- feature modules depend on chart state, helper functions, DOM structure or chart registries not created by the current shell;
+- Drive/Dropbox Worker APIs are deliberately not configured and return an explicit not-configured response;
+- Saved Records lacks its complete data provider/API;
+- Quill runtime and export libraries are not supplied by the current entry point;
+- some preview modules dynamically load external CDN libraries; version pinning, CSP and format rendering require validation;
+- staged feature CSS contains global selectors/theme remnants and needs isolation before activation.
+
+Do not describe these features as completed or restore them through blind script inclusion.
+
+### 8.4 Correction-v4 dataset
+
+The manifest at \`public/research/data/transit/correction-v4/manifest.json\` describes:
+
+- source dataset: \`Planetary Transit correction v4.json\`;
+- source repository: \`ankit108kumar/jupiter-astro\`;
+- source size: 9,133,017 characters;
+- source Git blob SHA-1 recorded in the manifest;
+- UTF-8 encoding;
+- 20 chunks named \`part-01.txt\` through \`part-20.txt\`;
+- reconstruction by concatenating chunks in numeric order without separators.
+
+The loader uses bounded fetches, up to four concurrent chunk requests, SHA-1 Git-blob verification, JSON validation, in-memory deduplication and IndexedDB persistence.
+
+Never edit one chunk manually. Rebuild the dataset and manifest together, then run \`tests/correction-v4-browser-integrity.js\` and the dedicated GitHub Actions workflow.
+
+---
+
+## 9. Loading, timeout, retry and caching standards
+
+### 9.1 Bounded requests
+
+Every network request that can block a page or workflow must have a bounded timeout and a visible recovery path.
+
+Current examples:
+
+- CMS reads: 10-second default timeout.
+- CMS writes: 30-second default timeout.
+- CMS GET may retry one transient 502/503/504 or eligible network failure.
+- CMS writes are not automatically replayed.
+- Research session refresh: eight-second timeout.
+- Correction-v4 chunk fetch: 20-second timeout.
+- Worker allowlist fetch: eight-second timeout.
+
+Do not introduce unbounded \`fetch()\` calls in a critical startup path.
+
+### 9.2 Retry policy
+
+Retry only operations whose semantics make replay safe.
+
+| Operation | Automatic retry policy |
+|---|---|
+| Public GET | Safe within cache/timeout policy |
+| CMS metadata/detail GET | One bounded retry for eligible transient failures |
+| Session GET | Bounded request; explicit recovery on failure |
+| CMS POST/PUT/DELETE | Do not blindly replay |
+| Image upload | Token/controller-aware retry; verify selected file and record identity |
+| Publish operation | Use durable publication job/reconciliation; do not duplicate blindly |
+| R2 generated-page write | Retry through durable publication queue where applicable |
+
+A timeout does not prove that a write failed. Before retrying a write, reconcile the current server record/state.
+
+### 9.3 Loading state requirements
+
+Every listing/editor/workspace request must resolve into one of:
+
+- success;
+- empty state;
+- visible error with a retry action;
+- authorization-required state;
+- explicit unavailable/not-configured state.
+
+No endless skeleton, spinner or “loading” state is acceptable after a terminal error. A retry must retry the failed operation, not force a full-page reload unless a reload is explicitly required.
+
+### 9.4 Performance changes
+
+When optimising a page, measure the request lifecycle instead of changing cache settings speculatively:
+
+- HTML request and Worker/static path;
+- CSS/JS request waterfall;
+- API request count and response timing;
+- D1 query count and latency;
+- R2 access and generated-page hit rate;
+- image preload/priority/lazy-load behaviour;
+- cache status and invalidation;
+- main-thread work and DOM rendering.
+
+Do not add duplicate preloads, duplicate background declarations, redundant session requests, or parallel initialisation paths.
+
+---
+
+## 10. Regression and release workflow
+
+### 10.1 Before changing code
+
+For every task:
+
+1. Confirm the current branch and base commit.
+2. Read the target file in full, not only the matching snippet.
+3. Search all imports, selectors, references, route callers and dynamic imports.
+4. Identify shared files and blast radius using Section 6.
+5. Identify invariants and tests already covering the behaviour.
+6. Write down what must not change.
+7. Keep the patch limited to the requested scope.
+
+### 10.2 During implementation
+
+- Change one logical concern at a time.
+- Do not replace entire files when a small patch is sufficient.
+- Preserve existing IDs, API contracts, data attributes, storage keys, query semantics and event names unless explicitly changing them.
+- Preserve HTML script execution mode and dependency order.
+- Preserve cache-busting versions when editing static CSS/JS references.
+- When moving/deleting a file, update every reference and add a missing-reference check.
+- When changing generated HTML, review template versioning and old R2 artifacts.
+- When changing a route, test both the intended route and neighbouring routes.
+- When changing shared CSS, test both Blog and Collection and every page importing that shared stylesheet.
+
+### 10.3 Required local checks
+
+Run from repository root:
+
+\`\`\`bash
+node scripts/check-project.mjs
+\`\`\`
+
+This script currently:
+
+- scans JavaScript, MJS and HTML inline scripts under \`public/\`, \`src/\` and \`tests/\`;
+- performs Node syntax checks;
+- checks a large set of architectural source invariants;
+- runs the selected Node regression suites;
+- checks key Worker/static routing rules;
+- checks research startup and correction-loader expectations;
+- checks Blog/Collection loading and retry patterns.
+
+The script is valuable but contains source-text assertions. It can fail because an expected string/file has become obsolete, even when the intended behaviour is correct. Conversely, a string assertion can pass while runtime behaviour is broken. Treat a failure as a required investigation, not an instruction to weaken the check.
+
+The selected Node test suites are:
+
+\`\`\`bash
+node --experimental-default-type=module --test \
+  tests/rich-content.test.mjs \
+  tests/rich-content-table-grid.test.mjs \
+  tests/published-pages.test.mjs \
+  tests/cms-studio-api.test.mjs \
+  tests/published-page-renderer.test.mjs \
+  tests/publication-queue.test.mjs \
+  tests/legacy-blog-migration.test.mjs
+\`\`\`
+
+The dedicated correction-v4 browser workflow installs Playwright/Chromium and runs:
+
+\`\`\`bash
+node tests/correction-v4-browser-integrity.js
+\`\`\`
+
+### 10.4 Current GitHub Actions workflows
+
+| Workflow | Trigger | Purpose |
+|---|---|---|
+| \`.github/workflows/project-source-checks.yml\` | Push to main/fix/cleanup branches, pull request to main, manual dispatch | Node 22 source/syntax/invariant checks |
+| \`.github/workflows/correction-v4-integrity.yml\` | Correction-v4 data/loader/test changes, manual dispatch | Browser reconstruction and integrity/fault tests |
+
+The repository currently contains no checked-in Cloudflare deployment workflow. Do not assume the source-check workflow deploys the Worker. Deployment may be managed separately through Cloudflare's Git integration or dashboard; verify the configured deployment mechanism and deployed commit independently.
+
+### 10.5 Mandatory pre-deployment gate
+
+A change is not ready for production unless all applicable checks pass:
+
+- [ ] Scope and shared dependencies reviewed.
+- [ ] No unrelated file modifications.
+- [ ] JavaScript and inline scripts parse.
+- [ ] \`scripts/check-project.mjs\` passes.
+- [ ] Relevant Node tests pass.
+- [ ] Browser tests pass for affected user journeys.
+- [ ] Static asset references resolve.
+- [ ] Worker routing and authorization are verified.
+- [ ] D1/R2 effects and cache invalidation are verified.
+- [ ] Both Blog and Collection are checked for shared CMS/rendering changes.
+- [ ] Research workspace is checked for research/shared-shell changes.
+- [ ] GitHub Actions are green on the exact candidate commit.
+- [ ] Deployment target and rollback candidate are known.
+
+### 10.6 Post-deployment smoke tests
+
+After deployment, verify the live domain and exact deployed commit:
+
+**Public pages**
+- \`/\`
+- \`/blogs.html\`
+- \`/collections.html\`
+- one published Blog URL
+- one published Collection URL
+- legal/contact pages as affected
+
+**Critical assets**
+- \`/welcome-background.webp\`
+- one \`/images/*.webp\` asset
+- a shared CSS file
+- a shared JS file
+- one research data JSON file
+- one R2-backed \`/media/blogs/*\` image
+
+**APIs**
+- \`/api/health\`
+- \`/api/blogs\`
+- \`/api/collections\`
+- \`/api/session\` (authenticated and unauthenticated)
+- affected CMS API endpoints
+- affected admin endpoints
+
+**Authenticated workflows**
+- login and redirect;
+- Blog Studio queue and detail;
+- Collection Studio lazy-load, queue and detail;
+- save/recovery;
+- image upload and replacement;
+- publish/update/unpublish;
+- logout and protected-route denial.
+
+**Research**
+- \`/24641.html\` remains protected;
+- session bridge reaches a bounded ready/error state;
+- correction-v4 manifest/chunks load and verify;
+- no unrelated research modules are accidentally activated.
+
+---
+
+## 11. Specific lessons from the 10 December 2026 regressions
+
+The 10 December history exposed several preventable failure modes.
+
+### 11.1 Static asset routing changed repeatedly
+
+The welcome background and public raster assets were affected by changes to the Worker-first/static bypass rules. The intended boundary is now explicit:
+
+- static welcome/background and approved static image paths bypass Worker execution;
+- R2-backed \`/media/blogs/*\` remains Worker-first.
+
+**Prevention:** keep a route matrix test and require both positive and negative assertions. A test must verify that static files bypass the Worker and R2 media does not.
+
+### 11.2 The source checker referenced a removed file
+
+A cleanup removed an obsolete Studio stylesheet, but \`scripts/check-project.mjs\` still attempted to read it. CI failed with an \`ENOENT\` error.
+
+**Prevention:** when deleting a file, search the entire repository for references and update tests in the same patch. Add a generic missing-local-asset/reference check rather than hard-coding obsolete assumptions.
+
+### 11.3 The routing invariant became stale
+
+After the intended routing design changed, the source checker still rejected the new static exclusions. This produced a false failure even though the architecture was being corrected.
+
+**Prevention:** test observable routing behaviour and keep the test's expected architecture in sync with the documented contract. Never remove a meaningful assertion simply to get a green build.
+
+### 11.4 Multiple concerns were being changed in a short sequence
+
+Routing, image loading, page layout and cleanup changes landed close together. This made it harder to isolate the source of a regression.
+
+**Prevention:** separate changes into small commits, each with one purpose and its own verification. Avoid combining routing, CSS consolidation, CMS API changes and research modifications in one release.
+
+### 11.5 A passing source check is not a production proof
+
+The current source checker is a useful guardrail, but it does not exercise every Worker route, browser page, Cloudflare cache state, D1 binding or R2 object.
+
+**Prevention:** add behavioural tests incrementally and keep production smoke testing mandatory.
+
+---
+
+## 12. Required test matrix by change type
+
+| Change category | Minimum affected tests |
+|---|---|
+| \`wrangler.jsonc\` / route change | Static bypass + Worker route matrix; R2 media; protected routes; health/API checks |
+| \`src/worker.js\` | Session/auth, Blog API, media, SEO, public page routes, admin, scheduled work |
+| \`src/collections.js\` | Collection metadata queue, detail permissions, save, publish, generated page, cache invalidation |
+| \`src/published-pages.js\` | Blog + Collection generated HTML, ETag, cache hit/miss, invalidation, publication retry |
+| \`src/published-page-renderer.js\` | Blog and Collection rendered HTML, content sanitization, image, SEO, related section, shared header/footer |
+| Rich-content files | Both editors, save/reopen round trip, formatting, tables, merged cells, sanitizer/security tests |
+| CMS shared CSS | Blog Studio + Collection Studio, toolbar, dialogs, popovers, editor, mobile/responsive |
+| Blog/Collection controller | Queue/detail, role/ownership, upload cancellation, stale response, recovery, save and publish |
+| Authentication/session | All cases in Section 7.3; protected route; CMS authorization |
+| Shared public CSS | Homepage, listings, article/collection template, legal pages and mobile |
+| Research shell/entry | \`24641.html\`, session bridge, script order, protected access, shared shell styles |
+| Research calculation/data | Reference fixtures, data schema/hash, affected consumers, browser calculation test |
+| Correction-v4 dataset/loader | Dedicated Playwright integrity workflow, corruption/missing-chunk/timeout/cache tests |
+| SEO/publication | Sitemap, canonical URLs, generated HTML freshness, publish/unpublish/delete and cache purge |
+
+---
+
+## 13. Incident response and rollback
+
+When a regression appears:
+
+1. **Stop unrelated edits.** Do not stack additional optimisations on an unstable release.
+2. **Capture the failure.** Record URL, time, browser/device, expected behaviour, actual behaviour, console/network error and response headers.
+3. **Identify the deployed commit.** Do not assume \`main\` equals production.
+4. **Compare with the last known-good commit/deployment.**
+5. **Classify the layer:** browser/UI, static Assets, Worker routing, auth/session, D1, R2, cache, generated HTML, external provider or calculation data.
+6. **Reproduce the smallest failing path.**
+7. **Fix the cause, not the symptom.** Do not disable caching globally, bypass authorization, add duplicate scripts, or restore obsolete code as a shortcut.
+8. **Add a regression test** that would have caught the incident.
+9. **Deploy the smallest corrective patch.**
+10. **Run the post-deployment smoke tests** and verify the deployed commit.
+
+### Rollback cautions
+
+- A code rollback does not necessarily roll back D1 schema changes or data writes.
+- A Worker rollback does not necessarily restore an older R2 generated page or media object.
+- A stale generated HTML artifact may need regeneration/invalidation after a template rollback.
+- Never delete R2 media or D1 records as a rollback shortcut.
+- Never roll back authentication/schema/data changes without understanding compatibility with the currently deployed code.
+- Keep the last known-good Worker deployment/version and commit reference available.
+
+---
+
+## 14. Documentation and change-control requirements
+
+Every non-trivial pull request/commit description should state:
+
+- **Purpose:** what user-visible or technical problem is being solved.
+- **Files changed:** exact paths.
+- **Shared impact:** which other pages/modules consume those files.
+- **Invariants preserved:** authentication, routing, data, UI, theme and entry-point constraints.
+- **Tests run:** exact commands/workflows and results.
+- **Runtime verification:** routes/pages tested and environment.
+- **Cache/data effects:** invalidation, migration, generated-page refresh or R2/D1 effects.
+- **Rollback:** safe rollback path and any irreversible data/schema implications.
+
+Update this document when any of the following changes:
+
+- Worker route ownership or static bypass list;
+- D1/R2 binding or storage-key layout;
+- session/authentication contract;
+- CMS queue/detail/save/publish model;
+- shared renderer or generated-page metadata/versioning;
+- shared CSS/JS ownership;
+- research entry point or script dependency order;
+- correction dataset format/loader;
+- CI/deployment workflow.
+
+Do not update the architecture documentation merely to rationalize an accidental implementation change. First decide whether the architecture itself should change.
+
+---
+
+## 15. Current audit status and open verification work
+
+This document is based on repository source inspection at commit \`0ce8dc4b0da8b96417aad83b8b96c199caf032f1\`. The following items require ongoing verification; they are not represented as completed by this README:
+
+- [ ] Add behavioural Worker route tests for static bypass versus R2-backed media.
+- [ ] Add a generic check for missing local CSS/JS/image references and stale cache-busting references.
+- [ ] Add Worker integration tests for session, role/ownership, public APIs and route ordering.
+- [ ] Add end-to-end browser smoke tests for public pages, Blog Studio and Collection Studio.
+- [ ] Add explicit upload race/stale-response and save-retry tests for both editors.
+- [ ] Add D1/R2 publication lifecycle tests that exercise generated page freshness and invalidation together.
+- [ ] Add production performance baselines and alert thresholds for TTFB, LCP, API latency and cache hit/miss.
+- [ ] Verify Cloudflare deployment automation, environment bindings, and rollback procedure outside this repository.
+- [ ] Reconcile the research Phase 5 integration audit with any subsequent work before activating additional modules.
+- [ ] Keep the correction-v4 integrity workflow green whenever its data or loader changes.
+
+### Current source-level facts, not production guarantees
+
+- The latest inspected GitHub Actions source-check run for the audited baseline completed successfully.
+- The source checker covers syntax and selected source invariants plus selected Node test suites.
+- The correction-v4 workflow is separate and runs on relevant dataset/loader/test changes or manual dispatch.
+- No deployment workflow is present in the inspected repository tree.
+- A green CI result does not establish that Cloudflare production is serving that exact commit.
+- The research entry point currently has a shell/session integration boundary; do not assume all staged research modules are active.
+
+---
+
+## 16. Final rule
+
+**Stability takes priority over the speed of making a change.**
+
+A change is complete only when:
+
+1. the requested behaviour works;
+2. existing dependent behaviour still works;
+3. shared files and routes have been regression-tested;
+4. data, authorization and cache behaviour remain correct;
+5. CI passes on the exact candidate commit; and
+6. production behaviour is verified after deployment.
+
+When uncertain, preserve the working implementation, stop, inspect dependencies and test the smallest possible change.
