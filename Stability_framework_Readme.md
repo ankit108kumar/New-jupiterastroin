@@ -1141,19 +1141,19 @@ However, the successful scheduled retry did not invalidate the corresponding pub
 
 ### 20.2 Narrow correction
 
-After the conditional D1 publication update succeeds, and after the retry job is removed and the success audit entry is written, `processPublicationRetries()` now calls:
+Immediately after the conditional D1 publication update reports a successful row change, `processPublicationRetries()` calls:
 
 - `invalidatePublicListingCache(env, "blogs")` for a Blog retry;
 - `invalidatePublicListingCache(env, "collections")` for a Collection retry.
 
-The invalidation is deliberately not performed for a failed render/store, a stale version, a deleted/draft/rejected record, or a retry whose conditional D1 finalization changed zero rows. The existing cache TTL and cache implementation are unchanged.
+This deliberately precedes retry-job cleanup and audit insertion. A cleanup or audit failure after D1 has committed must not leave a listing cached in its earlier pending state. The invalidation is not performed for a failed render/store, a stale version, a deleted/draft/rejected record, or a retry whose conditional D1 finalization changed zero rows. The existing cache TTL and cache implementation are unchanged.
 
 ### 20.3 Regression coverage
 
 - `processPublicationRetries()` is exported for direct deterministic testing; the scheduled Worker continues to call the same implementation.
 - `tests/publication-retry-worker.test.mjs` exercises successful and failed Blog/Collection retry paths with D1/R2 test doubles and a controlled Cloudflare cache surface.
-- Retry tests verify exact D1 `updated_at` metadata, conditional D1 publication, success audit, matching listing invalidation, no invalidation on R2 failure, and no publication/cache invalidation when the D1 version changes during retry.
-- Actual exported Worker `fetch()` tests cover Blog and Collection cold-cache rendering from D1, shared-template URL resolution, R2 backfill, best-effort Blog backfill failure, stale R2 rejection, and public Blog ETag revalidation.
+- Retry tests verify exact D1 `updated_at` metadata, conditional D1 publication, success audit, cache invalidation immediately after D1 finalization and before cleanup/audit, no invalidation on R2 failure, a D1 version change after R2 storage, and a conditional finalization that affects zero rows.
+- Actual exported Worker `fetch()` tests cover Blog and Collection cold-cache rendering from D1, shared-template URL resolution, R2 backfill, best-effort Blog backfill failure, stale R2 rejection for both content types, and public Blog ETag revalidation.
 - `scripts/check-project.mjs` runs the new test and enforces the retry invalidation call in the source.
 - The existing publication queue, renderer, generated-page freshness and CMS Worker route suites remain in the project regression command.
 
