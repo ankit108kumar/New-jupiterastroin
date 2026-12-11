@@ -927,3 +927,99 @@ A change is complete only when:
 6. production behaviour is verified after deployment.
 
 When uncertain, preserve the working implementation, stop, inspect dependencies and test the smallest possible change.
+
+---
+
+## 17. Incident record — published Blog cold-cache fallback URL regression (11 December 2026)
+
+### 17.1 User-visible failure
+
+A published Blog URL could return HTTP 503 with:
+
+```text
+Article page is temporarily unavailable while its published version is being rebuilt.
+```
+
+The message was emitted by the outer `cmsPublishedPage()` route catch after the cold-cache fallback threw an exception. It was not evidence that the article itself was missing or unpublished.
+
+### 17.2 Root cause
+
+The Blog route in `src/worker.js` calls:
+
+```js
+async function renderBlogPage(a,env,url){
+  const rendered=await renderPublishedPage("blogs",a,env,url);
+  return rendered.html;
+}
+```
+
+The shared renderer in `src/published-page-renderer.js` requires the request URL. It uses that URL to construct an absolute request for the shared `/collection-entry.html` template:
+
+```js
+const templateUrl = new URL("/collection-entry.html", requestUrl);
+```
+
+In `cmsPublishedPage(request,env,url)`, the cold-cache fallback originally called `renderBlogPage(a,env)` without forwarding the route's `url`. Consequently, `requestUrl` was undefined and URL construction threw. The catch around the R2 read did not protect this subsequent render call, so the exception escaped to the route-level catch and became the generic 503 response.
+
+The affected path is specifically the fallback after the generated R2 page is absent, stale, or cannot be read:
+
+1. Read the published Blog record from D1.
+2. Attempt to read the matching generated R2 page for the D1 `updated_at` version.
+3. If no acceptable R2 page is returned, render the current D1 record.
+4. Store/backfill the generated HTML in R2 (best effort).
+5. Return the rendered HTML.
+
+A valid R2 hit does not execute the defective renderer call. This explains why the failure could be intermittent and dependent on cache/R2 state.
+
+### 17.3 Regression introduction and correction
+
+The missing URL argument entered `main` in commit `28990c493386e3d240e71c48924717ab81a11a93` (`Repair version-checked blog page fallback`, 11 December 2026). That change introduced the fallback render call but omitted its third argument.
+
+The correction was committed in `90652e82d8395cd3e3f96aeba459d49f46854484` (`Fix published blog cold-cache rendering URL`), changing the call to:
+
+```js
+const html=await renderBlogPage(a,env,url);
+```
+
+The correction is a one-line, narrowly scoped change. It preserves D1 authority, R2-first generated-page reads, version matching, best-effort R2 backfill, response headers and cache behaviour. No authentication, CMS permission, Collection, or research-workspace logic was changed.
+
+**Deployment status must be verified independently.** A Git commit is not proof that Cloudflare production is serving that commit. Confirm the deployed Worker version/commit and test the live route before closing the incident.
+
+### 17.4 Mandatory regression coverage
+
+Add and retain a behavioural test for the actual Worker route, not only a source-text assertion. The test must arrange a published D1 Blog row and force the generated R2 read to miss or reject, then verify:
+
+- [ ] The fallback calls the Blog renderer with the original absolute request URL.
+- [ ] The shared renderer successfully constructs and fetches `/collection-entry.html` through `env.ASSETS`.
+- [ ] The route returns the rendered article with HTTP 200, rather than the generic 503.
+- [ ] The rendered article reflects the current D1 record, not stale R2 HTML.
+- [ ] A successful R2 backfill stores the generated HTML with the matching D1 `updated_at` metadata.
+- [ ] If R2 backfill fails, the already-rendered article is still returned successfully; backfill is best-effort on this request.
+- [ ] A valid version-matched R2 hit continues to bypass rendering.
+- [ ] A stale-version R2 object is not served as current content and triggers the D1 fallback.
+- [ ] A D1 record that is absent, unpublished, or draft is not exposed by this route.
+- [ ] The Collection published-page path remains unaffected and its own cold-cache behaviour is covered.
+
+The test should assert the observable HTTP response and the template request URL. A source assertion that merely searches for the text `renderBlogPage(a,env,url)` is insufficient: it can catch this exact omission but cannot prove that the Worker fallback, Assets binding, D1 record and R2 behaviour work together.
+
+### 17.5 Prevention rules for all renderer call sites
+
+Whenever calling `renderPublishedPage()` or a wrapper such as `renderBlogPage()`:
+
+1. Pass the actual request URL when rendering a public request. Do not omit it or substitute an unrelated URL.
+2. For background publication/retry work that has no incoming request, pass an explicitly constructed canonical site URL, as the scheduled publication path currently does.
+3. Search every call site after changing a renderer signature. Check both immediate publish/update paths and cold-cache/background retry paths.
+4. Test both the R2-hit path and the R2-miss/stale fallback path. Warm-cache testing alone cannot validate a cold-cache renderer.
+5. Treat R2 read failure, stale metadata and missing objects as distinct test cases.
+6. Keep the R2 backfill failure isolated from the successful HTML response when the D1 render itself has succeeded.
+7. Do not weaken version checks or serve stale generated HTML to hide a rendering exception.
+8. Require a post-deployment cold-cache smoke test for at least one published Blog URL.
+
+**Incident closure checklist**
+
+- [ ] Corrected commit is present on the production branch.
+- [ ] Worker source/invariant checks pass on that exact commit.
+- [ ] Behavioural cold-cache tests above pass.
+- [ ] Cloudflare deployment is confirmed to contain the corrected commit.
+- [ ] A live published Blog URL is tested with a cold/missing generated R2 artifact, and returns the current article.
+- [ ] A subsequent request confirms the generated R2 artifact can be read at the current D1 version.
