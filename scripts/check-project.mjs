@@ -373,6 +373,10 @@ if (!sharedPublishedTemplateSource.includes('<link rel="stylesheet" href="/heade
     !sharedHeaderCssSource.includes("backdrop-filter:blur(18px) saturate(135%)")) {
   errors.push("shared published-page template and public/header.css must use the canonical translucent sticky header");
 }
+if (!workerSource.includes("export async function processPublicationRetries") ||
+    !workerSource.includes('invalidatePublicListingCache(env,isBlog?"blogs":"collections")')) {
+  errors.push("scheduled publication retry must invalidate the matching public Blog/Collection listing only after successful version-fenced publication");
+}
 if (!publishedRendererSource.includes("export async function renderPublishedPage") ||
     !workerSource.includes('renderPublishedPage("blogs",a,env,url)') ||
     !collectionSource.includes('renderPublishedPage("collections",entry,env,url)')) {
@@ -503,7 +507,7 @@ if (!Object.prototype.hasOwnProperty.call(wranglerConfig, "previews")) {
   errors.push("wrangler.jsonc: Cloudflare preview configuration is missing");
 }
 
-const richContentTests = spawnSync(process.execPath, ["--experimental-default-type=module", "--test", "tests/rich-content.test.mjs", "tests/rich-content-table-grid.test.mjs", "tests/published-pages.test.mjs", "tests/cms-studio-api.test.mjs", "tests/cms-worker-routes.test.mjs", "tests/cms-studio-publication.test.mjs", "tests/published-page-renderer.test.mjs", "tests/publication-queue.test.mjs", "tests/legacy-blog-migration.test.mjs"], { encoding: "utf8" });
+const richContentTests = spawnSync(process.execPath, ["--experimental-default-type=module", "--test", "tests/rich-content.test.mjs", "tests/rich-content-table-grid.test.mjs", "tests/published-pages.test.mjs", "tests/cms-studio-api.test.mjs", "tests/cms-worker-routes.test.mjs", "tests/cms-studio-publication.test.mjs", "tests/published-page-renderer.test.mjs", "tests/publication-queue.test.mjs", "tests/publication-retry-worker.test.mjs", "tests/legacy-blog-migration.test.mjs"], { encoding: "utf8" });
 if (richContentTests.status !== 0) errors.push("rich-content regression tests: " + (richContentTests.stderr || richContentTests.stdout).trim());
 
 
