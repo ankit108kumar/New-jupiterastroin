@@ -180,3 +180,22 @@ for(const type of ["blog","collection"]){
     }
   });
 }
+
+test("public Blog HTML supports version-matched ETag revalidation",async()=>{
+  const record={id:63,slug:"etag-page",title:"ETag Article",excerpt:"Excerpt",category:"Research",author:"Editor",body:"<p>ETag body</p>",status:"published",is_draft:0,created_at:"2026-12-11T10:00:00.000Z",updated_at:"2026-12-11T15:00:00.000Z",published_at:"2026-12-11T15:00:00.000Z"};
+  const objects=new Map(),bucket={async get(key){return objects.get(key)||null;},async put(key,body,options){objects.set(key,{body,customMetadata:options.customMetadata,httpMetadata:options.httpMetadata});},async delete(key){objects.delete(key);}};
+  const previous=globalThis.caches;
+  Object.defineProperty(globalThis,"caches",{configurable:true,value:{default:{async match(){return null;},async put(){},async delete(){return true;}}}});
+  try{
+    const env={VISITOR_DB:publicPageDb("blog",record),BLOG_MEDIA:bucket,ASSETS:{async fetch(){return new Response(template,{headers:{"Content-Type":"text/html; charset=utf-8"}});}}};
+    const first=await worker.fetch(new Request("https://jupiterastro.in/blogs/etag-page.html"),env,{waitUntil(){}});
+    assert.equal(first.status,200);
+    const etag=first.headers.get("ETag");
+    assert.ok(etag);
+    const second=await worker.fetch(new Request("https://jupiterastro.in/blogs/etag-page.html",{headers:{"If-None-Match":etag}}),env,{waitUntil(){}});
+    assert.equal(second.status,304);
+  }finally{
+    if(previous===undefined)delete globalThis.caches;
+    else Object.defineProperty(globalThis,"caches",{configurable:true,value:previous});
+  }
+});
