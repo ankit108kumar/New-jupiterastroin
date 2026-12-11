@@ -251,7 +251,7 @@ if (studioSource.includes("applyEditorFontSize()") ||
     !studioHtmlSource.includes('href="/cms-studio-layout.css?v=3"') ||
     !studioHtmlSource.includes('href="/cms-studio-rich-content.css?v=5"') ||
     !studioHtmlSource.includes('href="/cms-studio-toolbar.css?v=6"') ||
-    !studioControllerSource.includes('import("./collections-studio.js?v=19")') ||
+    !studioControllerSource.includes('import("./collections-studio.js?v=20")') ||
     !collectionsStudioSource.includes('rich-content-actions.js?v=16') ||
     !collectionsStudioSource.includes("function invalidateCollectionImageUpload()") ||
     !collectionsStudioSource.includes('cms-studio-api.js?v=2') ||
@@ -536,7 +536,7 @@ if (researchShellSource.includes('fetch("/api/session"') ||
   errors.push("Research startup must avoid duplicate browser session requests and persist integrity-verified correction data with bounded waits");
 }
 if (blogStudioHtmlSource.includes('src="/collections-studio.js') ||
-    !blogStudioControllerSource.includes('import("./collections-studio.js?v=19")')) {
+    !blogStudioControllerSource.includes('import("./collections-studio.js?v=20")')) {
   errors.push("Collection Studio controller must load only when its tab is first opened");
 }
 if (!collectionsPageSource.includes("Loading collections…") ||

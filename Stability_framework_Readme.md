@@ -1190,3 +1190,45 @@ node --experimental-default-type=module --test tests/publication-retry-worker.te
 ```
 
 After CI, verify the exact deployed Worker version and exercise at least one Blog and one Collection publication retry plus their public listing and page URLs in production.
+
+
+---
+
+## 21. CMS editorial queue drawer (12 December 2026)
+
+### 21.1 Scope and interaction contract
+
+The Blog and Collection editorial queues are on-demand right-side drawers; the editor uses the full available workspace width while a queue is closed.
+
+- Both editor headers expose a compact Editorial Queue button with the current item count and a `Q` keyboard hint.
+- The matching queue opens from its button or the `Q` key.
+- The drawer closes only from its explicit close control or `Escape`.
+- **Outside mouse clicks, taps and other workspace interactions do not dismiss the drawer.** There is no backdrop click handler or document-level pointer dismissal.
+- The `Q` shortcut is ignored while focus is in an input, textarea, select, contenteditable surface or textbox, and when modifier keys are held.
+- Selecting an existing queue action closes the drawer before the existing permission-checked detail-loading flow continues.
+- Search filters already-loaded metadata in the browser; status filtering introduces no additional API calls.
+
+### 21.2 Architecture and preserved behaviour
+
+- Shared drawer, keyboard and filtering behaviour: `public/cms-studio-queue-drawer.js`.
+- Existing Blog queue data and detail flow remain in `public/blog-studio.js`.
+- Existing Collection queue data and detail flow remain in `public/collections-studio.js`.
+- Shared presentation: `public/cms-studio-shared.css`.
+- Existing queue DOM nodes are reused; no duplicate queue, API, D1 query, schema provisioning or full-record prefetch is added.
+- The existing Collection queue node is portaled to `document.body` so its fixed drawer is not constrained by the Studio panel backdrop-filter; the active workspace still gates its keyboard shortcut. It is closed when switching between Blog Articles and Collections.
+- Existing Refresh, Review/Edit, ownership checks, revision access and editor permissions are unchanged.
+
+### 21.3 Verification and manual acceptance
+
+Run `node scripts/check-project.mjs` and existing CMS Studio/API regression tests. Inspect both Studio modes in a browser at desktop and mobile widths.
+
+- [ ] Queue is closed on initial load and the editor occupies the full workspace width.
+- [ ] Clicking/tapping the Editorial Queue button opens the correct queue.
+- [ ] Clicking/tapping outside or inside the drawer (except its explicit close control or a record action) does not dismiss it.
+- [ ] `Q` opens/closes the active queue when focus is not in an editable control.
+- [ ] `Escape` closes the open queue.
+- [ ] Search matches title and visible metadata without an API request per keystroke.
+- [ ] Status filter isolates Published, Pending, Draft and Rejected.
+- [ ] Refresh and Review/Edit still work for Blog and Collection records.
+- [ ] Switching between Blog Articles and Collections does not leave the wrong queue visible.
+- [ ] No change to `ja_session`, D1/R2 publication, CMS authorization, retry/cache policy or research workspace.
