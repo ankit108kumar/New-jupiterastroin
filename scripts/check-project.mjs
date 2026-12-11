@@ -265,10 +265,12 @@ const loadArticleSource = studioSource.slice(loadArticleStart, loadArticleEnd < 
 if (loadArticleStart < 0 || !loadArticleSource.includes('invalidateBlogImageUpload();$("blogImageFile").value="";')) {
   errors.push("public/blog-studio.html: loading an article must clear any pending image from the previous article");
 }
+const blogDetailRouteDeclaration = blogApiSource.indexOf("const mt=p.match(/^\\/api\\/cms\\/blogs\\/(\\d+)$/)");
+const blogDetailGetHandler = blogApiSource.indexOf('if(mt&&m==="GET")');
 if (!workerSource.includes('const columns="id,slug,title,excerpt,category,author,status,is_draft,pinned,created_by_email,created_at,updated_at,published_at,featured_image_url,thumbnail_image_url,featured_image_position,thumbnail_image_position,image_alt,image_prompt,seo_title,seo_description,seo_keywords"') ||
-    !workerSource.includes('if(mt&&m==="GET")') ||
+    blogDetailRouteDeclaration < 0 || blogDetailGetHandler < 0 || blogDetailRouteDeclaration > blogDetailGetHandler ||
     !workerSource.includes('body:sanitizeJaRichBody(article.body)')) {
-  errors.push("Blog Studio must load queue metadata separately from permission-checked full article details");
+  errors.push("Blog Studio must declare the individual article route before its GET/PUT/DELETE handlers and load permission-checked full article details");
 }
 if (workerSource.includes("const readerControlsMarkup") || collectionSource.includes("function renderCollectionEntryMarkup") || collectionSource.includes("function renderCollectionBody")) {
   errors.push("obsolete duplicate published-page rendering helpers must remain removed");
