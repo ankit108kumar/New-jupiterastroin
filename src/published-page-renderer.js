@@ -175,7 +175,7 @@ export async function renderPublishedPage(type, record, env, requestUrl) {
   html = html.replace("</head>",social+"</head>");
   // The record is fully server-rendered; remove the old Collection-only client renderer.
   html = html.replace(/<script type="module">[\s\S]*?<\/script>/i,"");
-  const contextMenuScript = '<script>(function(){document.addEventListener("contextmenu",function(event){event.preventDefault();},true);})();</script>';
+  const contextMenuScript = '<script>(function(){document.addEventListener("contextmenu",function(event){event.preventDefault();},true);var track=document.querySelector(".related-content-track");if(track){track.addEventListener("wheel",function(event){if(event.ctrlKey||event.shiftKey||Math.abs(event.deltaX)>Math.abs(event.deltaY))return;if(track.scrollWidth<=track.clientWidth+1||!event.deltaY)return;event.preventDefault();var delta=event.deltaY;if(event.deltaMode===1)delta*=16;else if(event.deltaMode===2)delta*=track.clientWidth;track.scrollLeft+=delta;},{passive:false});}})();</script>';
   html = html.includes("</body>") ? html.replace(/<\/body>/i,contextMenuScript+"</body>") : html+contextMenuScript;
   return {html,headers:asset.headers};
 }
