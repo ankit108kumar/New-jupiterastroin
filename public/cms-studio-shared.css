@@ -68,3 +68,19 @@
 .cms-queue-drawer .item[hidden]{display:none!important}
 @media(max-width:600px){.cms-queue-drawer{top:8px;right:8px;bottom:8px;width:calc(100vw - 16px);max-height:calc(100dvh - 16px);border-radius:15px}.cms-queue-filters{grid-template-columns:minmax(0,1fr)}.cms-editor-head-actions{gap:6px}.cms-queue-trigger{padding:7px 9px;font-size:11px}}
 @media(prefers-reduced-motion:no-preference){.cms-queue-drawer{animation:cmsQueueEnter .18s ease-out}@keyframes cmsQueueEnter{from{opacity:.75;transform:translateX(12px)}to{opacity:1;transform:translateX(0)}}}
+
+/* Follow-up layout corrections: viewport-safe queue and compact article identity fields. */
+.cms-queue-drawer{
+ position:fixed!important;
+ top:var(--cms-queue-top,80px);
+ right:clamp(8px,1vw,16px);
+ left:auto;
+ bottom:auto!important;
+ width:min(460px,calc(100vw - 16px));
+ height:min(75dvh,calc(100dvh - var(--cms-queue-top,80px) - 8px));
+ max-height:min(75dvh,calc(100dvh - var(--cms-queue-top,80px) - 8px));
+ box-sizing:border-box;
+}
+.cms-title-slug-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.cms-title-slug-grid>.field{min-width:0}
+@media(max-width:600px){.cms-title-slug-grid{grid-template-columns:minmax(0,1fr)}}
