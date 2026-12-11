@@ -135,8 +135,8 @@ const publishedRendererSource = fs.readFileSync(path.join(srcDir, "published-pag
 const publishedRelatedCssSource = fs.readFileSync(path.join(publicDir, "blogs/article.css"), "utf8");
 const publishedTemplateSource = fs.readFileSync(path.join(srcDir, "published-pages.js"), "utf8");
 const collectionEntryTemplateSource = fs.readFileSync(path.join(publicDir, "collection-entry.html"), "utf8");
-const generatedTemplateVersion = publishedTemplateSource.match(/GENERATED_PAGE_TEMPLATE_VERSION = "(\\d+)"/);
-const collectionEntryCssVersion = collectionEntryTemplateSource.match(/blogs\\/article\\.css\\?v=(\\d+)/);
+const generatedTemplateVersion = publishedTemplateSource.match(/GENERATED_PAGE_TEMPLATE_VERSION = "([0-9]+)"/);
+const collectionEntryCssVersion = collectionEntryTemplateSource.match(/blogs\/article\.css\?v=([0-9]+)/);
 if (!publishedRendererSource.includes("async function loadRelatedRecords") ||
     !publishedRendererSource.includes("LIMIT 5") ||
     !publishedRendererSource.includes("renderRelatedSection(type,relatedRecords)") ||
