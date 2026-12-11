@@ -12,7 +12,7 @@ const collectionQueue=$("collectionSubmissions");
 const collectionWorkspaceLayout=$("collectionsWorkspace")?.querySelector(".cms-workspace-layout");
 // Keep the submissions queue inside the Collections workspace and hidden until that tab is opened.
 if(collectionQueue&&collectionWorkspaceLayout)collectionWorkspaceLayout.append(collectionQueue);
-const collectionQueueDrawer=installCmsQueueDrawer({drawerId:"collectionSubmissions",triggerId:"collectionQueueOpen",closeId:"collectionQueueClose",listId:"collectionList",searchId:"collectionQueueSearch",statusId:"collectionQueueStatus",countId:"collectionQueueCount"});
+const collectionQueueDrawer=installCmsQueueDrawer({drawerId:"collectionSubmissions",rootId:"collectionsWorkspace",triggerId:"collectionQueueOpen",closeId:"collectionQueueClose",listId:"collectionList",searchId:"collectionQueueSearch",statusId:"collectionQueueStatus",countId:"collectionQueueCount"});
 function setCollectionQueueVisible(visible){if(!visible)collectionQueueDrawer.close();}
 
 let role="contributor",entries=[],editingId=null,expectedUpdatedAt=null,saveDraftRequested=false,currentEmail="",featuredImageUrl="",thumbnailImageUrl="",collectionUploadPromise=null,collectionUploadToken=0,collectionUploadController=null,featuredPosition={x:50,y:50,zoom:1},activeMode="blog";
