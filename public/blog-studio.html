@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="/cms-studio-rich-content.css?v=5">
 <link rel="stylesheet" href="/cms-studio-toolbar.css?v=6">
 <link rel="stylesheet" href="/header.css?v=3">
-<link rel="stylesheet" href="/footer.css?v=1"><link rel="stylesheet" href="/cms-studio-shared.css?v=3"></head>
+<link rel="stylesheet" href="/footer.css?v=1"><link rel="stylesheet" href="/cms-studio-shared.css?v=4"></head>
 <body>
 <header class="ja-site-header"><a class="ja-brand" href="/" aria-label="Jupiter Astro home"><img class="ja-brand-mark" src="/favicon.svg" alt=""><span class="ja-brand-name">Jupiter Astro</span></a><nav class="ja-header-nav"><a href="/blogs.html">View public blogs</a><a href="/collections.html">View collections</a><a href="/">Home</a><button id="signout" class="hidden">Sign out</button></nav></header>
 <main class="wrap"><section class="panel"><div class="workspace-top"><h3 class="workspace-heading">Editorial Workspace</h3><div id="authorPill" class="author-pill hidden" aria-live="polite"><span class="author-pill-label">Approved Editor</span><span id="authorEmail" class="author-pill-email"></span></div></div><p id="welcome" class="workspace-status" aria-live="polite">Checking your sign-in status…</p>
@@ -109,6 +109,6 @@
     <a href="/contact">Contact</a>
   </nav>
 </footer>
-<script type="module" src="/blog-studio.js?v=2"></script>
+<script type="module" src="/blog-studio.js?v=3"></script>
 <div id="collectionCropModal" class="collection-crop-modal hidden" role="dialog" aria-modal="true" aria-labelledby="collectionCropTitle"><div class="collection-crop-dialog"><div class="collection-crop-head"><div><h2 id="collectionCropTitle">Position collection image</h2><p>Drag to reposition · Zoom to adjust · The frame matches the published collection banner</p></div><button type="button" class="btn secondary" id="collectionCropClose">Cancel</button></div><div class="collection-crop-workspace"><div class="collection-crop-stage" id="collectionCropStage"><canvas id="collectionCropCanvas" width="1230" height="300" aria-label="Draggable collection image crop"></canvas><div class="collection-crop-frame" aria-hidden="true"></div></div><div class="collection-crop-controls"><label for="collectionCropZoom">Zoom</label><input id="collectionCropZoom" type="range" min="1" max="3" step=".01" value="1"><button type="button" class="btn secondary" id="collectionCropReset">Reset position</button></div><p class="collection-crop-help" id="collectionCropHelp">Drag to position the image. The original image remains unchanged.</p></div><div class="collection-crop-foot"><button type="button" class="btn secondary" id="collectionCropCancel">Cancel</button><button type="button" class="btn" id="collectionCropApply">Apply position</button></div></div></div>
 </body></html>
