@@ -681,7 +681,7 @@ async function cmsPublishedPage(request,env,url){
  });
 }
 
-async function processPublicationRetries(env) {
+export async function processPublicationRetries(env) {
  const db=env.VISITOR_DB;if(!db)return;
  await ensureBlogSchema(db);await ensureCollectionSchema(db);
  const jobs=await duePublicationRetries(db,10);
@@ -727,6 +727,9 @@ async function processPublicationRetries(env) {
     if(latest&&["pending","published"].includes(latest.status)&&Number(latest.is_draft||0)!==1)await enqueuePublicationRetry(db,job.entity_type,record.id,latest.slug,new Error("The record changed during publication; retrying its latest version."),latest.updated_at);
     continue;
    }
+   // D1 is now authoritative and published. Invalidate immediately so later
+   // queue-cleanup or audit failures cannot leave a stale pending listing cached.
+   await invalidatePublicListingCache(env,isBlog?"blogs":"collections");
    await db.prepare("DELETE FROM cms_publication_jobs WHERE id=? AND expected_updated_at=? AND status='processing'").bind(Number(job.id),String(job.expected_updated_at)).run();
    await db.prepare("INSERT INTO cms_audit_log(entity_type,entity_id,action,actor_email,previous_status,current_status,created_at,summary) VALUES(?,?,?,?,?,?,?,?)").bind(job.entity_type,Number(record.id),"publish_retry_succeeded","system",record.status,"published",now,"Generated page restored by scheduled publication retry.").run();
   }catch(error){console.error("Scheduled publication retry failed",job.entity_type,job.entity_id,error);await markPublicationRetryFailed(db,job,error);}
