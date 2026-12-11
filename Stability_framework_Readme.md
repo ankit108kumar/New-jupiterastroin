@@ -1315,3 +1315,29 @@ Browser acceptance at laptop, desktop and mobile sizes:
 - [ ] Existing keywords load, save, recover and reopen unchanged.
 - [ ] Existing Blog Studio save, submit, preview, image and publication flows remain unchanged.
 - [ ] Run `node scripts/check-project.mjs` and the existing CMS Studio/publication regression tests.
+
+
+---
+
+## 24. CMS short metadata textareas remain fixed-size (12 December 2026)
+
+### 24.1 Scope and behaviour
+
+The following short metadata fields no longer expose the browser's manual textarea resize handle:
+
+- Blog: Short Introduction, Meta Description, Image Prompt / Source Notes.
+- Collection: Short Introduction, Meta Description, Image Prompt / Source Notes.
+
+Their existing initial dimensions, labels, placeholders, character limits, values, autosave/recovery and save payloads are unchanged. When entered text exceeds the visible area, the field scrolls internally; it does not expand or become manually resizable.
+
+### 24.2 Implementation boundary
+
+A targeted rule in `public/cms-studio-shared.css` sets `resize: none` and retains vertical overflow scrolling for only the six named fields. No JavaScript expansion logic, form serialization, API, D1/R2, authentication, publication or other textarea behaviour is changed.
+
+### 24.3 Acceptance checks
+
+- [ ] The six named Blog/Collection metadata fields show no resize/expand handle.
+- [ ] Each field retains its existing initial height and character limit.
+- [ ] Long text remains accessible through internal vertical scrolling.
+- [ ] Other textareas, including the main article/collection content editors and structured Collection text fields, retain their existing behaviour.
+- [ ] Existing autosave, recovery, save, edit and reopen flows remain unchanged.
