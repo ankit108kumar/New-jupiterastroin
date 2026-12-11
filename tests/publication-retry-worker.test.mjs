@@ -5,7 +5,7 @@ import worker, { processPublicationRetries } from "../src/worker.js";
 
 const template=await readFile(new URL("../public/collection-entry.html",import.meta.url),"utf8");
 
-function makeDb(type){
+function makeDb(type,{versionDrift=false}={}){
   const table=type==="blog"?"blog_articles":"collection_entries";
   const record=type==="blog"
     ?{id:41,slug:"retry-blog",title:"Retry Blog",excerpt:"Excerpt",category:"Research",author:"Editor",body:"<p>Current blog body</p>",status:"pending",is_draft:0,created_at:"2026-12-11T10:00:00.000Z",updated_at:"2026-12-11T11:00:00.000Z",published_at:null}
@@ -19,7 +19,7 @@ function makeDb(type){
       async run(){return {success:true,meta:{changes:1,last_row_id:1}};},
       async first(){
         if(sql.includes("SELECT * FROM "+table+" WHERE id=?"))return {...record};
-        if(sql.includes("SELECT status,is_draft,updated_at,slug FROM "+table))return {...record};
+        if(sql.includes("SELECT status,is_draft,updated_at,slug FROM "+table))return {...record,...(versionDrift?{updated_at:"2026-12-11T11:30:00.000Z"}:{})};
         if(sql.includes("SELECT updated_at FROM "+table))return {updated_at:record.updated_at};
         return null;
       },
@@ -159,3 +159,24 @@ test("Blog public route rejects stale R2 metadata and renders the current D1 ver
     else Object.defineProperty(globalThis,"caches",{configurable:true,value:previous});
   }
 });
+
+for(const type of ["blog","collection"]){
+  test("superseded "+type+" retry cannot finalize or invalidate the listing",async()=>{
+    const db=makeDb(type,{versionDrift:true}),bucket=makeBucket(),deleted=[];
+    const previous=globalThis.caches;
+    Object.defineProperty(globalThis,"caches",{configurable:true,value:{default:{async delete(request){deleted.push(new URL(request.url).pathname);return true;}}}});
+    try{
+      await processPublicationRetries({
+        VISITOR_DB:db,
+        BLOG_MEDIA:bucket,
+        ASSETS:{async fetch(){return new Response(template,{headers:{"Content-Type":"text/html; charset=utf-8"}})}}
+      });
+      assert.equal(db.calls.some(call=>call.sql.includes("SET status='published'")),false);
+      assert.equal(deleted.includes(type==="blog"?"/api/blogs":"/api/collections"),false);
+      assert.equal(bucket.objects.size,0,"superseded content must not be stored as the current public page");
+    }finally{
+      if(previous===undefined)delete globalThis.caches;
+      else Object.defineProperty(globalThis,"caches",{configurable:true,value:previous});
+    }
+  });
+}
