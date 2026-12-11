@@ -727,7 +727,13 @@ export async function processPublicationRetries(env) {
      }catch(error){console.warn("Could not verify stale generated page identity; leaving R2 object untouched",job.entity_type,record.slug,error);}
      await enqueuePublicationRetry(db,job.entity_type,record.id,afterStore.slug,new Error("The record changed during R2 storage; retrying its latest version."),afterStore.updated_at);
     }
-    else await deleteGeneratedPage(env,isBlog?"blogs":"collections",record.slug);
+    else {
+     // The row was deleted, rejected or made draft while R2 storage was in
+     // flight. Do not delete by mutable slug key: a concurrent replacement
+     // cannot be atomically fenced. Public D1 lookup/tombstones prevent serving
+     // this artifact; orphan cleanup is a separate, reference-aware process.
+     console.info("Leaving generated R2 artifact untouched after record state changed",job.entity_type,record.slug);
+    }
     continue;
    }
    const now=new Date().toISOString();
