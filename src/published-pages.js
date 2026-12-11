@@ -120,6 +120,7 @@ export async function ensurePublicationQueue(db) {
     entity_type TEXT NOT NULL CHECK(entity_type IN ('blog','collection')),
     entity_id INTEGER NOT NULL,
     slug TEXT NOT NULL,
+    expected_updated_at TEXT NOT NULL DEFAULT '',
     status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','processing','failed','dead')),
     attempts INTEGER NOT NULL DEFAULT 0,
     next_attempt_at TEXT NOT NULL,
@@ -128,19 +129,26 @@ export async function ensurePublicationQueue(db) {
     updated_at TEXT NOT NULL,
     UNIQUE(entity_type,entity_id)
   )`).run();
+  // Upgrade installations created before version-bound publication retries.
+  try { await db.prepare("ALTER TABLE cms_publication_jobs ADD COLUMN expected_updated_at TEXT NOT NULL DEFAULT ''").run(); }
+  catch (error) { if (!String(error).toLowerCase().includes("duplicate column")) throw error; }
   await db.prepare("CREATE INDEX IF NOT EXISTS idx_cms_publication_jobs_due ON cms_publication_jobs(status,next_attempt_at)").run();
 }
-export async function enqueuePublicationRetry(db,type,id,slug,error) {
+export async function enqueuePublicationRetry(db,type,id,slug,error,expectedUpdatedAt="") {
   await ensurePublicationQueue(db);
   const now=new Date().toISOString();
-  await db.prepare(`INSERT INTO cms_publication_jobs(entity_type,entity_id,slug,status,attempts,next_attempt_at,last_error,created_at,updated_at)
-    VALUES(?,?,?,'pending',0,?,?,?,?)
-    ON CONFLICT(entity_type,entity_id) DO UPDATE SET slug=excluded.slug,status='pending',attempts=0,next_attempt_at=excluded.next_attempt_at,last_error=excluded.last_error,updated_at=excluded.updated_at`)
-    .bind(type,Number(id),String(slug),now,String(error&&error.message||error||"Publication failed").slice(0,1000),now,now).run();
+  await db.prepare(`INSERT INTO cms_publication_jobs(entity_type,entity_id,slug,expected_updated_at,status,attempts,next_attempt_at,last_error,created_at,updated_at)
+    VALUES(?,?,?,?, 'pending',0,?,?,?,?)
+    ON CONFLICT(entity_type,entity_id) DO UPDATE SET slug=excluded.slug,expected_updated_at=excluded.expected_updated_at,status='pending',attempts=0,next_attempt_at=excluded.next_attempt_at,last_error=excluded.last_error,updated_at=excluded.updated_at`)
+    .bind(type,Number(id),String(slug),String(expectedUpdatedAt||""),now,String(error&&error.message||error||"Publication failed").slice(0,1000),now,now).run();
 }
-export async function removePublicationRetry(db,type,id) {
+export async function removePublicationRetry(db,type,id,expectedUpdatedAt=null) {
   await ensurePublicationQueue(db);
-  await db.prepare("DELETE FROM cms_publication_jobs WHERE entity_type=? AND entity_id=?").bind(type,Number(id)).run();
+  if (expectedUpdatedAt == null) {
+    await db.prepare("DELETE FROM cms_publication_jobs WHERE entity_type=? AND entity_id=?").bind(type,Number(id)).run();
+    return;
+  }
+  await db.prepare("DELETE FROM cms_publication_jobs WHERE entity_type=? AND entity_id=? AND expected_updated_at=?").bind(type,Number(id),String(expectedUpdatedAt)).run();
 }
 export async function duePublicationRetries(db,limit=10) {
   await ensurePublicationQueue(db);
@@ -151,14 +159,19 @@ export async function duePublicationRetries(db,limit=10) {
     ORDER BY next_attempt_at,id LIMIT ?`).bind(now,Math.max(1,Math.min(50,Number(limit)||10))).all();
   return result.results||[];
 }
-export async function markPublicationRetryProcessing(db,id) {
-  await db.prepare("UPDATE cms_publication_jobs SET status='processing',updated_at=? WHERE id=?").bind(new Date().toISOString(),Number(id)).run();
+export async function markPublicationRetryProcessing(db,job) {
+  const id=typeof job==="object"?job.id:job;
+  const expected=typeof job==="object"?String(job.expected_updated_at||""):"";
+  const now=new Date().toISOString();
+  const result=await db.prepare("UPDATE cms_publication_jobs SET status='processing',updated_at=? WHERE id=? AND (status IN ('pending','failed') OR (status='processing' AND julianday(updated_at)<=julianday('now','-15 minutes'))) AND expected_updated_at=?").bind(now,Number(id),expected).run();
+  return Number(result.meta?.changes||0)>0;
 }
 export async function markPublicationRetryFailed(db,job,error) {
   const attempts=Number(job.attempts||0)+1,terminal=attempts>=8;
   const delay=Math.min(86400000,60000*Math.pow(2,Math.min(attempts-1,10)));
-  await db.prepare("UPDATE cms_publication_jobs SET status=?,attempts=?,next_attempt_at=?,last_error=?,updated_at=? WHERE id=?")
-    .bind(terminal?"dead":"failed",attempts,new Date(Date.now()+delay).toISOString(),String(error&&error.message||error||"Publication retry failed").slice(0,1000),new Date().toISOString(),Number(job.id)).run();
+  const result=await db.prepare("UPDATE cms_publication_jobs SET status=?,attempts=?,next_attempt_at=?,last_error=?,updated_at=? WHERE id=? AND expected_updated_at=? AND status='processing'")
+    .bind(terminal?"dead":"failed",attempts,new Date(Date.now()+delay).toISOString(),String(error&&error.message||error||"Publication retry failed").slice(0,1000),new Date().toISOString(),Number(job.id),String(job.expected_updated_at||"")).run();
+  return Number(result.meta?.changes||0)>0;
 }
 
 
