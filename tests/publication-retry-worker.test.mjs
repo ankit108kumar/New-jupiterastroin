@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import worker, { processPublicationRetries } from "../src/worker.js";
+import { markGeneratedPageSupersededIfVersion } from "../src/published-pages.js";
 
 const template=await readFile(new URL("../public/collection-entry.html",import.meta.url),"utf8");
 
@@ -231,9 +232,13 @@ function makeRaceHarness(type,{finalizeChanges=1,mutateAfterStore=false}={}){
   }};
   const objects=new Map();
   const bucket={objects,async put(key,body,options){
-    objects.set(key,{body,customMetadata:options.customMetadata,httpMetadata:options.httpMetadata});
-    if(mutateAfterStore)record.updated_at="2026-12-11T11:30:00.000Z";
-    events.push("r2-put");
+    const previous=objects.get(key);
+    if(options.onlyIf?.etagMatches&&previous?.etag!==options.onlyIf.etagMatches)return null;
+    const etag="etag-"+String((previous?.version||0)+1);
+    objects.set(key,{body,etag,version:(previous?.version||0)+1,customMetadata:options.customMetadata,httpMetadata:options.httpMetadata});
+    if(options.onlyIf)events.push("r2-supersede");else events.push("r2-put");
+    if(mutateAfterStore&&!options.onlyIf)record.updated_at="2026-12-11T11:30:00.000Z";
+    return {etag};
   },async get(key){return objects.get(key)||null;},async delete(key){objects.delete(key);}};
   return {db,bucket,events,objects};
 }
@@ -241,11 +246,13 @@ function makeRaceHarness(type,{finalizeChanges=1,mutateAfterStore=false}={}){
 for(const type of ["blog","collection"]){
   test(type+" retry invalidates the listing immediately after D1 finalization",async()=>{
     const h=makeRaceHarness(type),previous=globalThis.caches;
-    Object.defineProperty(globalThis,"caches",{configurable:true,value:{default:{async delete(request){h.events.push("cache-invalidate");return true;}}}});
+    Object.defineProperty(globalThis,"caches",{configurable:true,value:{default:{async delete(request){h.events.push("cache-invalidate:"+new URL(request.url).pathname);return true;}}}});
     try{
       await processPublicationRetries({VISITOR_DB:h.db,BLOG_MEDIA:h.bucket,ASSETS:{async fetch(){return new Response(template,{headers:{"Content-Type":"text/html; charset=utf-8"}})}}});
-      const finalized=h.events.indexOf("d1-finalize"),invalidated=h.events.lastIndexOf("cache-invalidate");
-      assert.ok(finalized>=0&&invalidated>finalized,"listing invalidation must follow successful D1 finalization; events="+JSON.stringify(h.events));
+      const listingPath=type==="blog"?"/api/blogs":"/api/collections";
+      const invalidated=h.events.lastIndexOf("cache-invalidate:"+listingPath);
+      const finalized=h.events.indexOf("d1-finalize");
+      assert.ok(finalized>=0&&invalidated>finalized,"the exact "+listingPath+" listing cache key must be invalidated after successful D1 finalization; events="+JSON.stringify(h.events));
       assert.ok(invalidated<h.events.indexOf("job-delete"),"listing invalidation must precede retry-job cleanup");
       assert.ok(invalidated<h.events.indexOf("audit"),"listing invalidation must precede audit insertion");
     }finally{
@@ -262,8 +269,10 @@ for(const type of ["blog","collection"]){
     try{
       await processPublicationRetries({VISITOR_DB:h.db,BLOG_MEDIA:h.bucket,ASSETS:{async fetch(){return new Response(template,{headers:{"Content-Type":"text/html; charset=utf-8"}})}}});
       const key="generated-pages/"+(type==="blog"?"blogs":"collections")+"/race-"+type+".html";
-      assert.ok(h.objects.has(key),"the just-written artifact exists but is version-stale");
+      assert.ok(h.objects.has(key),"the stale artifact is retained rather than unconditionally deleted");
       assert.equal(h.objects.get(key).customMetadata.updatedAt,"2026-12-11T11:00:00.000Z");
+      assert.equal(h.objects.get(key).customMetadata.publicationState,"superseded","stale R2 artifact must be conditionally marked non-public");
+      assert.ok(h.events.includes("r2-supersede"),"the exact stale R2 object version must be conditionally superseded");
       assert.equal(h.db.record.updated_at,"2026-12-11T11:30:00.000Z");
       assert.equal(h.events.includes("d1-finalize"),false,"stale R2 output must not be finalized");
       assert.equal(deleted.includes(type==="blog"?"/api/blogs":"/api/collections"),false,"stale retry must not invalidate as if published");
