@@ -373,13 +373,13 @@ if (!blogsSource.includes("a.featured_image_position") ||
     !blogsSource.includes("a.thumbnail_image_url||a.featured_image_url") ||
     !blogsSource.includes("const PAGE_SIZE=7") ||
     !collectionsListingSource.includes("const PAGE_SIZE=7") ||
-    !blogsSource.includes("currentPage===1&&i===0") ||
-    !collectionsListingSource.includes("currentPage===1&&i===0") ||
+    !blogsSource.includes("const featured=i===0;") ||
+    !collectionsListingSource.includes("const featured=i===0;") ||
     !blogsSource.includes("featured-card") ||
     !collectionsListingSource.includes("featured-card") ||
     blogsSource.includes("card-art:before") ||
     blogsSource.includes("card-art:after")) {
-  errors.push("public listings: preserve compact 4.1:1 cards, feature only the first article on page one, and paginate seven items per page");
+  errors.push("public listings: preserve compact 4.1:1 cards, feature the first article on every listing page, and paginate seven items per page");
 }
 
 if (!studioSource.includes("let cropCanvas=null") ||
