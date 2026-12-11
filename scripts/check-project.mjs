@@ -133,17 +133,26 @@ if (!generatedPagesSource.includes("export async function cachedPublicPage") ||
 
 const publishedRendererSource = fs.readFileSync(path.join(srcDir, "published-page-renderer.js"), "utf8");
 const publishedRelatedCssSource = fs.readFileSync(path.join(publicDir, "blogs/article.css"), "utf8");
+const publishedTemplateSource = fs.readFileSync(path.join(srcDir, "published-pages.js"), "utf8");
+const collectionEntryTemplateSource = fs.readFileSync(path.join(publicDir, "collection-entry.html"), "utf8");
+const generatedTemplateVersion = publishedTemplateSource.match(/GENERATED_PAGE_TEMPLATE_VERSION = "(\\d+)"/);
+const collectionEntryCssVersion = collectionEntryTemplateSource.match(/blogs\\/article\\.css\\?v=(\\d+)/);
 if (!publishedRendererSource.includes("async function loadRelatedRecords") ||
     !publishedRendererSource.includes("LIMIT 5") ||
     !publishedRendererSource.includes("renderRelatedSection(type,relatedRecords)") ||
     !publishedRendererSource.includes('class="related-content-track"') ||
     !publishedRendererSource.includes('class="related-card related-card-all"') ||
+    publishedRendererSource.includes('if (!cards) return ""') ||
     publishedRendererSource.includes("article-bottom") ||
-    !fs.readFileSync(path.join(srcDir, "published-pages.js"), "utf8").includes('GENERATED_PAGE_TEMPLATE_VERSION = "11"') ||
+    !generatedTemplateVersion ||
+    !collectionEntryCssVersion ||
+    !publishedRendererSource.includes('document.addEventListener("wheel"') ||
+    !publishedRendererSource.includes('closest(".related-content-track")') ||
+    !publishedRendererSource.includes("event.composedPath()") ||
     !publishedRelatedCssSource.includes(".related-content-track{display:flex") ||
     !publishedRelatedCssSource.includes("scroll-snap-type:x mandatory") ||
-    !fs.readFileSync(path.join(publicDir, "collection-entry.html"), "utf8").includes("blogs/article.css?v=7")) {
-  errors.push("published Blog and Collection pages must use the six-card horizontal related-content carousel and invalidate older generated HTML");
+    !publishedRelatedCssSource.includes("aspect-ratio:2.4/1")) {
+  errors.push("published Blog and Collection pages must retain the six-card horizontal related-content carousel, independent Explore All card, working delegated wheel handler, current card proportions, and versioned generated HTML");
 }
 
 if (!workerSource.includes('readGeneratedPage(request,env,"blogs",slug)') ||
