@@ -40,8 +40,8 @@ function makeDb({ email=CONTRIBUTOR, record=null, failSession=false, blogRows=[]
           if (/FROM blog_article_revisions WHERE article_id=/.test(sql)) return {results:[{id:11,title:"Earlier title"}]};
           if (/FROM collection_entry_revisions WHERE entry_id=/.test(sql)) return {results:[{id:12,title:"Earlier entry"}]};
           if (/FROM cms_audit_log/.test(sql)) return {results:[]};
-          if (/FROM blog_articles ORDER BY CASE status/.test(sql)) return {results:blogRows};
-          if (/FROM collection_entries ORDER BY CASE status/.test(sql)) return {results:collectionRows};
+          if (/FROM blog_articles(?: WHERE created_by_email=\?| ORDER BY CASE status)/.test(sql)) return {results:blogRows};
+          if (/FROM collection_entries(?: WHERE created_by_email=\?| ORDER BY CASE status)/.test(sql)) return {results:collectionRows};
           return {results:[]};
         }
       };
@@ -69,7 +69,6 @@ async function request(path, {method="GET", cookie=true, env, headers={}}={}) {
   return json(response);
 }
 
-function sessionCookie() { return true; }
 
 test("Worker rejects missing and invalid sessions without granting CMS access", async () => {
   const missingDb = makeDb();
