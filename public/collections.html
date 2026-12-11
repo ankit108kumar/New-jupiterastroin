@@ -104,7 +104,7 @@
   currentPage=Math.min(currentPage,totalPages);
   const start=(currentPage-1)*PAGE_SIZE,visible=list.slice(start,start+PAGE_SIZE);
   grid.innerHTML=visible.map((a,i)=>{
-   const featured=currentPage===1&&i===0;
+   const featured=i===0;
    let data={};try{data=JSON.parse(a.structured_data||"{}")}catch{}
    let fp={x:50,y:50,zoom:1};try{const p=JSON.parse(a.featured_image_position||"{}"),num=(v,d)=>Number.isFinite(Number(v))?Number(v):d;fp={x:Math.max(0,Math.min(100,num(p.x,50))),y:Math.max(0,Math.min(100,num(p.y,50))),zoom:Math.max(1,Math.min(3,num(p.zoom,1)))};}catch{}
    const imageUrl=(featured?(a.featured_image_url||a.thumbnail_image_url):(a.thumbnail_image_url||a.featured_image_url))||"/images/jupiter-astro-blog-default.svg";const imagePriority=featured?' loading="eager" fetchpriority="high"':' loading="lazy"';const imageStyle=featured?' style="width:100%;height:auto;object-fit:contain;object-position:center;display:block" ':' style="object-position:'+fp.x+'% '+fp.y+'%;transform:scale('+fp.zoom+');transform-origin:'+fp.x+'% '+fp.y+'%" ';const visual='<img'+imageStyle+'src="'+esc(imageUrl)+'" alt="'+esc(a.image_alt||"Jupiter Astro collection image")+'"'+imagePriority+' decoding="async" onerror="this.onerror=null;this.src=\'/images/jupiter-astro-blog-default.svg\'">';
