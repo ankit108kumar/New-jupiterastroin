@@ -1151,8 +1151,9 @@ The invalidation is deliberately not performed for a failed render/store, a stal
 ### 20.3 Regression coverage
 
 - `processPublicationRetries()` is exported for direct deterministic testing; the scheduled Worker continues to call the same implementation.
-- `tests/publication-retry-worker.test.mjs` exercises successful Blog and Collection retry paths with D1/R2 test doubles and a controlled Cloudflare cache surface.
-- Each case verifies that the generated page is stored with the exact D1 `updated_at`, D1 publication finalization is attempted, the success audit is written, and the matching listing cache key is invalidated.
+- `tests/publication-retry-worker.test.mjs` exercises successful and failed Blog/Collection retry paths with D1/R2 test doubles and a controlled Cloudflare cache surface.
+- Retry tests verify exact D1 `updated_at` metadata, conditional D1 publication, success audit, matching listing invalidation, no invalidation on R2 failure, and no publication/cache invalidation when the D1 version changes during retry.
+- Actual exported Worker `fetch()` tests cover Blog and Collection cold-cache rendering from D1, shared-template URL resolution, R2 backfill, best-effort Blog backfill failure, stale R2 rejection, and public Blog ETag revalidation.
 - `scripts/check-project.mjs` runs the new test and enforces the retry invalidation call in the source.
 - The existing publication queue, renderer, generated-page freshness and CMS Worker route suites remain in the project regression command.
 
