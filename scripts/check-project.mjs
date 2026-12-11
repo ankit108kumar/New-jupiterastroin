@@ -182,6 +182,24 @@ const studioHtmlSource = fs.readFileSync(path.join(publicDir, "blog-studio.html"
 const studioControllerSource = fs.readFileSync(path.join(publicDir, "blog-studio.js"), "utf8");
 const studioSource = studioHtmlSource + "\n" + studioControllerSource;
 const collectionsStudioSource = fs.readFileSync(path.join(publicDir, "collections-studio.js"), "utf8");
+const cmsPublicationSource = fs.readFileSync(path.join(publicDir, "cms-studio-publication.js"), "utf8");
+if (!studioControllerSource.includes('import { isCmsPublicationComplete, finalizeCmsPublication } from "./cms-studio-publication.js";') ||
+    !collectionsStudioSource.includes('import { isCmsPublicationComplete, finalizeCmsPublication } from "./cms-studio-publication.js";') ||
+    !studioControllerSource.includes('if(isCmsPublicationComplete({role,status:result.status}))') ||
+    !collectionsStudioSource.includes('const published=isCmsPublicationComplete({role,status:result.status})') ||
+    !studioControllerSource.includes('clearTimeout(blogRecoveryTimer);blogRecoveryTimer=null;') ||
+    !collectionsStudioSource.includes('clearTimeout(collectionRecoveryTimer);collectionRecoveryTimer=null;') ||
+    !cmsPublicationSource.includes('role==="editor"&&status==="published"') ||
+    !cmsPublicationSource.includes('storage?.removeItem(recoveryKey)')) {
+  errors.push("Blog and Collection publication must cancel pending recovery, remove stale recovery data, and reset only after a confirmed editor publication");
+}
+const blogClearStart = studioControllerSource.indexOf("function clearForm(){");
+const blogClearEnd = studioControllerSource.indexOf("const BLOG_RECOVERY_KEY", blogClearStart);
+const blogClearSource = studioControllerSource.slice(blogClearStart, blogClearEnd);
+if (blogClearStart < 0 || blogClearEnd < 0 ||
+    blogClearSource.indexOf('fields.forEach(x=>$(x).value="")') > blogClearSource.indexOf("updateSocialPreview();updateImageDisplayPreviews();")) {
+  errors.push("Blog Studio reset must clear form values before refreshing social and image previews");
+}
 const richActionsSource = fs.readFileSync(path.join(publicDir, "rich-content-actions.js"), "utf8");
 const adminVisitorsSource = fs.readFileSync(path.join(publicDir, "admin-visitors.html"), "utf8");
 if (adminVisitorsSource.includes("JASkeletonController") || adminVisitorsSource.includes("statsLoaded") || fs.existsSync(path.join(publicDir, "blog-studio.css")) || fs.existsSync(path.join(publicDir, "skeleton"))) {
@@ -459,7 +477,7 @@ if (!Object.prototype.hasOwnProperty.call(wranglerConfig, "previews")) {
   errors.push("wrangler.jsonc: Cloudflare preview configuration is missing");
 }
 
-const richContentTests = spawnSync(process.execPath, ["--experimental-default-type=module", "--test", "tests/rich-content.test.mjs", "tests/rich-content-table-grid.test.mjs", "tests/published-pages.test.mjs", "tests/cms-studio-api.test.mjs", "tests/published-page-renderer.test.mjs", "tests/publication-queue.test.mjs", "tests/legacy-blog-migration.test.mjs"], { encoding: "utf8" });
+const richContentTests = spawnSync(process.execPath, ["--experimental-default-type=module", "--test", "tests/rich-content.test.mjs", "tests/rich-content-table-grid.test.mjs", "tests/published-pages.test.mjs", "tests/cms-studio-api.test.mjs", "tests/cms-studio-publication.test.mjs", "tests/published-page-renderer.test.mjs", "tests/publication-queue.test.mjs", "tests/legacy-blog-migration.test.mjs"], { encoding: "utf8" });
 if (richContentTests.status !== 0) errors.push("rich-content regression tests: " + (richContentTests.stderr || richContentTests.stdout).trim());
 
 
