@@ -113,7 +113,8 @@
    const cardImage=(featured?(a.featured_image_url||a.thumbnail_image_url):(a.thumbnail_image_url||a.featured_image_url))||"/images/jupiter-astro-blog-default.svg";
    let fp={x:50,y:50,zoom:1};try{const p=JSON.parse(a.featured_image_position||"{}"),num=(v,d)=>Number.isFinite(Number(v))?Number(v):d;fp={x:Math.max(0,Math.min(100,num(p.x,50))),y:Math.max(0,Math.min(100,num(p.y,50))),zoom:Math.max(1,Math.min(3,num(p.zoom,1)))};}catch{}
    const imagePriority=featured?' loading="eager" fetchpriority="high"':' loading="lazy"';
-   const visual=cardImage?'<img style="object-position:'+fp.x+'% '+fp.y+'%;transform:scale('+fp.zoom+');transform-origin:'+fp.x+'% '+fp.y+'%" src="'+esc(cardImage)+'" alt="'+esc(a.image_alt||"Jupiter Astro article banner")+'"'+imagePriority+' decoding="async" onerror="this.onerror=null;this.src=\'/images/jupiter-astro-blog-default.svg\'">' : '';
+   const imageStyle=featured?' style="width:100%;height:auto;object-fit:contain;object-position:center;display:block" ':' style="object-position:'+fp.x+'% '+fp.y+'%;transform:scale('+fp.zoom+');transform-origin:'+fp.x+'% '+fp.y+'%" ';
+   const visual=cardImage?'<img'+imageStyle+'src="'+esc(cardImage)+'" alt="'+esc(a.image_alt||"Jupiter Astro article banner")+'"'+imagePriority+' decoding="async" onerror="this.onerror=null;this.src=\\'/images/jupiter-astro-blog-default.svg\\'">':'';
    const date=formatCardDate(a.published_at||a.created_at);
    const author=String(a.author||"").trim();
    const dateHtml=date?'<time datetime="'+esc((a.published_at||a.created_at||"").slice(0,10))+'">'+esc(date)+'</time>':"";
