@@ -72,23 +72,24 @@
 .related-content-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 15px}
 .related-content-heading h2{margin:0;color:#432b1a;font-size:clamp(20px,2.4vw,25px);letter-spacing:-.55px}
 .related-content-heading>span{color:#806b58;font-size:12px;white-space:nowrap}
-.related-content-track{display:flex;gap:16px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:thin;scrollbar-color:rgba(148,85,31,.42) rgba(125,83,48,.09);padding:2px 2px 12px}
-.related-content-track::-webkit-scrollbar{height:8px}
-.related-content-track::-webkit-scrollbar-track{border-radius:8px;background:rgba(125,83,48,.08)}
-.related-content-track::-webkit-scrollbar-thumb{border-radius:8px;background:rgba(148,85,31,.38)}
-.related-card{display:flex;flex:0 0 calc((100% - 32px)/3);min-width:0;flex-direction:column;overflow:hidden;scroll-snap-align:start;border:1px solid rgba(125,83,48,.15);border-radius:15px;background:rgba(255,255,255,.78);color:inherit;text-decoration:none;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
-.related-card:hover{transform:translateY(-3px);border-color:rgba(166,111,55,.38);box-shadow:0 10px 24px rgba(93,58,27,.1)}
+.related-content-track{display:flex;gap:14px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:thin;scrollbar-color:rgba(148,85,31,.16) rgba(125,83,48,.025);padding:6px 8px 14px;scroll-padding-inline:8px}
+.related-content-track::-webkit-scrollbar{height:6px}
+.related-content-track::-webkit-scrollbar-track{border-radius:8px;background:rgba(125,83,48,.025)}
+.related-content-track::-webkit-scrollbar-thumb{border-radius:8px;background:rgba(148,85,31,.16)}
+.related-content-track::-webkit-scrollbar-thumb:hover{background:rgba(148,85,31,.28)}
+.related-card{display:flex;flex:0 0 min(360px,calc((100% - 28px)/3));min-width:0;flex-direction:column;overflow:hidden;scroll-snap-align:start;border:1px solid rgba(125,83,48,.13);border-radius:14px;background:rgba(255,255,255,.78);color:inherit;text-decoration:none;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.related-card:hover{transform:translateY(-2px);border-color:rgba(166,111,55,.32);box-shadow:0 8px 18px rgba(93,58,27,.08)}
 .related-card:focus-visible,.related-content-track:focus-visible{outline:3px solid #b77a3d;outline-offset:3px}
 .related-card-image{aspect-ratio:16/9;overflow:hidden;background:rgba(247,231,212,.5)}
 .related-card-image img{display:block;width:100%;height:100%;object-fit:cover}
-.related-card-copy{display:flex;flex:1;flex-direction:column;align-items:flex-start;padding:15px 16px 16px}
-.related-card-label{color:#986b42;font-size:10px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase}
-.related-card h3{display:-webkit-box;overflow:hidden;margin:7px 0 8px;color:#432b1a;font-size:17px;line-height:1.35;letter-spacing:-.25px;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-.related-card p{display:-webkit-box;overflow:hidden;margin:0 0 14px;color:#725c49;font-size:12px;line-height:1.65;-webkit-box-orient:vertical;-webkit-line-clamp:3}
-.related-card-cta{display:inline-flex;align-items:center;gap:7px;margin-top:auto;padding-top:5px;color:#94551f;font-size:12px;font-weight:800}
-.related-card-all{justify-content:center;background:linear-gradient(145deg,rgba(255,248,235,.98),rgba(239,224,207,.94));border-color:rgba(166,111,55,.28)}
-.related-card-all-mark{display:grid;place-items:center;min-height:calc((min(1320px,100vw - 40px) - 32px)/3 * 9 / 16);color:#a66f37;font-size:42px;background:radial-gradient(circle at 50% 45%,rgba(199,151,91,.22),transparent 62%),linear-gradient(135deg,rgba(255,252,245,.7),rgba(230,210,185,.55))}
+.related-card-copy{display:flex;flex:1;flex-direction:column;align-items:flex-start;padding:12px 14px 13px}
+.related-card-label{color:#986b42;font-size:9px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+.related-card h3{display:-webkit-box;overflow:hidden;margin:6px 0 7px;color:#432b1a;font-size:15px;line-height:1.35;letter-spacing:-.2px;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.related-card p{display:-webkit-box;overflow:hidden;margin:0 0 11px;color:#725c49;font-size:11px;line-height:1.6;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+.related-card-cta{display:inline-flex;align-items:center;gap:7px;margin-top:auto;padding-top:4px;color:#94551f;font-size:11px;font-weight:800}
+.related-card-all{justify-content:center;background:linear-gradient(145deg,rgba(255,248,235,.98),rgba(239,224,207,.94));border-color:rgba(166,111,55,.24)}
+.related-card-all-mark{display:grid;place-items:center;aspect-ratio:16/9;min-height:0;color:#a66f37;font-size:36px;background:radial-gradient(circle at 50% 45%,rgba(199,151,91,.18),transparent 62%),linear-gradient(135deg,rgba(255,252,245,.7),rgba(230,210,185,.55))}
 .related-card-all .related-card-copy{justify-content:center}
-@media(max-width:760px){.related-card{flex-basis:calc((100% - 16px)/2)}.related-card-all-mark{min-height:calc((100vw - 48px - 16px)/2 * 9 / 16)}}
-@media(max-width:520px){.related-content{margin:20px 0 28px;padding-top:15px}.related-content-heading{align-items:flex-start}.related-content-heading h2{font-size:20px}.related-content-heading>span{font-size:11px}.related-content-track{gap:12px}.related-card{flex-basis:84%;border-radius:13px}.related-card-copy{padding:12px 13px}.related-card h3{font-size:16px}.related-card p{font-size:11px;-webkit-line-clamp:2}.related-card-all-mark{min-height:150px}}
+@media(max-width:760px){.related-card{flex-basis:min(340px,calc((100% - 14px)/2))}}
+@media(max-width:520px){.related-content{margin:20px 0 28px;padding-top:15px}.related-content-heading{align-items:flex-start}.related-content-heading h2{font-size:20px}.related-content-heading>span{font-size:11px}.related-content-track{gap:12px;padding-inline:6px}.related-card{flex-basis:84%;border-radius:13px}.related-card-copy{padding:12px 13px}.related-card h3{font-size:15px}.related-card p{font-size:11px;-webkit-line-clamp:2}.related-card-all-mark{min-height:150px}}
 @media(prefers-reduced-motion:reduce){.related-card{transition:none}}
