@@ -659,11 +659,16 @@ async function blogSeoEndpoint(request,env,url){
 async function cmsPublishedPage(request,env,url){
  return cachedPublicPage(request,async()=>{
   const slug=decodeURIComponent(url.pathname.slice(7).replace(/\.html$/,""));const renderStartedAt=Date.now();
-  // Validate generated HTML against the current D1 version on a cold cache miss.
+  // On a cold edge-cache miss, compare R2 metadata with the authoritative D1 version.
   const db=env.VISITOR_DB;if(!db)return null;
   const a=await db.prepare("SELECT * FROM blog_articles WHERE slug=? AND status='published' AND COALESCE(is_draft,0)=0").bind(slug).first();
-  if(a){try{const generated=await readGeneratedPage(request,env,"blogs",slug,a.updated_at);if(generated)return generated;}catch(error){console.error("Generated blog HTML read failed; rendering current D1 version",slug,error);}
-  try{await storeGeneratedPage(env,"blogs",slug,html,{updatedAt:a.updated_at});}catch(error){console.error("Legacy blog HTML backfill failed",slug,error);}return withPublicEtag(request,new Response(html,{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":PUBLIC_REVALIDATION,"X-JA-Page-Source":"worker-render","Server-Timing":"d1-render;dur="+Math.max(0,Date.now()-renderStartedAt)}}));}
+  if(a){
+   try{const generated=await readGeneratedPage(request,env,"blogs",slug,a.updated_at);if(generated)return generated;}
+   catch(error){console.error("Generated blog HTML read failed; rendering current D1 version",slug,error);}
+   const html=await renderBlogPage(a,env);
+   try{await storeGeneratedPage(env,"blogs",slug,html,{updatedAt:a.updated_at});}catch(error){console.error("Legacy blog HTML backfill failed",slug,error);}
+   return withPublicEtag(request,new Response(html,{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":PUBLIC_REVALIDATION,"X-JA-Page-Source":"worker-render","Server-Timing":"d1-render;dur="+Math.max(0,Date.now()-renderStartedAt)}}));
+  }
   const retired=await db.prepare("SELECT slug FROM blog_slug_tombstones WHERE slug=?").bind(slug).first();if(retired)return new Response("Article not found.",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
   const legacy=await env.ASSETS.fetch(new Request(url.toString(),{method:"GET",headers:request.headers}));
   return legacy.ok?legacy:new Response("Article not found.",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
