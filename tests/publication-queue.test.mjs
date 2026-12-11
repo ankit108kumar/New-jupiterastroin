@@ -21,7 +21,8 @@ test("publication retry queue creates durable D1 table and due-work index", asyn
   const db=fakeD1();
   await ensurePublicationQueue(db);
   assert.match(db.calls[0].sql,/CREATE TABLE IF NOT EXISTS cms_publication_jobs/);
-  assert.match(db.calls[1].sql,/ALTER TABLE cms_publication_jobs ADD COLUMN expected_updated_at/);\n  assert.match(db.calls[2].sql,/idx_cms_publication_jobs_due/);
+  assert.match(db.calls[1].sql,/ALTER TABLE cms_publication_jobs ADD COLUMN expected_updated_at/);
+  assert.match(db.calls[2].sql,/idx_cms_publication_jobs_due/);
 });
 
 test("failed publication is upserted by entity identity for automatic retry", async () => {
@@ -36,8 +37,8 @@ test("failed publication is upserted by entity identity for automatic retry", as
 
 test("retry worker claims, backs off, and can clear a publication job", async () => {
   const db=fakeD1();
-  const job={id:9,attempts:2,entity_type:"blog",entity_id:7,slug:"sample"};
-  await markPublicationRetryProcessing(db,job.id);
+  const job={id:9,attempts:2,entity_type:"blog",entity_id:7,slug:"sample",expected_updated_at:"2026-12-11T09:00:00.000Z"};
+  await markPublicationRetryProcessing(db,job);
   await markPublicationRetryFailed(db,job,new Error("Template unavailable"));
   await removePublicationRetry(db,"blog",7);
   const claim=db.calls.find(call=>call.sql.includes("SET status='processing'"));
