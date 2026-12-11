@@ -244,7 +244,7 @@ for(const type of ["blog","collection"]){
     Object.defineProperty(globalThis,"caches",{configurable:true,value:{default:{async delete(request){h.events.push("cache-invalidate");return true;}}}});
     try{
       await processPublicationRetries({VISITOR_DB:h.db,BLOG_MEDIA:h.bucket,ASSETS:{async fetch(){return new Response(template,{headers:{"Content-Type":"text/html; charset=utf-8"}})}}});
-      const finalized=h.events.indexOf("d1-finalize"),invalidated=h.events.indexOf("cache-invalidate");
+      const finalized=h.events.indexOf("d1-finalize"),invalidated=h.events.lastIndexOf("cache-invalidate");
       assert.ok(finalized>=0&&invalidated>finalized,"listing invalidation must follow successful D1 finalization; events="+JSON.stringify(h.events));
       assert.ok(invalidated<h.events.indexOf("job-delete"),"listing invalidation must precede retry-job cleanup");
       assert.ok(invalidated<h.events.indexOf("audit"),"listing invalidation must precede audit insertion");
