@@ -12,8 +12,8 @@ export function installCmsQueueDrawer({drawerId,rootId,triggerId,closeId,listId,
  const positionDrawer=()=>{
   const header=document.querySelector(".ja-site-header");
   const headerBottom=header?Math.max(0,header.getBoundingClientRect().bottom):0;
-  const top=Math.min(Math.max(8,headerBottom+8),Math.max(8,window.innerHeight-120));
-  const available=Math.max(120,window.innerHeight-top-8);
+  const top=Math.max(8,headerBottom+8);
+  const available=Math.max(0,window.innerHeight-top-8);
   const height=Math.min(window.innerHeight*0.75,available);
   drawer.style.top=top+"px";
   drawer.style.bottom="auto";
