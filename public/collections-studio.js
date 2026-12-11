@@ -5,7 +5,7 @@ import { JA_RICH_PREFIX } from "./rich-content-spec.js";
 import { installRichContentEnhancements, installRichEditorHistory, recordRichEditorChange, resetRichEditorHistory, scaleRichEditorFontSize, saveRichEditorSelection, restoreRichEditorSelection, replaceRichEditorSelection, applyRichEditorInlineStyle } from "./rich-content-actions.js?v=16";
 import { createCmsStudioApi } from "./cms-studio-api.js?v=2";
 import { isCmsPublicationComplete, finalizeCmsPublication } from "./cms-studio-publication.js";
-import { installCmsQueueDrawer } from "./cms-studio-queue-drawer.js";
+import { installCmsQueueDrawer } from "./cms-studio-queue-drawer.js?v=2";
 const COLLECTION_RICH_PREFIX=JA_RICH_PREFIX;
 const $=id=>document.getElementById(id);
 const collectionQueue=$("collectionSubmissions");
@@ -160,7 +160,7 @@ function renderList(){
  list.innerHTML=entries.map(e=>'<div class="item"><div class="itemtop"><h3>'+esc(e.title)+'</h3><span class="tag '+esc(e.status)+'">'+esc(e.status)+'</span>'+(e.created_by_email==="samples@jupiterastro.in"?' <span class="tag">Sample</span>':"")+'</div><small class="collection-entry-meta">'+esc(labels[e.collection_type]||"Traditional Wisdom")+' · '+esc(e.updated_at?.slice(0,10)||"")+'</small>'+(role==="editor"?'<button type="button" data-collection-edit="'+e.id+'">Review / Edit</button>':(["pending","draft"].includes(e.status)?'<button type="button" data-collection-edit="'+e.id+'">Edit submission</button>':'<small>Submitted for editorial review</small>'))+(e.status==="published"&&role==="editor"?' <a href="/collections/'+encodeURIComponent(e.slug)+'.html" target="_blank" rel="noopener">View</a>':"")+'</div>').join("");
  list.querySelectorAll("[data-collection-edit]").forEach(b=>b.addEventListener("click",async()=>{b.disabled=true;try{await loadEntry(Number(b.dataset.collectionEdit));}catch(error){notice("Could not load this collection entry: "+error.message,true);}finally{b.disabled=false;}}));
 }
-async function loadEntries(){const data=await api("/api/cms/collections");role=data.role;currentEmail=data.email||"";entries=data.entries||[];$("collectionRoleTag").textContent=role==="editor"?"Authorised editor":"Contributor";$("collectionListTitle").textContent=role==="editor"?"Editorial queue & collections":"My collection submissions";$("collectionEditorControls").classList.toggle("hidden",role!=="editor");$("collectionBrowseMedia").classList.toggle("hidden",role!=="editor");renderList();}
+async function loadEntries(){const data=await api("/api/cms/collections");role=data.role;currentEmail=data.email||"";entries=data.entries||[];$("collectionListTitle").textContent=role==="editor"?"Editorial queue & collections":"My collection submissions";$("collectionEditorControls").classList.toggle("hidden",role!=="editor");$("collectionBrowseMedia").classList.toggle("hidden",role!=="editor");renderList();}
 async function loadEntry(id){
  const metadata=entries.find(x=>Number(x.id)===Number(id));if(!metadata)throw new Error("Collection entry is no longer present in the editorial queue.");
  const owner=String(metadata.created_by_email||"").toLowerCase()===String(currentEmail||"").toLowerCase();

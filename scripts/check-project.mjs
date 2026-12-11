@@ -208,6 +208,24 @@ const studioHtmlSource = fs.readFileSync(path.join(publicDir, "blog-studio.html"
 const studioControllerSource = fs.readFileSync(path.join(publicDir, "blog-studio.js"), "utf8");
 const studioSource = studioHtmlSource + "\n" + studioControllerSource;
 const collectionsStudioSource = fs.readFileSync(path.join(publicDir, "collections-studio.js"), "utf8");
+const cmsQueueDrawerSource = fs.readFileSync(path.join(publicDir, "cms-studio-queue-drawer.js"), "utf8");
+const cmsStudioSharedCss = fs.readFileSync(path.join(publicDir, "cms-studio-shared.css"), "utf8");
+if (!studioHtmlSource.includes('cms-studio-shared.css?v=5') ||
+    !studioHtmlSource.includes('blog-studio.js?v=4') ||
+    !studioHtmlSource.includes('class="two cms-title-slug-grid"') ||
+    !studioHtmlSource.includes('id="category" list="blogCategoryOptions"') ||
+    studioHtmlSource.includes('id="roleTag"') ||
+    studioHtmlSource.includes('id="collectionRoleTag"') ||
+    studioControllerSource.includes('roleTag') ||
+    collectionsStudioSource.includes('collectionRoleTag') ||
+    !studioControllerSource.includes('cms-studio-queue-drawer.js?v=2') ||
+    !collectionsStudioSource.includes('cms-studio-queue-drawer.js?v=2') ||
+    !cmsQueueDrawerSource.includes('window.innerHeight*0.75') ||
+    !cmsQueueDrawerSource.includes('header.getBoundingClientRect().bottom') ||
+    !cmsQueueDrawerSource.includes('window.addEventListener("scroll"') ||
+    !cmsStudioSharedCss.includes('.cms-title-slug-grid')) {
+  errors.push("CMS Studio must keep the queue below the sticky header within 75% of the viewport, use responsive title/slug fields and editable categories, and omit redundant role labels");
+}
 const cmsPublicationSource = fs.readFileSync(path.join(publicDir, "cms-studio-publication.js"), "utf8");
 if (!studioControllerSource.includes('import { isCmsPublicationComplete, finalizeCmsPublication } from "./cms-studio-publication.js";') ||
     !collectionsStudioSource.includes('import { isCmsPublicationComplete, finalizeCmsPublication } from "./cms-studio-publication.js";') ||
@@ -251,7 +269,7 @@ if (studioSource.includes("applyEditorFontSize()") ||
     !studioHtmlSource.includes('href="/cms-studio-layout.css?v=3"') ||
     !studioHtmlSource.includes('href="/cms-studio-rich-content.css?v=5"') ||
     !studioHtmlSource.includes('href="/cms-studio-toolbar.css?v=6"') ||
-    !studioControllerSource.includes('import("./collections-studio.js?v=20")') ||
+    !studioControllerSource.includes('import("./collections-studio.js?v=21")') ||
     !collectionsStudioSource.includes('rich-content-actions.js?v=16') ||
     !collectionsStudioSource.includes("function invalidateCollectionImageUpload()") ||
     !collectionsStudioSource.includes('cms-studio-api.js?v=2') ||
@@ -536,7 +554,7 @@ if (researchShellSource.includes('fetch("/api/session"') ||
   errors.push("Research startup must avoid duplicate browser session requests and persist integrity-verified correction data with bounded waits");
 }
 if (blogStudioHtmlSource.includes('src="/collections-studio.js') ||
-    !blogStudioControllerSource.includes('import("./collections-studio.js?v=20")')) {
+    !blogStudioControllerSource.includes('import("./collections-studio.js?v=21")')) {
   errors.push("Collection Studio controller must load only when its tab is first opened");
 }
 if (!collectionsPageSource.includes("Loading collections…") ||

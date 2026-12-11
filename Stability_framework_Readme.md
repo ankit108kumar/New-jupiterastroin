@@ -1232,3 +1232,52 @@ Run `node scripts/check-project.mjs` and existing CMS Studio/API regression test
 - [ ] Refresh and Review/Edit still work for Blog and Collection records.
 - [ ] Switching between Blog Articles and Collections does not leave the wrong queue visible.
 - [ ] No change to `ja_session`, D1/R2 publication, CMS authorization, retry/cache policy or research workspace.
+
+
+---
+
+## 22. CMS Studio layout and viewport correction (12 December 2026)
+
+### 22.1 Scope
+
+This follow-up refines the merged queue drawer without changing the CMS publication, authorization, API, retry or cache architecture.
+
+- The queue drawer is positioned below the sticky `.ja-site-header`, using its measured viewport bottom edge rather than a hard-coded header height.
+- Drawer height is capped at 75% of the viewport and further constrained to the available space below the header. Its width is capped to the viewport with horizontal gutters.
+- The queue content remains internally scrollable; the drawer does not use outside-click dismissal. Explicit close and Escape remain the only dismissal actions, apart from selecting a queue item.
+- Resize, page scroll and visual viewport resize recalculate the drawer geometry.
+- Blog Article Title and Article URL fields share one two-column row at laptop/desktop widths and stack on narrow mobile screens.
+- Redundant in-form Authorised Editor/Contributor role tags are removed. The approved-editor identity pill in the workspace header remains the visible identity indicator. All role and ownership checks remain in JavaScript/API logic.
+- Blog category is now a free-entry text field with a datalist of existing standard categories. The existing Worker already sanitizes category as a bounded string (60 characters) and stores it in the existing category column; no D1 schema or API contract change is required. Existing saved custom category values therefore reopen without a migration.
+
+### 22.2 Files and cache versions
+
+- `public/blog-studio.html`: responsive title/slug row, free-entry category control, role-tag removal, CSS and entry-module cache version bumps.
+- `public/blog-studio.js`: remove only the obsolete role-tag DOM update; bump the lazy Collection Studio module URL and shared drawer module URL.
+- `public/collections-studio.js`: remove only the obsolete role-tag DOM update and bump shared drawer module URL.
+- `public/cms-studio-queue-drawer.js`: header-relative geometry and viewport recalculation.
+- `public/cms-studio-shared.css`: drawer bounds and responsive title/slug grid.
+- `scripts/check-project.mjs`: update the expected lazy Collection Studio module version.
+- No Worker, D1, R2, auth/session, queue endpoint, media, publication, research workspace or Wrangler configuration changes.
+
+### 22.3 Required verification
+
+Run:
+
+```bash
+node scripts/check-project.mjs
+node --experimental-default-type=module --test tests/cms-worker-routes.test.mjs
+node --experimental-default-type=module --test tests/cms-studio-publication.test.mjs
+```
+
+Browser acceptance at laptop, desktop and mobile sizes:
+
+- [ ] Drawer top is below the actual sticky header, never above or overlapping it.
+- [ ] Drawer height never exceeds 75% of viewport height and remains entirely inside viewport bounds.
+- [ ] Queue body scrolls internally; header controls remain visible.
+- [ ] Outside mouse clicks/taps do not dismiss the drawer.
+- [ ] Escape and explicit close continue to dismiss it.
+- [ ] Article Title and URL are side by side on laptop and stack on narrow mobile.
+- [ ] Approved Editor identity pill remains visible; redundant role labels are absent.
+- [ ] Standard categories remain suggested; a custom category can be entered, saved and reopened.
+- [ ] Blog and Collection queue operations and existing role/ownership checks remain unchanged.

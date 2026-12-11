@@ -6,7 +6,7 @@ import { JA_RICH_PREFIX } from "./rich-content-spec.js";
 import { installRichContentEnhancements, installRichEditorHistory, recordRichEditorChange, resetRichEditorHistory, scaleRichEditorFontSize, saveRichEditorSelection, restoreRichEditorSelection, applyRichEditorInlineStyle, replaceRichEditorSelection } from "./rich-content-actions.js?v=16";
 import { createCmsStudioApi } from "./cms-studio-api.js?v=2";
 import { isCmsPublicationComplete, finalizeCmsPublication } from "./cms-studio-publication.js";
-import { installCmsQueueDrawer } from "./cms-studio-queue-drawer.js";
+import { installCmsQueueDrawer } from "./cms-studio-queue-drawer.js?v=2";
 const $=id=>document.getElementById(id);let accountEmail="",role="contributor",articles=[],editingId=null,expectedUpdatedAt=null,saveDraftRequested=false,seoIssues=[];
 const fields=["title","slug","category","author","excerpt","body"];let featuredImageUrl="",thumbnailImageUrl="",pendingImageFile=null,imageUploadPromise=null,activeBlogImageFile=null,blogImageUploadToken=0,blogImageUploadController=null,featuredPosition={x:50,y:50,zoom:1};
 let noticeTimer=null;function msg(text,error=false){const notice=$("notice");clearTimeout(noticeTimer);notice.textContent=text;notice.className="status show"+(error?" error":"");noticeTimer=setTimeout(()=>{notice.classList.remove("show");},error?4000:1000);}
@@ -126,7 +126,7 @@ $("articleForm").addEventListener("input",scheduleBlogRecovery);$("articleForm")
 const blogQueueDrawer=installCmsQueueDrawer({drawerId:"blogQueueDrawer",rootId:"blogWorkspace",triggerId:"blogQueueOpen",closeId:"blogQueueClose",listId:"articleList",searchId:"blogQueueSearch",statusId:"blogQueueStatus",countId:"blogQueueCount"});
 function counts(){ $("countAll").textContent=articles.length;$("countPending").textContent=articles.filter(a=>a.status==="pending").length;$("countPublished").textContent=articles.filter(a=>a.status==="published").length;$("countRejected").textContent=articles.filter(a=>a.status==="rejected").length;}
 function renderList(){counts();const list=$("articleList");if(!articles.length){list.innerHTML='<div class="empty">No articles yet. Start writing your first article.</div>';return;}list.innerHTML=articles.map(a=>'<div class="item"><div class="itemtop"><h3>'+escapeHtml(a.title)+'</h3><span class="tag '+a.status+'">'+a.status+'</span></div><small>'+escapeHtml(a.author)+' · '+escapeHtml(a.category)+' · '+escapeHtml(a.updated_at?.slice(0,10)||"")+'</small><button type="button" data-edit="'+a.id+'">'+(role==="editor"?"Review / Edit":(["pending","draft"].includes(a.status)?"Edit submission":"View status"))+'</button></div>').join("");list.querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>{b.disabled=true;loadArticle(Number(b.dataset.edit)).catch(()=>{}).finally(()=>{b.disabled=false;});}));}
-async function loadArticles(){$("articleList").textContent="Loading editorial queue…";const data=await api("/api/cms/blogs");accountEmail=data.email||accountEmail;role=data.role;articles=data.articles||[];$("openMediaLibrary").classList.toggle("hidden",role!=="editor");$("roleTag").textContent=role==="editor"?"Authorised editor":"Contributor";$("listTitle").textContent=role==="editor"?"Editorial queue & articles":"My submissions";$("editorControls").classList.toggle("hidden",role!=="editor");$("submitBtn").textContent=role==="editor"?"Publish article":"Submit for approval";renderList();}
+async function loadArticles(){$("articleList").textContent="Loading editorial queue…";const data=await api("/api/cms/blogs");accountEmail=data.email||accountEmail;role=data.role;articles=data.articles||[];$("openMediaLibrary").classList.toggle("hidden",role!=="editor");$("listTitle").textContent=role==="editor"?"Editorial queue & articles":"My submissions";$("editorControls").classList.toggle("hidden",role!=="editor");$("submitBtn").textContent=role==="editor"?"Publish article":"Submit for approval";renderList();}
 async function loadArticle(id){
  const summary=articles.find(x=>Number(x.id)===Number(id));if(!summary)return;
  const owner=String(summary.created_by_email||"").toLowerCase()===String(accountEmail||"").toLowerCase();
@@ -374,7 +374,7 @@ $("collectionModeTab").addEventListener("click",event=>{
  if(collectionStudioLoad)return;
  event.stopImmediatePropagation();
  const button=event.currentTarget;button.disabled=true;
- collectionStudioLoad=import("./collections-studio.js?v=20").catch(error=>{collectionStudioLoad=null;msg("Collections workspace could not be loaded: "+(error?.message||error),true);throw error;}).finally(()=>{button.disabled=false;});
+ collectionStudioLoad=import("./collections-studio.js?v=21").catch(error=>{collectionStudioLoad=null;msg("Collections workspace could not be loaded: "+(error?.message||error),true);throw error;}).finally(()=>{button.disabled=false;});
  collectionStudioLoad.then(()=>button.click()).catch(()=>{});
 },{capture:true});
 $("studioConnectionRetry").addEventListener("click",initialiseStudio);
