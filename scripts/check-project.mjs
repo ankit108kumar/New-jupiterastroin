@@ -336,7 +336,7 @@ const blogsSource = fs.readFileSync(path.join(publicDir, "blogs.html"), "utf8");
 const contentListingCssSource = fs.readFileSync(path.join(publicDir, "content-listing.css"), "utf8");
 const collectionsSource = fs.readFileSync(path.join(srcDir, "collections.js"), "utf8");
 const collectionsListingSource = fs.readFileSync(path.join(publicDir, "collections.html"), "utf8");
-if (!blogsSource.includes('content-listing.css?v=7') || !collectionsListingSource.includes('content-listing.css?v=7')) errors.push("public blog and collection listings must reference the current shared content-listing stylesheet version");
+if (!blogsSource.includes('content-listing.css?v=9') || !collectionsListingSource.includes('content-listing.css?v=9')) errors.push("public blog and collection listings must reference the current shared content-listing stylesheet version");
 if (!contentListingCssSource.includes(".blog-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:20px}") || !contentListingCssSource.includes(".blog-card .card-art{position:relative;width:100%;aspect-ratio:4.1/1")) errors.push("public listing CSS must retain the canonical responsive card grid and 4.1:1 banner geometry");
 if (!collectionsSource.includes("thumbnail_image_url TEXT NOT NULL DEFAULT") ||
     !collectionsSource.includes("thumbnail_image_url,featured_image_position") ||
