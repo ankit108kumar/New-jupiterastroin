@@ -1120,3 +1120,66 @@ node --experimental-default-type=module --test tests/cms-worker-routes.test.mjs
 
 These tests exercise Worker routing and authorization with deterministic test doubles. They do not prove production D1 schema state, live Google Sheet allowlist availability, Cloudflare R2 permissions, or deployed Worker behaviour. Those remain separate deployment/smoke-test requirements under Section 10.
 
+
+
+---
+
+## 20. Phase 3 CMS publication consistency correction (11 December 2026)
+
+### 20.1 Confirmed defect
+
+A public Blog or Collection listing could be cached while a newly submitted item was still pending because its immediate R2 page generation had failed. The scheduled retry worker could later:
+
+1. claim the version-bound retry job;
+2. validate the current D1 row and `expected_updated_at`;
+3. render the saved D1 version;
+4. store the generated HTML in R2;
+5. re-check D1 and conditionally transition the row to `published`;
+6. remove the exact processing job and write the success audit entry.
+
+However, the successful scheduled retry did not invalidate the corresponding public listing cache. The listing could therefore continue omitting the now-published item until its existing 120-second cache lifetime elapsed.
+
+### 20.2 Narrow correction
+
+After the conditional D1 publication update succeeds, and after the retry job is removed and the success audit entry is written, `processPublicationRetries()` now calls:
+
+- `invalidatePublicListingCache(env, "blogs")` for a Blog retry;
+- `invalidatePublicListingCache(env, "collections")` for a Collection retry.
+
+The invalidation is deliberately not performed for a failed render/store, a stale version, a deleted/draft/rejected record, or a retry whose conditional D1 finalization changed zero rows. The existing cache TTL and cache implementation are unchanged.
+
+### 20.3 Regression coverage
+
+- `processPublicationRetries()` is exported for direct deterministic testing; the scheduled Worker continues to call the same implementation.
+- `tests/publication-retry-worker.test.mjs` exercises successful Blog and Collection retry paths with D1/R2 test doubles and a controlled Cloudflare cache surface.
+- Each case verifies that the generated page is stored with the exact D1 `updated_at`, D1 publication finalization is attempted, the success audit is written, and the matching listing cache key is invalidated.
+- `scripts/check-project.mjs` runs the new test and enforces the retry invalidation call in the source.
+- The existing publication queue, renderer, generated-page freshness and CMS Worker route suites remain in the project regression command.
+
+### 20.4 Preserved invariants
+
+This correction does not change:
+
+- Cloudflare `ja_session` validation or authorization;
+- Blog/Collection ownership and role rules;
+- D1 as the authoritative content/version store;
+- `expected_updated_at` retry fencing or conditional D1 finalization;
+- retry attempt limits, backoff, lease recovery or job identity;
+- R2 object keys, metadata contract or generated template version;
+- the shared renderer, public URL structure or 120-second listing-cache policy;
+- static asset routing, research calculations, correction data or `public/24641.html`.
+
+### 20.5 Verification boundary and remaining work
+
+The new test is deterministic Worker-module integration coverage for the scheduled retry function, not a live Cloudflare deployment test. It does not prove cross-colo cache purge behaviour, production D1/R2 bindings, or the deployed Worker version.
+
+The broader D1/R2 publication lifecycle still requires full Worker-fetch coverage for editor publish/update, cold-cache Blog and Collection HTML reads, stale/missing R2 objects, best-effort backfill failure, slug changes, unpublish/delete, ETag revalidation and concurrent version changes. These remain explicit test targets; do not mark production verification complete from source tests or a Git commit alone.
+
+Required local/CI verification:
+
+```bash
+node scripts/check-project.mjs
+node --experimental-default-type=module --test tests/publication-retry-worker.test.mjs
+```
+
+After CI, verify the exact deployed Worker version and exercise at least one Blog and one Collection publication retry plus their public listing and page URLs in production.
