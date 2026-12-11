@@ -32,9 +32,9 @@ function makeDb(type){
   }};
 }
 
-function makeBucket(){
+function makeBucket({failPut=false}={}){
   const objects=new Map();
-  return {objects,async put(key,body,options){objects.set(key,{body,customMetadata:options.customMetadata,httpMetadata:options.httpMetadata});},async get(key){return objects.get(key)||null;},async delete(key){objects.delete(key);}};
+  return {objects,async put(key,body,options){if(failPut)throw new Error("simulated R2 outage");objects.set(key,{body,customMetadata:options.customMetadata,httpMetadata:options.httpMetadata});},async get(key){return objects.get(key)||null;},async delete(key){objects.delete(key);}};
 }
 
 for(const type of ["blog","collection"]){
@@ -55,6 +55,28 @@ for(const type of ["blog","collection"]){
       assert.equal(bucket.objects.get(key).customMetadata.updatedAt,db.record.updated_at);
       assert.ok(db.calls.some(call=>call.sql.includes("SET status='published'")),"successful retry must finalize the D1 record");
       assert.ok(db.calls.some(call=>call.sql.includes("publish_retry_succeeded")),"successful retry must retain its audit record");
+    }finally{
+      if(previous===undefined)delete globalThis.caches;
+      else Object.defineProperty(globalThis,"caches",{configurable:true,value:previous});
+    }
+  });
+}
+
+for(const type of ["blog","collection"]){
+  test("failed "+type+" retry does not invalidate a public listing or publish the D1 row",async()=>{
+    const db=makeDb(type),bucket=makeBucket({failPut:true}),deleted=[];
+    const previous=globalThis.caches;
+    Object.defineProperty(globalThis,"caches",{configurable:true,value:{default:{async delete(request){deleted.push(new URL(request.url).pathname);return true;}}}});
+    try{
+      await processPublicationRetries({
+        VISITOR_DB:db,
+        BLOG_MEDIA:bucket,
+        ASSETS:{async fetch(){return new Response(template,{headers:{"Content-Type":"text/html; charset=utf-8"}})}}
+      });
+      assert.equal(deleted.includes(type==="blog"?"/api/blogs":"/api/collections"),false);
+      assert.equal(db.calls.some(call=>call.sql.includes("SET status='published'")),false);
+      assert.equal(bucket.objects.size,0);
+      assert.ok(db.calls.some(call=>call.sql.includes("SET status=?,attempts=?")),"failed retry must retain bounded retry/backoff handling");
     }finally{
       if(previous===undefined)delete globalThis.caches;
       else Object.defineProperty(globalThis,"caches",{configurable:true,value:previous});
