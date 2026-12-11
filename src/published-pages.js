@@ -28,7 +28,7 @@ export async function storeGeneratedPage(env, type, slug, html, metadata = {}) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body));
   const sha256 = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
   const generatedAt = new Date().toISOString();
-  await bucket.put(key, body, {
+  const storedObject = await bucket.put(key, body, {
     httpMetadata: {
       contentType: "text/html; charset=utf-8",
       cacheControl: PUBLIC_REVALIDATION
@@ -50,7 +50,7 @@ export async function storeGeneratedPage(env, type, slug, html, metadata = {}) {
   } catch (error) {
     console.warn("Generated page edge-cache invalidation failed", type, slug, error);
   }
-  return { key, etag: '"' + sha256 + '"', generatedAt };
+  return { key, etag: '"' + sha256 + '"', r2Etag: storedObject?.etag || null, generatedAt };
 }
 
 export async function readGeneratedPage(request, env, type, slug, expectedUpdatedAt = null) {
@@ -84,31 +84,20 @@ export async function readGeneratedPage(request, env, type, slug, expectedUpdate
   return new Response(object.body, { status: 200, headers });
 }
 
-// Mark a just-written generated artifact as superseded only if it is still
-// the exact R2 object version observed. R2 conditional writes prevent a stale
-// retry from overwriting a newer concurrent publication. If the object has no
-// ETag or has already changed, leave it untouched; D1 metadata checks still
-// prevent it from being served as the current version.
-export async function markGeneratedPageSupersededIfVersion(env,type,slug,expectedUpdatedAt) {
+// R2 has no compare-and-swap mutation for this mutable public slug key.
+// Capture the ETag returned by this retry's own put(), then use it only to
+// identify whether that exact object is still present. This helper is
+// intentionally read-only: even when the object matches, a later write could
+// race with any delete/overwrite, so stale artifacts are left for the next
+// successful retry to replace. Public reads remain fenced by D1 updated_at.
+export async function isGeneratedPageObjectVersionCurrent(env,type,slug,expectedR2Etag,expectedUpdatedAt) {
+  if(!expectedR2Etag)return false;
   const bucket=env&&env.BLOG_MEDIA;
-  if(!bucket||typeof bucket.get!=="function"||typeof bucket.put!=="function")return false;
-  const key=generatedPageKey(type,slug);
-  const object=await bucket.get(key);
-  if(!object||!object.etag)return false;
+  if(!bucket||typeof bucket.get!=="function")return false;
+  const object=await bucket.get(generatedPageKey(type,slug));
+  if(!object||String(object.etag||"")!==String(expectedR2Etag))return false;
   const metadata=object.customMetadata||{};
-  if(String(metadata.updatedAt||"")!==String(expectedUpdatedAt||"")||metadata.publicationState!=="published")return false;
-  const nextMetadata={...metadata,publicationState:"superseded",supersededAt:new Date().toISOString()};
-  const result=await bucket.put(key,object.body,{
-    httpMetadata:object.httpMetadata,
-    customMetadata:nextMetadata,
-    onlyIf:{etagMatches:object.etag}
-  });
-  if(!result)return false;
-  try{
-    const cache=typeof caches!=="undefined"&&caches.default;
-    if(cache)await cache.delete(new Request("https://jupiterastro.in/"+type+"/"+slug+".html",{method:"GET"}));
-  }catch(error){console.warn("Superseded page edge-cache invalidation failed",type,slug,error);}
-  return true;
+  return String(metadata.updatedAt||"")===String(expectedUpdatedAt||"")&&metadata.publicationState==="published";
 }
 
 export async function deleteGeneratedPage(env, type, slug) {

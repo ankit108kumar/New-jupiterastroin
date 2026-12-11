@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import worker, { processPublicationRetries } from "../src/worker.js";
-import { markGeneratedPageSupersededIfVersion } from "../src/published-pages.js";
+
 
 const template=await readFile(new URL("../public/collection-entry.html",import.meta.url),"utf8");
 
@@ -35,7 +35,7 @@ function makeDb(type,{versionDrift=false}={}){
 
 function makeBucket({failPut=false}={}){
   const objects=new Map();
-  return {objects,async put(key,body,options){if(failPut)throw new Error("simulated R2 outage");objects.set(key,{body,customMetadata:options.customMetadata,httpMetadata:options.httpMetadata});},async get(key){return objects.get(key)||null;},async delete(key){objects.delete(key);}};
+  return {objects,async put(key,body,options){if(failPut)throw new Error("simulated R2 outage");objects.set(key,{body,customMetadata:options.customMetadata,httpMetadata:options.httpMetadata});},async get(key){return objects.get(key)||null;},async delete(key){events.push("r2-delete");objects.delete(key);}};
 }
 
 for(const type of ["blog","collection"]){
@@ -202,7 +202,7 @@ test("public Blog HTML supports version-matched ETag revalidation",async()=>{
 });
 
 
-function makeRaceHarness(type,{finalizeChanges=1,mutateAfterStore=false}={}){
+function makeRaceHarness(type,{finalizeChanges=1,mutateAfterStore=false,makeDraftAfterStore=false}={}){
   const table=type==="blog"?"blog_articles":"collection_entries";
   const record=type==="blog"
     ?{id:71,slug:"race-blog",title:"Race Blog",excerpt:"Excerpt",category:"Research",author:"Editor",body:"<p>Race body</p>",status:"pending",is_draft:0,created_at:"2026-12-11T10:00:00.000Z",updated_at:"2026-12-11T11:00:00.000Z",published_at:null}
@@ -233,13 +233,13 @@ function makeRaceHarness(type,{finalizeChanges=1,mutateAfterStore=false}={}){
   const objects=new Map();
   const bucket={objects,async put(key,body,options){
     const previous=objects.get(key);
-    if(options.onlyIf?.etagMatches&&previous?.etag!==options.onlyIf.etagMatches)return null;
-    const etag="etag-"+String((previous?.version||0)+1);
+    const etag='"r2-etag-'+String((previous?.version||0)+1)+'"';
     objects.set(key,{body,etag,version:(previous?.version||0)+1,customMetadata:options.customMetadata,httpMetadata:options.httpMetadata});
-    if(options.onlyIf)events.push("r2-supersede");else events.push("r2-put");
-    if(mutateAfterStore&&!options.onlyIf)record.updated_at="2026-12-11T11:30:00.000Z";
+    events.push("r2-put");
+    if(mutateAfterStore)record.updated_at="2026-12-11T11:30:00.000Z";
+    if(makeDraftAfterStore)record.is_draft=1;
     return {etag};
-  },async get(key){return objects.get(key)||null;},async delete(key){objects.delete(key);}};
+  },async get(key){return objects.get(key)||null;},async delete(key){events.push("r2-delete");objects.delete(key);}};
   return {db,bucket,events,objects};
 }
 
@@ -269,14 +269,60 @@ for(const type of ["blog","collection"]){
     try{
       await processPublicationRetries({VISITOR_DB:h.db,BLOG_MEDIA:h.bucket,ASSETS:{async fetch(){return new Response(template,{headers:{"Content-Type":"text/html; charset=utf-8"}})}}});
       const key="generated-pages/"+(type==="blog"?"blogs":"collections")+"/race-"+type+".html";
-      assert.ok(h.objects.has(key),"the stale artifact is retained rather than unconditionally deleted");
+      assert.ok(h.objects.has(key),"the stale artifact remains for a later retry to replace");
       assert.equal(h.objects.get(key).customMetadata.updatedAt,"2026-12-11T11:00:00.000Z");
-      assert.equal(h.objects.get(key).customMetadata.publicationState,"superseded","stale R2 artifact must be conditionally marked non-public");
-      assert.ok(h.events.includes("r2-supersede"),"the exact stale R2 object version must be conditionally superseded");
+      assert.equal(h.objects.get(key).customMetadata.publicationState,"published","without atomic R2 mutation fencing, stale cleanup must not rewrite metadata");
+      assert.ok(h.objects.get(key).etag,"the R2 object carries its actual object ETag");
+      assert.ok(h.events.includes("r2-put"),"the retry's original R2 write is recorded");
       assert.equal(h.db.record.updated_at,"2026-12-11T11:30:00.000Z");
       assert.equal(h.events.includes("d1-finalize"),false,"stale R2 output must not be finalized");
       assert.equal(deleted.includes(type==="blog"?"/api/blogs":"/api/collections"),false,"stale retry must not invalidate as if published");
       assert.ok(h.events.includes("retry-enqueue"),"latest D1 version must be queued for a fresh retry");
+    }finally{
+      if(previous===undefined)delete globalThis.caches;
+      else Object.defineProperty(globalThis,"caches",{configurable:true,value:previous});
+    }
+  });
+}
+
+for(const type of ["blog","collection"]){
+  test(type+" stale retry does not delete by slug when the record becomes draft during R2 storage",async()=>{
+    const h=makeRaceHarness(type,{makeDraftAfterStore:true}),key="generated-pages/"+(type==="blog"?"blogs":"collections")+"/race-"+type+".html",previous=globalThis.caches;
+    Object.defineProperty(globalThis,"caches",{configurable:true,value:{default:{async delete(){return true;}}}});
+    try{
+      await processPublicationRetries({VISITOR_DB:h.db,BLOG_MEDIA:h.bucket,ASSETS:{async fetch(){return new Response(template,{headers:{"Content-Type":"text/html; charset=utf-8"}})}}});
+      assert.ok(h.objects.has(key),"the object is left for safe orphan reconciliation");
+      assert.equal(h.objects.get(key).customMetadata.publicationState,"published");
+      assert.equal(h.events.some(event=>event==="r2-delete"),false,"no unconditional R2 delete is issued");
+      assert.equal(h.events.includes("d1-finalize"),false);
+    }finally{
+      if(previous===undefined)delete globalThis.caches;
+      else Object.defineProperty(globalThis,"caches",{configurable:true,value:previous});
+    }
+  });
+}
+
+for(const type of ["blog","collection"]){
+  test(type+" stale retry leaves a concurrently replaced newer R2 object untouched",async()=>{
+    const h=makeRaceHarness(type,{mutateAfterStore:true}),key="generated-pages/"+(type==="blog"?"blogs":"collections")+"/race-"+type+".html";
+    const previous=globalThis.caches;
+    Object.defineProperty(globalThis,"caches",{configurable:true,value:{default:{async delete(){return true;}}}});
+    try{
+      const originalGet=h.bucket.get.bind(h.bucket);
+      let replaced=false;
+      h.bucket.get=async name=>{
+        if(name===key&&!replaced){
+          replaced=true;
+          h.objects.set(key,{body:"<html>newer concurrent publication</html>",etag:'"newer-concurrent-etag"',version:99,customMetadata:{updatedAt:"2026-12-11T11:30:00.000Z",publicationState:"published"},httpMetadata:{}});
+        }
+        return originalGet(name);
+      };
+      await processPublicationRetries({VISITOR_DB:h.db,BLOG_MEDIA:h.bucket,ASSETS:{async fetch(){return new Response(template,{headers:{"Content-Type":"text/html; charset=utf-8"}})}}});
+      assert.equal(h.objects.get(key).etag,'"newer-concurrent-etag"');
+      assert.equal(h.objects.get(key).body,"<html>newer concurrent publication</html>");
+      assert.equal(h.objects.get(key).customMetadata.publicationState,"published");
+      assert.ok(h.events.includes("retry-enqueue"),"latest D1 version remains queued");
+      assert.equal(h.events.includes("d1-finalize"),false);
     }finally{
       if(previous===undefined)delete globalThis.caches;
       else Object.defineProperty(globalThis,"caches",{configurable:true,value:previous});

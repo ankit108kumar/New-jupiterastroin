@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
 globalThis.crypto ??= webcrypto;
-import { GENERATED_PAGE_TEMPLATE_VERSION, generatedPageKey, matchesPageEtag, readGeneratedPage, storeGeneratedPage, deleteGeneratedPage, cachedPublicPage } from "../src/published-pages.js";
+import { GENERATED_PAGE_TEMPLATE_VERSION, generatedPageKey, matchesPageEtag, readGeneratedPage, storeGeneratedPage, isGeneratedPageObjectVersionCurrent, deleteGeneratedPage, cachedPublicPage } from "../src/published-pages.js";
 
 test("storing a generated page fails explicitly when the R2 binding is missing", async () => {
   await assert.rejects(() => storeGeneratedPage({}, "blogs", "sample-article", "<!doctype html>"), /BLOG_MEDIA R2 binding is unavailable/);
@@ -26,16 +26,18 @@ test("ETag matching supports lists, weak validators and wildcard", () => {
 test("generated pages round-trip through R2 and support conditional responses", async () => {
   const objects = new Map();
   const bucket = {
-    async put(key, value, options) { objects.set(key, { value, options, customMetadata: options.customMetadata, httpMetadata: options.httpMetadata }); },
+    async put(key, value, options) { const etag="r2-etag-"+(objects.size+1); objects.set(key, { value, etag, options, customMetadata: options.customMetadata, httpMetadata: options.httpMetadata }); return {etag}; },
     async get(key) {
       const value = objects.get(key);
-      return value ? { body: value.value, customMetadata: value.customMetadata, httpMetadata: value.httpMetadata } : null;
+      return value ? { body: value.value, etag:value.etag, customMetadata: value.customMetadata, httpMetadata: value.httpMetadata } : null;
     },
     async delete(key) { objects.delete(key); }
   };
   const env = { BLOG_MEDIA: bucket };
   const stored = await storeGeneratedPage(env, "blogs", "sample-article", "<!doctype html><title>Sample</title>");
   assert.ok(stored.etag);
+  assert.equal(stored.r2Etag,"r2-etag-1","actual R2 ETag is separate from content SHA-256 HTTP ETag");
+  assert.notEqual(stored.r2Etag,stored.etag);
   assert.equal(objects.get(stored.key).customMetadata.templateVersion, GENERATED_PAGE_TEMPLATE_VERSION);
   assert.equal(objects.get(stored.key).customMetadata.publicationState, "published");
   const request = new Request("https://jupiterastro.in/blogs/sample-article.html");
@@ -49,6 +51,21 @@ test("generated pages round-trip through R2 and support conditional responses", 
   assert.equal((await readGeneratedPage(conditional, env, "blogs", "sample-article")).status, 304);
   await deleteGeneratedPage(env, "blogs", "sample-article");
   assert.equal(await readGeneratedPage(request, env, "blogs", "sample-article"), null);
+});
+
+test("R2 object identity check recognizes only the exact object returned by this store", async () => {
+  const objects=new Map(),key=generatedPageKey("blogs","identity-check");
+  const bucket={
+    async put(name,body,options){const etag='"r2-version-1"';objects.set(name,{body,etag,customMetadata:options.customMetadata,httpMetadata:options.httpMetadata});return {etag};},
+    async get(name){return objects.get(name)||null;}
+  };
+  const env={BLOG_MEDIA:bucket};
+  const stored=await storeGeneratedPage(env,"blogs","identity-check","<html>stale</html>",{updatedAt:"v1"});
+  assert.equal(await isGeneratedPageObjectVersionCurrent(env,"blogs","identity-check",stored.r2Etag,"v1"),true);
+  objects.set(key,{body:"<html>newer</html>",etag:'"r2-version-2"',customMetadata:{updatedAt:"v2",publicationState:"published"}});
+  assert.equal(await isGeneratedPageObjectVersionCurrent(env,"blogs","identity-check",stored.r2Etag,"v1"),false);
+  assert.equal(objects.get(key).body,"<html>newer</html>","identity inspection must not mutate or delete a replacement");
+  assert.equal(await isGeneratedPageObjectVersionCurrent(env,"blogs","identity-check",null,"v1"),false);
 });
 
 test("generated HTML without an explicit published marker is rejected for regeneration", async () => {

@@ -1,7 +1,7 @@
 import { ensureCollectionSchema, seedCollectionSamples, collectionsApi, collectionPageRoute } from "./collections.js";
 import { logVisitorEvent, visitorAnalyticsApi } from "./visitor-analytics.js";
 import { sanitizeRichBody as sanitizeJaRichBody, renderMarkdownBody } from "./rich-content.js";
-import { readGeneratedPage, storeGeneratedPage, markGeneratedPageSupersededIfVersion, deleteGeneratedPage, enqueuePublicationRetry, removePublicationRetry, duePublicationRetries, markPublicationRetryProcessing, markPublicationRetryFailed, cachedPublicResponse, cachedPublicPage, invalidatePublicListingCache } from "./published-pages.js";
+import { readGeneratedPage, storeGeneratedPage, isGeneratedPageObjectVersionCurrent, deleteGeneratedPage, enqueuePublicationRetry, removePublicationRetry, duePublicationRetries, markPublicationRetryProcessing, markPublicationRetryFailed, cachedPublicResponse, cachedPublicPage, invalidatePublicListingCache } from "./published-pages.js";
 import { renderPublishedPage } from "./published-page-renderer.js";
 import { parseLegacyBlogHtml } from "./legacy-blog-migration.js";
 const JA_RICH_PREFIX="JA-RICH-1:";
@@ -717,14 +717,23 @@ export async function processPublicationRetries(env) {
    const afterStore=await db.prepare("SELECT status,is_draft,updated_at,slug FROM "+table+" WHERE id=?").bind(Number(record.id)).first();
    if(!afterStore||!["pending","published"].includes(afterStore.status)||Number(afterStore.is_draft||0)===1||String(afterStore.updated_at||"")!==String(job.expected_updated_at)||String(afterStore.slug||"")!==String(record.slug)){
     if(afterStore&&["pending","published"].includes(afterStore.status)&&Number(afterStore.is_draft||0)!==1){
-     // The R2 write may have completed after a newer D1 edit. Supersede only
-     // the exact stale object version using R2 conditional-write fencing; never
-     // delete a key that a concurrent retry may already have refreshed.
-     try{await markGeneratedPageSupersededIfVersion(env,isBlog?"blogs":"collections",record.slug,job.expected_updated_at);}
-     catch(error){console.warn("Stale generated page could not be safely superseded",job.entity_type,record.slug,error);}
+     // Identify whether this exact retry's R2 write is still present. R2
+     // cannot atomically compare-and-swap a delete/overwrite on this key, so
+     // never mutate it here; D1 updated_at validation prevents stale serving.
+     try{
+      const stillCurrent=await isGeneratedPageObjectVersionCurrent(env,isBlog?"blogs":"collections",record.slug,stored.r2Etag,job.expected_updated_at);
+      if(stillCurrent)console.warn("Stale generated page remains in R2 until the latest-version retry replaces it",job.entity_type,record.slug);
+      else console.info("A different R2 object replaced the stale retry artifact; leaving it untouched",job.entity_type,record.slug);
+     }catch(error){console.warn("Could not verify stale generated page identity; leaving R2 object untouched",job.entity_type,record.slug,error);}
      await enqueuePublicationRetry(db,job.entity_type,record.id,afterStore.slug,new Error("The record changed during R2 storage; retrying its latest version."),afterStore.updated_at);
     }
-    else await deleteGeneratedPage(env,isBlog?"blogs":"collections",record.slug);
+    else {
+     // The row was deleted, rejected or made draft while R2 storage was in
+     // flight. Do not delete by mutable slug key: a concurrent replacement
+     // cannot be atomically fenced. Public D1 lookup/tombstones prevent serving
+     // this artifact; orphan cleanup is a separate, reference-aware process.
+     console.info("Leaving generated R2 artifact untouched after record state changed",job.entity_type,record.slug);
+    }
     continue;
    }
    const now=new Date().toISOString();
