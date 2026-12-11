@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { processPublicationRetries } from "../src/worker.js";
+import worker, { processPublicationRetries } from "../src/worker.js";
 
 const template=await readFile(new URL("../public/collection-entry.html",import.meta.url),"utf8");
 
@@ -77,6 +77,42 @@ for(const type of ["blog","collection"]){
       assert.equal(db.calls.some(call=>call.sql.includes("SET status='published'")),false);
       assert.equal(bucket.objects.size,0);
       assert.ok(db.calls.some(call=>call.sql.includes("SET status=?,attempts=?")),"failed retry must retain bounded retry/backoff handling");
+    }finally{
+      if(previous===undefined)delete globalThis.caches;
+      else Object.defineProperty(globalThis,"caches",{configurable:true,value:previous});
+    }
+  });
+}
+
+function publicPageDb(type,record){
+  const table=type==="blog"?"blog_articles":"collection_entries";
+  return {prepare(sql){const statement={bind(){return statement;},async first(){
+    if(sql.includes("SELECT * FROM "+table+" WHERE slug=?"))return record;
+    return null;
+  },async run(){return {meta:{changes:1}};},async all(){return {results:[]};}};return statement;}};
+}
+
+for(const type of ["blog","collection"]){
+  test("Worker public "+type+" cold-cache route renders current D1 content and backfills R2",async()=>{
+    const record=type==="blog"
+      ?{id:51,slug:"cold-blog",title:"Cold Blog Current",excerpt:"Excerpt",category:"Research",author:"Editor",body:"<p>Current blog content</p>",status:"published",is_draft:0,created_at:"2026-12-11T10:00:00.000Z",updated_at:"2026-12-11T12:00:00.000Z",published_at:"2026-12-11T12:00:00.000Z"}
+      :{id:52,slug:"cold-collection",title:"Cold Collection Current",summary:"Summary",collection_type:"mantra",author:"Editor",body:"<p>Current collection content</p>",structured_data:"{}",status:"published",is_draft:0,created_at:"2026-12-11T10:00:00.000Z",updated_at:"2026-12-11T12:00:00.000Z",published_at:"2026-12-11T12:00:00.000Z"};
+    const objects=new Map(),bucket={async get(key){return objects.get(key)||null;},async put(key,body,options){objects.set(key,{body,customMetadata:options.customMetadata,httpMetadata:options.httpMetadata});},async delete(key){objects.delete(key);}};
+    const previous=globalThis.caches;
+    Object.defineProperty(globalThis,"caches",{configurable:true,value:{default:{async match(){return null;},async put(){},async delete(){return true;}}}});
+    try{
+      const path=(type==="blog"?"/blogs/":"/collections/")+record.slug+".html";
+      const response=await worker.fetch(new Request("https://jupiterastro.in"+path),{
+        VISITOR_DB:publicPageDb(type,record),BLOG_MEDIA:bucket,
+        ASSETS:{async fetch(request){assert.equal(new URL(request.url).pathname,"/collection-entry.html");return new Response(template,{headers:{"Content-Type":"text/html; charset=utf-8"}});}}
+      },{waitUntil(){}});
+      assert.equal(response.status,200);
+      const html=await response.text();
+      assert.match(html,new RegExp(record.title));
+      assert.match(html,/data-ssr-rendered="true"/);
+      const key="generated-pages/"+(type==="blog"?"blogs":"collections")+"/"+record.slug+".html";
+      assert.ok(objects.has(key),"cold-cache route must backfill the generated R2 page");
+      assert.equal(objects.get(key).customMetadata.updatedAt,record.updated_at);
     }finally{
       if(previous===undefined)delete globalThis.caches;
       else Object.defineProperty(globalThis,"caches",{configurable:true,value:previous});
