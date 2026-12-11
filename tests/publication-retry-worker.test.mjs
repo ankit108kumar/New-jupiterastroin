@@ -239,7 +239,7 @@ function makeRaceHarness(type,{finalizeChanges=1,mutateAfterStore=false,makeDraf
     if(mutateAfterStore)record.updated_at="2026-12-11T11:30:00.000Z";
     if(makeDraftAfterStore)record.is_draft=1;
     return {etag};
-  },async get(key){return objects.get(key)||null;},async delete(key){objects.delete(key);}};
+  },async get(key){return objects.get(key)||null;},async delete(key){events.push("r2-delete");objects.delete(key);}};
   return {db,bucket,events,objects};
 }
 
