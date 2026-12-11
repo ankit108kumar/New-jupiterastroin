@@ -84,3 +84,24 @@
 .cms-title-slug-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
 .cms-title-slug-grid>.field{min-width:0}
 @media(max-width:600px){.cms-title-slug-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Advisory SEO checklist and content-derived keyword suggestions. */
+.cms-seo-assistant{margin-top:16px;border:1px solid var(--line);border-radius:12px;padding:14px;background:rgba(255,252,247,.7)}
+.cms-seo-assistant-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.cms-seo-assistant-heading strong{font-size:15px}
+.cms-seo-assistant-heading>span,.cms-seo-note{font-size:11px;color:var(--muted,#806d5b)}
+.cms-seo-group{margin-top:13px}
+.cms-seo-group h3{margin:0 0 6px;font-size:12px;letter-spacing:.02em;color:var(--ink,#443326)}
+.cms-seo-checklist{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.cms-seo-checklist li{display:flex;align-items:flex-start;gap:8px;font-size:12px;line-height:1.5}
+.cms-seo-checklist li>span{flex:0 0 14px;font-weight:700}
+.cms-seo-checklist .is-ok{color:#397448}
+.cms-seo-checklist .is-pending{color:#a45d26}
+.cms-seo-note{margin:12px 0 0;line-height:1.5}
+.cms-keyword-generator{display:grid;gap:8px;margin-top:9px}
+.cms-keyword-generator>.hint{margin:0}
+.cms-keyword-suggestions{padding:10px;border:1px solid var(--line);border-radius:10px;background:#fffdf9}
+.cms-keyword-suggestions>div{display:flex;flex-wrap:wrap;gap:7px}
+.cms-keyword-chip{border:1px solid #dfc8aa;border-radius:999px;padding:6px 10px;background:#fff8ee;color:#75491f;font:600 12px/1.3 Inter,sans-serif;cursor:pointer}
+.cms-keyword-chip:hover{background:#f3e5d3}
+.cms-keyword-chip:disabled{opacity:.65;cursor:default}

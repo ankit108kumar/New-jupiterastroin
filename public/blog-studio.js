@@ -155,7 +155,7 @@ $("previewBtn").addEventListener("click",()=>{
  const body=document.createElement("div");body.innerHTML=previewMarkdown($("body").value);preview.append(body);
  preview.classList.add("show");
 });
-$("newBtn").addEventListener("click",clearForm);$("saveDraftBtn").addEventListener("click",()=>{saveDraftRequested=true;$("articleForm").requestSubmit();});$("bodyEditor").addEventListener("input",()=>{syncEditor();scheduleBlogRecovery();});$("bodyEditor").addEventListener("paste",event=>{event.preventDefault();const clipboard=event.clipboardData,html=clipboard?.getData("text/html")||"",plain=clipboard?.getData("text/plain")||"";if(html){const holder=document.createElement("div");holder.innerHTML=html;const safe=[...holder.childNodes].map(jaRichNode).join("");document.execCommand("insertHTML",false,safe);}else document.execCommand("insertText",false,plain);syncEditor();});document.execCommand("defaultParagraphSeparator",false,"p");$("bodyEditor").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();document.execCommand(event.shiftKey?"insertLineBreak":"insertParagraph",false);syncEditor();return;}if(!(event.ctrlKey||event.metaKey))return;const key=event.key.toLowerCase();if(["b","i","u"].includes(key)){event.preventDefault();document.execCommand(({b:"bold",i:"italic",u:"underline"})[key],false);syncEditor();}else if(key==="k"){event.preventDefault();const selection=window.getSelection(),selected=selection?.toString()||"",url=prompt("Enter the link URL (https://…)");if(!url)return;if(!/^https?:\/\//i.test(url)){msg("Please enter a valid URL beginning with http:// or https://.",true);return;}if(selected){document.execCommand("createLink",false,url);}else{const label=prompt("Enter the text to display for this link:",url);if(label){document.execCommand("insertHTML",false,'<a href="'+escapeHtml(url)+'" rel="noopener noreferrer">'+escapeHtml(label)+'</a>');}}syncEditor();}});$("deleteBtn").addEventListener("click",async()=>{if(role!=="editor"||!editingId)return;const article=articles.find(a=>a.id===editingId);if(!article)return;if(!confirm("Delete this article permanently?\n\n"+article.title+"\n\nThis cannot be undone."))return;const btn=$("deleteBtn");btn.disabled=true;try{await api("/api/cms/blogs/"+editingId,{method:"DELETE"});clearForm();await loadArticles();msg("Article deleted.");}catch(err){msg(err.message,true);}finally{btn.disabled=false;}});$("refresh").addEventListener("click",()=>loadArticles().catch(e=>msg(e.message,true)));
+$("newBtn").addEventListener("click",clearForm);$("saveDraftBtn").addEventListener("click",()=>{saveDraftRequested=true;$("articleForm").requestSubmit();});$("bodyEditor").addEventListener("input",()=>{syncEditor();updateSocialPreview();scheduleBlogRecovery();});$("bodyEditor").addEventListener("paste",event=>{event.preventDefault();const clipboard=event.clipboardData,html=clipboard?.getData("text/html")||"",plain=clipboard?.getData("text/plain")||"";if(html){const holder=document.createElement("div");holder.innerHTML=html;const safe=[...holder.childNodes].map(jaRichNode).join("");document.execCommand("insertHTML",false,safe);}else document.execCommand("insertText",false,plain);syncEditor();});document.execCommand("defaultParagraphSeparator",false,"p");$("bodyEditor").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();document.execCommand(event.shiftKey?"insertLineBreak":"insertParagraph",false);syncEditor();return;}if(!(event.ctrlKey||event.metaKey))return;const key=event.key.toLowerCase();if(["b","i","u"].includes(key)){event.preventDefault();document.execCommand(({b:"bold",i:"italic",u:"underline"})[key],false);syncEditor();}else if(key==="k"){event.preventDefault();const selection=window.getSelection(),selected=selection?.toString()||"",url=prompt("Enter the link URL (https://…)");if(!url)return;if(!/^https?:\/\//i.test(url)){msg("Please enter a valid URL beginning with http:// or https://.",true);return;}if(selected){document.execCommand("createLink",false,url);}else{const label=prompt("Enter the text to display for this link:",url);if(label){document.execCommand("insertHTML",false,'<a href="'+escapeHtml(url)+'" rel="noopener noreferrer">'+escapeHtml(label)+'</a>');}}syncEditor();}});$("deleteBtn").addEventListener("click",async()=>{if(role!=="editor"||!editingId)return;const article=articles.find(a=>a.id===editingId);if(!article)return;if(!confirm("Delete this article permanently?\n\n"+article.title+"\n\nThis cannot be undone."))return;const btn=$("deleteBtn");btn.disabled=true;try{await api("/api/cms/blogs/"+editingId,{method:"DELETE"});clearForm();await loadArticles();msg("Article deleted.");}catch(err){msg(err.message,true);}finally{btn.disabled=false;}});$("refresh").addEventListener("click",()=>loadArticles().catch(e=>msg(e.message,true)));
 const blogWhitespaceButton=$("toggleBlogWhitespace");blogWhitespaceButton?.addEventListener("mousedown",event=>event.preventDefault());blogWhitespaceButton?.addEventListener("click",()=>{window.jaToggleWhitespaceMarks($("bodyEditor"),blogWhitespaceButton);syncEditor();});
 jaApplyEditorTools("blog",$("bodyEditor"));
 installRichContentEnhancements($("bodyEditor"),syncEditor);
@@ -330,15 +330,66 @@ function updateImageDisplayPreviews(){
  if(!url){stage.replaceChildren();return;}
  const img=document.createElement("img");img.src=url;img.alt="";img.loading="eager";img.decoding="async";img.style.objectPosition=featuredPosition.x+"% "+featuredPosition.y+"%";img.style.transform="scale("+featuredPosition.zoom+")";img.style.transformOrigin=featuredPosition.x+"% "+featuredPosition.y+"%";stage.replaceChildren(img);
 }
+function seoReadableContent(){
+ const editor=$("bodyEditor"),body=$("body").value||"";
+ return String(editor?.innerText||editor?.textContent||body.replace(/^JA-RICH-1:/,"").replace(/<[^>]*>/g," ")).replace(/\s+/g," ").trim();
+}
 function updateSocialPreview(){
  const title=$("seoTitle").value.trim()||$("title").value.trim()||"Your article title",desc=$("seoDescription").value.trim()||$("excerpt").value.trim()||"Your article description will appear here.";
  $("socialPreviewTitle").textContent=title;$("socialPreviewDescription").textContent=desc;
  const img=$("socialPreviewImage");if(featuredImageUrl){img.src=featuredImageUrl;img.alt=$("imageAlt").value||title;img.classList.remove("hidden");}else{img.removeAttribute("src");img.classList.add("hidden");}
- const t=$("seoTitle").value.trim(),d=$("seoDescription").value.trim(),body=$("body").value.trim(),editor=$("bodyEditor"),readableText=String(editor?.innerText||editor?.textContent||body.replace(/^JA-RICH-1:/,"").replace(/<[^>]*>/g," ")).replace(/\s+/g," ").trim(),hasMainHeading=!!editor?.querySelector("h1")||/^#\s+.+/m.test(body),hasSubheading=!!editor?.querySelector("h2,h3")||/^##\s+.+/m.test(body),slug=$("slug").value.trim();
- const issues=[{ok:!!$("title").value.trim(),text:"Article has a descriptive title"},{ok:t.length>=30&&t.length<=60,text:"SEO title is 30–60 characters ("+t.length+")"},{ok:d.length>=120&&d.length<=160,text:"Meta description is 120–160 characters ("+d.length+")"},{ok:!!slug&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug),text:"URL slug uses lowercase words separated by hyphens"},{ok:!!$("excerpt").value.trim(),text:"Short introduction is provided"},{ok:!!featuredImageUrl,text:"Featured image is attached"},{ok:!!$("imageAlt").value.trim(),text:"Featured image has descriptive alt text"},{ok:hasMainHeading&&hasSubheading,text:"Article uses a main heading and subheadings"},{ok:readableText.length>=300,text:"Article has substantive content (300+ readable characters)"}];
- seoIssues=issues;$("seoChecklist").innerHTML=issues.map(x=>'<li style="color:'+(x.ok?'#397448':'#a45d26')+'">'+(x.ok?'✓ ':'○ ')+escapeHtml(x.text)+'</li>').join("");
+ const seoTitle=$("seoTitle").value.trim(),meta=$("seoDescription").value.trim(),body=$("body").value.trim(),readableText=seoReadableContent(),slug=$("slug").value.trim(),editor=$("bodyEditor");
+ const hasMainHeading=!!editor?.querySelector("h1")||/^#\s+.+/m.test(body),hasSubheading=!!editor?.querySelector("h2,h3")||/^##\s+.+/m.test(body);
+ const hasInternalLink=!!editor?.querySelector('a[href^="/"],a[href^="https://jupiterastro.in"],a[href^="https://www.jupiterastro.in"]')||/\[[^\]]+\]\((?:\/|https?:\/\/(?:www\.)?jupiterastro\.in)/i.test(body);
+ const primary=($("seoKeywords").value.split(",")[0]||"").trim().toLocaleLowerCase();
+ const containsPrimaryKeyword=!!primary&&$("title").value.toLocaleLowerCase().includes(primary);
+ const groups=[
+  {id:"seoSearchChecklist",items:[
+   {ok:!!$("title").value.trim(),text:"Article has a descriptive title"},
+   {ok:seoTitle.length>=30&&seoTitle.length<=60,text:"SEO title is approximately 30–60 characters ("+seoTitle.length+")"},
+   {ok:meta.length>=120&&meta.length<=160,text:"Meta description is approximately 120–160 characters ("+meta.length+")"},
+   {ok:!!slug&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug),text:"URL slug is lowercase with hyphen-separated words"},
+   {ok:containsPrimaryKeyword,text:"Primary keyword is reflected naturally in the title (add a keyword to assess)"},
+   {ok:!!$("excerpt").value.trim(),text:"Short introduction is provided"}
+  ]},
+  {id:"seoContentChecklist",items:[
+   {ok:hasMainHeading&&hasSubheading,text:"Article has a main heading and logical subheadings"},
+   {ok:readableText.length>=300,text:"Article has substantive content ("+readableText.length+" readable characters; editorial judgement still matters)"},
+   {ok:hasInternalLink,text:"Relevant internal JupiterAstro link is included"},
+   {ok:readableText.length>=600,text:"Article provides enough context to address its subject in depth"}
+  ]},
+  {id:"seoImageChecklist",items:[
+   {ok:!!featuredImageUrl,text:"Relevant featured image is attached"},
+   {ok:!!$("imageAlt").value.trim(),text:"Featured image has descriptive alt text"}
+  ]}
+ ];
+ seoIssues=groups.flatMap(group=>group.items);
+ for(const group of groups){const list=$(group.id);if(list)list.innerHTML=group.items.map(item=>'<li class="'+(item.ok?"is-ok":"is-pending")+'"><span aria-hidden="true">'+(item.ok?"✓":"○")+'</span>'+escapeHtml(item.text)+'</li>').join("");}
 }
-["title","excerpt","seoTitle","seoDescription","slug","body","imageAlt"].forEach(id=>$(id).addEventListener("input",updateSocialPreview));
+const keywordStopWords=new Set(("a an and are as at be been being by for from had has have he her hers him his how i if in into is it its itself of on or our ours she that the their them then there these they this those through to was we were what when where which who why will with you your about after again all also any because before between both but can could did do does doing down during each few further get got here just more most no nor not now off once only other out over own same so some such than too under until up very via would article blog read reader guide overview introduction conclusion").split(" "));
+function generateBlogKeywordSuggestions(){
+ syncEditor();
+ const editor=$("bodyEditor"),title=$("title").value||"",excerpt=$("excerpt").value||"",body=seoReadableContent();
+ const headings=[...(editor?.querySelectorAll("h1,h2,h3")||[])].map(node=>node.innerText||node.textContent||"").join(" ");
+ const source=(title+" "+title+" "+excerpt+" "+headings+" "+body).toLocaleLowerCase();
+ const tokens=source.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu)||[],scores=new Map();
+ const add=(phrase,weight)=>{const key=phrase.trim().replace(/\s+/g," ");if(key.length<3||keywordStopWords.has(key))return;scores.set(key,(scores.get(key)||0)+weight);};
+ tokens.forEach(word=>{if(!keywordStopWords.has(word)&&word.length>2)add(word,1);});
+ const phrases=source.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*(?:\s+[\p{L}\p{N}][\p{L}\p{N}'’-]*){1,2}/gu)||[];
+ for(const phrase of phrases){const parts=phrase.split(/\s+/);if(parts.some(word=>keywordStopWords.has(word))||parts.some(word=>word.length<3))continue;add(phrase,parts.length===2?2.8:3.5);}
+ const titleTerms=(title+" "+headings).toLocaleLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*(?:\s+[\p{L}\p{N}][\p{L}\p{N}'’-]*){1,2}/gu)||[];
+ titleTerms.forEach(phrase=>{const parts=phrase.split(/\s+/);if(!parts.some(word=>keywordStopWords.has(word)))add(phrase,5);});
+ const current=new Set($("seoKeywords").value.split(",").map(x=>x.trim().toLocaleLowerCase()).filter(Boolean));
+ const suggestions=[...scores.entries()].filter(([phrase])=>!current.has(phrase)).sort((a,b)=>b[1]-a[1]||b[0].length-a[0].length).slice(0,8).map(([phrase])=>phrase);
+ const wrap=$("keywordSuggestions"),list=$("keywordSuggestionList");if(!wrap||!list)return;
+ list.replaceChildren();
+ if(!suggestions.length){list.textContent="Add article content to generate suggestions, or all suggested terms may already be listed.";wrap.classList.remove("hidden");return;}
+ suggestions.forEach(phrase=>{const button=document.createElement("button");button.type="button";button.className="cms-keyword-chip";button.textContent="+ "+phrase;button.addEventListener("click",()=>{const values=$("seoKeywords").value.split(",").map(x=>x.trim()).filter(Boolean);if(!values.some(x=>x.toLocaleLowerCase()===phrase.toLocaleLowerCase()))values.push(phrase);$("seoKeywords").value=values.join(", ");button.disabled=true;button.textContent="✓ "+phrase;updateSocialPreview();});list.append(button);});
+ wrap.classList.remove("hidden");
+}
+
+["title","excerpt","seoTitle","seoDescription","slug","body","imageAlt","seoKeywords"].forEach(id=>$(id).addEventListener("input",()=>{updateSeoCounts();updateSocialPreview();}));
+$("generateKeywordsBtn").addEventListener("click",generateBlogKeywordSuggestions);
 async function loadMediaLibrary(){
  $("mediaLibrary").classList.remove("hidden");$("mediaStatus").textContent="Loading shared images…";
  try{
