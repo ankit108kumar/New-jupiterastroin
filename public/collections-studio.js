@@ -5,13 +5,15 @@ import { JA_RICH_PREFIX } from "./rich-content-spec.js";
 import { installRichContentEnhancements, installRichEditorHistory, recordRichEditorChange, resetRichEditorHistory, scaleRichEditorFontSize, saveRichEditorSelection, restoreRichEditorSelection, replaceRichEditorSelection, applyRichEditorInlineStyle } from "./rich-content-actions.js?v=16";
 import { createCmsStudioApi } from "./cms-studio-api.js?v=2";
 import { isCmsPublicationComplete, finalizeCmsPublication } from "./cms-studio-publication.js";
+import { installCmsQueueDrawer } from "./cms-studio-queue-drawer.js";
 const COLLECTION_RICH_PREFIX=JA_RICH_PREFIX;
 const $=id=>document.getElementById(id);
 const collectionQueue=$("collectionSubmissions");
 const collectionWorkspaceLayout=$("collectionsWorkspace")?.querySelector(".cms-workspace-layout");
 // Keep the submissions queue inside the Collections workspace and hidden until that tab is opened.
 if(collectionQueue&&collectionWorkspaceLayout)collectionWorkspaceLayout.append(collectionQueue);
-function setCollectionQueueVisible(visible){collectionQueue?.classList.toggle("hidden",!visible);}
+const collectionQueueDrawer=installCmsQueueDrawer({drawerId:"collectionSubmissions",triggerId:"collectionQueueOpen",closeId:"collectionQueueClose",listId:"collectionList",searchId:"collectionQueueSearch",statusId:"collectionQueueStatus",countId:"collectionQueueCount"});
+function setCollectionQueueVisible(visible){if(!visible)collectionQueueDrawer.close();}
 
 let role="contributor",entries=[],editingId=null,expectedUpdatedAt=null,saveDraftRequested=false,currentEmail="",featuredImageUrl="",thumbnailImageUrl="",collectionUploadPromise=null,collectionUploadToken=0,collectionUploadController=null,featuredPosition={x:50,y:50,zoom:1},activeMode="blog";
 const labels={mantra:"Mantras",story:"Ancient Stories",scripture:"Scriptures",wisdom:"Traditional Wisdom",aarti:"Aarti",chalisa:"Chalisa",stotram:"Stotram",ashtakam:"Ashtakam","puja-vidhi":"Puja Vidhi",other:"Other"};
