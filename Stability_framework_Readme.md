@@ -277,16 +277,19 @@ The shared generated-page layer is in `src/published-pages.js`; rendering is in 
 
 Current design:
 
-1. An editor changes/publishes a D1 record.
-2. The Worker sanitizes and renders the record using the shared renderer.
-3. The generated HTML is written to R2 under `generated-pages/<type>/<slug>.html`.
-4. R2 object metadata records type, slug, SHA-256, generated timestamp, D1 updated timestamp, template version and publication state.
-5. Public page requests check the generated R2 artifact before querying D1.
-6. A D1/render fallback exists when the generated artifact is unavailable.
-7. Cache invalidation is attempted when a new generated page is stored.
-8. Failed publication work is persisted in the D1 publication retry queue and retried by scheduled Worker maintenance.
+1. An editor changes a D1 record. The D1 `updated_at` value is the authoritative content version.
+2. The Worker sanitizes and renders the saved record using the shared renderer.
+3. The generated HTML is written to R2 under `generated-pages/<type>/<slug>.html`. R2 metadata records type, slug, SHA-256, generated timestamp, D1 `updated_at`, template version and publication state.
+4. A public HTML cache hit is served from the short-lived Cloudflare edge cache. On a cold cache miss, the route first reads the current published D1 record, then accepts the R2 object only when its `updatedAt` metadata exactly matches that record's `updated_at`. A stale/missing artifact is rendered from the current D1 row and backfilled to R2. This deliberately spends one D1 read on a cold cache miss to prevent an old R2 object from being accepted as current; repeat requests within a colo continue to use the HTML edge cache.
+5. Publication retry jobs are bound to `expected_updated_at`. Claims, failures, completions and version-specific removals are fenced to the same job/version so an older worker cannot clear or fail a newer retry. Existing installations add the column compatibly when the retry queue is initialized; legacy jobs with an empty version are bound to the current row before rendering.
+6. The retry worker rejects missing, rejected, draft or superseded records. It checks the D1 version before and after R2 storage, then finalizes publication with a conditional D1 update. If the record changes during the operation, it enqueues the latest version for reconciliation.
+7. Draft/rejected/unpublished transitions and record deletion cancel outstanding retry jobs. Successful immediate publication removes only the retry for the exact saved version. Both Blog and Collection write paths follow the same lifecycle.
+8. Cache invalidation is attempted when a generated page is stored or deleted, and public listing caches are invalidated after CMS record mutations.
 
-Current generated template version: **11**. Increment `GENERATED_PAGE_TEMPLATE_VERSION` whenever a change alters the generated Blog/Collection HTML contract in a way that requires old generated HTML to be regenerated. Review whether existing artifacts need regeneration; a version increment alone must not be assumed to regenerate every page automatically.
+**Consistency boundary:** D1 and R2 do not share a transaction, and R2 does not provide a compare-and-swap write for the mutable public slug key. Therefore the Worker uses D1 version checks, post-write reconciliation and D1 validation on cold public cache misses rather than claiming atomic D1/R2 publication. A short-lived edge cache hit can remain until its TTL or local-colo invalidation takes effect; verify cache behaviour in production across the relevant routes.
+
+Current generated template version: **17** (source of truth: `GENERATED_PAGE_TEMPLATE_VERSION` in `src/published-pages.js`). Increment it only when the generated Blog/Collection HTML contract changes and existing artifacts must be regenerated. A version increment alone does not regenerate every page automatically; confirm the inventory/backfill strategy before changing it.
+
 
 ### 4.5 Cache policy currently visible in source
 
