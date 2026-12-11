@@ -107,7 +107,7 @@
   currentPage=Math.min(currentPage,totalPages);
   const start=(currentPage-1)*PAGE_SIZE,visible=list.slice(start,start+PAGE_SIZE);
   grid.innerHTML=visible.map((a,i)=>{
-   const featured=currentPage===1&&i===0;
+   const featured=i===0;
    if(a.originalHtml)return featured?a.originalHtml.replace('class="blog-card"','class="blog-card featured-card"'):a.originalHtml;
    const cardImage=(featured?(a.featured_image_url||a.thumbnail_image_url):(a.thumbnail_image_url||a.featured_image_url))||"/images/jupiter-astro-blog-default.svg";
    let fp={x:50,y:50,zoom:1};try{const p=JSON.parse(a.featured_image_position||"{}"),num=(v,d)=>Number.isFinite(Number(v))?Number(v):d;fp={x:Math.max(0,Math.min(100,num(p.x,50))),y:Math.max(0,Math.min(100,num(p.y,50))),zoom:Math.max(1,Math.min(3,num(p.zoom,1)))};}catch{}
