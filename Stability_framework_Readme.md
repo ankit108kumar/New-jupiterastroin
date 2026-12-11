@@ -1104,7 +1104,7 @@ A known route with an unsupported method returns JSON HTTP 405 and an \`Allow\` 
 
 Coverage includes:
 - missing session and D1 session-validation failure (fail closed);
-- contributor ownership and effective pending/draft status for Blog and Collection revisions;
+- contributor ownership and effective pending/draft status for Blog and Collection record-detail and revision-history endpoints;
 - editor access to published records' revision history;
 - public Blog/Collection listing GET versus authenticated metadata-only CMS queue GET;
 - absence of Blog/Collection schema provisioning on public listing, CMS queue and inventory GET;
