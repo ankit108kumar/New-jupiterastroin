@@ -199,3 +199,95 @@ test("public Blog HTML supports version-matched ETag revalidation",async()=>{
     else Object.defineProperty(globalThis,"caches",{configurable:true,value:previous});
   }
 });
+
+
+function makeRaceHarness(type,{finalizeChanges=1,mutateAfterStore=false}={}){
+  const table=type==="blog"?"blog_articles":"collection_entries";
+  const record=type==="blog"
+    ?{id:71,slug:"race-blog",title:"Race Blog",excerpt:"Excerpt",category:"Research",author:"Editor",body:"<p>Race body</p>",status:"pending",is_draft:0,created_at:"2026-12-11T10:00:00.000Z",updated_at:"2026-12-11T11:00:00.000Z",published_at:null}
+    :{id:72,slug:"race-collection",title:"Race Collection",summary:"Summary",collection_type:"mantra",author:"Editor",body:"<p>Race body</p>",structured_data:"{}",status:"pending",is_draft:0,created_at:"2026-12-11T10:00:00.000Z",updated_at:"2026-12-11T11:00:00.000Z",published_at:null};
+  const job={id:17,entity_type:type,entity_id:record.id,slug:record.slug,expected_updated_at:record.updated_at,status:"pending",attempts:0};
+  const events=[],calls=[];
+  const db={record,events,calls,prepare(sql){
+    const call={sql,values:[]};calls.push(call);
+    const statement={
+      bind(...values){call.values=values;return statement;},
+      async run(){
+        if(sql.includes("SET status='published'")){events.push("d1-finalize");return {meta:{changes:finalizeChanges}};}
+        if(sql.includes("DELETE FROM cms_publication_jobs"))events.push("job-delete");
+        if(sql.includes("INSERT INTO cms_audit_log"))events.push("audit");
+        if(sql.includes("INSERT INTO cms_publication_jobs"))events.push("retry-enqueue");
+        return {success:true,meta:{changes:1,last_row_id:1}};
+      },
+      async first(){
+        if(sql.includes("SELECT * FROM "+table+" WHERE id=?"))return {...record};
+        if(sql.includes("SELECT status,is_draft,updated_at,slug FROM "+table))return {...record};
+        if(sql.includes("SELECT updated_at FROM "+table))return {updated_at:record.updated_at};
+        return null;
+      },
+      async all(){if(sql.includes("SELECT * FROM cms_publication_jobs"))return {results:[job]};return {results:[]};}
+    };
+    return statement;
+  }};
+  const objects=new Map();
+  const bucket={objects,async put(key,body,options){
+    objects.set(key,{body,customMetadata:options.customMetadata,httpMetadata:options.httpMetadata});
+    if(mutateAfterStore)record.updated_at="2026-12-11T11:30:00.000Z";
+    events.push("r2-put");
+  },async get(key){return objects.get(key)||null;},async delete(key){objects.delete(key);}};
+  return {db,bucket,events,objects};
+}
+
+for(const type of ["blog","collection"]){
+  test(type+" retry invalidates the listing immediately after D1 finalization",async()=>{
+    const h=makeRaceHarness(type),previous=globalThis.caches;
+    Object.defineProperty(globalThis,"caches",{configurable:true,value:{default:{async delete(request){h.events.push("cache-invalidate");return true;}}}});
+    try{
+      await processPublicationRetries({VISITOR_DB:h.db,BLOG_MEDIA:h.bucket,ASSETS:{async fetch(){return new Response(template,{headers:{"Content-Type":"text/html; charset=utf-8"}})}}});
+      const finalized=h.events.indexOf("d1-finalize"),invalidated=h.events.indexOf("cache-invalidate");
+      assert.ok(finalized>=0&&invalidated>finalized,"listing invalidation must follow successful D1 finalization");
+      assert.ok(invalidated<h.events.indexOf("job-delete"),"listing invalidation must precede retry-job cleanup");
+      assert.ok(invalidated<h.events.indexOf("audit"),"listing invalidation must precede audit insertion");
+    }finally{
+      if(previous===undefined)delete globalThis.caches;
+      else Object.defineProperty(globalThis,"caches",{configurable:true,value:previous});
+    }
+  });
+}
+
+for(const type of ["blog","collection"]){
+  test(type+" retry rejects a D1 version change that occurs after R2 storage",async()=>{
+    const h=makeRaceHarness(type,{mutateAfterStore:true}),deleted=[],previous=globalThis.caches;
+    Object.defineProperty(globalThis,"caches",{configurable:true,value:{default:{async delete(request){deleted.push(new URL(request.url).pathname);return true;}}}});
+    try{
+      await processPublicationRetries({VISITOR_DB:h.db,BLOG_MEDIA:h.bucket,ASSETS:{async fetch(){return new Response(template,{headers:{"Content-Type":"text/html; charset=utf-8"}})}}});
+      const key="generated-pages/"+(type==="blog"?"blogs":"collections")+"/race-"+type+".html";
+      assert.ok(h.objects.has(key),"the just-written artifact exists but is version-stale");
+      assert.equal(h.objects.get(key).customMetadata.updatedAt,"2026-12-11T11:00:00.000Z");
+      assert.equal(h.db.record.updated_at,"2026-12-11T11:30:00.000Z");
+      assert.equal(h.events.includes("d1-finalize"),false,"stale R2 output must not be finalized");
+      assert.equal(deleted.includes(type==="blog"?"/api/blogs":"/api/collections"),false,"stale retry must not invalidate as if published");
+      assert.ok(h.events.includes("retry-enqueue"),"latest D1 version must be queued for a fresh retry");
+    }finally{
+      if(previous===undefined)delete globalThis.caches;
+      else Object.defineProperty(globalThis,"caches",{configurable:true,value:previous});
+    }
+  });
+}
+
+for(const type of ["blog","collection"]){
+  test(type+" retry does not invalidate when conditional D1 finalization affects zero rows",async()=>{
+    const h=makeRaceHarness(type,{finalizeChanges:0}),deleted=[],previous=globalThis.caches;
+    Object.defineProperty(globalThis,"caches",{configurable:true,value:{default:{async delete(request){deleted.push(new URL(request.url).pathname);return true;}}}});
+    try{
+      await processPublicationRetries({VISITOR_DB:h.db,BLOG_MEDIA:h.bucket,ASSETS:{async fetch(){return new Response(template,{headers:{"Content-Type":"text/html; charset=utf-8"}})}}});
+      assert.ok(h.events.includes("d1-finalize"),"conditional finalization must be attempted");
+      assert.equal(deleted.includes(type==="blog"?"/api/blogs":"/api/collections"),false);
+      assert.equal(h.events.includes("audit"),false,"failed finalization must not write success audit");
+      assert.ok(h.events.includes("retry-enqueue"),"still-pending current version should be retried");
+    }finally{
+      if(previous===undefined)delete globalThis.caches;
+      else Object.defineProperty(globalThis,"caches",{configurable:true,value:previous});
+    }
+  });
+}
