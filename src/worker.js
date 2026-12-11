@@ -665,7 +665,7 @@ async function cmsPublishedPage(request,env,url){
   if(a){
    try{const generated=await readGeneratedPage(request,env,"blogs",slug,a.updated_at);if(generated)return generated;}
    catch(error){console.error("Generated blog HTML read failed; rendering current D1 version",slug,error);}
-   const html=await renderBlogPage(a,env);
+   const html=await renderBlogPage(a,env,url);
    try{await storeGeneratedPage(env,"blogs",slug,html,{updatedAt:a.updated_at});}catch(error){console.error("Legacy blog HTML backfill failed",slug,error);}
    return withPublicEtag(request,new Response(html,{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":PUBLIC_REVALIDATION,"X-JA-Page-Source":"worker-render","Server-Timing":"d1-render;dur="+Math.max(0,Date.now()-renderStartedAt)}}));
   }
