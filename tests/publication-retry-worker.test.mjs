@@ -119,3 +119,43 @@ for(const type of ["blog","collection"]){
     }
   });
 }
+
+test("Blog cold-cache response remains successful when R2 backfill fails",async()=>{
+  const record={id:61,slug:"backfill-failure",title:"D1 remains available",excerpt:"Excerpt",category:"Research",author:"Editor",body:"<p>Current D1 article</p>",status:"published",is_draft:0,created_at:"2026-12-11T10:00:00.000Z",updated_at:"2026-12-11T13:00:00.000Z",published_at:"2026-12-11T13:00:00.000Z"};
+  const previous=globalThis.caches;
+  Object.defineProperty(globalThis,"caches",{configurable:true,value:{default:{async match(){return null;},async put(){},async delete(){return true;}}}});
+  try{
+    const response=await worker.fetch(new Request("https://jupiterastro.in/blogs/backfill-failure.html"),{
+      VISITOR_DB:publicPageDb("blog",record),
+      BLOG_MEDIA:{async get(){return null;},async put(){throw new Error("simulated R2 outage");}},
+      ASSETS:{async fetch(){return new Response(template,{headers:{"Content-Type":"text/html; charset=utf-8"}});}}
+    },{waitUntil(){}});
+    assert.equal(response.status,200);
+    assert.match(await response.text(),/D1 remains available/);
+  }finally{
+    if(previous===undefined)delete globalThis.caches;
+    else Object.defineProperty(globalThis,"caches",{configurable:true,value:previous});
+  }
+});
+
+test("Blog public route rejects stale R2 metadata and renders the current D1 version",async()=>{
+  const record={id:62,slug:"stale-artifact",title:"Current D1 title",excerpt:"Excerpt",category:"Research",author:"Editor",body:"<p>Current D1 version</p>",status:"published",is_draft:0,created_at:"2026-12-11T10:00:00.000Z",updated_at:"2026-12-11T14:00:00.000Z",published_at:"2026-12-11T14:00:00.000Z"};
+  const objects=new Map([["generated-pages/blogs/stale-artifact.html",{body:"<html>STALE VERSION</html>",customMetadata:{templateVersion:"17",publicationState:"published",updatedAt:"2026-12-10T10:00:00.000Z"},httpMetadata:{"content-type":"text/html"}}]]);
+  const previous=globalThis.caches;
+  Object.defineProperty(globalThis,"caches",{configurable:true,value:{default:{async match(){return null;},async put(){},async delete(){return true;}}}});
+  try{
+    const response=await worker.fetch(new Request("https://jupiterastro.in/blogs/stale-artifact.html"),{
+      VISITOR_DB:publicPageDb("blog",record),
+      BLOG_MEDIA:{async get(key){return objects.get(key)||null;},async put(key,body,options){objects.set(key,{body,customMetadata:options.customMetadata,httpMetadata:options.httpMetadata});}},
+      ASSETS:{async fetch(){return new Response(template,{headers:{"Content-Type":"text/html; charset=utf-8"}});}}
+    },{waitUntil(){}});
+    assert.equal(response.status,200);
+    const html=await response.text();
+    assert.match(html,/Current D1 title/);
+    assert.doesNotMatch(html,/STALE VERSION/);
+    assert.equal(objects.get("generated-pages/blogs/stale-artifact.html").customMetadata.updatedAt,record.updated_at);
+  }finally{
+    if(previous===undefined)delete globalThis.caches;
+    else Object.defineProperty(globalThis,"caches",{configurable:true,value:previous});
+  }
+});
