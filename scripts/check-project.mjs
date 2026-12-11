@@ -554,7 +554,7 @@ if (researchShellSource.includes('fetch("/api/session"') ||
   errors.push("Research startup must avoid duplicate browser session requests and persist integrity-verified correction data with bounded waits");
 }
 if (blogStudioHtmlSource.includes('src="/collections-studio.js') ||
-    !blogStudioControllerSource.includes('import("./collections-studio.js?v=20")')) {
+    !blogStudioControllerSource.includes('import("./collections-studio.js?v=21")')) {
   errors.push("Collection Studio controller must load only when its tab is first opened");
 }
 if (!collectionsPageSource.includes("Loading collections…") ||
