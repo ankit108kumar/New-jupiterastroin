@@ -54,7 +54,7 @@ for(const type of ["blog","collection"]){
       assert.ok(bucket.objects.has(key),"successful retry must persist generated HTML in R2");
       assert.equal(bucket.objects.get(key).customMetadata.updatedAt,db.record.updated_at);
       assert.ok(db.calls.some(call=>call.sql.includes("SET status='published'")),"successful retry must finalize the D1 record");
-      assert.ok(db.calls.some(call=>call.sql.includes("publish_retry_succeeded")),"successful retry must retain its audit record");
+      assert.ok(db.calls.some(call=>call.sql.includes("INSERT INTO cms_audit_log")&&call.values[2]==="publish_retry_succeeded"),"successful retry must bind the expected audit action");
     }finally{
       if(previous===undefined)delete globalThis.caches;
       else Object.defineProperty(globalThis,"caches",{configurable:true,value:previous});
