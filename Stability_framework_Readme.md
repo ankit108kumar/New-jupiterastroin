@@ -1023,3 +1023,34 @@ Whenever calling `renderPublishedPage()` or a wrapper such as `renderBlogPage()`
 - [ ] Cloudflare deployment is confirmed to contain the corrected commit.
 - [ ] A live published Blog URL is tested with a cold/missing generated R2 artifact, and returns the current article.
 - [ ] A subsequent request confirms the generated R2 artifact can be read at the current D1 version.
+
+
+---
+
+## 18. CMS Studio publication-reset lifecycle correction (11 December 2026)
+
+### 18.1 Scope
+
+A narrowly scoped Phase 1 correction was made to the Blog Studio and Collection Studio successful-publication lifecycle. It does not change CMS API routes, authorization, session handling, D1/R2 publication, generated-page rendering, cache policy, image upload contracts, or the research workspace.
+
+### 18.2 Required behaviour
+
+- A form is reset only after the server confirms a successful publication response for an authorised editor (`role === "editor"` and `status === "published"`).
+- Reset applies to both newly created and previously existing Blog/Collection records.
+- A failed request, validation failure, pending submission, draft save, or non-publication editorial update must not be treated as a completed publication.
+- Before resetting after publication, cancel the pending local recovery timer and remove the corresponding recovery record. This ordering prevents a delayed 700 ms autosave callback from recreating stale recovery data after publication.
+- Blog reset must clear all form values and image/SEO state before refreshing social and image previews. Preview refresh before field clearing can leave the previous article visible.
+- Recovery cleanup itself cancels the pending timer before deleting local storage. This also protects existing successful-save cleanup paths.
+- The reset clears record identity/concurrency state, hides revision history and edit-only controls, resets editor history/typography, and returns the form to its create-new state.
+- Keep the successful publication URL notice after the reset; do not allow the reset to erase it.
+
+### 18.3 Implementation and verification
+
+- Shared DOM-independent lifecycle helper: `public/cms-studio-publication.js`.
+- Blog integration: `public/blog-studio.js`.
+- Collection integration: `public/collections-studio.js`.
+- Regression tests: `tests/cms-studio-publication.test.mjs`.
+- The repository source checker verifies both controller integrations, recovery-timer cancellation, and Blog preview reset ordering, and runs the lifecycle tests.
+- Required verification command remains `node scripts/check-project.mjs`, plus `node --experimental-default-type=module --test tests/cms-studio-publication.test.mjs`.
+
+This source change is not evidence of a Cloudflare deployment. Verify the exact candidate commit in CI, then verify the deployed Worker and exercise both Studio publication flows before marking production verification complete.
