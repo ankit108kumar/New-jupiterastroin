@@ -84,6 +84,33 @@ export async function readGeneratedPage(request, env, type, slug, expectedUpdate
   return new Response(object.body, { status: 200, headers });
 }
 
+// Mark a just-written generated artifact as superseded only if it is still
+// the exact R2 object version observed. R2 conditional writes prevent a stale
+// retry from overwriting a newer concurrent publication. If the object has no
+// ETag or has already changed, leave it untouched; D1 metadata checks still
+// prevent it from being served as the current version.
+export async function markGeneratedPageSupersededIfVersion(env,type,slug,expectedUpdatedAt) {
+  const bucket=env&&env.BLOG_MEDIA;
+  if(!bucket||typeof bucket.get!=="function"||typeof bucket.put!=="function")return false;
+  const key=generatedPageKey(type,slug);
+  const object=await bucket.get(key);
+  if(!object||!object.etag)return false;
+  const metadata=object.customMetadata||{};
+  if(String(metadata.updatedAt||"")!==String(expectedUpdatedAt||"")||metadata.publicationState!=="published")return false;
+  const nextMetadata={...metadata,publicationState:"superseded",supersededAt:new Date().toISOString()};
+  const result=await bucket.put(key,object.body,{
+    httpMetadata:object.httpMetadata,
+    customMetadata:nextMetadata,
+    onlyIf:{etagMatches:object.etag}
+  });
+  if(!result)return false;
+  try{
+    const cache=typeof caches!=="undefined"&&caches.default;
+    if(cache)await cache.delete(new Request("https://jupiterastro.in/"+type+"/"+slug+".html",{method:"GET"}));
+  }catch(error){console.warn("Superseded page edge-cache invalidation failed",type,slug,error);}
+  return true;
+}
+
 export async function deleteGeneratedPage(env, type, slug) {
   const bucket = env && env.BLOG_MEDIA;
   if (!bucket || typeof bucket.delete !== "function") return false;
