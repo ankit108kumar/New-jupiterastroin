@@ -105,8 +105,16 @@ function renderRelatedSection(type, records) {
       '<h3>' + escapeHtml(title) + '</h3><p class="related-card-byline card-byline">' + byline + '</p></div></a>';
   }).join("");
   if (!cards) return "";
+  const allHref = isBlog ? "/blogs.html" : "/collections.html";
+  const allTitle = isBlog ? "Explore all articles" : "Explore all collections";
+  const allLabel = "Jupiter Astro";
+  const allAction = isBlog ? "View all articles" : "View all collections";
+  const allCard = '<a class="related-card related-card-all blog-card" href="' + allHref + '">' +
+    '<div class="related-card-all-art card-art" aria-hidden="true"><span>✦</span></div>' +
+    '<div class="related-card-copy card-body"><p class="related-card-label card-category">' + allLabel + '</p>' +
+    '<h3>' + allTitle + '</h3><p class="related-card-byline card-byline">' + allAction + ' <span aria-hidden="true">→</span></p></div></a>';
   return '<section class="related-content" aria-label="' + (isBlog ? "Related articles" : "Related collections") + '">' +
-    '<div class="related-content-track" tabindex="0" aria-label="' + (isBlog ? "Related articles" : "Related collections") + '">' + cards + '</div></section>';
+    '<div class="related-content-track" tabindex="0" aria-label="' + (isBlog ? "Related articles" : "Related collections") + '">' + cards + allCard + '</div></section>';
 }
 function metadata(type, record, url) {
   const isBlog = type === "blogs";
@@ -174,7 +182,7 @@ export async function renderPublishedPage(type, record, env, requestUrl) {
   html = html.replace("</head>",social+"</head>");
   // The record is fully server-rendered; remove the old Collection-only client renderer.
   html = html.replace(/<script type="module">[\s\S]*?<\/script>/i,"");
-  const contextMenuScript = '<script>(function(){document.addEventListener("contextmenu",function(event){event.preventDefault();},true);var track=document.querySelector(".related-content-track");if(track){track.addEventListener("wheel",function(event){if(event.ctrlKey||event.shiftKey||Math.abs(event.deltaX)>Math.abs(event.deltaY))return;if(track.scrollWidth<=track.clientWidth+1||!event.deltaY)return;event.preventDefault();var delta=event.deltaY;if(event.deltaMode===1)delta*=16;else if(event.deltaMode===2)delta*=track.clientWidth;track.scrollLeft+=delta;},{passive:false});}})();</script>';
+  const contextMenuScript = '<script>(function(){document.addEventListener("contextmenu",function(event){event.preventDefault();},true);var track=document.querySelector(".related-content-track");if(track){track.addEventListener("wheel",function(event){if(event.ctrlKey||Math.abs(event.deltaX)>0||!event.deltaY||track.scrollWidth<=track.clientWidth+1)return;var delta=event.deltaY;if(event.deltaMode===1)delta*=16;else if(event.deltaMode===2)delta*=track.clientWidth;var max=track.scrollWidth-track.clientWidth;var target=Math.max(0,Math.min(max,track.scrollLeft+delta));if(target===track.scrollLeft)return;event.preventDefault();track.scrollLeft=target;},{passive:false,capture:true});}})();</script>';
   html = html.includes("</body>") ? html.replace(/<\/body>/i,contextMenuScript+"</body>") : html+contextMenuScript;
   return {html,headers:asset.headers};
 }
