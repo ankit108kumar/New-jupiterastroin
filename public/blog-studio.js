@@ -370,6 +370,7 @@ function showStudioConnectionError(message){$("welcome").classList.add("hidden")
 window.jaHandleStudioSessionExpired=showSignedOut;
 let collectionStudioLoad=null;
 $("collectionModeTab").addEventListener("click",event=>{
+ blogQueueDrawer.close();
  if(collectionStudioLoad)return;
  event.stopImmediatePropagation();
  const button=event.currentTarget;button.disabled=true;
