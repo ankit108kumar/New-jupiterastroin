@@ -120,6 +120,42 @@ test("Collection revision history is limited to an owner's pending/draft records
   });
 });
 
+test("Blog record detail GET enforces contributor ownership and effective status", async t => {
+  const cases = [
+    {name:"owner pending",email:CONTRIBUTOR,record:{created_by_email:CONTRIBUTOR,status:"pending",is_draft:0,body:"Pending body"},expected:200},
+    {name:"owner draft flag",email:CONTRIBUTOR,record:{created_by_email:CONTRIBUTOR,status:"pending",is_draft:1,body:"Draft body"},expected:200},
+    {name:"owner published",email:CONTRIBUTOR,record:{created_by_email:CONTRIBUTOR,status:"published",is_draft:0,body:"Published body"},expected:403},
+    {name:"owner rejected",email:CONTRIBUTOR,record:{created_by_email:CONTRIBUTOR,status:"rejected",is_draft:0,body:"Rejected body"},expected:403},
+    {name:"another contributor's pending record",email:CONTRIBUTOR,record:{created_by_email:"other@example.com",status:"pending",is_draft:0,body:"Private body"},expected:403},
+    {name:"editor published record",email:EDITOR,record:{created_by_email:"other@example.com",status:"published",is_draft:0,body:"Published body"},expected:200}
+  ];
+  for (const item of cases) await t.test(item.name,async()=>{
+    const db=makeDb(item);
+    const result=await request("/api/cms/blogs/7",{env:envFor(db)});
+    assert.equal(result.status,item.expected);
+    if(item.expected===200)assert.equal(result.body.ok,true);
+    else assert.equal(result.body.ok,false);
+  });
+});
+
+test("Collection record detail GET enforces contributor ownership and effective status", async t => {
+  const cases = [
+    {name:"owner pending",email:CONTRIBUTOR,record:{created_by_email:CONTRIBUTOR,status:"pending",is_draft:0,body:"Pending body",structured_data:"{}"},expected:200},
+    {name:"owner draft flag",email:CONTRIBUTOR,record:{created_by_email:CONTRIBUTOR,status:"pending",is_draft:1,body:"Draft body",structured_data:"{}"},expected:200},
+    {name:"owner published",email:CONTRIBUTOR,record:{created_by_email:CONTRIBUTOR,status:"published",is_draft:0,body:"Published body",structured_data:"{}"},expected:403},
+    {name:"owner rejected",email:CONTRIBUTOR,record:{created_by_email:CONTRIBUTOR,status:"rejected",is_draft:0,body:"Rejected body",structured_data:"{}"},expected:403},
+    {name:"another contributor's pending record",email:CONTRIBUTOR,record:{created_by_email:"other@example.com",status:"pending",is_draft:0,body:"Private body",structured_data:"{}"},expected:403},
+    {name:"editor published record",email:EDITOR,record:{created_by_email:"other@example.com",status:"published",is_draft:0,body:"Published body",structured_data:"{}"},expected:200}
+  ];
+  for (const item of cases) await t.test(item.name,async()=>{
+    const db=makeDb(item);
+    const result=await request("/api/cms/collections/9",{env:envFor(db)});
+    assert.equal(result.status,item.expected);
+    if(item.expected===200)assert.equal(result.body.ok,true);
+    else assert.equal(result.body.ok,false);
+  });
+});
+
 test("Public listing GETs remain separate from authenticated metadata-only CMS queue GETs", async () => {
   const blogRows=[{id:1,slug:"public-blog",title:"Public Blog"}];
   const collectionRows=[{id:2,slug:"public-collection",title:"Public Collection"}];
