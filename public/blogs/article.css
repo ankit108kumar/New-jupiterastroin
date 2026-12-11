@@ -87,6 +87,7 @@
  .related-content .related-card-byline time{color:#89745f;font-weight:500}
 .related-content .related-card-all{background:rgba(255,251,246,.9)}
 .related-content .related-card-all-art{display:grid;place-items:center;aspect-ratio:2.4/1;min-height:0;flex:0 0 auto;color:#a66f37;font-size:42px;background:radial-gradient(circle at 50% 45%,rgba(199,151,91,.2),transparent 62%),linear-gradient(135deg,rgba(255,252,245,.88),rgba(230,210,185,.65))}
+.related-content .related-card-all-logo{display:block;width:44px;height:44px;object-fit:contain;opacity:.96}
 .related-content .related-card-all .related-card-copy{justify-content:center}
 .related-content .related-card-all .related-card-byline{color:#94551f;font-weight:750}
 @media(max-width:900px){.related-content .related-card{flex-basis:min(390px,calc((100% - 16px)/2))}}
