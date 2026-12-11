@@ -3,7 +3,7 @@
 **File:** `Stability_framework_Readme.md`  
 **Repository:** `ankit108kumar/New-jupiterastroin`  
 **Branch audited:** `main`  
-**Audited baseline:** `0ce8dc4b0da8b96417aad83b8b96c199caf032f1`  
+**Audited baseline:** `bd62e01ccb03e13bfb8533ffbd09cb5811d589d5`  
 **Audit date:** 11 December 2026  
 **Purpose:** Prevent regressions, protect shared architecture, and make every future change verifiable before it reaches production.
 
@@ -893,7 +893,7 @@ This document is based on repository source inspection at commit `0ce8dc4b0da8b9
 
 - [ ] Add behavioural Worker route tests for static bypass versus R2-backed media.
 - [ ] Add a generic check for missing local CSS/JS/image references and stale cache-busting references.
-- [ ] Add Worker integration tests for session, role/ownership, public APIs and route ordering.
+- [x] Add Worker integration tests for session, role/ownership, public APIs and CMS route/method ordering (`tests/cms-worker-routes.test.mjs`).
 - [ ] Add end-to-end browser smoke tests for public pages, Blog Studio and Collection Studio.
 - [ ] Add explicit upload race/stale-response and save-retry tests for both editors.
 - [ ] Add D1/R2 publication lifecycle tests that exercise generated page freshness and invalidation together.
@@ -1054,3 +1054,69 @@ A narrowly scoped Phase 1 correction was made to the Blog Studio and Collection 
 - Required verification command remains `node scripts/check-project.mjs`, plus `node --experimental-default-type=module --test tests/cms-studio-publication.test.mjs`.
 
 This source change is not evidence of a Cloudflare deployment. Verify the exact candidate commit in CI, then verify the deployed Worker and exercise both Studio publication flows before marking production verification complete.
+
+---
+
+## 19. Phase 2 CMS API authorization and route-boundary correction (11 December 2026)
+
+### 19.1 Scope and protected architecture
+
+This correction is limited to the four approved Phase 2 items: revision-history authorization, read-only published-page inventory, explicit CMS route/method matching, and behavioural Worker-route tests.
+
+It preserves the existing Cloudflare \`ja_session\` validation, editor allowlist, contributor ownership model, metadata-only queues, individual-record detail endpoints, D1/R2 publication lifecycle, public cache policy, and research workspace. It does not change sign-in, session issuance, session lifetime, Firebase ID-token exchange, schema definitions, publication retries, media storage, or deployment configuration.
+
+### 19.2 Revision-history authorization
+
+Both revision endpoints now load the record owner, status and draft flag before returning revision or audit history.
+
+For contributors, access requires both:
+- the record belongs to the authenticated contributor; and
+- its effective status is \`pending\` or \`draft\`, where \`is_draft = 1\` takes precedence and is treated as \`draft\`.
+
+Published and rejected records are not available to contributors through the revision endpoint, even if the contributor originally created them. Authorised editors retain their existing access to revisions for any existing record. Missing records continue to return 404.
+
+The same rule is used by the individual-record detail endpoint; revision history no longer has a broader contributor access boundary.
+
+### 19.3 Published-page inventory is read-only
+
+The protected \`/api/admin/published-page-inventory\` GET no longer invokes \`ensureBlogSchema()\` or \`ensureCollectionSchema()\`. It only reads the already-provisioned Blog/Collection rows and lists the corresponding R2 generated-page keys.
+
+The shared \`ja_session\` validation path is intentionally unchanged. This correction removes editorial schema provisioning from the inventory operation; it does not redesign the authentication/session lifecycle. If required editorial tables are absent, the existing bounded inventory error response is returned rather than attempting an implicit migration.
+
+### 19.4 CMS route and method matching
+
+Blog and Collection CMS handlers now identify the exact supported route and allowed methods before session lookup, schema initialization, or mutation handling.
+
+| Endpoint | Allowed methods |
+|---|---|
+| \`/api/cms/blogs\` | GET, POST |
+| \`/api/cms/blogs/:id\` | GET, PUT, DELETE |
+| \`/api/cms/blogs/:id/revisions\` | GET |
+| \`/api/cms/collections\` | GET, POST |
+| \`/api/cms/collections/:id\` | GET, PUT, DELETE |
+| \`/api/cms/collections/:id/revisions\` | GET |
+
+A known route with an unsupported method returns JSON HTTP 405 and an \`Allow\` header. An unknown CMS route returns JSON HTTP 404. Neither response triggers Blog or Collection schema provisioning. Existing supported GET/POST/PUT/DELETE behaviour is retained.
+
+### 19.5 Behavioural Worker regression tests
+
+\`tests/cms-worker-routes.test.mjs\` invokes the actual exported Worker \`fetch()\` handler with controlled D1 and R2 test doubles. It does not replace the Worker route with a test-only implementation.
+
+Coverage includes:
+- missing session and D1 session-validation failure (fail closed);
+- contributor ownership and effective pending/draft status for Blog and Collection revisions;
+- editor access to published records' revision history;
+- public Blog/Collection listing GET versus authenticated metadata-only CMS queue GET;
+- absence of Blog/Collection schema provisioning on public listing, CMS queue and inventory GET;
+- supported-route method matrices, HTTP 405 and \`Allow\` headers;
+- unknown-route HTTP 404 without database work;
+- JSON content type and no-store behaviour for CMS authorization errors.
+
+Required verification:
+\`\`\`bash
+node scripts/check-project.mjs
+node --experimental-default-type=module --test tests/cms-worker-routes.test.mjs
+\`\`\`
+
+These tests exercise Worker routing and authorization with deterministic test doubles. They do not prove production D1 schema state, live Google Sheet allowlist availability, Cloudflare R2 permissions, or deployed Worker behaviour. Those remain separate deployment/smoke-test requirements under Section 10.
+
