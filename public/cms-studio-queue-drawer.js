@@ -3,6 +3,9 @@
 export function installCmsQueueDrawer({drawerId,rootId,triggerId,closeId,listId,searchId,statusId,countId}){
  const $=id=>document.getElementById(id),drawer=$(drawerId),root=$(rootId),trigger=$(triggerId),close=$(closeId),list=$(listId),search=$(searchId),status=$(statusId),count=$(countId);
  if(!drawer||!trigger||!close||!list)return {open(){},close(){}};
+ // The Studio panel uses backdrop-filter, which creates a fixed-position containing block.
+ // Portal the existing queue node to body so the drawer is viewport-fixed without cloning it.
+ if(drawer.parentElement!==document.body)document.body.append(drawer);
  const isEditable=target=>!!target?.closest?.('input,textarea,select,[contenteditable="true"],[role="textbox"]');
  const filter=()=>{const q=String(search?.value||"").trim().toLocaleLowerCase(),s=String(status?.value||"").toLowerCase();list.querySelectorAll(".item").forEach(item=>{const st=item.querySelector(".tag")?.textContent?.trim().toLowerCase()||"";item.hidden=!!((s&&st!==s)||(q&&!item.textContent.toLocaleLowerCase().includes(q)));});};
  const updateCount=()=>{if(count)count.textContent=String(list.querySelectorAll(".item").length);};
