@@ -136,7 +136,7 @@ async function admin(request,env,url) {
   if(url.pathname==="/api/admin/published-page-inventory"&&request.method==="GET"){
     if(!env.BLOG_MEDIA)return json({ok:false,error:"BLOG_MEDIA R2 binding is unavailable."},503);
     try{
-      await ensureBlogSchema(env.VISITOR_DB);await ensureCollectionSchema(env.VISITOR_DB);
+      // This diagnostic endpoint is read-only; schema provisioning belongs to scheduled maintenance.
       const [blogs,collections]=await Promise.all([
         env.VISITOR_DB.prepare("SELECT slug FROM blog_articles WHERE status='published' ORDER BY slug").all(),
         env.VISITOR_DB.prepare("SELECT slug FROM collection_entries WHERE status='published' ORDER BY slug").all()
@@ -525,14 +525,20 @@ async function blogApi(request,env,url){
   },120);
  }
  if(p.startsWith("/api/blogs/")&&m==="GET"){const slug=decodeURIComponent(p.slice(11));const a=await db.prepare("SELECT id,slug,title,excerpt,category,author,body,created_at,updated_at,published_at,featured_image_url,thumbnail_image_url,featured_image_position,thumbnail_image_position,image_alt,seo_title,seo_description,seo_keywords FROM blog_articles WHERE slug=? AND status='published'").bind(slug).first();return a?withPublicEtag(request,json({ok:true,article:a},200,{"Cache-Control":PUBLIC_REVALIDATION})):json({ok:false,error:"Article not found."},404);}
- // Schema upgrades and legacy imports run in the scheduled maintenance task,
- // never in an interactive CMS request.
+ // Resolve the exact CMS route and method before authentication or schema work.
+ // Unsupported methods are explicit 405s; unknown paths remain 404s.
  if(!p.startsWith("/api/cms/"))return json({ok:false,error:"Not found."},404);
+ const blogRevisionRoute=p.match(/^\/api\/cms\/blogs\/(\d+)\/revisions$/);
+ const blogDetailRoute=p.match(/^\/api\/cms\/blogs\/(\d+)$/);
+ const blogAllowedMethods=p==="/api/cms/blogs"?["GET","POST"]:blogRevisionRoute?["GET"]:blogDetailRoute?["GET","PUT","DELETE"]:null;
+ if(!blogAllowedMethods)return json({ok:false,error:"Not found."},404);
+ if(!blogAllowedMethods.includes(m))return json({ok:false,error:"Method not allowed."},405,{"Allow":blogAllowedMethods.join(", ")});
+ // Schema upgrades and legacy imports run in scheduled maintenance and approved write paths.
  let user;
  try{user=await protectedResearchIdentity(request,env);}
  catch(error){console.error("CMS session validation failed",error);return json({ok:false,error:"Unable to validate your Jupiter Astro session. Please try again."},503);}
  if(!user)return json({ok:false,error:"Your Jupiter Astro session has expired. Please sign in again."},401);
- const editor=BLOG_EDITORS.has(user.email);const revisionMatch=p.match(/^\/api\/cms\/blogs\/(\d+)\/revisions$/);if(revisionMatch&&m==="GET"){const revisionId=Number(revisionMatch[1]),article=await db.prepare("SELECT created_by_email FROM blog_articles WHERE id=?").bind(revisionId).first();if(!article)return json({ok:false,error:"Article not found."},404);if(!editor&&String(article.created_by_email||"").toLowerCase()!==String(user.email||"").toLowerCase())return json({ok:false,error:"Not authorised."},403);const revisions=await db.prepare("SELECT id,title,excerpt,category,author,body,seo_title,seo_description,seo_keywords,actor_email,created_at FROM blog_article_revisions WHERE article_id=? ORDER BY id DESC LIMIT 50").bind(revisionId).all();const audit=await db.prepare("SELECT action,actor_email,previous_status,current_status,created_at,summary FROM cms_audit_log WHERE entity_type=? AND entity_id=? ORDER BY id DESC LIMIT 50").bind("blog",revisionId).all();return json({ok:true,revisions:revisions.results||[],audit:audit.results||[]});}
+ const editor=BLOG_EDITORS.has(user.email);const revisionMatch=p.match(/^\/api\/cms\/blogs\/(\d+)\/revisions$/);if(revisionMatch&&m==="GET"){const revisionId=Number(revisionMatch[1]),article=await db.prepare("SELECT created_by_email,status,is_draft FROM blog_articles WHERE id=?").bind(revisionId).first();if(!article)return json({ok:false,error:"Article not found."},404);const owner=String(article.created_by_email||"").toLowerCase()===String(user.email||"").toLowerCase(),status=Number(article.is_draft)?"draft":article.status;if(!editor&&(!owner||!["pending","draft"].includes(status)))return json({ok:false,error:"You are not authorised to view revisions for this article."},403);const revisions=await db.prepare("SELECT id,title,excerpt,category,author,body,seo_title,seo_description,seo_keywords,actor_email,created_at FROM blog_article_revisions WHERE article_id=? ORDER BY id DESC LIMIT 50").bind(revisionId).all();const audit=await db.prepare("SELECT action,actor_email,previous_status,current_status,created_at,summary FROM cms_audit_log WHERE entity_type=? AND entity_id=? ORDER BY id DESC LIMIT 50").bind("blog",revisionId).all();return json({ok:true,revisions:revisions.results||[],audit:audit.results||[]});}
  if(p==="/api/cms/blogs"&&m==="GET"){const columns="id,slug,title,excerpt,category,author,status,is_draft,pinned,created_by_email,created_at,updated_at,published_at,featured_image_url,thumbnail_image_url,featured_image_position,thumbnail_image_position,image_alt,image_prompt,seo_title,seo_description,seo_keywords";const r=editor?await db.prepare("SELECT "+columns+" FROM blog_articles ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'published' THEN 1 ELSE 2 END,updated_at DESC").all():await db.prepare("SELECT "+columns+" FROM blog_articles WHERE created_by_email=? ORDER BY updated_at DESC").bind(user.email).all();const articles=(r.results||[]).map(article=>({...article,status:Number(article.is_draft)?"draft":article.status}));return json({ok:true,role:editor?"editor":"contributor",email:user.email,articles});}
  if(m!=="GET")await ensureBlogSchema(db);
  if(p==="/api/cms/blogs"&&m==="POST"){
