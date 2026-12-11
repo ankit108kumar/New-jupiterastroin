@@ -46,7 +46,7 @@ for(const type of ["blog","collection"]){
       await processPublicationRetries({
         VISITOR_DB:db,
         BLOG_MEDIA:bucket,
-        ASSETS:{async fetch(){return new Response(template,{headers:{"Content-Type":"text/html; charset=utf-8"}})}
+        ASSETS:{async fetch(){return new Response(template,{headers:{"Content-Type":"text/html; charset=utf-8"}})}}
       });
       const listing=type==="blog"?"/api/blogs":"/api/collections";
       assert.ok(deleted.includes(listing),"successful retry must invalidate the matching public listing");
