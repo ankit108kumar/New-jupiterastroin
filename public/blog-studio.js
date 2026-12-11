@@ -334,7 +334,6 @@ function seoReadableContent(){
  const editor=$("bodyEditor"),body=$("body").value||"";
  return String(editor?.innerText||editor?.textContent||body.replace(/^JA-RICH-1:/,"").replace(/<[^>]*>/g," ")).replace(/\s+/g," ").trim();
 }
-function updateSeoCounts(){$("seoTitleCount").textContent=$("seoTitle").value.length;$("seoDescriptionCount").textContent=$("seoDescription").value.length;}
 function updateSocialPreview(){
  const title=$("seoTitle").value.trim()||$("title").value.trim()||"Your article title",desc=$("seoDescription").value.trim()||$("excerpt").value.trim()||"Your article description will appear here.";
  $("socialPreviewTitle").textContent=title;$("socialPreviewDescription").textContent=desc;
