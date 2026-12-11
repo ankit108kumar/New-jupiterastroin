@@ -291,3 +291,27 @@ for(const type of ["blog","collection"]){
     }
   });
 }
+
+
+test("Collection public route rejects stale R2 metadata and renders current D1 content",async()=>{
+  const record={id:64,slug:"stale-collection-artifact",title:"Current Collection Title",summary:"Summary",collection_type:"mantra",author:"Editor",body:"<p>Current collection version</p>",structured_data:"{}",status:"published",is_draft:0,created_at:"2026-12-11T10:00:00.000Z",updated_at:"2026-12-11T16:00:00.000Z",published_at:"2026-12-11T16:00:00.000Z"};
+  const key="generated-pages/collections/"+record.slug+".html";
+  const objects=new Map([[key,{body:"<html>STALE COLLECTION VERSION</html>",customMetadata:{templateVersion:"17",publicationState:"published",updatedAt:"2026-12-10T10:00:00.000Z"},httpMetadata:{"content-type":"text/html"}}]]);
+  const previous=globalThis.caches;
+  Object.defineProperty(globalThis,"caches",{configurable:true,value:{default:{async match(){return null;},async put(){},async delete(){return true;}}}});
+  try{
+    const response=await worker.fetch(new Request("https://jupiterastro.in/collections/"+record.slug+".html"),{
+      VISITOR_DB:publicPageDb("collection",record),
+      BLOG_MEDIA:{async get(k){return objects.get(k)||null;},async put(k,body,options){objects.set(k,{body,customMetadata:options.customMetadata,httpMetadata:options.httpMetadata});},async delete(k){objects.delete(k);}},
+      ASSETS:{async fetch(){return new Response(template,{headers:{"Content-Type":"text/html; charset=utf-8"}});}}
+    },{waitUntil(){}});
+    assert.equal(response.status,200);
+    const html=await response.text();
+    assert.match(html,/Current Collection Title/);
+    assert.doesNotMatch(html,/STALE COLLECTION VERSION/);
+    assert.equal(objects.get(key).customMetadata.updatedAt,record.updated_at);
+  }finally{
+    if(previous===undefined)delete globalThis.caches;
+    else Object.defineProperty(globalThis,"caches",{configurable:true,value:previous});
+  }
+});
