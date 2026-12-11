@@ -206,6 +206,15 @@ const tableActionsSource = fs.readFileSync(path.join(publicDir, "rich-content-ac
 if (!tableActionsSource.includes("buildLogicalTableGrid(rows)") || !tableActionsSource.includes("Array.from(table.rows)") || !tableActionsSource.includes("document.createTextNode(\" \")")) errors.push("public/rich-content-actions.js: table operations must use logical grid positions and preserve merged-cell text separation");
 const studioHtmlSource = fs.readFileSync(path.join(publicDir, "blog-studio.html"), "utf8");
 const studioControllerSource = fs.readFileSync(path.join(publicDir, "blog-studio.js"), "utf8");
+if (!studioHtmlSource.includes('id="seoSearchChecklist"') ||
+    !studioHtmlSource.includes('id="seoContentChecklist"') ||
+    !studioHtmlSource.includes('id="seoImageChecklist"') ||
+    !studioHtmlSource.includes('id="generateKeywordsBtn"') ||
+    !studioControllerSource.includes("function generateBlogKeywordSuggestions") ||
+    !studioControllerSource.includes("function updateSocialPreview") ||
+    !studioHtmlSource.includes('blog-studio.js?v=5')) {
+  errors.push("Blog Studio must provide the three-group advisory SEO checklist and content-derived keyword suggestions");
+}
 const studioSource = studioHtmlSource + "\n" + studioControllerSource;
 const collectionsStudioSource = fs.readFileSync(path.join(publicDir, "collections-studio.js"), "utf8");
 const cmsQueueDrawerSource = fs.readFileSync(path.join(publicDir, "cms-studio-queue-drawer.js"), "utf8");
