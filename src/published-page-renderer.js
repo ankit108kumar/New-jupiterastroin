@@ -109,7 +109,7 @@ function renderRelatedSection(type, records) {
   const allLabel = "Jupiter Astro";
   const allAction = isBlog ? "View all articles" : "View all collections";
   const allCard = '<a class="related-card related-card-all blog-card" href="' + allHref + '">' +
-    '<div class="related-card-all-art card-art" aria-hidden="true"><span>✦</span></div>' +
+    '<div class="related-card-all-art card-art"><img class="related-card-all-logo" src="/favicon.svg" alt="Jupiter Astro lotus" loading="lazy" decoding="async"></div>' +
     '<div class="related-card-copy card-body"><p class="related-card-label card-category">' + allLabel + '</p>' +
     '<h3>' + allTitle + '</h3><p class="related-card-byline card-byline">' + allAction + ' <span aria-hidden="true">→</span></p></div></a>';
   return '<section class="related-content" aria-label="' + (isBlog ? "Related articles" : "Related collections") + '">' +
