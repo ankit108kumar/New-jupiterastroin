@@ -42,7 +42,7 @@ test("generated pages round-trip through R2 and support conditional responses", 
   const response = await readGeneratedPage(request, env, "blogs", "sample-article");
   assert.equal(response.status, 200);
   assert.equal(await response.text(), "<!doctype html><title>Sample</title>");
-  assert.equal(response.headers.get("ETag"), stored.etag);
+  assert.equal(response.headers.get("ETag"), stored.etag);\n  assert.equal(await readGeneratedPage(request, env, "blogs", "sample-article", "different-version"), null);\n  assert.ok(await readGeneratedPage(request, env, "blogs", "sample-article", objects.get(stored.key).customMetadata.updatedAt));
   const conditional = new Request(request, { headers: { "If-None-Match": stored.etag } });
   assert.equal((await readGeneratedPage(conditional, env, "blogs", "sample-article")).status, 304);
   await deleteGeneratedPage(env, "blogs", "sample-article");
