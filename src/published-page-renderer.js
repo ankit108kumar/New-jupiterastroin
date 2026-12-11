@@ -104,7 +104,6 @@ function renderRelatedSection(type, records) {
       '<div class="related-card-copy card-body"><p class="related-card-label card-category">' + escapeHtml(label) + '</p>' +
       '<h3>' + escapeHtml(title) + '</h3><p class="related-card-byline card-byline">' + byline + '</p></div></a>';
   }).join("");
-  if (!cards) return "";
   const allHref = isBlog ? "/blogs.html" : "/collections.html";
   const allTitle = isBlog ? "Explore all articles" : "Explore all collections";
   const allLabel = "Jupiter Astro";
@@ -182,7 +181,7 @@ export async function renderPublishedPage(type, record, env, requestUrl) {
   html = html.replace("</head>",social+"</head>");
   // The record is fully server-rendered; remove the old Collection-only client renderer.
   html = html.replace(/<script type="module">[\s\S]*?<\/script>/i,"");
-  const contextMenuScript = '<script>(function(){document.addEventListener("contextmenu",function(event){event.preventDefault();},true);document.addEventListener("wheel",function(event){if(event.ctrlKey||!event.deltaY||Math.abs(event.deltaX)>=Math.abs(event.deltaY))return;var node=event.target;while(node&&node!==document&&!node.matches?.(".related-content-track"))node=node.parentElement;if(!node||node===document||node.scrollWidth<=node.clientWidth+1)return;var delta=event.deltaY;if(event.deltaMode===1)delta*=16;else if(event.deltaMode===2)delta*=node.clientWidth;var max=node.scrollWidth-node.clientWidth;var target=Math.max(0,Math.min(max,node.scrollLeft+delta));if(target===node.scrollLeft)return;event.preventDefault();node.scrollLeft=target;},{passive:false,capture:true});})();</script>';
+  const contextMenuScript = '<script>(function(){document.addEventListener("contextmenu",function(event){event.preventDefault();},true);function findTrack(event){var path=typeof event.composedPath==="function"?event.composedPath():[];for(var i=0;i<path.length;i++){var item=path[i];if(item&&item.nodeType===1&&item.matches&&item.matches(".related-content-track"))return item;}var target=event.target;return target&&target.nodeType===1&&target.closest?target.closest(".related-content-track"):null;}document.addEventListener("wheel",function(event){if(event.ctrlKey)return;var track=findTrack(event);if(!track)return;var max=track.scrollWidth-track.clientWidth;if(max<=1)return;var deltaX=event.deltaX||0,deltaY=event.deltaY||0;if(!deltaX&&!deltaY)return;var delta;if(event.shiftKey&&deltaY){delta=deltaY;}else if(Math.abs(deltaX)>Math.abs(deltaY)){delta=deltaX;}else{delta=deltaY;}if(event.deltaMode===1)delta*=16;else if(event.deltaMode===2)delta*=track.clientWidth;if(!delta)return;var current=track.scrollLeft;var next=Math.max(0,Math.min(max,current+delta));if(next===current)return;if(event.cancelable)event.preventDefault();track.scrollLeft=next;},{passive:false,capture:true});})();</script>';
   html = html.includes("</body>") ? html.replace(/<\/body>/i,contextMenuScript+"</body>") : html+contextMenuScript;
   return {html,headers:asset.headers};
 }
