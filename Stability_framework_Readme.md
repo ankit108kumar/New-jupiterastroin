@@ -1593,3 +1593,29 @@ Do not reintroduce separate competing typography values in editor and reader sty
 - `tests/published-page-renderer.test.mjs` verifies used fonts are preloaded from local assets and no Google Fonts URLs are emitted.
 - Mandatory browser acceptance: open both Studio modes, verify a sample of variable and static fonts, verify Devanagari/Bengali/Gujarati glyphs where applicable, and confirm bold/italic fallback works for static families. Save and reopen styled content.
 - Verify in DevTools that font requests are same-origin, responses carry the immutable cache header, and a repeat visit uses the browser cache. No change to Cloudflare authentication, visitor tracking, scheduled triggers or publishing APIs is permitted.
+---
+
+## 31. Microsoft Word clipboard normalization (12 December 2026)
+
+### 31.1 Root cause
+
+- Both public/blog-studio.js and public/collections-studio.js previously parsed clipboard HTML into a temporary DIV and passed every child node to serializeRichNode().
+- public/rich-content-core.js recursively serialized children of unsupported elements. For an unsupported style element this could turn CSS text, including Word @font-face, MsoNormal and mso-* declarations, into visible editor text.
+- The serializer and sanitizer also retained ordinary inline font-family, font-size and colour styles. This allowed source-document typography to override the shared editor/reader typography contract.
+- The issue is an editor ingestion defect. The shared typography stylesheet and self-hosted font catalogue do not, by themselves, normalize clipboard HTML.
+
+### 31.2 Corrective implementation
+
+- public/rich-content-paste.js introduces a shared DOM-based Office clipboard normalizer used by both Blog and Collection editors before rich serialization.
+- It detects common Microsoft Office markers, removes global style/script/metadata blocks and comments with their contents, strips Office classes/namespaces and presentation styles, unwraps Office-only namespace elements, and preserves semantic paragraph, heading, list, table and inline emphasis structure.
+- The normalizer is limited to Office-marked clipboard HTML. Non-Office HTML paste retains its existing formatting path.
+- public/rich-content-core.js now explicitly discards metadata/executable elements rather than recursively serializing their text content. This is defence in depth for other editor ingestion paths.
+- The shared core import cache version is incremented in both Studio controllers. No rich-content schema, D1/R2 record, publication, authorization, Worker routing, cache policy or research calculation contract is changed.
+
+### 31.3 Regression protection and acceptance
+
+- tests/rich-content-word-paste.test.mjs checks that both editors use the shared normalizer, Office metadata cleanup remains present, and the core serializer does not unwrap metadata/style contents.
+- scripts/check-project.mjs includes the new regression test in the mandatory project check.
+- Run node scripts/check-project.mjs and the complete CI workflow.
+- Browser acceptance is still required: paste the supplied Word sample into Blog and Collection editors; verify no @font-face, MsoNormal, mso-* or page-layout text appears; verify paragraph breaks, bold/italic, headings, lists, tables, hyperlinks and Hindi/Sanskrit survive; save, reopen and publish a test record.
+- This code change prevents new Office paste contamination. It does not rewrite existing D1 records or R2 generated pages. Existing published content requires a separately backed-up, dry-run-first migration using the canonical D1 record and normal publication lifecycle. Do not bulk-edit R2 HTML directly.
