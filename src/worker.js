@@ -827,6 +827,13 @@ export default {
   // Rewriting /24641 to /24641.html here makes the static asset layer redirect
   // back to /24641, producing an endless 307 self-redirect.
   let response=await env.ASSETS.fetch(request);
+  if(url.pathname.startsWith("/assets/fonts/")&&response.ok){
+   const headers=new Headers(response.headers);
+   headers.set("Cache-Control","public, max-age=31536000, immutable");
+   headers.set("X-Content-Type-Options","nosniff");
+   headers.set("Cross-Origin-Resource-Policy","same-origin");
+   response=new Response(response.body,{status:response.status,statusText:response.statusText,headers});
+  }
   
   if(isProtectedWorkspace){
    const headers=new Headers(response.headers);

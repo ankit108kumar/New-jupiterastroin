@@ -1,7 +1,8 @@
 import { processCmsImage, createCmsThumbnail, showCmsToast } from "./cms-image-processing.js";
 
+
 import { renderMarkdownSource } from "./rich-content.js";
-import { loadGoogleFont, observeRichEditorFonts } from "./rich-content-fonts.js";
+import { loadGoogleFont, observeRichEditorFonts, preloadAllLocalFonts } from "./rich-content-fonts.js";
 import { serializeRichBody, deserializeRichBody, serializeRichNode } from "./rich-content-core.js?v=4";
 import { JA_RICH_PREFIX } from "./rich-content-spec.js";
 import { installRichContentEnhancements, installRichEditorHistory, recordRichEditorChange, resetRichEditorHistory, scaleRichEditorFontSize, saveRichEditorSelection, restoreRichEditorSelection, applyRichEditorInlineStyle, replaceRichEditorSelection } from "./rich-content-actions.js?v=17";
@@ -9,6 +10,7 @@ import { createCmsStudioApi } from "./cms-studio-api.js?v=2";
 import { isCmsPublicationComplete, finalizeCmsPublication } from "./cms-studio-publication.js";
 import { createUploadGuard } from "./cms-upload-guard.js";
 import { installCmsQueueDrawer } from "./cms-studio-queue-drawer.js?v=2";
+preloadAllLocalFonts();
 const $=id=>document.getElementById(id);let accountEmail="",role="contributor",articles=[],editingId=null,expectedUpdatedAt=null,saveDraftRequested=false,seoIssues=[];
 const fields=["title","slug","category","author","excerpt","body"];let featuredImageUrl="",thumbnailImageUrl="",pendingImageFile=null,imageUploadPromise=null,activeBlogImageFile=null,blogImageUploadGuard=createUploadGuard(),featuredPosition={x:50,y:50,zoom:1};
 let noticeTimer=null;function msg(text,error=false){const notice=$("notice");clearTimeout(noticeTimer);notice.textContent=text;notice.className="status show"+(error?" error":"");noticeTimer=setTimeout(()=>{notice.classList.remove("show");},error?4000:1000);}

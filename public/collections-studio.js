@@ -1,6 +1,6 @@
 import { processCmsImage, createCmsThumbnail, showCmsToast } from "./cms-image-processing.js";
 import { renderMarkdownSource } from "./rich-content.js";
-import { loadGoogleFont, observeRichEditorFonts } from "./rich-content-fonts.js";
+import { loadGoogleFont, observeRichEditorFonts, preloadAllLocalFonts } from "./rich-content-fonts.js";
 import { serializeRichBody, deserializeRichBody, serializeRichNode } from "./rich-content-core.js?v=4";
 import { JA_RICH_PREFIX } from "./rich-content-spec.js";
 import { installRichContentEnhancements, installRichEditorHistory, recordRichEditorChange, resetRichEditorHistory, scaleRichEditorFontSize, saveRichEditorSelection, restoreRichEditorSelection, replaceRichEditorSelection, applyRichEditorInlineStyle } from "./rich-content-actions.js?v=17";
@@ -9,6 +9,7 @@ import { isCmsPublicationComplete, finalizeCmsPublication } from "./cms-studio-p
 import { createUploadGuard } from "./cms-upload-guard.js";
 import { installCmsQueueDrawer } from "./cms-studio-queue-drawer.js?v=2";
 const COLLECTION_RICH_PREFIX=JA_RICH_PREFIX;
+preloadAllLocalFonts();
 const $=id=>document.getElementById(id);
 const collectionQueue=$("collectionSubmissions");
 const collectionWorkspaceLayout=$("collectionsWorkspace")?.querySelector(".cms-workspace-layout");
@@ -122,6 +123,7 @@ document.querySelectorAll("[data-collection-command]").forEach(button=>{button.a
 installRichEditorHistory($("collectionBodyEditor"),()=>{syncCollectionEditor();syncCollectionTypographyControls();});
 $("collectionPreviewBtn").addEventListener("click",()=>{syncCollectionEditor();$("collectionPreview").innerHTML="<h1>"+collectionEscapeHtml($("collectionTitle").value)+"</h1>"+collectionMarkdownToHtml($("collectionBody").value);$("collectionPreview").classList.add("show");});
 updateCollectionEditorCounts();
+
 
 function structuredFromForm(){return {source:$("collectionSource").value,tradition:$("collectionTradition").value,sanskrit:$("collectionSanskrit").value,transliteration:$("collectionTransliteration").value,translation:$("collectionTranslation").value,word_meaning:$("collectionWordMeaning").value,characters:$("collectionCharacters").value,lesson:$("collectionLesson").value||$("collectionLessonWisdom").value,scripture:$("collectionScripture").value,chapter:$("collectionChapter").value,verse:$("collectionVerse").value,image_prompt:$("collectionImagePrompt").value};}
 function setTypeFields(){const type=$("collectionType").value;document.querySelectorAll(".collection-meta-field").forEach(el=>{el.classList.toggle("hidden",!el.dataset.types.split(" ").includes(type));});}
