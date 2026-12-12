@@ -679,7 +679,7 @@ node scripts/check-project.mjs
 
 This script currently:
 
-- scans JavaScript, MJS and HTML inline scripts under `public/`, `src/` and `tests/`;
+- scans JavaScript, MJS and HTML inline scripts under `public/`, `src/`, `tests/` and `scripts/`;
 - performs Node syntax checks;
 - checks a large set of architectural source invariants;
 - runs the selected Node regression suites;
@@ -721,18 +721,13 @@ The dedicated correction-v4 browser workflow installs Playwright/Chromium and ru
 node tests/correction-v4-browser-integrity.js
 ```
 
-The dedicated correction-v4 browser workflow installs Playwright/Chromium and runs:
-
-```bash
-node tests/correction-v4-browser-integrity.js
-```
-
 ### 10.4 Current GitHub Actions workflows
 
 | Workflow | Trigger | Purpose |
 |---|---|---|
 | `.github/workflows/project-source-checks.yml` | Push to main/fix/cleanup branches, pull request to main, manual dispatch | Node 22 source/syntax/invariant checks |
 | `.github/workflows/correction-v4-integrity.yml` | Correction-v4 data/loader/test changes, manual dispatch | Browser reconstruction and integrity/fault tests |
+| `.github/workflows/production-performance.yml` | Weekly schedule, manual dispatch | Read-only production TTFB/LCP/cache baseline for homepage and public listings; artifact report |
 
 The repository currently contains no checked-in Cloudflare deployment workflow. Do not assume the source-check workflow deploys the Worker. Deployment may be managed separately through Cloudflare's Git integration or dashboard; verify the configured deployment mechanism and deployed commit independently.
 
@@ -918,13 +913,13 @@ Do not update the architecture documentation merely to rationalize an accidental
 
 This audit snapshot was reconciled against `main` at commit `ba3c933a3388ee144f4a4a1362f15ea3aa27ae7d` on 12 December 2026. The following items require ongoing verification; they are not represented as completed by this README:
 
-- [ ] Add behavioural Worker route tests for static bypass versus R2-backed media.
-- [ ] Add a generic check for missing local CSS/JS/image references and stale cache-busting references.
+- [x] Add behavioural Worker route tests for static bypass versus R2-backed media (`tests/static-assets-routing.test.mjs`); deployed Cloudflare edge behaviour still requires live verification.
+- [x] Add a generic check for missing local CSS/JS/image references (`scripts/check-asset-references.mjs`); dynamic references and all cache-busting/version mismatches are not exhaustively detectable by static scanning.
 - [x] Add Worker integration tests for session, role/ownership, public APIs and CMS route/method ordering (`tests/cms-worker-routes.test.mjs`).
-- [ ] Add end-to-end browser smoke tests for public pages, Blog Studio and Collection Studio.
-- [ ] Add explicit upload race/stale-response and save-retry tests for both editors.
-- [ ] Complete end-to-end D1/R2 publication lifecycle tests across editor publish/update, slug changes, unpublish/delete, generated-page freshness, ETag revalidation and cache invalidation. Existing retry-worker and cold-cache tests provide partial coverage; see Section 20.
-- [ ] Add production performance baselines and alert thresholds for TTFB, LCP, API latency and cache hit/miss.
+- [ ] Public Blog/Collection listing browser smoke tests are implemented (`tests/browser-smoke.test.mjs`). Authenticated end-to-end browser journeys for Blog Studio and Collection Studio remain outstanding.
+- [ ] Shared upload generation/abort guard and unit tests are implemented for both editors (`public/cms-upload-guard.js`, `tests/cms-upload-race.test.mjs`). Full editor-level browser race tests and save-retry/reconciliation tests remain outstanding.
+- [ ] SQLite-backed Worker publication lifecycle coverage now exercises Blog/Collection publish, edit/update, unpublish/delete, generated R2 HTML and public detail/listing reads (`tests/publication-lifecycle.integration.test.mjs`). Slug changes, ETag revalidation, cache invalidation under production conditions and live Cloudflare D1/R2 remain unverified.
+- [ ] Weekly/manual read-only TTFB/LCP/cache baseline workflow is configured (`.github/workflows/production-performance.yml`). The first baseline has not yet been run; API latency baselines and alert thresholds remain outstanding.
 - [ ] Verify Cloudflare deployment automation, environment bindings, and rollback procedure outside this repository.
 - [ ] Reconcile the research Phase 5 integration audit with any subsequent work before activating additional modules.
 - [ ] Keep the correction-v4 integrity workflow green whenever its data or loader changes.
@@ -934,6 +929,7 @@ This audit snapshot was reconciled against `main` at commit `ba3c933a3388ee144f4
 - The GitHub Actions source-check run for `ba3c933a3388ee144f4a4a1362f15ea3aa27ae7d` completed successfully.
 - The source checker covers syntax and selected source invariants plus selected Node test suites.
 - The correction-v4 workflow is separate and runs on relevant dataset/loader/test changes or manual dispatch.
+- The production performance workflow is configured for weekly/manual read-only sampling; no baseline artifact has yet been produced.
 - No deployment workflow is present in the inspected repository tree.
 - A green CI result does not establish that Cloudflare production is serving that exact commit.
 - The research entry point currently has a shell/session integration boundary; do not assume all staged research modules are active.
