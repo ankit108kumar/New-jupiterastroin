@@ -8,6 +8,7 @@ export function serializeRichNode(node){
  if(node.nodeType===1&&node.hasAttribute("data-ja-selection-bookmark"))return "";
  if(node.nodeType===3)return esc(node.nodeValue);
  if(node.nodeType!==1)return "";
+ if(/^(style|script|meta|link|xml|head|title|iframe|object|embed)$/i.test(node.tagName))return "";
  const tag=node.tagName.toLowerCase();
  if(JA_RICH_BLOCK_TAGS.includes(tag)&&orphan(node))return "";
  if(tag==="font"){const span=document.createElement("span");span.style.fontFamily=node.getAttribute("face")||"";span.style.color=node.getAttribute("color")||"";while(node.firstChild)span.append(node.firstChild);return serializeRichNode(span);}
