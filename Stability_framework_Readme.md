@@ -1565,7 +1565,7 @@ Do not reintroduce separate competing typography values in editor and reader sty
 
 ### 30.1 Local font assets
 
-- The bundle contains 121 WOFF2 assets across 71 Google-hosted font families, including regional script subsets and 41 native italic faces. All are self-hosted under `public/assets/fonts/`; system fonts remain native local fallbacks and are not duplicated. System fonts remain native local fallbacks and are not duplicated.
+- The bundle contains 123 WOFF2 assets across 71 Google-hosted font families, including regional script subsets and 41 native italic faces. All are self-hosted under `public/assets/fonts/`; system fonts remain native local fallbacks and are not duplicated. System fonts remain native local fallbacks and are not duplicated.
 - `public/rich-content-fonts.css` is the authoritative `@font-face` catalogue. It references only same-origin `/assets/fonts/` URLs and must not reference `fonts.googleapis.com` or `fonts.gstatic.com`.
 - The local asset manifest in `public/rich-content-fonts.js` must cover every web font in both 110-option selectors. It includes Latin subsets and the relevant Devanagari, Bengali and Gujarati script subsets where supplied.
 - Variable WOFF2 files expose the supported weight range from the catalogue. The library includes 41 native italic WOFF2 faces where supplied; Bricolage Grotesque and Inconsolata retain browser-synthesized italics. Static families use their supplied regular face and browser-synthesize unavailable bold weights. Do not claim a true native weight or italic file exists unless the corresponding asset is present.
