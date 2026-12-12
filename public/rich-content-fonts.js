@@ -695,10 +695,12 @@ export const LOCAL_FONT_ASSETS = Object.freeze({
     "/assets/fonts/noto-serif/noto-serif-latin-wght-normal.woff2?v=1"
   ],
   "Noto Sans Devanagari": [
-    "/assets/fonts/noto-sans-devanagari/noto-sans-devanagari-devanagari-wght-normal.woff2?v=1"
+    "/assets/fonts/noto-sans-devanagari/noto-sans-devanagari-devanagari-wght-normal.woff2?v=1",
+    "/assets/fonts/noto-sans-devanagari/noto-sans-devanagari-latin-wght-normal.woff2?v=1"
   ],
   "Noto Serif Devanagari": [
-    "/assets/fonts/noto-serif-devanagari/noto-serif-devanagari-devanagari-wght-normal.woff2?v=1"
+    "/assets/fonts/noto-serif-devanagari/noto-serif-devanagari-devanagari-wght-normal.woff2?v=1",
+    "/assets/fonts/noto-serif-devanagari/noto-serif-devanagari-latin-wght-normal.woff2?v=1"
   ],
   "Cormorant Garamond": [
     "/assets/fonts/cormorant-garamond/cormorant-garamond-latin-wght-normal.woff2?v=1",
