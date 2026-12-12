@@ -1,4 +1,4 @@
-// Self-hosted Google Fonts catalogue for Jupiter Astro rich content.
+// Self-hosted font catalogue for Jupiter Astro rich content.
 // System fonts are intentionally omitted and remain native local fonts.
 export const GOOGLE_FONT_VARIANTS = Object.freeze({
   "Inter": {
@@ -20,7 +20,7 @@ export const GOOGLE_FONT_VARIANTS = Object.freeze({
       800,
       900
     ],
-    "italic": true
+    "italic": false
   },
   "Noto Serif": {
     "weights": [
@@ -31,7 +31,7 @@ export const GOOGLE_FONT_VARIANTS = Object.freeze({
       800,
       900
     ],
-    "italic": true
+    "italic": false
   },
   "Noto Sans Devanagari": {
     "weights": [
@@ -40,7 +40,7 @@ export const GOOGLE_FONT_VARIANTS = Object.freeze({
       600,
       700
     ],
-    "italic": true
+    "italic": false
   },
   "Noto Serif Devanagari": {
     "weights": [
@@ -49,7 +49,7 @@ export const GOOGLE_FONT_VARIANTS = Object.freeze({
       600,
       700
     ],
-    "italic": true
+    "italic": false
   },
   "Cormorant Garamond": {
     "weights": [
@@ -123,7 +123,7 @@ export const GOOGLE_FONT_VARIANTS = Object.freeze({
       700,
       800
     ],
-    "italic": true
+    "italic": false
   },
   "Karla": {
     "weights": [
@@ -153,7 +153,7 @@ export const GOOGLE_FONT_VARIANTS = Object.freeze({
       600,
       700
     ],
-    "italic": true
+    "italic": false
   },
   "Ubuntu": {
     "weights": [
@@ -213,7 +213,7 @@ export const GOOGLE_FONT_VARIANTS = Object.freeze({
       800,
       900
     ],
-    "italic": true
+    "italic": false
   },
   "Fira Code": {
     "weights": [
@@ -222,7 +222,7 @@ export const GOOGLE_FONT_VARIANTS = Object.freeze({
       600,
       700
     ],
-    "italic": true
+    "italic": false
   },
   "JetBrains Mono": {
     "weights": [
@@ -232,7 +232,7 @@ export const GOOGLE_FONT_VARIANTS = Object.freeze({
       700,
       800
     ],
-    "italic": true
+    "italic": false
   },
   "IBM Plex Sans": {
     "weights": [
@@ -279,7 +279,7 @@ export const GOOGLE_FONT_VARIANTS = Object.freeze({
       600,
       700
     ],
-    "italic": true
+    "italic": false
   },
   "Space Mono": {
     "weights": [
@@ -296,7 +296,7 @@ export const GOOGLE_FONT_VARIANTS = Object.freeze({
       600,
       700
     ],
-    "italic": true
+    "italic": false
   },
   "Mukta": {
     "weights": [
@@ -307,7 +307,7 @@ export const GOOGLE_FONT_VARIANTS = Object.freeze({
       700,
       800
     ],
-    "italic": true
+    "italic": false
   },
   "Khand": {
     "weights": [
@@ -317,7 +317,7 @@ export const GOOGLE_FONT_VARIANTS = Object.freeze({
       600,
       700
     ],
-    "italic": true
+    "italic": false
   },
   "Rajdhani": {
     "weights": [
@@ -327,7 +327,7 @@ export const GOOGLE_FONT_VARIANTS = Object.freeze({
       600,
       700
     ],
-    "italic": true
+    "italic": false
   },
   "Yantramanav": {
     "weights": [
@@ -337,13 +337,13 @@ export const GOOGLE_FONT_VARIANTS = Object.freeze({
       700,
       900
     ],
-    "italic": true
+    "italic": false
   },
   "Tiro Devanagari Hindi": {
     "weights": [
       400
     ],
-    "italic": true
+    "italic": false
   },
   "Hind Siliguri": {
     "weights": [
@@ -353,7 +353,7 @@ export const GOOGLE_FONT_VARIANTS = Object.freeze({
       600,
       700
     ],
-    "italic": true
+    "italic": false
   },
   "Mukta Vaani": {
     "weights": [
@@ -364,7 +364,7 @@ export const GOOGLE_FONT_VARIANTS = Object.freeze({
       700,
       800
     ],
-    "italic": true
+    "italic": false
   },
   "Arimo": {
     "weights": [
@@ -394,7 +394,7 @@ export const GOOGLE_FONT_VARIANTS = Object.freeze({
       800,
       900
     ],
-    "italic": true
+    "italic": false
   },
   "League Spartan": {
     "weights": [
@@ -405,7 +405,7 @@ export const GOOGLE_FONT_VARIANTS = Object.freeze({
       800,
       900
     ],
-    "italic": true
+    "italic": false
   },
   "Kanit": {
     "weights": [
@@ -422,7 +422,7 @@ export const GOOGLE_FONT_VARIANTS = Object.freeze({
     "weights": [
       400
     ],
-    "italic": true
+    "italic": false
   },
   "Bricolage Grotesque": {
     "weights": [
@@ -492,19 +492,19 @@ export const GOOGLE_FONT_VARIANTS = Object.freeze({
       800,
       900
     ],
-    "italic": true
+    "italic": false
   },
   "Abril Fatface": {
     "weights": [
       400
     ],
-    "italic": true
+    "italic": false
   },
   "Anton": {
     "weights": [
       400
     ],
-    "italic": true
+    "italic": false
   },
   "Caveat": {
     "weights": [
@@ -513,13 +513,13 @@ export const GOOGLE_FONT_VARIANTS = Object.freeze({
       600,
       700
     ],
-    "italic": true
+    "italic": false
   },
   "Great Vibes": {
     "weights": [
       400
     ],
-    "italic": true
+    "italic": false
   },
   "Bodoni Moda": {
     "weights": [
@@ -536,7 +536,7 @@ export const GOOGLE_FONT_VARIANTS = Object.freeze({
     "weights": [
       400
     ],
-    "italic": true
+    "italic": false
   },
   "Inconsolata": {
     "weights": [
@@ -585,7 +585,7 @@ export const GOOGLE_FONT_VARIANTS = Object.freeze({
       600,
       700
     ],
-    "italic": true
+    "italic": false
   },
   "Poppins": {
     "weights": [
@@ -917,7 +917,7 @@ export function buildPublishedFontLinks(html){
 }
 let preloadPromise;
 export function preloadAllLocalFonts(){
- if(typeof fetch!=="function")return Promise.resolve({loaded:0,failed:0});
+ if(typeof fetch!=="function")return Promise.resolve({loaded:0,failed:0,total:0});
  if(preloadPromise)return preloadPromise;
  const urls=[...new Set(Object.values(LOCAL_FONT_ASSETS).flat())];
  preloadPromise=(async()=>{let loaded=0,failed=0;for(let i=0;i<urls.length;i+=4){const batch=await Promise.allSettled(urls.slice(i,i+4).map(async url=>{const response=await fetch(url,{method:"GET",mode:"same-origin",credentials:"same-origin",cache:"force-cache"});if(!response.ok)throw new Error("Font asset unavailable: "+url);await response.arrayBuffer();loaded++;}));failed+=batch.filter(x=>x.status==="rejected").length;}return {loaded,failed,total:urls.length};})();return preloadPromise;
