@@ -25,8 +25,7 @@
     // Do not strand the page behind the overlay if a load event is interrupted.
     hideTimer=window.setTimeout(hide,15000);
   }else{
-    overlay.classList.add("is-hidden");
-    overlay.setAttribute("aria-hidden","true");
+    // Keep the welcome page's initial overlay under Firebase/Worker session control.
   }
   document.addEventListener("click",function(event){
     if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
@@ -44,7 +43,9 @@
     }
     show();
   },true);
-  window.addEventListener("pageshow",function(){hide();});
+  window.addEventListener("pageshow",function(event){
+    if(!isWelcome||event.persisted)hide();
+  });
   window.addEventListener("pagehide",function(){show();});
   // Expose a tiny opt-in API for programmatic same-document navigation only.
   window.JupiterPageLoader={show:show,hide:hide};
