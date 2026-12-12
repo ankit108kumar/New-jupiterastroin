@@ -44,7 +44,7 @@ These are project-level constraints and must be treated as architectural invaria
 
 ## 2. Repository baseline and structure
 
-At the original audited baseline, the repository contained **145 tracked files**. The latest `main` snapshot reviewed on 12 December 2026 contains **151 tracked files** (175 recursive Git tree entries including directories). The principal application structure is:
+At the original audited baseline, the repository contained **145 tracked files**. The latest `main` snapshot reviewed on 12 December 2026 contains **151 tracked files** (175 recursive Git tree entries including directories). The production-quality regression branch adds nine tracked files; refresh this count after its merge. The principal application structure is:
 
 | Path | Responsibility |
 |---|---|
@@ -70,16 +70,21 @@ At the original audited baseline, the repository contained **145 tracked files**
 ### Test files present
 
 - `tests/cms-studio-api.test.mjs`
+- `tests/asset-reference-check.test.mjs`
+- `tests/browser-smoke.test.mjs`
 - `tests/cms-studio-publication.test.mjs`
+- `tests/cms-upload-race.test.mjs`
 - `tests/cms-worker-routes.test.mjs`
 - `tests/correction-v4-browser-integrity.js`
 - `tests/legacy-blog-migration.test.mjs`
+- `tests/publication-lifecycle.integration.test.mjs`
 - `tests/publication-queue.test.mjs`
 - `tests/publication-retry-worker.test.mjs`
 - `tests/published-page-renderer.test.mjs`
 - `tests/published-pages.test.mjs`
 - `tests/rich-content-table-grid.test.mjs`
 - `tests/rich-content.test.mjs`
+- `tests/static-assets-routing.test.mjs`
 
 ### Public-page and CMS files
 
@@ -684,7 +689,7 @@ This script currently:
 
 The script is valuable but contains source-text assertions. It can fail because an expected string/file has become obsolete, even when the intended behaviour is correct. Conversely, a string assertion can pass while runtime behaviour is broken. Treat a failure as a required investigation, not an instruction to weaken the check.
 
-The selected Node test suites are:
+The project source-check workflow runs the Node regression suites through `scripts/check-project.mjs`, including:
 
 ```bash
 node --experimental-default-type=module --test \
@@ -694,10 +699,26 @@ node --experimental-default-type=module --test \
   tests/cms-studio-api.test.mjs \
   tests/cms-worker-routes.test.mjs \
   tests/cms-studio-publication.test.mjs \
+  tests/cms-upload-race.test.mjs \
   tests/published-page-renderer.test.mjs \
   tests/publication-queue.test.mjs \
   tests/publication-retry-worker.test.mjs \
+  tests/publication-lifecycle.integration.test.mjs \
+  tests/static-assets-routing.test.mjs \
+  tests/asset-reference-check.test.mjs \
   tests/legacy-blog-migration.test.mjs
+```
+
+The same workflow installs Playwright/Chromium and runs:
+
+```bash
+node --test tests/browser-smoke.test.mjs
+```
+
+The dedicated correction-v4 browser workflow installs Playwright/Chromium and runs:
+
+```bash
+node tests/correction-v4-browser-integrity.js
 ```
 
 The dedicated correction-v4 browser workflow installs Playwright/Chromium and runs:
@@ -1395,3 +1416,54 @@ These are observed Search Console test results, not a guarantee that every disco
 ### 25.5 Preserved boundaries
 
 This SEO correction does not change authentication, `ja_session`, CMS permissions, D1/R2 publication, generated HTML, canonical page templates, Worker routing exclusions, research workspace, or the sitemap's D1 source. Public listing APIs must remain safe for unauthenticated read-only access and must never expose CMS record-detail or administrative data. Records with `is_draft=1` must not leak into public API responses or the sitemap, even if their status field says `published`.
+
+
+---
+
+## 26. Production-quality regression and observability suite (12 December 2026)
+
+### 26.1 D1/R2 publication lifecycle
+
+- `tests/publication-lifecycle.integration.test.mjs` uses Node's SQLite-backed D1 adapter and the actual Worker publication retry processor.
+- It provisions the real Blog/Collection schemas, inserts pending records, enqueues publication jobs, and verifies D1 publication state, generated R2 HTML and version metadata.
+- It edits both records, queues their new `updated_at` versions, verifies that R2 contains the latest HTML, then unpublishes and deletes generated pages and confirms public detail/listing routes no longer expose the records.
+- This is a Worker + SQLite/R2-adapter integration test, not a live Cloudflare D1/R2 deployment test. Production credentials and production writes are never used by CI.
+
+### 26.2 Static asset reference integrity
+
+- `scripts/check-asset-references.mjs` scans repository HTML, CSS and JS/MJS references for local CSS, JS, image, font, JSON and map assets.
+- It resolves root-relative paths against `public/` and relative imports/URLs against the referencing file; external/data/blob URLs and R2-backed `/media/blogs/*` objects are excluded.
+- `tests/asset-reference-check.test.mjs` verifies valid references, ignored runtime endpoints and useful missing-file diagnostics.
+- Run the checker through `node scripts/check-asset-references.mjs`; it is also part of `scripts/check-project.mjs` and therefore CI.
+
+### 26.3 Browser smoke tests
+
+- `tests/browser-smoke.test.mjs` launches Chromium against a local static server and stubs only the public Blog/Collection listing APIs.
+- It verifies successful initial rendering, the seven-card page size, first-visible-card featured treatment, pagination, search and absence of uncaught page exceptions.
+- This validates public listing DOM behaviour; it does not replace authenticated end-to-end CMS tests or a production browser crawl.
+
+### 26.4 Static Assets and R2 routing
+
+- `tests/static-assets-routing.test.mjs` parses `wrangler.jsonc` and verifies the welcome backdrop, public image and static code/style/data bypass rules.
+- It verifies that `/media/blogs/*` is not excluded from Worker-first routing and that the Worker serves R2 media with immutable cache headers and a clean 404 for missing objects.
+- Cloudflare's actual edge routing is still a platform-level behaviour; this test validates the checked-in routing contract and Worker route handler, not a deployed edge trace.
+
+### 26.5 Upload races and stale responses
+
+- `public/cms-upload-guard.js` provides one shared generation-token/AbortController guard used by both Blog Studio and Collection Studio.
+- Selecting a newer image, removing an image or resetting a form invalidates the old token and aborts the prior request. Stale completions cannot clear or overwrite a newer upload state.
+- `tests/cms-upload-race.test.mjs` verifies supersession, abort, invalidation, stale-finalizer fencing and adoption by both editors.
+
+### 26.6 Production performance baseline
+
+- `.github/workflows/production-performance.yml` runs manually or weekly; it does not run against production for every pull request.
+- `scripts/production-performance-baseline.mjs` samples the homepage, Blog listing and Collection listing in Chromium, recording response status, navigation TTFB, LCP, DOMContentLoaded, cache headers and repeated samples.
+- The JSON report is uploaded as a 30-day Actions artifact. Measurements are observational baselines, not a brittle CI pass/fail budget; compare medians and p75 values over time and investigate sustained regressions.
+- This workflow performs read-only GET/navigation requests and never writes to production D1/R2 or CMS records.
+
+### 26.7 CI acceptance
+
+- `project-source-checks.yml` runs syntax/source invariants, the Node regression suite, asset-reference integrity and Chromium listing smoke tests on pull requests to `main`.
+- The production performance workflow is separate and scheduled/manual to avoid turning transient live-site latency into a pull-request blocker.
+- The existing correction-v4 browser-integrity workflow remains separate and unchanged.
+
