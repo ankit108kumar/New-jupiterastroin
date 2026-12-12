@@ -1559,3 +1559,38 @@ Do not reintroduce separate competing typography values in editor and reader sty
 - `tests/rich-content-font-library.test.mjs` verifies the exact 52 additions in both selectors, retention of existing fonts, availability in editor and published Google Fonts stylesheets, and the signature-font label.
 - The test is included in `scripts/check-project.mjs`.
 - Keep the existing font options and serialization behaviour. New fonts must be loaded in both the editing surface and published template before being offered in the selector. Do not add fonts that require unlicensed commercial distribution.
+
+
+## 30. Complete font catalogue and on-demand font delivery (12 December 2026)
+
+### 30.1 Single font catalogue and supported variants
+
+- `public/rich-content-fonts.js` is the authoritative Google Fonts catalogue for rich-content editing and published rendering. It lists only approved Google-hosted families and the specific weight/italic combinations requested from Google Fonts.
+- Every Google-hosted family offered in Blog Studio and Collection Studio must have a catalogue entry, including previously offered families such as Lato, Merriweather, Montserrat, Oswald, Poppins, Roboto, Source Sans 3, Source Serif 4, PT Sans, PT Serif, Playfair Display, Open Sans and Nunito.
+- Platform/system fonts (Arial, Aptos, Calibri, Georgia, Times New Roman, Segoe UI, etc.) remain available in the menus and use native local fallback stacks. They must not be sent to Google Fonts.
+- The catalogue must request only weights and italic variants actually supported by each family. Do not assume every family supports every weight or italic style. If a family lacks an italic face, retain browser synthesis rather than issuing an invalid Google Fonts request.
+- Preserve all 110 menu options, the 52-font additional group, Cormorant Garamond, Bodoni Moda, Italianno and Great Vibes as the designated signature font.
+
+### 30.2 Studio delivery
+
+- Blog Studio and Collection Studio load only the baseline Inter and Devanagari families statically.
+- Selecting a Google-hosted font loads that family on demand with its catalogued weight/style variants. Repeated selections must reuse the existing stylesheet link.
+- When saved content is loaded, inline font-family declarations in the editor must be observed and their approved web fonts loaded, so existing styled content renders correctly without preloading the entire library.
+- Font loading is additive only. Do not change selection bookmarks, toolbar command semantics, rich-content serialization, save/reopen behaviour or language metadata.
+
+### 30.3 Published Blog and Collection delivery
+
+- `public/collection-entry.html` statically requests only the default Inter and Devanagari families.
+- `src/published-page-renderer.js` extracts approved font-family declarations from the sanitized rendered rich-content HTML and adds stylesheet links only for the non-default Google Fonts families actually used by that published record.
+- Duplicate family declarations must produce only one stylesheet request. System fonts, unknown family names and malformed declarations must not produce external font requests.
+- The published font loader must use the same `public/rich-content-fonts.js` catalogue as Studio, ensuring the same weight/italic support and preventing menu/renderer drift.
+- Existing `JA-RICH-1` style serialization and sanitization remain authoritative. Do not widen the sanitizer or add arbitrary CSS/font URL support.
+
+### 30.4 Regression protection and acceptance
+
+- `tests/rich-content-font-library.test.mjs` verifies all 110 choices, complete Google-hosted font catalogue coverage, supported axis URLs, local/system-font exclusion, on-demand Studio loading and the minimal public baseline.
+- `tests/published-page-renderer.test.mjs` verifies used-font links are injected for published content, unused decorative fonts are omitted, and default-font content does not cause additional font requests.
+- `scripts/check-project.mjs` already includes both test files; keep them in the mandatory regression run.
+- Browser acceptance: in both Studio modes, choose a previously missing font, apply bold and italic where supported, save, reopen and confirm the same face/weight/style remains. Confirm selecting a local/system font does not add a Google stylesheet request.
+- Published acceptance: publish one article using a single additional font and one using multiple fonts; inspect generated HTML and network requests. Confirm only the fonts actually used are requested, repeated family use is deduplicated, and default content requests no decorative font stylesheets.
+- This change must not alter D1/R2 publishing, Cloudflare authentication, public article URLs, cache/version metadata, toolbar features or editor layout.
