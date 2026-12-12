@@ -141,8 +141,7 @@ function clearCollectionRecovery(){clearTimeout(collectionRecoveryTimer);collect
 function scheduleCollectionRecovery(){clearTimeout(collectionRecoveryTimer);collectionRecoveryTimer=setTimeout(()=>{try{syncCollectionEditor();const data={email:currentEmail,updatedAt:new Date().toISOString(),editingId,expectedUpdatedAt,featuredImageUrl,thumbnailImageUrl,featuredPosition,imageAlt:$("collectionImageAlt").value,imagePrompt:$("collectionImagePrompt").value,status:$("collectionStatus").value,title:$("collectionTitle").value,slug:$("collectionSlug").value,type:$("collectionType").value,author:$("collectionAuthor").value,summary:$("collectionSummary").value,body:$("collectionBody").value,source:$("collectionSource").value,tradition:$("collectionTradition").value,sanskrit:$("collectionSanskrit").value,transliteration:$("collectionTransliteration").value,translation:$("collectionTranslation").value,wordMeaning:$("collectionWordMeaning").value,characters:$("collectionCharacters").value,lesson:$("collectionLesson").value,scripture:$("collectionScripture").value,chapter:$("collectionChapter").value,verse:$("collectionVerse").value,imagePrompt:$("collectionImagePrompt").value,seoTitle:$("collectionSeoTitle").value,seoDescription:$("collectionSeoDescription").value,seoKeywords:$("collectionSeoKeywords").value};localStorage.setItem(COLLECTION_RECOVERY_KEY,JSON.stringify(data));}catch{}},700);}
 async function restoreCollectionRecovery(){
  try{
-  const d=JSON.parse(localStorage.getItem(COLLECTION_RECOVERY_KEY)||"null");if(!d||d.email!==currentEmail)return;
-  if(!confirm("A locally autosaved collection draft was found. Restore it?")){clearCollectionRecovery();return;}
+  const d=JSON.parse(localStorage.getItem(COLLECTION_RECOVERY_KEY)||"null");if(!d||d.email!==currentEmail){notice("No local data recovered.");return;}
   if(d.editingId){
    const id=Number(d.editingId);
    if(!Number.isSafeInteger(id)||!entries.some(entry=>Number(entry.id)===id)){notice("The collection entry being edited is no longer available. The recovered draft was not converted into a new entry.",true);return;}
@@ -156,7 +155,7 @@ async function restoreCollectionRecovery(){
   $("collectionImageAlt").value=d.imageAlt||"";$("collectionImagePrompt").value=d.imagePrompt||"";$("collectionStatus").value=d.status||$("collectionStatus").value;
   resetCollectionTypography();$("collectionBodyEditor").innerHTML=(d.body||"").startsWith(COLLECTION_RICH_PREFIX)?collectionEditorHtml(d.body.slice(COLLECTION_RICH_PREFIX.length),$("collectionBodyEditor")):collectionMarkdownToHtml(d.body||"");
   syncCollectionTypographyControls();resetRichEditorHistory($("collectionBodyEditor"));updateCollectionEditorCounts();setTypeFields();$("collectionEditImage").disabled=!featuredImageUrl;$("collectionRemoveImage").disabled=!featuredImageUrl;updateCollectionImagePreview();
-  notice(d.editingId?"Recovered local changes for the existing collection entry. Its record identity and concurrency check are preserved.":"Recovered your locally autosaved collection draft. Save or submit it when ready.");
+  notice(d.editingId?"Locally recovered collection changes restored.":"Locally recovered collection draft restored.");
  }catch(error){notice("Could not restore the local collection draft: "+error.message,true);}
 }
 function counts(){const count=id=>entries.filter(x=>x.status===id).length;$("collectionCountAll").textContent=entries.length;$("collectionCountPending").textContent=count("pending");$("collectionCountPublished").textContent=count("published");$("collectionCountRejected").textContent=count("rejected");}
@@ -210,7 +209,7 @@ async function browseMedia(){
 }
 $("collectionModeTab").addEventListener("click",async()=>{
  activeMode="collection";setCollectionQueueVisible(true);$("blogModeTab").classList.remove("active");$("blogModeTab").setAttribute("aria-selected","false");$("collectionModeTab").classList.add("active");$("collectionModeTab").setAttribute("aria-selected","true");$("blogWorkspace").hidden=true;$("blogWorkspace").classList.add("hidden");$("collectionsWorkspace").hidden=false;$("collectionsWorkspace").classList.remove("hidden");
- try{await loadEntries();if(!editingId){clearForm();await restoreCollectionRecovery();}}catch(error){notice(error.message,true);}
+ try{await loadEntries();if(!editingId){clearForm();requestAnimationFrame(()=>setTimeout(()=>{if(document.visibilityState==="visible"&&activeMode==="collection")void restoreCollectionRecovery();},250));}}catch(error){notice(error.message,true);}
 });
 $("blogModeTab").addEventListener("click",()=>{activeMode="blog";setCollectionQueueVisible(false);$("collectionModeTab").classList.remove("active");$("collectionModeTab").setAttribute("aria-selected","false");$("blogModeTab").classList.add("active");$("blogModeTab").setAttribute("aria-selected","true");$("collectionsWorkspace").hidden=true;$("collectionsWorkspace").classList.add("hidden");$("blogWorkspace").hidden=false;$("blogWorkspace").classList.remove("hidden");});
 $("collectionType").addEventListener("change",setTypeFields);
@@ -252,7 +251,7 @@ $("collectionForm").addEventListener("submit",async event=>{
  }catch(error){notice(error.message,true);}finally{button.disabled=false;saveDraftRequested=false;button.textContent=editingId?"Save collection entry":(role==="editor"?"Publish entry":"Submit for approval");}
 });
 $("collectionNew").addEventListener("click",()=>{clearForm();clearCollectionRecovery();});
-$("clearCollectionFormBtn").addEventListener("click",()=>{if(!confirm("Clear all form fields and discard this locally saved recovery draft?"))return;clearTimeout(collectionRecoveryTimer);clearCollectionRecovery();clearForm();notice("Form cleared. The local recovery draft was discarded.");});
+$("clearCollectionFormBtn").addEventListener("click",()=>{clearTimeout(collectionRecoveryTimer);clearCollectionRecovery();clearForm();notice("Form cleared. Local recovery data deleted.");});
 $("collectionDelete").addEventListener("click",async()=>{
  if(role!=="editor"||!editingId)return;const entry=entries.find(x=>x.id===editingId);if(!entry||!confirm("Delete this collection entry permanently?\n\n"+entry.title+"\n\nThis cannot be undone."))return;
  const button=$("collectionDelete");button.disabled=true;try{await api("/api/cms/collections/"+editingId,{method:"DELETE"});clearForm();await loadEntries();notice("Collection entry deleted.");}catch(error){notice(error.message,true);}finally{button.disabled=false;}
