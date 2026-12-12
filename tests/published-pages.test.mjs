@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
 globalThis.crypto ??= webcrypto;
-import { GENERATED_PAGE_TEMPLATE_VERSION, generatedPageKey, matchesPageEtag, readGeneratedPage, storeGeneratedPage, isGeneratedPageObjectVersionCurrent, deleteGeneratedPage, cachedPublicPage } from "../src/published-pages.js";
+import { GENERATED_PAGE_TEMPLATE_VERSION, generatedPageKey, matchesPageEtag, readGeneratedPage, storeGeneratedPage, isGeneratedPageObjectVersionCurrent, deleteGeneratedPage, cachedPublicPage, cachedPublicResponse, invalidatePublicListingCache } from "../src/published-pages.js";
 
 test("storing a generated page fails explicitly when the R2 binding is missing", async () => {
   await assert.rejects(() => storeGeneratedPage({}, "blogs", "sample-article", "<!doctype html>"), /BLOG_MEDIA R2 binding is unavailable/);
@@ -111,7 +111,7 @@ test("public HTML edge cache serves repeat requests without rebuilding and honor
     async delete(key) { return objects.delete(key.url); }
   }};
   try {
-    const request = new Request("https://jupiterastro.in/blogs/sample.html?utm_source=test");
+    const request = new Request("https://www.jupiterastro.in/blogs/sample.html?utm_source=test");
     let builds = 0;
     const build = async () => {
       builds++;
@@ -128,7 +128,33 @@ test("public HTML edge cache serves repeat requests without rebuilding and honor
     assert.equal(builds, 1);
     const conditional = await cachedPublicPage(new Request("https://jupiterastro.in/blogs/sample.html", { headers: { "If-None-Match": '"cached-v1"' } }), build, 45);
     assert.equal(conditional.status, 304);
+    assert.equal(builds, 2, "conditional validation must rebuild from the current publication, not trust a local cache hit");
+  } finally {
+    if (previous === undefined) delete globalThis.caches;
+    else globalThis.caches = previous;
+  }
+});
+
+
+test("public listing cache keys normalize host aliases and ignore non-semantic query parameters", async () => {
+  const previous = globalThis.caches;
+  const objects = new Map();
+  globalThis.caches = { default: {
+    async match(key) { return objects.get(key.url)?.clone() || null; },
+    async put(key, response) { objects.set(key.url, response.clone()); },
+    async delete(key) { return objects.delete(key.url); }
+  }};
+  try {
+    let builds = 0;
+    const build = async () => { builds++; return new Response(JSON.stringify({ ok: true, builds }), { headers: { "Content-Type": "application/json" } }); };
+    const first = await cachedPublicResponse(new Request("https://www.jupiterastro.in/api/blogs?utm_source=mail"), {}, build, 30);
+    assert.equal(first.headers.get("X-JA-Listing-Cache"), "MISS");
+    const second = await cachedPublicResponse(new Request("https://jupiterastro.in/api/blogs?utm_campaign=summer"), {}, build, 30);
+    assert.equal(second.headers.get("X-JA-Listing-Cache"), "HIT");
     assert.equal(builds, 1);
+    assert.deepEqual([...objects.keys()], ["https://jupiterastro.in/api/blogs"]);
+    assert.equal(await invalidatePublicListingCache({}, "blogs"), true);
+    assert.equal(objects.size, 0, "mutation invalidation must delete the normalized listing key");
   } finally {
     if (previous === undefined) delete globalThis.caches;
     else globalThis.caches = previous;
