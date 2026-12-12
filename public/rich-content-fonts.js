@@ -121,7 +121,7 @@ export function loadGoogleFont(family) {
   const href=googleFontStylesheetUrl(family);
   if(!href)return false;
   const key=family.toLowerCase();
-  if(loadedFonts.has(key)||document.querySelector('link[data-ja-google-font="'+CSS.escape(family)+'"]'))return true;
+  if(loadedFonts.has(key)||[...document.querySelectorAll("link[data-ja-google-font]")].some(node=>node.dataset.jaGoogleFont===family))return true;
   const link=document.createElement("link");
   link.rel="stylesheet";
   link.href=href;
@@ -141,4 +141,13 @@ export function loadRichEditorFonts(editor) {
   };
   read(editor);
   editor.querySelectorAll("[style*='font-family']").forEach(read);
+}
+
+const editorFontObservers=new WeakMap();
+export function observeRichEditorFonts(editor) {
+  if(!editor||typeof MutationObserver==="undefined"||editorFontObservers.has(editor))return;
+  const observer=new MutationObserver(()=>loadRichEditorFonts(editor));
+  observer.observe(editor,{subtree:true,childList:true,attributes:true,attributeFilter:["style"]});
+  editorFontObservers.set(editor,observer);
+  loadRichEditorFonts(editor);
 }
