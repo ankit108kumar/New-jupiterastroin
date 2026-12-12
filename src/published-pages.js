@@ -206,7 +206,7 @@ export async function markPublicationRetryFailed(db,job,error) {
 
 // Short-lived edge cache for anonymous public listing JSON. This avoids repeat
 // D1 reads without caching authenticated CMS responses or hashing every body.
-export async function cachedPublicResponse(request, env, buildResponse, ttlSeconds = 120) {
+export async function cachedPublicResponse(request, env, buildResponse, ttlSeconds = 30) {
   if (!request || request.method !== "GET") return buildResponse();
   const cache = typeof caches !== "undefined" && caches.default;
   const key = publicCacheKeyRequest(request, { stripSearch: true });
