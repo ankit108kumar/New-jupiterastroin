@@ -33,6 +33,9 @@ test("every offered web font has a local self-hosted asset and system fonts rema
  }
  for(const name of ["Arial","Aptos","Calibri","Georgia","Times New Roman","Segoe UI","Verdana","Futura"])assert.ok(!LOCAL_FONT_ASSETS[name],name+" must remain a native system font");
  assert.equal(DEFAULT_GOOGLE_FONTS.length,3);
+ const nativeItalicFamilies=Object.entries(GOOGLE_FONT_VARIANTS).filter(([name,spec])=>spec.italic&&LOCAL_FONT_ASSETS[name].some(url=>url.includes("-italic.")));
+ assert.equal(nativeItalicFamilies.length,41,"native italic WOFF2 coverage changed");
+ for(const [name] of nativeItalicFamilies)assert.ok(css.includes(`font-family:"${name}";font-style:italic`),name+" missing native italic face");
 });
 
 test("local font CSS points only to same-origin WOFF2 assets and declares supported variable weights",()=>{
