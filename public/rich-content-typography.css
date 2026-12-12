@@ -1,0 +1,75 @@
+/* Canonical typography contract shared by Blog/Collection editors and published readers.
+   Keep editor geometry, reader layout, language fallbacks and rich inline formatting in their
+   existing stylesheets. This file owns only the common text rhythm and hierarchy. */
+:root{
+  --ja-rich-font-stack:Inter,"Noto Serif Devanagari","Noto Sans Devanagari",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --ja-rich-body-size:16px;
+  --ja-rich-body-leading:1.8;
+  --ja-rich-body-color:#655447;
+  --ja-rich-heading-color:#593719;
+}
+.rich-editor,.reader-content{
+  font-family:var(--ja-rich-font-stack);
+  font-size:var(--ja-rich-body-size);
+  line-height:var(--ja-rich-body-leading);
+}
+.rich-editor p,.reader-content p{
+  font-size:1em;
+  line-height:var(--ja-rich-body-leading);
+  margin:0 0 16px;
+  color:inherit;
+}
+.rich-editor h1,.reader-content h1{
+  font-size:29px;
+  line-height:1.25;
+  font-weight:750;
+  margin:0 0 16px;
+  color:var(--ja-rich-heading-color);
+  letter-spacing:-.45px;
+}
+.rich-editor h2,.reader-content h2{
+  font-size:24px;
+  line-height:1.35;
+  font-weight:750;
+  margin:1.55em 0 .55em;
+  color:var(--ja-rich-heading-color);
+  letter-spacing:-.45px;
+}
+.rich-editor h3,.reader-content h3{
+  font-size:20px;
+  line-height:1.4;
+  font-weight:700;
+  margin:1.3em 0 .5em;
+  color:var(--ja-rich-heading-color);
+}
+.rich-editor h1:first-child,.rich-editor h2:first-child,.rich-editor h3:first-child,
+.reader-content h1:first-child,.reader-content h2:first-child,.reader-content h3:first-child{
+  margin-top:0;
+}
+.rich-editor ul,.rich-editor ol,.reader-content ul,.reader-content ol{
+  font-size:1em;
+  line-height:var(--ja-rich-body-leading);
+  margin:.55em 0 1.1em;
+  padding-left:1.65em;
+}
+.rich-editor li,.reader-content li{
+  font-size:1em;
+  line-height:var(--ja-rich-body-leading);
+  padding-left:.15em;
+  margin:.25em 0;
+}
+.rich-editor blockquote,.reader-content blockquote{
+  font-size:1em;
+  line-height:var(--ja-rich-body-leading);
+  margin:16px 0;
+  padding:10px 16px;
+  border-left:3px solid #c58a4b;
+  border-radius:0 10px 10px 0;
+  background:rgba(247,231,212,.42);
+  color:#70553a;
+}
+.rich-editor a,.reader-content a{
+  color:#94551f;
+  text-decoration:underline;
+  text-underline-offset:2px;
+}
