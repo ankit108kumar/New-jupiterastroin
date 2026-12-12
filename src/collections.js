@@ -76,11 +76,11 @@ export async function collectionsApi(request,env,url,auth,cleanupMedia) {
   const p=url.pathname,m=request.method;
   if(p==="/api/collections"&&m==="GET"){
     return cachedPublicResponse(request,env,async()=>{
-      const r=await db.prepare("SELECT id,slug,title,collection_type,summary,structured_data,author,status,created_at,updated_at,published_at,featured_image_url,thumbnail_image_url,featured_image_position,image_alt FROM collection_entries WHERE status='published' ORDER BY published_at DESC,created_at DESC").all();
+      const r=await db.prepare("SELECT id,slug,title,collection_type,summary,structured_data,author,status,created_at,updated_at,published_at,featured_image_url,thumbnail_image_url,featured_image_position,image_alt FROM collection_entries WHERE status='published' AND COALESCE(is_draft,0)=0 ORDER BY published_at DESC,created_at DESC").all();
       return reply({ok:true,entries:r.results||[]});
     },120);
   }
-  if(p.startsWith("/api/collections/")&&m==="GET"){const slug=decodeURIComponent(p.slice("/api/collections/".length));const a=await db.prepare("SELECT * FROM collection_entries WHERE slug=? AND status='published'").bind(slug).first();return a?withPublicEtag(request,reply({ok:true,entry:{...a,body:sanitizeCollectionRichBody(a.body)}},200,{"Cache-Control":PUBLIC_REVALIDATION})):reply({ok:false,error:"Collection entry not found."},404);}
+  if(p.startsWith("/api/collections/")&&m==="GET"){const slug=decodeURIComponent(p.slice("/api/collections/".length));const a=await db.prepare("SELECT * FROM collection_entries WHERE slug=? AND status='published' AND COALESCE(is_draft,0)=0").bind(slug).first();return a?withPublicEtag(request,reply({ok:true,entry:{...a,body:sanitizeCollectionRichBody(a.body)}},200,{"Cache-Control":PUBLIC_REVALIDATION})):reply({ok:false,error:"Collection entry not found."},404);}
   // Resolve the exact CMS route and method before authentication or schema work.
   // Unsupported methods are explicit 405s; unknown paths remain 404s.
   if(!p.startsWith("/api/cms/"))return reply({ok:false,error:"Not found."},404);
