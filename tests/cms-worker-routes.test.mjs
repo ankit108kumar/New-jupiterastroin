@@ -222,3 +222,21 @@ test("CMS error responses retain JSON content type and no-store policy", async (
   assert.match(result.headers.get("content-type"),/application\/json/i);
   assert.match(result.headers.get("cache-control"),/no-store/i);
 });
+
+
+test("robots.txt permits only the exact public Blog and Collection listing APIs", async () => {
+  const response = await worker.fetch(
+    new Request("https://jupiterastro.in/robots.txt"),
+    envFor(makeDb()),
+    {waitUntil(){}}
+  );
+  assert.equal(response.status,200);
+  assert.match(response.headers.get("Content-Type")||"",/text\/plain/i);
+  const robots = await response.text();
+  assert.match(robots,/^Disallow: \/api\/$/m);
+  assert.match(robots,/^Allow: \/api\/blogs\$$/m);
+  assert.match(robots,/^Allow: \/api\/collections\$$/m);
+  assert.match(robots,/^Disallow: \/blog-studio$/m);
+  assert.match(robots,/^Sitemap: https:\/\/jupiterastro\.in\/sitemap\.xml$/m);
+  assert.doesNotMatch(robots,/^Allow: \/api\/(?:blogs|collections)$/m);
+});
