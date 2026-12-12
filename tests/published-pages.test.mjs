@@ -29,7 +29,7 @@ test("generated pages round-trip through R2 and support conditional responses", 
     async put(key, value, options) { const etag="r2-etag-"+(objects.size+1); objects.set(key, { value, etag, options, customMetadata: options.customMetadata, httpMetadata: options.httpMetadata }); return {etag}; },
     async get(key) {
       const value = objects.get(key);
-      return value ? { body: value.value, etag:value.etag, customMetadata: value.customMetadata, httpMetadata: value.httpMetadata } : null;
+      return value ? { body: value.value, etag:value.etag, uploaded: value.uploaded, customMetadata: value.customMetadata, httpMetadata: value.httpMetadata } : null;
     },
     async delete(key) { objects.delete(key); }
   };
@@ -49,6 +49,20 @@ test("generated pages round-trip through R2 and support conditional responses", 
   assert.ok(await readGeneratedPage(request, env, "blogs", "sample-article", objects.get(stored.key).customMetadata.updatedAt));
   const conditional = new Request(request, { headers: { "If-None-Match": stored.etag } });
   assert.equal((await readGeneratedPage(conditional, env, "blogs", "sample-article")).status, 304);
+  const lastModified = new Date("2026-12-12T10:00:00.000Z");
+  objects.get(stored.key).uploaded = lastModified;
+  const imsOnly = new Request(request, { headers: { "If-Modified-Since": lastModified.toUTCString() } });
+  assert.equal((await readGeneratedPage(imsOnly, env, "blogs", "sample-article")).status, 304,
+    "If-Modified-Since at or after the stored modification time should return 304");
+  const olderIms = new Request(request, { headers: { "If-Modified-Since": new Date(lastModified.getTime() - 1000).toUTCString() } });
+  assert.equal((await readGeneratedPage(olderIms, env, "blogs", "sample-article")).status, 200,
+    "an older If-Modified-Since date must return the current representation");
+  const etagWins = new Request(request, { headers: {
+    "If-None-Match": '"not-the-current-etag"',
+    "If-Modified-Since": new Date(lastModified.getTime() + 60000).toUTCString()
+  } });
+  assert.equal((await readGeneratedPage(etagWins, env, "blogs", "sample-article")).status, 200,
+    "If-None-Match takes precedence; a non-matching ETag must not be overridden by If-Modified-Since");
   await deleteGeneratedPage(env, "blogs", "sample-article");
   assert.equal(await readGeneratedPage(request, env, "blogs", "sample-article"), null);
 });
