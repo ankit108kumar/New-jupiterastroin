@@ -291,9 +291,11 @@ function startBlogImageUpload(file=pendingImageFile){
  const upload=blogImageUploadGuard.begin(),uploadToken=upload.token,controller=upload.controller;
  const task=uploadSelectedBlogImage(file,uploadToken,controller);
  const wrapped=task.finally(()=>{
-  if(blogImageUploadGuard.isCurrent(uploadToken))blogImageUploadGuard.finish(uploadToken);
-  if(activeBlogImageFile===file)activeBlogImageFile=null;
-  if(imageUploadPromise===wrapped)imageUploadPromise=null;
+  if(blogImageUploadGuard.isCurrent(uploadToken)){
+   blogImageUploadGuard.finish(uploadToken);
+   if(activeBlogImageFile===file)activeBlogImageFile=null;
+   if(imageUploadPromise===wrapped)imageUploadPromise=null;
+  }
  });
  imageUploadPromise=wrapped;return wrapped;
 }
