@@ -5,6 +5,7 @@ import { JA_RICH_PREFIX } from "./rich-content-spec.js";
 import { installRichContentEnhancements, installRichEditorHistory, recordRichEditorChange, resetRichEditorHistory, scaleRichEditorFontSize, saveRichEditorSelection, restoreRichEditorSelection, replaceRichEditorSelection, applyRichEditorInlineStyle } from "./rich-content-actions.js?v=16";
 import { createCmsStudioApi } from "./cms-studio-api.js?v=2";
 import { isCmsPublicationComplete, finalizeCmsPublication } from "./cms-studio-publication.js";
+import { createUploadGuard } from "./cms-upload-guard.js";
 import { installCmsQueueDrawer } from "./cms-studio-queue-drawer.js?v=2";
 const COLLECTION_RICH_PREFIX=JA_RICH_PREFIX;
 const $=id=>document.getElementById(id);
@@ -15,7 +16,7 @@ if(collectionQueue&&collectionWorkspaceLayout)collectionWorkspaceLayout.append(c
 const collectionQueueDrawer=installCmsQueueDrawer({drawerId:"collectionSubmissions",rootId:"collectionsWorkspace",triggerId:"collectionQueueOpen",closeId:"collectionQueueClose",listId:"collectionList",searchId:"collectionQueueSearch",statusId:"collectionQueueStatus",countId:"collectionQueueCount"});
 function setCollectionQueueVisible(visible){if(!visible)collectionQueueDrawer.close();}
 
-let role="contributor",entries=[],editingId=null,expectedUpdatedAt=null,saveDraftRequested=false,currentEmail="",featuredImageUrl="",thumbnailImageUrl="",collectionUploadPromise=null,collectionUploadToken=0,collectionUploadController=null,featuredPosition={x:50,y:50,zoom:1},activeMode="blog";
+let role="contributor",entries=[],editingId=null,expectedUpdatedAt=null,saveDraftRequested=false,currentEmail="",featuredImageUrl="",thumbnailImageUrl="",collectionUploadPromise=null,collectionUploadGuard=createUploadGuard(),featuredPosition={x:50,y:50,zoom:1},activeMode="blog";
 const labels={mantra:"Mantras",story:"Ancient Stories",scripture:"Scriptures",wisdom:"Traditional Wisdom",aarti:"Aarti",chalisa:"Chalisa",stotram:"Stotram",ashtakam:"Ashtakam","puja-vidhi":"Puja Vidhi",other:"Other"};
 const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const api=createCmsStudioApi({onUnauthorized:()=>window.jaHandleStudioSessionExpired?.()});
@@ -126,7 +127,7 @@ let collectionPreviewObjectUrl="";
 function setCollectionPreviewSource(url){const image=$("collectionImagePreview");if(collectionPreviewObjectUrl){URL.revokeObjectURL(collectionPreviewObjectUrl);collectionPreviewObjectUrl="";}image.src=url||"";}
 function syncImagePosition(){}
 function setImage(url,thumbnail=""){featuredImageUrl=url||"";thumbnailImageUrl=thumbnail||"";setCollectionPreviewSource(featuredImageUrl);$("collectionImagePreview").classList.toggle("hidden",!featuredImageUrl);$("collectionImageStatus").textContent=featuredImageUrl?"Featured image selected from the shared media library.":"No image selected.";syncImagePosition();updateCollectionImagePreview();}
-function invalidateCollectionImageUpload(){collectionUploadToken++;collectionUploadController?.abort();collectionUploadController=null;collectionUploadPromise=null;}
+function invalidateCollectionImageUpload(){collectionUploadGuard.invalidate();collectionUploadPromise=null;}
 function clearForm(){
  invalidateCollectionImageUpload();editingId=null;expectedUpdatedAt=null;saveDraftRequested=false;$("collectionRevisionBtn").disabled=true;$("collectionRevisionHistory").classList.remove("show");featuredPosition={x:50,y:50,zoom:1};$("collectionForm").reset();syncImagePosition();$("collectionType").value="mantra";$("collectionImageFile").value="";$("collectionEditImage").disabled=true;$("collectionRemoveImage").disabled=true;$("collectionImageAlt").value="";$("collectionImagePrompt").value="";updateCollectionImagePreview();$("collectionSeoTitle").value="";$("collectionSeoDescription").value="";$("collectionSeoKeywords").value="";$("collectionBody").value="";resetCollectionTypography();$("collectionBodyEditor").innerHTML="";resetRichEditorHistory($("collectionBodyEditor"));syncCollectionTypographyControls();updateCollectionEditorCounts();$("collectionPreview").classList.remove("show");setImage("");setTypeFields();$("collectionStatus").value="pending";$("collectionFormTitle").textContent="Create a collection entry";$("collectionSave").textContent=role==="editor"?"Publish entry":"Submit for approval";$("collectionNew").classList.add("hidden");$("collectionDelete").classList.add("hidden");$("collectionEditorControls").classList.toggle("hidden",role!=="editor");$("collectionNotice").classList.remove("show");$("collectionMediaGrid").classList.add("hidden");$("collectionImageFile").value="";
 }
@@ -178,18 +179,18 @@ async function loadEntry(id){
  $("collectionFormTitle").textContent="Review and edit collection entry";$("collectionSave").textContent=role==="editor"?"Save collection entry":"Update submission";$("collectionNew").classList.remove("hidden");$("collectionDelete").classList.toggle("hidden",role!=="editor");$("collectionEditorControls").classList.toggle("hidden",role!=="editor");window.scrollTo({top:0,behavior:"smooth"});return true;
 }
 async function uploadImage(){
- if(collectionUploadPromise)return collectionUploadPromise;const file=$("collectionImageFile").files?.[0];if(!file)return featuredImageUrl;const uploadToken=++collectionUploadToken,controller=new AbortController();collectionUploadController=controller;
+ if(collectionUploadPromise)return collectionUploadPromise;const file=$("collectionImageFile").files?.[0];if(!file)return featuredImageUrl;const upload=collectionUploadGuard.begin(),uploadToken=upload.token,controller=upload.controller;
  const task=(async()=>{try{
   $("collectionImageStatus").style.color="#15803d";$("collectionImageStatus").textContent="Optimizing image and thumbnail…";
   const {featuredBlob,thumbnailBlob,featuredName}=await processCmsImage(file);
-  if(uploadToken!==collectionUploadToken)return featuredImageUrl;
+  if(!collectionUploadGuard.isCurrent(uploadToken))return featuredImageUrl;
   const form=new FormData();form.append("featured",featuredBlob,featuredName);form.append("thumbnail",thumbnailBlob,"thumbnail.webp");
   $("collectionImageStatus").textContent="Uploading optimized image and thumbnail…";
-  const result=await api("/api/cms/images",{method:"POST",body:form,signal:controller.signal});if(uploadToken!==collectionUploadToken)return featuredImageUrl;featuredImageUrl=result.featuredImageUrl;thumbnailImageUrl=result.thumbnailImageUrl||"";featuredPosition={x:50,y:50,zoom:1};
+  const result=await api("/api/cms/images",{method:"POST",body:form,signal:controller.signal});if(!collectionUploadGuard.isCurrent(uploadToken))return featuredImageUrl;featuredImageUrl=result.featuredImageUrl;thumbnailImageUrl=result.thumbnailImageUrl||"";featuredPosition={x:50,y:50,zoom:1};
   $("collectionImageFile").value="";setCollectionPreviewSource(featuredImageUrl);$("collectionImagePreview").classList.remove("hidden");$("collectionEditImage").disabled=false;$("collectionRemoveImage").disabled=false;
   $("collectionImageStatus").textContent="";showCmsToast("✓ Image uploaded successfully.");syncImagePosition();updateCollectionImagePreview();return featuredImageUrl;
- }catch(error){if(uploadToken!==collectionUploadToken)return featuredImageUrl;$("collectionImageStatus").textContent="Upload failed: "+error.message;$("collectionImageStatus").style.color="#b42318";throw error;}})();
- const wrapped=task.finally(()=>{if(uploadToken===collectionUploadToken){if(collectionUploadController===controller)collectionUploadController=null;if(collectionUploadPromise===wrapped)collectionUploadPromise=null;}});collectionUploadPromise=wrapped;return wrapped;
+ }catch(error){if(!collectionUploadGuard.isCurrent(uploadToken))return featuredImageUrl;$("collectionImageStatus").textContent="Upload failed: "+error.message;$("collectionImageStatus").style.color="#b42318";throw error;}})();
+ const wrapped=task.finally(()=>{if(collectionUploadGuard.isCurrent(uploadToken))collectionUploadGuard.finish(uploadToken);if(collectionUploadPromise===wrapped)collectionUploadPromise=null;});collectionUploadPromise=wrapped;return wrapped;
 }
 async function browseMedia(){
  const grid=$("collectionMediaGrid");grid.classList.remove("hidden");
