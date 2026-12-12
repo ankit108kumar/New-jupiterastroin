@@ -1,6 +1,7 @@
 import { processCmsImage, createCmsThumbnail, showCmsToast } from "./cms-image-processing.js";
 
 import { renderMarkdownSource } from "./rich-content.js";
+import { loadGoogleFont, observeRichEditorFonts } from "./rich-content-fonts.js";
 import { serializeRichBody, deserializeRichBody, serializeRichNode } from "./rich-content-core.js?v=4";
 import { JA_RICH_PREFIX } from "./rich-content-spec.js";
 import { installRichContentEnhancements, installRichEditorHistory, recordRichEditorChange, resetRichEditorHistory, scaleRichEditorFontSize, saveRichEditorSelection, restoreRichEditorSelection, applyRichEditorInlineStyle, replaceRichEditorSelection } from "./rich-content-actions.js?v=17";
@@ -47,13 +48,14 @@ window.jaToggleWhitespaceMarks=function(editor,button){
 };
 
 function jaApplyEditorTools(prefix,editor){
+ observeRichEditorFonts(editor);
  const family=$(prefix+"FontFamily"),textColor=$(prefix+"TextColor"),highlight=$(prefix+"HighlightColor");
  let familyBookmark=null,colorBookmark=null;
  family?.addEventListener("pointerdown",()=>{familyBookmark=saveRichEditorSelection(editor);});
  [textColor,highlight].forEach(control=>control?.addEventListener("pointerdown",()=>{colorBookmark=saveRichEditorSelection(editor);}));
  family?.addEventListener("change",()=>{
   const restored=familyBookmark?restoreRichEditorSelection(familyBookmark):false;familyBookmark=null;
-  if(restored)applyRichEditorInlineStyle(editor,"fontFamily",family.value,syncEditor);
+  if(restored){loadGoogleFont(family.value);applyRichEditorInlineStyle(editor,"fontFamily",family.value,syncEditor);}
  });
  const applyColor=(property,control)=>{
   const bookmark=colorBookmark;colorBookmark=null;
