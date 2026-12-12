@@ -35,8 +35,8 @@ function makeDb({ email=CONTRIBUTOR, record=null, failSession=false, blogRows=[]
         async all() {
           if (/SELECT slug FROM blog_articles WHERE status='published'/.test(sql)) return {results:blogRows};
           if (/SELECT slug FROM collection_entries WHERE status='published'/.test(sql)) return {results:collectionRows};
-          if (/FROM blog_articles WHERE status='published' ORDER BY pinned/.test(sql)) return {results:blogRows};
-          if (/FROM collection_entries WHERE status='published' ORDER BY published_at/.test(sql)) return {results:collectionRows};
+          if (/FROM blog_articles WHERE status='published'/.test(sql)) return {results:blogRows};
+          if (/FROM collection_entries WHERE status='published'/.test(sql)) return {results:collectionRows};
           if (/FROM blog_article_revisions WHERE article_id=/.test(sql)) return {results:[{id:11,title:"Earlier title"}]};
           if (/FROM collection_entry_revisions WHERE entry_id=/.test(sql)) return {results:[{id:12,title:"Earlier entry"}]};
           if (/FROM cms_audit_log/.test(sql)) return {results:[]};
