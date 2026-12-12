@@ -35,8 +35,8 @@ function makeDb({ email=CONTRIBUTOR, record=null, failSession=false, blogRows=[]
         async all() {
           if (/SELECT slug FROM blog_articles WHERE status='published'/.test(sql)) return {results:blogRows};
           if (/SELECT slug FROM collection_entries WHERE status='published'/.test(sql)) return {results:collectionRows};
-          if (/FROM blog_articles WHERE status='published' ORDER BY pinned/.test(sql)) return {results:blogRows};
-          if (/FROM collection_entries WHERE status='published' ORDER BY published_at/.test(sql)) return {results:collectionRows};
+          if (/FROM blog_articles WHERE status='published'/.test(sql)) return {results:blogRows};
+          if (/FROM collection_entries WHERE status='published'/.test(sql)) return {results:collectionRows};
           if (/FROM blog_article_revisions WHERE article_id=/.test(sql)) return {results:[{id:11,title:"Earlier title"}]};
           if (/FROM collection_entry_revisions WHERE entry_id=/.test(sql)) return {results:[{id:12,title:"Earlier entry"}]};
           if (/FROM cms_audit_log/.test(sql)) return {results:[]};
@@ -166,6 +166,8 @@ test("Public listing GETs remain separate from authenticated metadata-only CMS q
   assert.equal(collections.status,200);
   assert.equal(blogs.body.articles[0].slug,"public-blog");
   assert.equal(collections.body.entries[0].slug,"public-collection");
+  assert.ok(publicDb.calls.some(x=>x.sql.includes("FROM blog_articles")&&x.sql.includes("COALESCE(is_draft,0)=0")));
+  assert.ok(publicDb.calls.some(x=>x.sql.includes("FROM collection_entries")&&x.sql.includes("COALESCE(is_draft,0)=0")));
   assert.equal(publicDb.calls.some(x=>/CREATE TABLE|ALTER TABLE/i.test(x.sql)),false);
 
   const privateDb=makeDb({blogRows,collectionRows});
@@ -221,4 +223,43 @@ test("CMS error responses retain JSON content type and no-store policy", async (
   assert.equal(result.status,401);
   assert.match(result.headers.get("content-type"),/application\/json/i);
   assert.match(result.headers.get("cache-control"),/no-store/i);
+});
+
+
+test("robots.txt permits only the exact public Blog and Collection listing APIs", async () => {
+  const response = await worker.fetch(
+    new Request("https://jupiterastro.in/robots.txt"),
+    envFor(makeDb()),
+    {waitUntil(){}}
+  );
+  assert.equal(response.status,200);
+  assert.match(response.headers.get("Content-Type")||"",/text\/plain/i);
+  const robots = await response.text();
+  assert.match(robots,/^Disallow: \/api\/$/m);
+  assert.match(robots,/^Allow: \/api\/blogs\$$/m);
+  assert.match(robots,/^Allow: \/api\/collections\$$/m);
+  assert.match(robots,/^Disallow: \/blog-studio$/m);
+  assert.match(robots,/^Sitemap: https:\/\/jupiterastro\.in\/sitemap\.xml$/m);
+  assert.doesNotMatch(robots,/^Allow: \/api\/(?:blogs|collections)$/m);
+});
+
+
+test("sitemap excludes draft-flagged Blog and Collection records", async () => {
+  const db=makeDb();
+  const response=await worker.fetch(new Request("https://jupiterastro.in/sitemap.xml"),envFor(db),{waitUntil(){}});
+  assert.equal(response.status,200);
+  assert.ok((response.headers.get("Content-Type")||"").includes("application/xml"));
+  assert.ok(db.calls.some(x=>x.sql.includes("FROM blog_articles")&&x.sql.includes("COALESCE(is_draft,0)=0")));
+  assert.ok(db.calls.some(x=>x.sql.includes("FROM collection_entries")&&x.sql.includes("COALESCE(is_draft,0)=0")));
+});
+
+ 
+test("public Blog and Collection detail APIs exclude draft-flagged records", async () => {
+  const db=makeDb();
+  const blog=await request("/api/blogs/draft-example",{cookie:false,env:envFor(db)});
+  const collection=await request("/api/collections/draft-example",{cookie:false,env:envFor(db)});
+  assert.equal(blog.status,404);
+  assert.equal(collection.status,404);
+  assert.ok(db.calls.some(x=>x.sql.includes("FROM blog_articles WHERE slug=?")&&x.sql.includes("COALESCE(is_draft,0)=0")));
+  assert.ok(db.calls.some(x=>x.sql.includes("FROM collection_entries WHERE slug=?")&&x.sql.includes("COALESCE(is_draft,0)=0")));
 });

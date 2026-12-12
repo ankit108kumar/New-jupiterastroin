@@ -3,8 +3,8 @@
 **File:** `Stability_framework_Readme.md`  
 **Repository:** `ankit108kumar/New-jupiterastroin`  
 **Branch audited:** `main`  
-**Audited baseline:** `bd62e01ccb03e13bfb8533ffbd09cb5811d589d5`  
-**Audit date:** 11 December 2026  
+**Audited baseline:** `ba3c933a3388ee144f4a4a1362f15ea3aa27ae7d`  
+**Audit date:** 12 December 2026  
 **Purpose:** Prevent regressions, protect shared architecture, and make every future change verifiable before it reaches production.
 
 > This document describes the repository as inspected at the baseline commit above. It is an operating contract and risk map, not a claim that every feature in the repository is currently active or production-verified. Re-audit this document whenever the architecture, bindings, entry points, or deployment model changes.
@@ -44,7 +44,7 @@ These are project-level constraints and must be treated as architectural invaria
 
 ## 2. Repository baseline and structure
 
-At the audited baseline, the repository tree contains **145 tracked files**. The principal application structure is:
+At the original audited baseline, the repository contained **145 tracked files**. The latest `main` snapshot reviewed on 12 December 2026 contains **151 tracked files** (175 recursive Git tree entries including directories). The principal application structure is:
 
 | Path | Responsibility |
 |---|---|
@@ -70,9 +70,12 @@ At the audited baseline, the repository tree contains **145 tracked files**. The
 ### Test files present
 
 - `tests/cms-studio-api.test.mjs`
+- `tests/cms-studio-publication.test.mjs`
+- `tests/cms-worker-routes.test.mjs`
 - `tests/correction-v4-browser-integrity.js`
 - `tests/legacy-blog-migration.test.mjs`
 - `tests/publication-queue.test.mjs`
+- `tests/publication-retry-worker.test.mjs`
 - `tests/published-page-renderer.test.mjs`
 - `tests/published-pages.test.mjs`
 - `tests/rich-content-table-grid.test.mjs`
@@ -689,8 +692,11 @@ node --experimental-default-type=module --test \
   tests/rich-content-table-grid.test.mjs \
   tests/published-pages.test.mjs \
   tests/cms-studio-api.test.mjs \
+  tests/cms-worker-routes.test.mjs \
+  tests/cms-studio-publication.test.mjs \
   tests/published-page-renderer.test.mjs \
   tests/publication-queue.test.mjs \
+  tests/publication-retry-worker.test.mjs \
   tests/legacy-blog-migration.test.mjs
 ```
 
@@ -889,14 +895,14 @@ Do not update the architecture documentation merely to rationalize an accidental
 
 ## 15. Current audit status and open verification work
 
-This document is based on repository source inspection at commit `0ce8dc4b0da8b96417aad83b8b96c199caf032f1`. The following items require ongoing verification; they are not represented as completed by this README:
+This audit snapshot was reconciled against `main` at commit `ba3c933a3388ee144f4a4a1362f15ea3aa27ae7d` on 12 December 2026. The following items require ongoing verification; they are not represented as completed by this README:
 
 - [ ] Add behavioural Worker route tests for static bypass versus R2-backed media.
 - [ ] Add a generic check for missing local CSS/JS/image references and stale cache-busting references.
 - [x] Add Worker integration tests for session, role/ownership, public APIs and CMS route/method ordering (`tests/cms-worker-routes.test.mjs`).
 - [ ] Add end-to-end browser smoke tests for public pages, Blog Studio and Collection Studio.
 - [ ] Add explicit upload race/stale-response and save-retry tests for both editors.
-- [ ] Add D1/R2 publication lifecycle tests that exercise generated page freshness and invalidation together.
+- [ ] Complete end-to-end D1/R2 publication lifecycle tests across editor publish/update, slug changes, unpublish/delete, generated-page freshness, ETag revalidation and cache invalidation. Existing retry-worker and cold-cache tests provide partial coverage; see Section 20.
 - [ ] Add production performance baselines and alert thresholds for TTFB, LCP, API latency and cache hit/miss.
 - [ ] Verify Cloudflare deployment automation, environment bindings, and rollback procedure outside this repository.
 - [ ] Reconcile the research Phase 5 integration audit with any subsequent work before activating additional modules.
@@ -904,7 +910,7 @@ This document is based on repository source inspection at commit `0ce8dc4b0da8b9
 
 ### Current source-level facts, not production guarantees
 
-- The latest inspected GitHub Actions source-check run for the audited baseline completed successfully.
+- The GitHub Actions source-check run for `ba3c933a3388ee144f4a4a1362f15ea3aa27ae7d` completed successfully.
 - The source checker covers syntax and selected source invariants plus selected Node test suites.
 - The correction-v4 workflow is separate and runs on relevant dataset/loader/test changes or manual dispatch.
 - No deployment workflow is present in the inspected repository tree.
@@ -1341,3 +1347,51 @@ A targeted rule in `public/cms-studio-shared.css` sets `resize: none` and retain
 - [ ] Long text remains accessible through internal vertical scrolling.
 - [ ] Other textareas, including the main article/collection content editors and structured Collection text fields, retain their existing behaviour.
 - [ ] Existing autosave, recovery, save, edit and reopen flows remain unchanged.
+
+
+---
+
+## 25. Public SEO crawling, robots.txt and sitemap (12 December 2026)
+
+### 25.1 Public discovery architecture
+
+- `/robots.txt` and `/sitemap.xml` are generated by `blogSeoEndpoint()` in `src/worker.js`; they are not standalone files under `public/`.
+- The sitemap contains the homepage, Blog listing, Collection listing, and published, non-draft Blog/Collection canonical page URLs read from D1. Public listing and detail APIs use the same `COALESCE(is_draft,0)=0` eligibility rule.
+- Sitemap GET is read-only. It must not provision schemas, seed samples or run legacy migration/import work.
+- `public/blogs.html` obtains its public listing from `GET /api/blogs`; `public/collections.html` obtains its listing from `GET /api/collections`.
+- These two exact public listing endpoints must be crawlable so Google can render the listing-page links. Other API paths remain disallowed by the robots policy. Robots rules are crawl guidance, never an authorization boundary; Worker/API authorization remains mandatory.
+
+### 25.2 Robots rule precision
+
+The public API exceptions use Google-compatible end anchors:
+
+```text
+User-agent: *
+Allow: /
+Disallow: /api/
+Allow: /api/blogs$
+Allow: /api/collections$
+Disallow: /blog-studio
+Sitemap: https://jupiterastro.in/sitemap.xml
+```
+
+The `$` anchor limits each exception to the exact listing endpoint instead of allowing every URL whose path begins with `/api/blogs` or `/api/collections`. Do not remove the general `/api/` disallow rule. Do not rely on robots.txt to protect private endpoints or data.
+
+### 25.3 Regression coverage
+
+- `tests/cms-worker-routes.test.mjs` verifies the live Worker `/robots.txt` response, non-draft filters in public listing and detail APIs, and non-draft filtering in the sitemap.
+- `scripts/check-project.mjs` enforces the exact API allow-rule pattern and the non-draft filter on public Blog/Collection listing, detail and sitemap queries so future crawl/privacy regressions fail CI.
+- Run `node scripts/check-project.mjs` after changes to SEO routing or robots rules.
+
+### 25.4 Search Console verification boundary
+
+On 12 December 2026, the owner supplied Google Search Console results showing:
+- `/sitemap.xml` processed successfully, with 25 discovered pages;
+- the Blog listing Live Test returned HTTP 200, was available to Google, and reported all page resources loaded;
+- the Collection listing Live Test returned HTTP 200, was available to Google, and reported all page resources loaded, including `/api/collections`.
+
+These are observed Search Console test results, not a guarantee that every discovered URL is indexed. Sitemap discovery, crawlability and indexing are separate states. Continue to monitor Page Indexing and inspect rendered HTML/internal links when debugging discovery; do not require manual URL submission for every newly published article when the sitemap and crawlable internal links are working.
+
+### 25.5 Preserved boundaries
+
+This SEO correction does not change authentication, `ja_session`, CMS permissions, D1/R2 publication, generated HTML, canonical page templates, Worker routing exclusions, research workspace, or the sitemap's D1 source. Public listing APIs must remain safe for unauthenticated read-only access and must never expose CMS record-detail or administrative data. Records with `is_draft=1` must not leak into public API responses or the sitemap, even if their status field says `published`.

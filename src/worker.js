@@ -520,11 +520,11 @@ async function blogApi(request,env,url){
  }
  if(p==="/api/blogs"&&m==="GET"){
   return cachedPublicResponse(request,env,async()=>{
-   const r=await db.prepare("SELECT id,slug,title,excerpt,category,author,status,pinned,created_at,updated_at,published_at,featured_image_url,thumbnail_image_url,featured_image_position,thumbnail_image_position,image_alt,seo_title,seo_description,seo_keywords FROM blog_articles WHERE status='published' ORDER BY pinned DESC,COALESCE(published_at,created_at) DESC").all();
+   const r=await db.prepare("SELECT id,slug,title,excerpt,category,author,status,pinned,created_at,updated_at,published_at,featured_image_url,thumbnail_image_url,featured_image_position,thumbnail_image_position,image_alt,seo_title,seo_description,seo_keywords FROM blog_articles WHERE status='published' AND COALESCE(is_draft,0)=0 ORDER BY pinned DESC,COALESCE(published_at,created_at) DESC").all();
    return json({ok:true,articles:r.results||[]});
   },120);
  }
- if(p.startsWith("/api/blogs/")&&m==="GET"){const slug=decodeURIComponent(p.slice(11));const a=await db.prepare("SELECT id,slug,title,excerpt,category,author,body,created_at,updated_at,published_at,featured_image_url,thumbnail_image_url,featured_image_position,thumbnail_image_position,image_alt,seo_title,seo_description,seo_keywords FROM blog_articles WHERE slug=? AND status='published'").bind(slug).first();return a?withPublicEtag(request,json({ok:true,article:a},200,{"Cache-Control":PUBLIC_REVALIDATION})):json({ok:false,error:"Article not found."},404);}
+ if(p.startsWith("/api/blogs/")&&m==="GET"){const slug=decodeURIComponent(p.slice(11));const a=await db.prepare("SELECT id,slug,title,excerpt,category,author,body,created_at,updated_at,published_at,featured_image_url,thumbnail_image_url,featured_image_position,thumbnail_image_position,image_alt,seo_title,seo_description,seo_keywords FROM blog_articles WHERE slug=? AND status='published' AND COALESCE(is_draft,0)=0").bind(slug).first();return a?withPublicEtag(request,json({ok:true,article:a},200,{"Cache-Control":PUBLIC_REVALIDATION})):json({ok:false,error:"Article not found."},404);}
  // Resolve the exact CMS route and method before authentication or schema work.
  // Unsupported methods are explicit 405s; unknown paths remain 404s.
  if(!p.startsWith("/api/cms/"))return json({ok:false,error:"Not found."},404);
@@ -641,14 +641,14 @@ async function dashaOverviewApi(request,env){
 async function blogSeoEndpoint(request,env,url){
  const base="https://jupiterastro.in";
  if(url.pathname==="/robots.txt"){
-return new Response("User-agent: *\nAllow: /\nDisallow: /api/\nAllow: /api/blogs\nAllow: /api/collections\nDisallow: /blog-studio\nSitemap: "+base+"/sitemap.xml\n",{headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"public, max-age=3600"}});
+return new Response("User-agent: *\nAllow: /\nDisallow: /api/\nAllow: /api/blogs$\nAllow: /api/collections$\nDisallow: /blog-studio\nSitemap: "+base+"/sitemap.xml\n",{headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"public, max-age=3600"}});
  }
  if(url.pathname==="/sitemap.xml"){
   if(!env.VISITOR_DB)return new Response("Sitemap unavailable",{status:503});
   // Sitemap reads only provisioned records. Schema setup and sample imports
   // are handled by scheduled maintenance, not by Googlebot or public visitors.
-  const rows=await env.VISITOR_DB.prepare("SELECT slug,updated_at,published_at FROM blog_articles WHERE status='published' ORDER BY published_at DESC").all();
-  const collectionRows=await env.VISITOR_DB.prepare("SELECT slug,updated_at,published_at FROM collection_entries WHERE status='published' ORDER BY published_at DESC").all();
+  const rows=await env.VISITOR_DB.prepare("SELECT slug,updated_at,published_at FROM blog_articles WHERE status='published' AND COALESCE(is_draft,0)=0 ORDER BY published_at DESC").all();
+  const collectionRows=await env.VISITOR_DB.prepare("SELECT slug,updated_at,published_at FROM collection_entries WHERE status='published' AND COALESCE(is_draft,0)=0 ORDER BY published_at DESC").all();
   const sitemapEntries=[
    {loc:base+"/",lastmod:null},
    {loc:base+"/blogs.html",lastmod:null},
