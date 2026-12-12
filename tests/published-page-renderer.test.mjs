@@ -104,3 +104,18 @@ test("R2 write failure is surfaced and slug changes invalidate the old public ke
   const response = await readGeneratedPage(new Request("https://jupiterastro.in/collections/new-slug.html"), storageEnv, "collections", "new-slug", now);
   assert.match(await response.text(), /new/);
 });
+
+test("published pages load only the approved web fonts actually used by rich content", async () => {
+  const record = { slug:"font-delivery", title:"Font delivery", body:'JA-RICH-1:<p><span style="font-family:Bodoni Moda">Bodoni text</span> and <span style="font-family:Great Vibes">signature</span>.</p>', created_at:now, updated_at:now, published_at:now };
+  const result = await renderPublishedPage("blogs",record,env,new URL("https://jupiterastro.in/"));
+  assert.match(result.html,/Bodoni text/);
+  assert.match(result.html,/family=Bodoni\\+Moda:ital,wght@/);
+  assert.match(result.html,/family=Great\\+Vibes:wght@400/);
+  assert.doesNotMatch(result.html,/family=Italianno/);
+});
+
+test("published pages do not request decorative fonts when content uses only the default typography", async () => {
+  const record = { slug:"default-font-delivery", title:"Default fonts", body:'JA-RICH-1:<p>Inter default content.</p>', created_at:now, updated_at:now, published_at:now };
+  const result = await renderPublishedPage("collections",record,env,new URL("https://jupiterastro.in/"));
+  assert.doesNotMatch(result.html,/family=Bodoni\\+Moda|family=Great\\+Vibes|family=Italianno/);
+});
