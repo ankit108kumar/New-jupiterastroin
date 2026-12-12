@@ -1619,3 +1619,29 @@ Do not reintroduce separate competing typography values in editor and reader sty
 - Run node scripts/check-project.mjs and the complete CI workflow.
 - Browser acceptance is still required: paste the supplied Word sample into Blog and Collection editors; verify no @font-face, MsoNormal, mso-* or page-layout text appears; verify paragraph breaks, bold/italic, headings, lists, tables, hyperlinks and Hindi/Sanskrit survive; save, reopen and publish a test record.
 - This code change prevents new Office paste contamination. It does not rewrite existing D1 records or R2 generated pages. Existing published content requires a separately backed-up, dry-run-first migration using the canonical D1 record and normal publication lifecycle. Do not bulk-edit R2 HTML directly.
+
+
+---
+
+## 32. Non-blocking local draft recovery in Blog and Collection Studio (12 December 2026)
+
+### 32.1 User-facing behaviour
+
+- Local recovery must never run a native `confirm()` dialog during initial Studio rendering. Browser-native confirmation dialogs are modal and block the entire page until dismissed.
+- Blog Studio waits until the authenticated workspace has been shown and the browser has painted it before attempting local recovery. Collection recovery remains lazy and runs only after the Collection tab has been selected, its queue has loaded and the workspace has had an opportunity to paint.
+- A matching local draft is restored automatically. The bottom status toast reports either `Locally recovered blog draft restored.` / `Locally recovered collection draft restored.`, or the corresponding recovered changes for an existing record.
+- If no matching local recovery record exists, show the non-blocking bottom toast `No local data recovered.`.
+- Recovery feedback uses the existing fixed-bottom shared status component; no modal, overlay, blocking prompt or additional page-level loading state is introduced. Toast visibility is extended so the message can be read comfortably.
+
+### 32.2 Explicit clearing and data safety
+
+- The Blog and Collection Clear Form actions explicitly cancel pending autosave timers, remove their respective localStorage recovery keys and reset the editor. They no longer open a second native confirmation dialog.
+- Recovery of edits to an existing record retains the original record ID and optimistic-concurrency timestamp checks. If the source record is missing or has changed, do not silently turn the recovery into a new record or overwrite the latest version; show the existing protective error.
+- Draft recovery remains scoped to the signed-in account email. No D1/R2 data, publication lifecycle, authorization/session, Worker routing, or research calculations are changed.
+
+### 32.3 Regression protection and acceptance
+
+- `tests/cms-local-recovery-ux.test.mjs` verifies both recovery paths avoid modal confirmation, defer recovery until after a paint opportunity, show the no-data and recovered-data feedback, clear local recovery through Clear Form, and use the existing bottom-toast styling.
+- `scripts/check-project.mjs` runs this regression test as part of the Node suite.
+- Browser acceptance: open Blog Studio with no recovery record and verify the editor renders before the bottom toast; repeat with a valid saved draft and verify automatic restoration. Repeat both cases in the lazily loaded Collection Studio. Confirm Clear Form resets all fields and prevents the old draft from returning after reload.
+- Existing local drafts are retained unless explicitly cleared or removed by the existing successful publication lifecycle. The recovery code does not modify published content.
