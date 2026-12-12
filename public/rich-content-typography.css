@@ -73,3 +73,11 @@
   text-decoration:underline;
   text-underline-offset:2px;
 }
+
+/* Preserve the existing mobile reader-size control contract. */
+@media(max-width:560px){
+  .reader-content p,.reader-content li,.reader-content blockquote,
+  .reader-content ul,.reader-content ol{
+    font-size:calc(var(--ja-rich-body-size) * var(--reader-font-scale,1));
+  }
+}
