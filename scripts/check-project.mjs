@@ -215,7 +215,7 @@ if (!studioHtmlSource.includes('id="seoSearchChecklist"') ||
     !studioHtmlSource.includes('id="generateKeywordsBtn"') ||
     !studioControllerSource.includes("function generateBlogKeywordSuggestions") ||
     !studioControllerSource.includes("function updateSocialPreview") ||
-    !studioHtmlSource.includes('blog-studio.js?v=5')) {
+    !studioHtmlSource.includes('blog-studio.js?v=6')) {
   errors.push("Blog Studio must provide the three-group advisory SEO checklist and content-derived keyword suggestions");
 }
 const studioSource = studioHtmlSource + "\n" + studioControllerSource;
@@ -226,7 +226,7 @@ if (!cmsStudioSharedCss.includes("#excerpt") || !cmsStudioSharedCss.includes("#s
   errors.push("public/cms-studio-shared.css: the six short Blog/Collection metadata textareas must remain fixed-size without native resize handles");
 }
 if (!studioHtmlSource.includes('cms-studio-shared.css?v=6') ||
-    !studioHtmlSource.includes('blog-studio.js?v=5') ||
+    !studioHtmlSource.includes('blog-studio.js?v=6') ||
     !studioHtmlSource.includes('class="two cms-title-slug-grid"') ||
     !studioHtmlSource.includes('id="category" list="blogCategoryOptions"') ||
     studioHtmlSource.includes('id="roleTag"') ||
@@ -284,7 +284,7 @@ if (studioSource.includes("applyEditorFontSize()") ||
     !studioHtmlSource.includes('href="/cms-studio-layout.css?v=3"') ||
     !studioHtmlSource.includes('href="/cms-studio-rich-content.css?v=5"') ||
     !studioHtmlSource.includes('href="/cms-studio-toolbar.css?v=6"') ||
-    !studioControllerSource.includes('import("./collections-studio.js?v=21")') ||
+    !studioControllerSource.includes('import("./collections-studio.js?v=22")') ||
     !collectionsStudioSource.includes('rich-content-actions.js?v=17') ||
     !collectionsStudioSource.includes("function invalidateCollectionImageUpload()") ||
     !collectionsStudioSource.includes('cms-studio-api.js?v=2') ||
@@ -582,7 +582,7 @@ if (researchShellSource.includes('fetch("/api/session"') ||
   errors.push("Research startup must avoid duplicate browser session requests and persist integrity-verified correction data with bounded waits");
 }
 if (blogStudioHtmlSource.includes('src="/collections-studio.js') ||
-    !blogStudioControllerSource.includes('import("./collections-studio.js?v=21")')) {
+    !blogStudioControllerSource.includes('import("./collections-studio.js?v=22")')) {
   errors.push("Collection Studio controller must load only when its tab is first opened");
 }
 if (!collectionsPageSource.includes("Loading collections…") ||
