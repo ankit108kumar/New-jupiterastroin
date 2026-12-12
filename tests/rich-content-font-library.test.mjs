@@ -4,7 +4,7 @@ import fs from "node:fs";
 
 const studio=fs.readFileSync("public/blog-studio.html","utf8");
 const published=fs.readFileSync("public/collection-entry.html","utf8");
-const added=["Raleway","Rubik","DM Sans","Nunito Sans","Work Sans","Manrope","Karla","Mulish","Quicksand","Ubuntu","Cabin","Libre Baskerville","Lora","DM Serif Display","EB Garamond","Roboto Slab","Fira Code","JetBrains Mono","IBM Plex Sans","IBM Plex Serif","IBM Plex Mono","Source Code Pro","Space Grotesk","Space Mono","Hind","Mukta","Khand","Rajdhani","Yantramanav","Tiro Devanagari Hindi","Hind Siliguri","Mukta Vaani","Arimo","Plus Jakarta Sans","Outfit","League Spartan","Kanit","Bebas Neue","Bricolage Grotesque","Urbanist","Figtree","Fraunces","Instrument Serif","Newsreader","Cinzel","Abril Fatface","Anton","Caveat","Great Vibes","Bodoni Moda","Italianno"];
+const added=["Raleway","Rubik","DM Sans","Nunito Sans","Work Sans","Manrope","Karla","Mulish","Quicksand","Ubuntu","Cabin","Libre Baskerville","Lora","DM Serif Display","EB Garamond","Roboto Slab","Fira Code","JetBrains Mono","IBM Plex Sans","IBM Plex Serif","IBM Plex Mono","Source Code Pro","Space Grotesk","Space Mono","Hind","Mukta","Khand","Rajdhani","Yantramanav","Tiro Devanagari Hindi","Hind Siliguri","Mukta Vaani","Arimo","Plus Jakarta Sans","Outfit","League Spartan","Kanit","Bebas Neue","Bricolage Grotesque","Urbanist","Figtree","Fraunces","Instrument Serif","Newsreader","Cinzel","Abril Fatface","Anton","Caveat","Great Vibes","Bodoni Moda","Italianno","Inconsolata"];
 
 test("both Blog and Collection font selectors retain existing fonts and add 52 new families (50 initial additions plus Bodoni Moda and Italianno)",()=>{
   for(const id of ["blogFontFamily","collectionFontFamily"]){
