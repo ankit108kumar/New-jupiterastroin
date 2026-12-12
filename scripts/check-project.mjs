@@ -389,6 +389,7 @@ if (!collectionSource.includes('const metadataColumns="id,slug,title,collection_
     !collectionsStudioSource.includes('expectedUpdatedAt=d.expectedUpdatedAt')) {
   errors.push("Collection Studio must use a metadata-only queue, permission-checked lazy entry details, and awaited identity/concurrency-safe recovery");
 }
+const sharedPublishedTemplateSource = fs.readFileSync(path.join(publicDir, "collection-entry.html"), "utf8");
 const articleCssSource = fs.readFileSync(path.join(publicDir, "blogs/article.css"), "utf8");
 if (!articleCssSource.includes('font-family:Inter,"Noto Serif Devanagari","Noto Sans Devanagari"')) errors.push("published reader typography must render Devanagari through font fallback without requiring language metadata");
 const sharedTypographySource = fs.readFileSync(path.join(publicDir, "rich-content-typography.css"), "utf8");
@@ -401,7 +402,6 @@ if (!blogStudioHtmlSource.includes('href="/rich-content-typography.css?v=1"') ||
     !sharedTypographySource.includes("--ja-rich-body-leading:1.8")) {
   errors.push("Blog/Collection editors and published pages must load the canonical shared rich-content typography contract");
 }
-const sharedPublishedTemplateSource = fs.readFileSync(path.join(publicDir, "collection-entry.html"), "utf8");
 if (!sharedPublishedTemplateSource.includes('<link rel="stylesheet" href="/footer.css?v=1">') ||
     !sharedPublishedTemplateSource.includes('class="ja-site-footer"') ||
     !sharedPublishedTemplateSource.includes('class="ja-footer-copy"') ||
