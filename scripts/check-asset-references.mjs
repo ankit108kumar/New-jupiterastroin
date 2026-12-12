@@ -20,7 +20,8 @@ function cleanReference(raw){
 }
 export function findMissingAssetReferences(root=process.cwd()){
   const publicDir=path.join(root,"public");
-  const scanFiles=[...walk(publicDir),...walk(path.join(root,"src"))]
+  const srcDir=path.join(root,"src");
+  const scanFiles=[...walk(publicDir),...(fs.existsSync(srcDir)?walk(srcDir):[])]
     .filter(file=>/\.(?:html|css|js|mjs)$/i.test(file));
   const missing=new Map();
   function checkReference(fromFile,raw){
@@ -57,7 +58,11 @@ export function findMissingAssetReferences(root=process.cwd()){
       for(const match of source.matchAll(/(?:\bfrom\s*|\bimport\s*)["'](\.{1,2}\/[^"']+)["']/g))checkReference(file,match[1]);
       for(const match of source.matchAll(/new\s+URL\(\s*["'](\.{1,2}\/[^"']+)["']\s*,\s*import\.meta\.url\s*\)/g))checkReference(file,match[1]);
       // Literal root-relative asset URLs only; API paths and dynamic templates are ignored.
-      for(const match of source.matchAll(/["'](\/[A-Za-z0-9_./@-]+\.(?:css|mjs|js|svg|png|jpe?g|webp|avif|gif|ico|woff2?|ttf|otf|json|map)(?:\?[^"']*)?)["']/gi))checkReference(file,match[1]);
+      for(const match of source.matchAll(/["'](\/[A-Za-z0-9_./@-]+\.(?:css|mjs|js|svg|png|jpe?g|webp|avif|gif|ico|woff2?|ttf|otf|json|map)(?:\?[^"']*)?)["']/gi)){
+        // A leading slash after string concatenation is a path fragment (for example an R2 key suffix), not a root URL.
+        if(source.slice(0,match.index).trimEnd().endsWith("+"))continue;
+        checkReference(file,match[1]);
+      }
     }
   }
   return [...missing.values()].sort((a,b)=>(a.source+a.reference).localeCompare(b.source+b.reference));
