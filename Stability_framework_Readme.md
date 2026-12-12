@@ -1666,3 +1666,12 @@ Do not reintroduce separate competing typography values in editor and reader sty
 - `scripts/check-project.mjs` runs this regression test as part of the Node suite.
 - Browser acceptance: open Blog Studio with no recovery record and verify the editor renders before the bottom toast; repeat with a valid saved draft and verify automatic restoration. Repeat both cases in the lazily loaded Collection Studio. Confirm Clear Form resets all fields and prevents the old draft from returning after reload.
 - Existing local drafts are retained unless explicitly cleared or removed by the existing successful publication lifecycle. The recovery code does not modify published content.
+
+## 33. HTTP If-Modified-Since validation for generated pages
+
+- Generated Blog and Collection HTML supports both ETag (If-None-Match) and date-based (If-Modified-Since) conditional requests.
+- If-None-Match takes precedence whenever present. A non-matching ETag must return the current representation even if If-Modified-Since would otherwise qualify for 304.
+- If-Modified-Since is evaluated only when If-None-Match is absent, using the R2 object's actual uploaded timestamp exposed as Last-Modified. HTTP-date comparisons use one-second precision.
+- Invalid or unavailable dates do not produce a 304 response; the current representation is returned.
+- Regression coverage verifies IMS-only 304, older-date 200, and ETag precedence. Run the complete project checks and CI before merging.
+- cachedPublicPage() bypasses the local-colo cache for both conditional headers so validation is performed against the current D1/R2 publication. This does not change cache TTLs, publication writes, or the local-colo scope of Cache API invalidation.
