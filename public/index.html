@@ -604,12 +604,14 @@ body.ja-page-loading {
 </style>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
 <link rel="stylesheet" href="/footer.css?v=1">
+<link rel="stylesheet" href="/page-loader.css?v=1"><script src="/page-loader.js?v=1" defer></script>
 </head>
 <body>
-<div id="jaPageLoadingOverlay" role="status" aria-live="polite" aria-label="Loading page">
+<div id="jaPageLoadingOverlay" role="status" aria-live="polite" aria-label="Loading page" aria-hidden="false">
   <div class="ja-page-loading-content">
+    <div class="ja-page-loading-brand"><img src="/favicon.svg" width="34" height="34" alt=""><span>Jupiter Astro</span></div>
+    <span class="ja-page-loading-label">Loading page…</span>
     <span class="ja-page-loading-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-    <span>Loading...</span>
   </div>
 </div>
 <main class="page">
