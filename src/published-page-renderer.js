@@ -1,4 +1,5 @@
 import { sanitizeRichBody, renderMarkdownBody } from "./rich-content.js";
+import { buildPublishedFontLinks } from "../public/rich-content-fonts.js";
 
 const SITE_ORIGIN = "https://jupiterastro.in";
 const DEFAULT_IMAGE = "/images/jupiter-astro-blog-default.svg";
@@ -160,11 +161,13 @@ export async function renderPublishedPage(type, record, env, requestUrl) {
     match.replace(/<a href="[^"]*">Back to Collections<\/a>/i,'<a href="'+navHref+'">'+navLabel+'</a>')
   );
   let articleTemplateReplaced = false;
+  let renderedArticleContent = "";
   html = html.replace(
     /<article\b(?=[^>]*\bid=["']collectionArticle["'])[^>]*>[\s\S]*?<\/article>/i,
     () => {
       articleTemplateReplaced = true;
-      return '<article class="article-card" id="collectionArticle" data-ssr-rendered="true">'+renderContent(type,record)+renderRelatedSection(type,relatedRecords)+'</article>';
+      renderedArticleContent = renderContent(type,record);
+      return '<article class="article-card" id="collectionArticle" data-ssr-rendered="true">'+renderedArticleContent+renderRelatedSection(type,relatedRecords)+'</article>';
     }
   );
   if (!articleTemplateReplaced) {
@@ -178,7 +181,8 @@ export async function renderPublishedPage(type, record, env, requestUrl) {
     '<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="'+escapeHtml(meta.title)+'">'+
     '<meta name="twitter:description" content="'+escapeHtml(meta.description)+'"><meta name="twitter:image" content="'+escapeHtml(meta.image)+'">'+
     '<script type="application/ld+json">'+safeJson(meta.schema)+'</script>';
-  html = html.replace("</head>",social+"</head>");
+  const usedFontLinks = buildPublishedFontLinks(renderedArticleContent);
+  html = html.replace("</head>",usedFontLinks+social+"</head>");
   // The record is fully server-rendered; remove the old Collection-only client renderer.
   html = html.replace(/<script type="module">[\s\S]*?<\/script>/i,"");
   const contextMenuScript = '<script>(function(){document.addEventListener("contextmenu",function(event){event.preventDefault();},true);function findTrack(event){var path=typeof event.composedPath==="function"?event.composedPath():[];for(var i=0;i<path.length;i++){var item=path[i];if(item&&item.nodeType===1&&item.matches&&item.matches(".related-content-track"))return item;}var target=event.target;return target&&target.nodeType===1&&target.closest?target.closest(".related-content-track"):null;}document.addEventListener("wheel",function(event){if(event.ctrlKey)return;var track=findTrack(event);if(!track)return;var max=track.scrollWidth-track.clientWidth;if(max<=1)return;var deltaX=event.deltaX||0,deltaY=event.deltaY||0;if(!deltaX&&!deltaY)return;var delta;if(event.shiftKey&&deltaY){delta=deltaY;}else if(Math.abs(deltaX)>Math.abs(deltaY)){delta=deltaX;}else{delta=deltaY;}if(event.deltaMode===1)delta*=16;else if(event.deltaMode===2)delta*=track.clientWidth;if(!delta)return;var current=track.scrollLeft;var next=Math.max(0,Math.min(max,current+delta));if(next===current)return;if(event.cancelable)event.preventDefault();track.scrollLeft=next;},{passive:false,capture:true});})();</script>';
