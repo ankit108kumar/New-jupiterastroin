@@ -1474,3 +1474,35 @@ The PR #73 source-check run for commit `9a847564aeaff4804621801a849be1dbe3134b87
 - Project syntax and source invariants passed across 75 scanned source files.
 - The live production performance workflow is configured but its first measurement has not yet been executed; do not record TTFB/LCP values until its report artifact exists.
 
+
+---
+
+## 27. Shared Blog/Collection editor and published-reader typography (12 December 2026)
+
+### 27.1 Scope and design boundary
+
+- `public/rich-content-typography.css` is the canonical shared typography contract for the Blog and Collection editing surfaces and their published reader content.
+- It centralizes common body font stack, base size, line-height, paragraph rhythm, heading hierarchy, list rhythm, blockquote treatment and link presentation.
+- `public/blog-studio.html` loads the shared stylesheet after `cms-studio-rich-content.css`. The same Blog Studio workspace hosts the lazy-loaded Collection Studio editor, so the shared `.rich-editor` rules apply to both editing modes.
+- `public/collection-entry.html` loads the shared stylesheet after `blogs/article.css` and `collection-content.css`. The shared `.reader-content` rules therefore apply to published Blog and Collection content through the common published-page template.
+- The shared body typography baseline is 16px with 1.8 line-height; heading sizes are 29px / 24px / 20px for H1 / H2 / H3. Common paragraph spacing and list/blockquote rhythm are defined once.
+
+### 27.2 Explicitly preserved features and separation of concerns
+
+- This is a CSS-only presentation change. It does not alter `JA-RICH-1`, sanitization, serialization/deserialization, D1 records, R2 generated HTML, publication, API payloads or cache/version metadata.
+- All toolbar controls and commands remain in place, including font family, font sizing, alignment, colour/highlight, history, tables, links, lists, superscript/subscript, callouts and whitespace tools.
+- Existing language-specific font fallback rules remain in their original stylesheets. No language detection, language metadata, translation or editor-language behaviour is introduced or changed.
+- Editor-only geometry and interaction (height, scrolling, resize, focus, selection and table editing layout) remain in `cms-studio-rich-content.css`.
+- Published-only layout and reading controls (article width, hero, responsive table overflow, collection details and reader-size controls) remain in their existing public stylesheets. The shared stylesheet does not force editor table layout onto published pages or vice versa.
+- Existing inline formatting emitted by the rich-content serializer remains authoritative over the shared defaults.
+
+### 27.3 Regression protection
+
+- `tests/rich-content-typography.test.mjs` verifies that both editor and published templates load the shared stylesheet after their local styles, common text hierarchy is defined centrally, editor/published layout differences remain present, and language fallbacks plus rich-content schema/history/size actions remain available.
+- `scripts/check-project.mjs` runs the typography regression test and enforces the shared stylesheet references and key typography contract.
+- Required checks: `node scripts/check-project.mjs` and the existing rich-content/CMS regression suite.
+- Browser acceptance must compare the same representative content in Blog editor, Collection editor, published Blog and published Collection at desktop and mobile widths. Check headings, paragraphs, lists, blockquotes, links, tables, inline formatting and reader-size controls. Visual browser acceptance is separate from source-level test success.
+
+### 27.4 Change-control rule
+
+Do not reintroduce separate competing typography values in editor and reader stylesheets for the shared elements. Change the canonical shared contract first; retain local CSS only for genuinely different editor/published layout or interaction. Do not remove or simplify toolbar features as part of typography maintenance.
