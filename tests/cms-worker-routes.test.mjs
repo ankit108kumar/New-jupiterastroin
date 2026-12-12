@@ -252,3 +252,14 @@ test("sitemap excludes draft-flagged Blog and Collection records", async () => {
   assert.ok(db.calls.some(x=>x.sql.includes("FROM blog_articles")&&x.sql.includes("COALESCE(is_draft,0)=0")));
   assert.ok(db.calls.some(x=>x.sql.includes("FROM collection_entries")&&x.sql.includes("COALESCE(is_draft,0)=0")));
 });
+
+ 
+test("public Blog and Collection detail APIs exclude draft-flagged records", async () => {
+  const db=makeDb();
+  const blog=await request("/api/blogs/draft-example",{cookie:false,env:envFor(db)});
+  const collection=await request("/api/collections/draft-example",{cookie:false,env:envFor(db)});
+  assert.equal(blog.status,404);
+  assert.equal(collection.status,404);
+  assert.ok(db.calls.some(x=>x.sql.includes("FROM blog_articles WHERE slug=?")&&x.sql.includes("COALESCE(is_draft,0)=0")));
+  assert.ok(db.calls.some(x=>x.sql.includes("FROM collection_entries WHERE slug=?")&&x.sql.includes("COALESCE(is_draft,0)=0")));
+});
