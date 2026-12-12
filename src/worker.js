@@ -641,7 +641,7 @@ async function dashaOverviewApi(request,env){
 async function blogSeoEndpoint(request,env,url){
  const base="https://jupiterastro.in";
  if(url.pathname==="/robots.txt"){
-return new Response("User-agent: *\nAllow: /\nDisallow: /api/\nAllow: /api/blogs\nAllow: /api/collections\nDisallow: /blog-studio\nSitemap: "+base+"/sitemap.xml\n",{headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"public, max-age=3600"}});
+return new Response("User-agent: *\nAllow: /\nDisallow: /api/\nAllow: /api/blogs$\nAllow: /api/collections$\nDisallow: /blog-studio\nSitemap: "+base+"/sitemap.xml\n",{headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"public, max-age=3600"}});
  }
  if(url.pathname==="/sitemap.xml"){
   if(!env.VISITOR_DB)return new Response("Sitemap unavailable",{status:503});
