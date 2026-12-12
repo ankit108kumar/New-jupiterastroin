@@ -93,7 +93,20 @@ export async function readGeneratedPage(request, env, type, slug, expectedUpdate
   if (object.uploaded instanceof Date && !Number.isNaN(object.uploaded.getTime())) {
     headers.set("Last-Modified", object.uploaded.toUTCString());
   }
-  if (matchesPageEtag(request, etag)) return new Response(null, { status: 304, headers });
+  // If-None-Match takes precedence over If-Modified-Since, even when its
+  // validator does not match. HTTP dates have one-second precision.
+  if (request.headers.has("If-None-Match")) {
+    if (matchesPageEtag(request, etag)) return new Response(null, { status: 304, headers });
+  } else {
+    const modifiedSince = request.headers.get("If-Modified-Since");
+    const lastModified = headers.get("Last-Modified");
+    const modifiedSinceTime = modifiedSince ? Date.parse(modifiedSince) : NaN;
+    const lastModifiedTime = lastModified ? Date.parse(lastModified) : NaN;
+    if (Number.isFinite(modifiedSinceTime) && Number.isFinite(lastModifiedTime) &&
+        Math.floor(lastModifiedTime / 1000) <= Math.floor(modifiedSinceTime / 1000)) {
+      return new Response(null, { status: 304, headers });
+    }
+  }
   return new Response(object.body, { status: 200, headers });
 }
 
