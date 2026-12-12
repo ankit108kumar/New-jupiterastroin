@@ -15,5 +15,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check JavaScript and inline scripts
+      - name: Install Playwright
+        run: npm install --no-save --no-package-lock playwright@1.56.1
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Check JavaScript and inline scripts and Node regression suites
         run: node scripts/check-project.mjs
+      - name: Run public listing browser smoke tests
+        run: node --test tests/browser-smoke.test.mjs
