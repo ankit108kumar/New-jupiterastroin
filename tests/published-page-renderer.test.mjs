@@ -105,17 +105,18 @@ test("R2 write failure is surfaced and slug changes invalidate the old public ke
   assert.match(await response.text(), /new/);
 });
 
-test("published pages load only the approved web fonts actually used by rich content", async () => {
+test("published pages preload only local fonts actually used by rich content", async () => {
   const record = { slug:"font-delivery", title:"Font delivery", body:'JA-RICH-1:<p><span style="font-family:Bodoni Moda">Bodoni text</span> and <span style="font-family:Great Vibes">signature</span>.</p>', created_at:now, updated_at:now, published_at:now };
   const result = await renderPublishedPage("blogs",record,env,new URL("https://jupiterastro.in/"));
   assert.match(result.html,/Bodoni text/);
-  assert.match(result.html,//assets/fonts/bodoni-moda//);
-  assert.match(result.html,//assets/fonts/great-vibes//);
-  assert.doesNotMatch(result.html,/family=Italianno/);
+  assert.match(result.html,/\\/assets\\/fonts\\/bodoni-moda\\//);
+  assert.match(result.html,/\\/assets\\/fonts\\/great-vibes\\//);
+  assert.doesNotMatch(result.html,/fonts\\.googleapis\\.com|fonts\\.gstatic\\.com/);
 });
 
-test("published pages do not request decorative fonts when content uses only the default typography", async () => {
+test("published pages do not preload decorative fonts when content has no explicit font styling", async () => {
   const record = { slug:"default-font-delivery", title:"Default fonts", body:'JA-RICH-1:<p>Inter default content.</p>', created_at:now, updated_at:now, published_at:now };
   const result = await renderPublishedPage("collections",record,env,new URL("https://jupiterastro.in/"));
-  assert.doesNotMatch(result.html,//assets/fonts/bodoni-moda|/assets/fonts/great-vibes|/assets/fonts/italianno/);
+  assert.doesNotMatch(result.html,/\\/assets\\/fonts\\/(bodoni-moda|great-vibes|italianno)\\//);
+  assert.doesNotMatch(result.html,/fonts\\.googleapis\\.com|fonts\\.gstatic\\.com/);
 });
