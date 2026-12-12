@@ -799,10 +799,12 @@ export const LOCAL_FONT_ASSETS = Object.freeze({
     "/assets/fonts/tiro-devanagari-hindi/tiro-devanagari-hindi-devanagari-400-normal.woff2?v=1"
   ],
   "Hind Siliguri": [
-    "/assets/fonts/hind-siliguri/hind-siliguri-latin-400-normal.woff2?v=1"
+    "/assets/fonts/hind-siliguri/hind-siliguri-latin-400-normal.woff2?v=1",
+    "/assets/fonts/hind-siliguri/hind-siliguri-bengali-400-normal.woff2?v=1"
   ],
   "Mukta Vaani": [
-    "/assets/fonts/mukta-vaani/mukta-vaani-latin-400-normal.woff2?v=1"
+    "/assets/fonts/mukta-vaani/mukta-vaani-latin-400-normal.woff2?v=1",
+    "/assets/fonts/mukta-vaani/mukta-vaani-gujarati-400-normal.woff2?v=1"
   ],
   "Arimo": [
     "/assets/fonts/arimo/arimo-latin-wght-normal.woff2?v=1"
