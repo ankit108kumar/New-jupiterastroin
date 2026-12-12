@@ -1699,3 +1699,13 @@ Do not reintroduce separate competing typography values in editor and reader sty
 - Do not duplicate the pagination element or create a second pagination controller. The existing JavaScript continues to render into the same `#listingPagination` node.
 - No pagination navigation remains after the card grid. Do not change card/grid dimensions, content, data loading, API calls, cache behaviour or publication logic.
 - Regression check: verify each listing contains exactly one `#listingPagination`, located before its `.toolbar`, and the JavaScript still selects the same element by ID. Run the standard project checks and CI.
+
+---
+
+## 35. Listing pagination placement — hero/content boundary
+
+- On both Blog and Collection listings, the single existing `#listingPagination` node is a direct child of `.content-panel`, immediately before `.explore`. It therefore sits below the unchanged hero/intro section and above the muted divider and filter/search toolbar, matching the approved Image 1 mockup.
+- Keep the pagination row compact: summary left, controls right, thin muted bottom divider, and restrained vertical spacing. Do not move it into the intro title/subtitle area.
+- The existing pagination JavaScript continues to render into the same node by ID. Do not change page size, generated controls, query parameters, browser history, filter/search behaviour, card markup, data loading or publication logic.
+- The `.explore` top margin is removed only to avoid the old large gap now that pagination is outside the explore section. No other card/grid or content spacing is intentionally changed.
+- Regression check: exactly one `#listingPagination` per listing; it must be a direct child of `.content-panel` and precede `.explore`. Confirm toolbar and grid remain inside `.explore`; test page changes and filter/search state on both pages.
