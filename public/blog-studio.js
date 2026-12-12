@@ -6,9 +6,10 @@ import { JA_RICH_PREFIX } from "./rich-content-spec.js";
 import { installRichContentEnhancements, installRichEditorHistory, recordRichEditorChange, resetRichEditorHistory, scaleRichEditorFontSize, saveRichEditorSelection, restoreRichEditorSelection, applyRichEditorInlineStyle, replaceRichEditorSelection } from "./rich-content-actions.js?v=16";
 import { createCmsStudioApi } from "./cms-studio-api.js?v=2";
 import { isCmsPublicationComplete, finalizeCmsPublication } from "./cms-studio-publication.js";
+import { createUploadGuard } from "./cms-upload-guard.js";
 import { installCmsQueueDrawer } from "./cms-studio-queue-drawer.js?v=2";
 const $=id=>document.getElementById(id);let accountEmail="",role="contributor",articles=[],editingId=null,expectedUpdatedAt=null,saveDraftRequested=false,seoIssues=[];
-const fields=["title","slug","category","author","excerpt","body"];let featuredImageUrl="",thumbnailImageUrl="",pendingImageFile=null,imageUploadPromise=null,activeBlogImageFile=null,blogImageUploadToken=0,blogImageUploadController=null,featuredPosition={x:50,y:50,zoom:1};
+const fields=["title","slug","category","author","excerpt","body"];let featuredImageUrl="",thumbnailImageUrl="",pendingImageFile=null,imageUploadPromise=null,activeBlogImageFile=null,blogImageUploadGuard=createUploadGuard(),featuredPosition={x:50,y:50,zoom:1};
 let noticeTimer=null;function msg(text,error=false){const notice=$("notice");clearTimeout(noticeTimer);notice.textContent=text;notice.className="status show"+(error?" error":"");noticeTimer=setTimeout(()=>{notice.classList.remove("show");},error?4000:1000);}
 const api=createCmsStudioApi({onUnauthorized:showSignedOut});
 function escapeHtml(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -261,24 +262,24 @@ async function uploadCroppedImage(){
 let blogPreviewObjectUrl="";
 function setBlogPreviewSource(url){const image=$("blogImagePreview");if(blogPreviewObjectUrl){URL.revokeObjectURL(blogPreviewObjectUrl);blogPreviewObjectUrl="";}image.src=url||"";}
 function invalidateBlogImageUpload(){
- blogImageUploadToken++;blogImageUploadController?.abort();blogImageUploadController=null;
+ blogImageUploadGuard.invalidate();
  imageUploadPromise=null;activeBlogImageFile=null;pendingImageFile=null;
 }
 async function uploadSelectedBlogImage(file,uploadToken,controller){
  const status=$("imageStatus");pendingImageFile=file;status.style.color="#15803d";status.textContent="Optimizing image and thumbnail…";
  try{
   const {featuredBlob,thumbnailBlob,featuredName}=await processCmsImage(file);
-  if(uploadToken!==blogImageUploadToken||pendingImageFile!==file)return;
+  if(!blogImageUploadGuard.isCurrent(uploadToken)||pendingImageFile!==file)return;
   const form=new FormData();form.append("featured",featuredBlob,featuredName);form.append("thumbnail",thumbnailBlob,"thumbnail.webp");
   status.textContent="Uploading optimized image and thumbnail…";
   const response=await fetch("/api/cms/images",{method:"POST",body:form,credentials:"same-origin",cache:"no-store",signal:controller.signal}),result=await response.json().catch(()=>({}));
-  if(uploadToken!==blogImageUploadToken||pendingImageFile!==file)return;
+  if(!blogImageUploadGuard.isCurrent(uploadToken)||pendingImageFile!==file)return;
   if(!response.ok)throw new Error(result.error||"Image upload failed.");
   featuredImageUrl=result.featuredImageUrl;thumbnailImageUrl=result.thumbnailImageUrl||"";pendingImageFile=null;$("blogImageFile").value="";
   setBlogPreviewSource(featuredImageUrl);$("blogImagePreview").classList.remove("hidden");$("editBlogImage").classList.remove("hidden");
   status.textContent="";showCmsToast("✓ Image uploaded successfully.");updateSocialPreview();updateImageDisplayPreviews();
  }catch(error){
-  if(uploadToken!==blogImageUploadToken||pendingImageFile!==file)return;
+  if(!blogImageUploadGuard.isCurrent(uploadToken)||pendingImageFile!==file)return;
   pendingImageFile=file;status.textContent="Upload failed: "+error.message;status.style.color="#b42318";throw error;
  }
 }
@@ -287,14 +288,12 @@ function startBlogImageUpload(file=pendingImageFile){
  if(imageUploadPromise&&activeBlogImageFile===file)return imageUploadPromise;
  if(imageUploadPromise)invalidateBlogImageUpload();
  pendingImageFile=file;activeBlogImageFile=file;
- const uploadToken=++blogImageUploadToken,controller=new AbortController();blogImageUploadController=controller;
+ const upload=blogImageUploadGuard.begin(),uploadToken=upload.token,controller=upload.controller;
  const task=uploadSelectedBlogImage(file,uploadToken,controller);
  const wrapped=task.finally(()=>{
-  if(uploadToken===blogImageUploadToken){
-   if(activeBlogImageFile===file)activeBlogImageFile=null;
-   if(blogImageUploadController===controller)blogImageUploadController=null;
-   if(imageUploadPromise===wrapped)imageUploadPromise=null;
-  }
+  if(blogImageUploadGuard.isCurrent(uploadToken))blogImageUploadGuard.finish(uploadToken);
+  if(activeBlogImageFile===file)activeBlogImageFile=null;
+  if(imageUploadPromise===wrapped)imageUploadPromise=null;
  });
  imageUploadPromise=wrapped;return wrapped;
 }
