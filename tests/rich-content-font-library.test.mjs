@@ -42,7 +42,7 @@ test("the four reference fonts are available and Great Vibes remains the signatu
   assert.match(published,/family=Bodoni\\+Moda/);
   assert.match(studio,/family=Italianno/);
   assert.match(published,/family=Italianno/);
-  assert.match(published,/family=Great\\+Vibes/);
+  assert.ok(published.includes("family=Great+Vibes"));
 });
 
 test("Great Vibes is identified as the Jupiter Astro signature font",()=>{
