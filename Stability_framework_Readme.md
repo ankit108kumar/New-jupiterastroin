@@ -1379,7 +1379,7 @@ The `$` anchor limits each exception to the exact listing endpoint instead of al
 
 ### 25.3 Regression coverage
 
-- `tests/cms-worker-routes.test.mjs` verifies that the live Worker `/robots.txt` response retains the general API disallow, permits only the exact two public listing endpoints, preserves the Blog Studio restriction and sitemap location, and returns plain text.
+- `tests/cms-worker-routes.test.mjs` verifies the live Worker `/robots.txt` response, non-draft filters in public listing and detail APIs, and non-draft filtering in the sitemap.
 - `scripts/check-project.mjs` enforces the exact API allow-rule pattern and the non-draft filter on public Blog/Collection listing, detail and sitemap queries so future crawl/privacy regressions fail CI.
 - Run `node scripts/check-project.mjs` after changes to SEO routing or robots rules.
 
