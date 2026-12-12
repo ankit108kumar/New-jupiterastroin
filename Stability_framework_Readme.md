@@ -1467,3 +1467,14 @@ This SEO correction does not change authentication, `ja_session`, CMS permission
 - The production performance workflow is separate and scheduled/manual to avoid turning transient live-site latency into a pull-request blocker.
 - The existing correction-v4 browser-integrity workflow remains separate and unchanged.
 
+
+### 26.8 Verified CI result (12 December 2026)
+
+The PR #73 source-check run for commit `9a847564aeaff4804621801a849be1dbe3134b87` completed successfully:
+
+- 123/123 Node regression tests passed, including the SQLite-backed publication lifecycle, upload guard, asset scanner and static routing tests.
+- 2/2 Chromium browser smoke tests passed for Blog and Collection listings.
+- Static asset reference scan passed.
+- Project syntax and source invariants passed across 75 scanned source files.
+- The live production performance workflow is configured but its first measurement has not yet been executed; do not record TTFB/LCP values until its report artifact exists.
+
