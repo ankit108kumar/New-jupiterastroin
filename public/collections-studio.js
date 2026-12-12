@@ -3,6 +3,7 @@ import { renderMarkdownSource } from "./rich-content.js";
 import { loadGoogleFont, observeRichEditorFonts, preloadAllLocalFonts } from "./rich-content-fonts.js";
 import { serializeRichBody, deserializeRichBody, serializeRichNode } from "./rich-content-core.js?v=4";
 import { JA_RICH_PREFIX } from "./rich-content-spec.js";
+import { normalizeRichPasteHtml } from "./rich-content-paste.js?v=1";
 import { installRichContentEnhancements, installRichEditorHistory, recordRichEditorChange, resetRichEditorHistory, scaleRichEditorFontSize, saveRichEditorSelection, restoreRichEditorSelection, replaceRichEditorSelection, applyRichEditorInlineStyle } from "./rich-content-actions.js?v=17";
 import { createCmsStudioApi } from "./cms-studio-api.js?v=2";
 import { isCmsPublicationComplete, finalizeCmsPublication } from "./cms-studio-publication.js";
@@ -105,7 +106,7 @@ $("collectionFontSmaller").title="Decrease saved content font size";$("collectio
 function collectionInsertTable(editor){const rows=Math.max(1,Math.min(12,Number(prompt("Number of rows (1–12):","3"))||0));if(!rows)return;const cols=Math.max(1,Math.min(8,Number(prompt("Number of columns (1–8):","3"))||0));if(!cols)return;const table=document.createElement("table"),body=document.createElement("tbody");for(let r=0;r<rows;r++){const tr=document.createElement("tr");for(let col=0;col<cols;col++){const cell=document.createElement(r===0?"th":"td");cell.append(document.createElement("br"));tr.append(cell);}body.append(tr);}table.append(body);replaceRichEditorSelection(editor,table);}
 installRichContentEnhancements($("collectionBodyEditor"),syncCollectionEditor);
 $("collectionBodyEditor").addEventListener("input",syncCollectionEditor);
-$("collectionBodyEditor").addEventListener("paste",event=>{event.preventDefault();const clipboard=event.clipboardData,html=clipboard?.getData("text/html")||"",plain=clipboard?.getData("text/plain")||"";if(html){const holder=document.createElement("div");holder.innerHTML=html;const safe=[...holder.childNodes].map(collectionRichNode).join("");document.execCommand("insertHTML",false,safe);}else document.execCommand("insertText",false,plain);syncCollectionEditor();});
+$("collectionBodyEditor").addEventListener("paste",event=>{event.preventDefault();const clipboard=event.clipboardData,html=clipboard?.getData("text/html")||"",plain=clipboard?.getData("text/plain")||"";if(html){const holder=document.createElement("div");holder.innerHTML=normalizeRichPasteHtml(html);const safe=[...holder.childNodes].map(collectionRichNode).join("");document.execCommand("insertHTML",false,safe);}else document.execCommand("insertText",false,plain);syncCollectionEditor();});
 document.execCommand("defaultParagraphSeparator",false,"p");$("collectionBodyEditor").addEventListener("keydown",event=>{
  if(event.key==="Enter"){event.preventDefault();document.execCommand(event.shiftKey?"insertLineBreak":"insertParagraph",false);syncCollectionEditor();return;}
  if(!(event.ctrlKey||event.metaKey))return;const key=event.key.toLowerCase();
