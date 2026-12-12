@@ -166,6 +166,8 @@ test("Public listing GETs remain separate from authenticated metadata-only CMS q
   assert.equal(collections.status,200);
   assert.equal(blogs.body.articles[0].slug,"public-blog");
   assert.equal(collections.body.entries[0].slug,"public-collection");
+  assert.ok(publicDb.calls.some(x=>x.sql.includes("FROM blog_articles")&&x.sql.includes("COALESCE(is_draft,0)=0")));
+  assert.ok(publicDb.calls.some(x=>x.sql.includes("FROM collection_entries")&&x.sql.includes("COALESCE(is_draft,0)=0")));
   assert.equal(publicDb.calls.some(x=>/CREATE TABLE|ALTER TABLE/i.test(x.sql)),false);
 
   const privateDb=makeDb({blogRows,collectionRows});
@@ -239,4 +241,14 @@ test("robots.txt permits only the exact public Blog and Collection listing APIs"
   assert.match(robots,/^Disallow: \/blog-studio$/m);
   assert.match(robots,/^Sitemap: https:\/\/jupiterastro\.in\/sitemap\.xml$/m);
   assert.doesNotMatch(robots,/^Allow: \/api\/(?:blogs|collections)$/m);
+});
+
+
+test("sitemap excludes draft-flagged Blog and Collection records", async () => {
+  const db=makeDb();
+  const response=await worker.fetch(new Request("https://jupiterastro.in/sitemap.xml"),envFor(db),{waitUntil(){}});
+  assert.equal(response.status,200);
+  assert.match(response.headers.get("Content-Type")||"",/application\\/xml/i);
+  assert.ok(db.calls.some(x=>x.sql.includes("FROM blog_articles")&&x.sql.includes("COALESCE(is_draft,0)=0")));
+  assert.ok(db.calls.some(x=>x.sql.includes("FROM collection_entries")&&x.sql.includes("COALESCE(is_draft,0)=0")));
 });
