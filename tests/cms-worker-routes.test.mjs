@@ -248,7 +248,7 @@ test("sitemap excludes draft-flagged Blog and Collection records", async () => {
   const db=makeDb();
   const response=await worker.fetch(new Request("https://jupiterastro.in/sitemap.xml"),envFor(db),{waitUntil(){}});
   assert.equal(response.status,200);
-  assert.match(response.headers.get("Content-Type")||"",/application\\/xml/i);
+  assert.ok((response.headers.get("Content-Type")||"").includes("application/xml"));
   assert.ok(db.calls.some(x=>x.sql.includes("FROM blog_articles")&&x.sql.includes("COALESCE(is_draft,0)=0")));
   assert.ok(db.calls.some(x=>x.sql.includes("FROM collection_entries")&&x.sql.includes("COALESCE(is_draft,0)=0")));
 });
