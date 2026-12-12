@@ -1678,19 +1678,11 @@ Do not reintroduce separate competing typography values in editor and reader sty
 
 ---
 
-## Universal full-page navigation loader
+## Universal full-page navigation loader (paused)
 
-- Shared implementation: `public/page-loader.css` and `public/page-loader.js`.
-- The loader reuses the existing homepage three-dot animation contract and timings (0.9s cycle; 0.15s and 0.30s stagger), with favicon-colour orange/peach dots. No animation library is added.
-- Branding uses the existing `/favicon.svg`; the background remains the existing universal `/welcome-background.webp` rendered by the site's shared page background. The overlay itself is translucent so it does not replace or duplicate the backdrop asset.
-- Included in the homepage, public Blog and Collection listings, Blog Studio, and `collection-entry.html` (the shared server-rendered template for individual published Blog and Collection pages).
-- Same-origin normal anchor navigation displays the overlay; external links, downloads, modified clicks, new tabs, mail/tel links, hash-only links and same-URL clicks are ignored.
-- Initial document loading hides the overlay on the window `load` event. A 15-second failsafe prevents a permanent overlay. Back/forward cache restoration hides it on `pageshow`.
-- Homepage initial authentication/session overlay remains owned by the existing Firebase/Worker session flow. The shared navigation controller does not hide the homepage overlay on initial load; it only handles navigation away and browser history restoration.
-- This is a navigation/document loader, not an indicator for in-page search, filters, pagination, modals, or background requests. Existing local loading/error states remain intact.
-- Do not inject the loader from Worker response rewriting. Add the shared assets and markup to new page templates. Verify direct entry, internal navigation, Back/Forward, authentication redirect, and failed/slow navigation whenever page templates change.
-
----
+- The site-wide navigation overlay was removed at the owner's request. The shared `public/page-loader.css` and `public/page-loader.js` assets are no longer part of the active page experience.
+- Preserve the pre-existing homepage authentication/initialization loader in `public/index.html`; it is separate from the paused site-wide navigation loader and remains unchanged in behaviour.
+- Do not reintroduce a universal navigation overlay without a new explicit request and a fresh design review.
 
 ## 34. Blog and Collection listing pagination placement
 
