@@ -907,7 +907,7 @@ export const LOCAL_FONT_ASSETS = Object.freeze({
 export const DEFAULT_GOOGLE_FONTS = Object.freeze(["Inter","Noto Sans Devanagari","Noto Serif Devanagari"]);
 
 export function extractRichContentFontFamilies(html){
- const found=new Set();const source=String(html??"");const re=/\bstyle\s*=\s*(["'])(.*?)\\1/gi;let m;
+ const found=new Set();const source=String(html??"");const re=/\bstyle\s*=\s*(["'])(.*?)\1/gi;let m;
  while((m=re.exec(source))){const decl=m[2].replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'");const fr=/(?:^|;)\s*font-family\s*:\s*([^;]+)/gi;let d;while((d=fr.exec(decl))){const name=d[1].trim().split(",")[0].trim().replace(/^["']|["']$/g,"");if(LOCAL_FONT_ASSETS[name])found.add(name);}}
  return [...found].sort();
 }
