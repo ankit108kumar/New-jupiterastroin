@@ -1506,3 +1506,34 @@ The PR #73 source-check run for commit `9a847564aeaff4804621801a849be1dbe3134b87
 ### 27.4 Change-control rule
 
 Do not reintroduce separate competing typography values in editor and reader stylesheets for the shared elements. Change the canonical shared contract first; retain local CSS only for genuinely different editor/published layout or interaction. Do not remove or simplify toolbar features as part of typography maintenance.
+---
+
+## 28. Rich editor font scaling, line spacing and selection persistence (12 December 2026)
+
+### 28.1 Font-size adjustment
+
+- Selected text is resized in place by splitting only the intersecting text-node ranges and wrapping the selected segments with an absolute pixel font size derived from each segment's computed size.
+- Increase and decrease use reciprocal 1.1 scaling against the current computed size. They do not accumulate nested percentage wrappers, so a matching increase/decrease pair returns the selection to its prior size within sub-pixel rounding.
+- Unselected editor font-size adjustment retains the existing editor-root scaling behaviour and bounds.
+- Existing inline font sizes and mixed-size selections are evaluated per text segment; no whole-document normalization is performed.
+
+### 28.2 Line spacing
+
+- The line-spacing selector restores its saved selection bookmark before resolving affected paragraph/list/quote/preformatted blocks.
+- Selected blocks receive the chosen line-height value as an inline important declaration so pre-existing conflicting line-height declarations cannot prevent a decrease from taking effect.
+- The selection bookmark is restored before formatting, and editor focus is returned after the operation.
+
+### 28.3 Selection and feature preservation
+
+- Formatting remains limited to the selected text or intersecting block elements; no detached clone-and-replace is used for font-size adjustment.
+- Selection is re-established around the formatted spans after font-size changes. Toolbar controls continue to prevent premature editor blur or use selection bookmarks for native selects/palettes.
+- Blog Studio and Collection Studio both load the corrected shared action module with an updated cache version.
+- Toolbar controls, font-family, colour/highlight, alignment, lists, links, tables, history, superscript/subscript, callouts, serialization and publication contracts remain in place.
+
+### 28.4 Regression coverage and browser acceptance
+
+- `tests/rich-content-selection-regression.test.mjs` checks absolute computed-pixel scaling, reciprocal adjustment, line-height priority, selection bookmark restoration and both editor integrations.
+- The test is included in `scripts/check-project.mjs`.
+- Browser acceptance must select text spanning one or more paragraphs, increase font size repeatedly, decrease by the same number of steps, and confirm the original appearance returns. Repeat with mixed existing font sizes.
+- Test line spacing at 1.2×, then 2.2×, then back to 1.2× on one and multiple selected paragraphs. Confirm visible leading changes in both directions and survives save/reopen/publish.
+- Confirm the formatted selection remains visibly selected after toolbar actions; clicking inside the editor or using an arrow key should then move/collapse the selection normally. Repeat in Blog Studio and Collection Studio at desktop and mobile widths.
