@@ -5,8 +5,8 @@
   --ja-rich-font-stack:Inter,"Noto Serif Devanagari","Noto Sans Devanagari",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
   --ja-rich-body-size:16px;
   --ja-rich-body-leading:1.8;
-  --ja-rich-body-color:#655447;
-  --ja-rich-heading-color:#593719;
+  --ja-rich-body-color:#000000;
+  --ja-rich-heading-color:#000000;
 }
 .rich-editor,.reader-content{
   font-family:var(--ja-rich-font-stack);
@@ -17,7 +17,7 @@
   font-size:1em;
   line-height:var(--ja-rich-body-leading);
   margin:0 0 16px;
-  color:inherit;
+  color:#000000;
 }
 .rich-editor h1,.reader-content h1{
   font-size:29px;
@@ -66,10 +66,10 @@
   border-left:3px solid #c58a4b;
   border-radius:0 10px 10px 0;
   background:rgba(247,231,212,.42);
-  color:#70553a;
+  color:#000000;
 }
 .rich-editor a,.reader-content a{
-  color:#94551f;
+  color:#000000;
   text-decoration:underline;
   text-underline-offset:2px;
 }
