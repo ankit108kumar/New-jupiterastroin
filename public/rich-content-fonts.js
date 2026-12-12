@@ -684,7 +684,8 @@ export const GOOGLE_FONT_VARIANTS = Object.freeze({
 });
 export const LOCAL_FONT_ASSETS = Object.freeze({
   "Inter": [
-    "/assets/fonts/inter/inter-latin-wght-normal.woff2?v=1"
+    "/assets/fonts/inter/inter-latin-wght-normal.woff2?v=1",
+    "/assets/fonts/inter/inter-latin-wght-italic.woff2?v=1"
   ],
   "Noto Sans": [
     "/assets/fonts/noto-sans/noto-sans-latin-wght-normal.woff2?v=1",
@@ -700,52 +701,66 @@ export const LOCAL_FONT_ASSETS = Object.freeze({
     "/assets/fonts/noto-serif-devanagari/noto-serif-devanagari-devanagari-wght-normal.woff2?v=1"
   ],
   "Cormorant Garamond": [
-    "/assets/fonts/cormorant-garamond/cormorant-garamond-latin-wght-normal.woff2?v=1"
+    "/assets/fonts/cormorant-garamond/cormorant-garamond-latin-wght-normal.woff2?v=1",
+    "/assets/fonts/cormorant-garamond/cormorant-garamond-latin-wght-italic.woff2?v=1"
   ],
   "Raleway": [
-    "/assets/fonts/raleway/raleway-latin-wght-normal.woff2?v=1"
+    "/assets/fonts/raleway/raleway-latin-wght-normal.woff2?v=1",
+    "/assets/fonts/raleway/raleway-latin-wght-italic.woff2?v=1"
   ],
   "Rubik": [
-    "/assets/fonts/rubik/rubik-latin-wght-normal.woff2?v=1"
+    "/assets/fonts/rubik/rubik-latin-wght-normal.woff2?v=1",
+    "/assets/fonts/rubik/rubik-latin-wght-italic.woff2?v=1"
   ],
   "DM Sans": [
-    "/assets/fonts/dm-sans/dm-sans-latin-wght-normal.woff2?v=1"
+    "/assets/fonts/dm-sans/dm-sans-latin-wght-normal.woff2?v=1",
+    "/assets/fonts/dm-sans/dm-sans-latin-wght-italic.woff2?v=1"
   ],
   "Nunito Sans": [
-    "/assets/fonts/nunito-sans/nunito-sans-latin-wght-normal.woff2?v=1"
+    "/assets/fonts/nunito-sans/nunito-sans-latin-wght-normal.woff2?v=1",
+    "/assets/fonts/nunito-sans/nunito-sans-latin-wght-italic.woff2?v=1"
   ],
   "Work Sans": [
-    "/assets/fonts/work-sans/work-sans-latin-wght-normal.woff2?v=1"
+    "/assets/fonts/work-sans/work-sans-latin-wght-normal.woff2?v=1",
+    "/assets/fonts/work-sans/work-sans-latin-wght-italic.woff2?v=1"
   ],
   "Manrope": [
     "/assets/fonts/manrope/manrope-latin-wght-normal.woff2?v=1"
   ],
   "Karla": [
-    "/assets/fonts/karla/karla-latin-wght-normal.woff2?v=1"
+    "/assets/fonts/karla/karla-latin-wght-normal.woff2?v=1",
+    "/assets/fonts/karla/karla-latin-wght-italic.woff2?v=1"
   ],
   "Mulish": [
-    "/assets/fonts/mulish/mulish-latin-wght-normal.woff2?v=1"
+    "/assets/fonts/mulish/mulish-latin-wght-normal.woff2?v=1",
+    "/assets/fonts/mulish/mulish-latin-wght-italic.woff2?v=1"
   ],
   "Quicksand": [
     "/assets/fonts/quicksand/quicksand-latin-wght-normal.woff2?v=1"
   ],
   "Ubuntu": [
-    "/assets/fonts/ubuntu/ubuntu-latin-400-normal.woff2?v=1"
+    "/assets/fonts/ubuntu/ubuntu-latin-400-normal.woff2?v=1",
+    "/assets/fonts/ubuntu/ubuntu-latin-400-italic.woff2?v=1"
   ],
   "Cabin": [
-    "/assets/fonts/cabin/cabin-latin-wght-normal.woff2?v=1"
+    "/assets/fonts/cabin/cabin-latin-wght-normal.woff2?v=1",
+    "/assets/fonts/cabin/cabin-latin-wght-italic.woff2?v=1"
   ],
   "Libre Baskerville": [
-    "/assets/fonts/libre-baskerville/libre-baskerville-latin-wght-normal.woff2?v=1"
+    "/assets/fonts/libre-baskerville/libre-baskerville-latin-wght-normal.woff2?v=1",
+    "/assets/fonts/libre-baskerville/libre-baskerville-latin-wght-italic.woff2?v=1"
   ],
   "Lora": [
-    "/assets/fonts/lora/lora-latin-wght-normal.woff2?v=1"
+    "/assets/fonts/lora/lora-latin-wght-normal.woff2?v=1",
+    "/assets/fonts/lora/lora-latin-wght-italic.woff2?v=1"
   ],
   "DM Serif Display": [
-    "/assets/fonts/dm-serif-display/dm-serif-display-latin-400-normal.woff2?v=1"
+    "/assets/fonts/dm-serif-display/dm-serif-display-latin-400-normal.woff2?v=1",
+    "/assets/fonts/dm-serif-display/dm-serif-display-latin-400-italic.woff2?v=1"
   ],
   "EB Garamond": [
-    "/assets/fonts/eb-garamond/eb-garamond-latin-wght-normal.woff2?v=1"
+    "/assets/fonts/eb-garamond/eb-garamond-latin-wght-normal.woff2?v=1",
+    "/assets/fonts/eb-garamond/eb-garamond-latin-wght-italic.woff2?v=1"
   ],
   "Roboto Slab": [
     "/assets/fonts/roboto-slab/roboto-slab-latin-wght-normal.woff2?v=1"
@@ -757,22 +772,27 @@ export const LOCAL_FONT_ASSETS = Object.freeze({
     "/assets/fonts/jetbrains-mono/jetbrains-mono-latin-wght-normal.woff2?v=1"
   ],
   "IBM Plex Sans": [
-    "/assets/fonts/ibm-plex-sans/ibm-plex-sans-latin-400-normal.woff2?v=1"
+    "/assets/fonts/ibm-plex-sans/ibm-plex-sans-latin-400-normal.woff2?v=1",
+    "/assets/fonts/ibm-plex-sans/ibm-plex-sans-latin-400-italic.woff2?v=1"
   ],
   "IBM Plex Serif": [
-    "/assets/fonts/ibm-plex-serif/ibm-plex-serif-latin-400-normal.woff2?v=1"
+    "/assets/fonts/ibm-plex-serif/ibm-plex-serif-latin-400-normal.woff2?v=1",
+    "/assets/fonts/ibm-plex-serif/ibm-plex-serif-latin-400-italic.woff2?v=1"
   ],
   "IBM Plex Mono": [
-    "/assets/fonts/ibm-plex-mono/ibm-plex-mono-latin-400-normal.woff2?v=1"
+    "/assets/fonts/ibm-plex-mono/ibm-plex-mono-latin-400-normal.woff2?v=1",
+    "/assets/fonts/ibm-plex-mono/ibm-plex-mono-latin-400-italic.woff2?v=1"
   ],
   "Source Code Pro": [
-    "/assets/fonts/source-code-pro/source-code-pro-latin-wght-normal.woff2?v=1"
+    "/assets/fonts/source-code-pro/source-code-pro-latin-wght-normal.woff2?v=1",
+    "/assets/fonts/source-code-pro/source-code-pro-latin-wght-italic.woff2?v=1"
   ],
   "Space Grotesk": [
     "/assets/fonts/space-grotesk/space-grotesk-latin-wght-normal.woff2?v=1"
   ],
   "Space Mono": [
-    "/assets/fonts/space-mono/space-mono-latin-400-normal.woff2?v=1"
+    "/assets/fonts/space-mono/space-mono-latin-400-normal.woff2?v=1",
+    "/assets/fonts/space-mono/space-mono-latin-400-italic.woff2?v=1"
   ],
   "Hind": [
     "/assets/fonts/hind/hind-latin-400-normal.woff2?v=1",
@@ -807,10 +827,12 @@ export const LOCAL_FONT_ASSETS = Object.freeze({
     "/assets/fonts/mukta-vaani/mukta-vaani-gujarati-400-normal.woff2?v=1"
   ],
   "Arimo": [
-    "/assets/fonts/arimo/arimo-latin-wght-normal.woff2?v=1"
+    "/assets/fonts/arimo/arimo-latin-wght-normal.woff2?v=1",
+    "/assets/fonts/arimo/arimo-latin-wght-italic.woff2?v=1"
   ],
   "Plus Jakarta Sans": [
-    "/assets/fonts/plus-jakarta-sans/plus-jakarta-sans-latin-wght-normal.woff2?v=1"
+    "/assets/fonts/plus-jakarta-sans/plus-jakarta-sans-latin-wght-normal.woff2?v=1",
+    "/assets/fonts/plus-jakarta-sans/plus-jakarta-sans-latin-wght-italic.woff2?v=1"
   ],
   "Outfit": [
     "/assets/fonts/outfit/outfit-latin-wght-normal.woff2?v=1"
@@ -819,7 +841,8 @@ export const LOCAL_FONT_ASSETS = Object.freeze({
     "/assets/fonts/league-spartan/league-spartan-latin-wght-normal.woff2?v=1"
   ],
   "Kanit": [
-    "/assets/fonts/kanit/kanit-latin-400-normal.woff2?v=1"
+    "/assets/fonts/kanit/kanit-latin-400-normal.woff2?v=1",
+    "/assets/fonts/kanit/kanit-latin-400-italic.woff2?v=1"
   ],
   "Bebas Neue": [
     "/assets/fonts/bebas-neue/bebas-neue-latin-400-normal.woff2?v=1"
@@ -828,19 +851,24 @@ export const LOCAL_FONT_ASSETS = Object.freeze({
     "/assets/fonts/bricolage-grotesque/bricolage-grotesque-latin-wght-normal.woff2?v=1"
   ],
   "Urbanist": [
-    "/assets/fonts/urbanist/urbanist-latin-wght-normal.woff2?v=1"
+    "/assets/fonts/urbanist/urbanist-latin-wght-normal.woff2?v=1",
+    "/assets/fonts/urbanist/urbanist-latin-wght-italic.woff2?v=1"
   ],
   "Figtree": [
-    "/assets/fonts/figtree/figtree-latin-wght-normal.woff2?v=1"
+    "/assets/fonts/figtree/figtree-latin-wght-normal.woff2?v=1",
+    "/assets/fonts/figtree/figtree-latin-wght-italic.woff2?v=1"
   ],
   "Fraunces": [
-    "/assets/fonts/fraunces/fraunces-latin-wght-normal.woff2?v=1"
+    "/assets/fonts/fraunces/fraunces-latin-wght-normal.woff2?v=1",
+    "/assets/fonts/fraunces/fraunces-latin-wght-italic.woff2?v=1"
   ],
   "Instrument Serif": [
-    "/assets/fonts/instrument-serif/instrument-serif-latin-400-normal.woff2?v=1"
+    "/assets/fonts/instrument-serif/instrument-serif-latin-400-normal.woff2?v=1",
+    "/assets/fonts/instrument-serif/instrument-serif-latin-400-italic.woff2?v=1"
   ],
   "Newsreader": [
-    "/assets/fonts/newsreader/newsreader-latin-wght-normal.woff2?v=1"
+    "/assets/fonts/newsreader/newsreader-latin-wght-normal.woff2?v=1",
+    "/assets/fonts/newsreader/newsreader-latin-wght-italic.woff2?v=1"
   ],
   "Cinzel": [
     "/assets/fonts/cinzel/cinzel-latin-wght-normal.woff2?v=1"
@@ -858,7 +886,8 @@ export const LOCAL_FONT_ASSETS = Object.freeze({
     "/assets/fonts/great-vibes/great-vibes-latin-400-normal.woff2?v=1"
   ],
   "Bodoni Moda": [
-    "/assets/fonts/bodoni-moda/bodoni-moda-latin-wght-normal.woff2?v=1"
+    "/assets/fonts/bodoni-moda/bodoni-moda-latin-wght-normal.woff2?v=1",
+    "/assets/fonts/bodoni-moda/bodoni-moda-latin-wght-italic.woff2?v=1"
   ],
   "Italianno": [
     "/assets/fonts/italianno/italianno-latin-400-normal.woff2?v=1"
@@ -867,43 +896,55 @@ export const LOCAL_FONT_ASSETS = Object.freeze({
     "/assets/fonts/inconsolata/inconsolata-latin-wght-normal.woff2?v=1"
   ],
   "Lato": [
-    "/assets/fonts/lato/lato-latin-400-normal.woff2?v=1"
+    "/assets/fonts/lato/lato-latin-400-normal.woff2?v=1",
+    "/assets/fonts/lato/lato-latin-400-italic.woff2?v=1"
   ],
   "Merriweather": [
-    "/assets/fonts/merriweather/merriweather-latin-wght-normal.woff2?v=1"
+    "/assets/fonts/merriweather/merriweather-latin-wght-normal.woff2?v=1",
+    "/assets/fonts/merriweather/merriweather-latin-wght-italic.woff2?v=1"
   ],
   "Montserrat": [
-    "/assets/fonts/montserrat/montserrat-latin-wght-normal.woff2?v=1"
+    "/assets/fonts/montserrat/montserrat-latin-wght-normal.woff2?v=1",
+    "/assets/fonts/montserrat/montserrat-latin-wght-italic.woff2?v=1"
   ],
   "Oswald": [
     "/assets/fonts/oswald/oswald-latin-wght-normal.woff2?v=1"
   ],
   "Poppins": [
-    "/assets/fonts/poppins/poppins-latin-400-normal.woff2?v=1"
+    "/assets/fonts/poppins/poppins-latin-400-normal.woff2?v=1",
+    "/assets/fonts/poppins/poppins-latin-400-italic.woff2?v=1"
   ],
   "Roboto": [
-    "/assets/fonts/roboto/roboto-latin-wght-normal.woff2?v=1"
+    "/assets/fonts/roboto/roboto-latin-wght-normal.woff2?v=1",
+    "/assets/fonts/roboto/roboto-latin-wght-italic.woff2?v=1"
   ],
   "Source Sans 3": [
-    "/assets/fonts/source-sans-3/source-sans-3-latin-wght-normal.woff2?v=1"
+    "/assets/fonts/source-sans-3/source-sans-3-latin-wght-normal.woff2?v=1",
+    "/assets/fonts/source-sans-3/source-sans-3-latin-wght-italic.woff2?v=1"
   ],
   "Source Serif 4": [
-    "/assets/fonts/source-serif-4/source-serif-4-latin-wght-normal.woff2?v=1"
+    "/assets/fonts/source-serif-4/source-serif-4-latin-wght-normal.woff2?v=1",
+    "/assets/fonts/source-serif-4/source-serif-4-latin-wght-italic.woff2?v=1"
   ],
   "PT Sans": [
-    "/assets/fonts/pt-sans/pt-sans-latin-400-normal.woff2?v=1"
+    "/assets/fonts/pt-sans/pt-sans-latin-400-normal.woff2?v=1",
+    "/assets/fonts/pt-sans/pt-sans-latin-400-italic.woff2?v=1"
   ],
   "PT Serif": [
-    "/assets/fonts/pt-serif/pt-serif-latin-400-normal.woff2?v=1"
+    "/assets/fonts/pt-serif/pt-serif-latin-400-normal.woff2?v=1",
+    "/assets/fonts/pt-serif/pt-serif-latin-400-italic.woff2?v=1"
   ],
   "Playfair Display": [
-    "/assets/fonts/playfair-display/playfair-display-latin-wght-normal.woff2?v=1"
+    "/assets/fonts/playfair-display/playfair-display-latin-wght-normal.woff2?v=1",
+    "/assets/fonts/playfair-display/playfair-display-latin-wght-italic.woff2?v=1"
   ],
   "Open Sans": [
-    "/assets/fonts/open-sans/open-sans-latin-wght-normal.woff2?v=1"
+    "/assets/fonts/open-sans/open-sans-latin-wght-normal.woff2?v=1",
+    "/assets/fonts/open-sans/open-sans-latin-wght-italic.woff2?v=1"
   ],
   "Nunito": [
-    "/assets/fonts/nunito/nunito-latin-wght-normal.woff2?v=1"
+    "/assets/fonts/nunito/nunito-latin-wght-normal.woff2?v=1",
+    "/assets/fonts/nunito/nunito-latin-wght-italic.woff2?v=1"
   ]
 });
 export const DEFAULT_GOOGLE_FONTS = Object.freeze(["Inter","Noto Sans Devanagari","Noto Serif Devanagari"]);
@@ -914,7 +955,7 @@ export function extractRichContentFontFamilies(html){
  return [...found].sort();
 }
 export function buildPublishedFontLinks(html){
- const names=extractRichContentFontFamilies(html);const urls=[...new Set(names.flatMap(name=>LOCAL_FONT_ASSETS[name]||[]))];
+ const names=extractRichContentFontFamilies(html);const urls=[...new Set(names.flatMap(name=>(LOCAL_FONT_ASSETS[name]||[]).filter(url=>!url.includes("-italic.")))];
  return urls.map(url=>'<link rel="preload" as="font" type="font/woff2" crossorigin href="'+url+'">').join("");
 }
 let preloadPromise;
