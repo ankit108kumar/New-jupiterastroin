@@ -1568,7 +1568,7 @@ Do not reintroduce separate competing typography values in editor and reader sty
 - All 71 Google-hosted font families offered in Blog Studio and Collection Studio are self-hosted under `public/assets/fonts/` as WOFF2 assets. System fonts remain native local fallbacks and are not duplicated.
 - `public/rich-content-fonts.css` is the authoritative `@font-face` catalogue. It references only same-origin `/assets/fonts/` URLs and must not reference `fonts.googleapis.com` or `fonts.gstatic.com`.
 - The local asset manifest in `public/rich-content-fonts.js` must cover every web font in both 110-option selectors. It includes Latin subsets and the relevant Devanagari, Bengali and Gujarati script subsets where supplied.
-- Variable WOFF2 files expose the supported weight range from the catalogue. Static families use their supplied regular face; the browser may synthesize unavailable bold/italic styles. Do not claim a true native weight or italic file exists unless the corresponding asset is present.
+- Variable WOFF2 files expose the supported weight range from the catalogue. The library includes 41 native italic WOFF2 faces where supplied; Bricolage Grotesque and Inconsolata retain browser-synthesized italics. Static families use their supplied regular face and browser-synthesize unavailable bold weights. Do not claim a true native weight or italic file exists unless the corresponding asset is present.
 - Great Vibes remains the designated signature font. Preserve the font names, selector options, labels and rich-content serialization.
 
 ### 30.2 Studio loading and browser cache
