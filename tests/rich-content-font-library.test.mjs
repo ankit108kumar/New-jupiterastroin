@@ -19,7 +19,7 @@ test("both Blog and Collection font selectors retain existing fonts and add 52 n
     assert.ok(options.includes("Inter"),"Inter must remain available");
     assert.ok(options.includes("Cormorant Garamond"),"existing signature/serif font must remain");
     assert.ok(options.includes("Great Vibes"),"signature font must remain");
-    assert.match(html,/<optgroup label="Additional free fonts \(50\)">/);
+    assert.ok(html.includes('<optgroup label="Additional free fonts (52)">'));
   }
 });
 
@@ -47,5 +47,5 @@ test("the four reference fonts are available and Great Vibes remains the signatu
 
 test("Great Vibes is identified as the Jupiter Astro signature font",()=>{
   assert.match(studio,/Great Vibes — Signature/);
-  assert.match(published,/family=Great\+Vibes/);
+  assert.ok(published.includes("family=Great+Vibes"));
 });
