@@ -1675,3 +1675,17 @@ Do not reintroduce separate competing typography values in editor and reader sty
 - Invalid or unavailable dates do not produce a 304 response; the current representation is returned.
 - Regression coverage verifies IMS-only 304, older-date 200, and ETag precedence. Run the complete project checks and CI before merging.
 - cachedPublicPage() bypasses the local-colo cache for both conditional headers so validation is performed against the current D1/R2 publication. This does not change cache TTLs, publication writes, or the local-colo scope of Cache API invalidation.
+
+---
+
+## Universal full-page navigation loader
+
+- Shared implementation: `public/page-loader.css` and `public/page-loader.js`.
+- The loader reuses the existing homepage three-dot animation contract and timings (0.9s cycle; 0.15s and 0.30s stagger), with favicon-colour orange/peach dots. No animation library is added.
+- Branding uses the existing `/favicon.svg`; the background remains the existing universal `/welcome-background.webp` rendered by the site's shared page background. The overlay itself is translucent so it does not replace or duplicate the backdrop asset.
+- Included in the homepage, public Blog and Collection listings, Blog Studio, and `collection-entry.html` (the shared server-rendered template for individual published Blog and Collection pages).
+- Same-origin normal anchor navigation displays the overlay; external links, downloads, modified clicks, new tabs, mail/tel links, hash-only links and same-URL clicks are ignored.
+- Initial document loading hides the overlay on the window `load` event. A 15-second failsafe prevents a permanent overlay. Back/forward cache restoration hides it on `pageshow`.
+- Homepage initial authentication/session overlay remains owned by the existing Firebase/Worker session flow. The shared navigation controller does not hide the homepage overlay on initial load; it only handles navigation away and browser history restoration.
+- This is a navigation/document loader, not an indicator for in-page search, filters, pagination, modals, or background requests. Existing local loading/error states remain intact.
+- Do not inject the loader from Worker response rewriting. Add the shared assets and markup to new page templates. Verify direct entry, internal navigation, Back/Forward, authentication redirect, and failed/slow navigation whenever page templates change.
