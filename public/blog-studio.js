@@ -1,7 +1,9 @@
 import { processCmsImage, createCmsThumbnail, showCmsToast } from "./cms-image-processing.js";
 
+preloadAllLocalFonts();
+
 import { renderMarkdownSource } from "./rich-content.js";
-import { loadGoogleFont, observeRichEditorFonts } from "./rich-content-fonts.js";
+import { loadGoogleFont, observeRichEditorFonts, preloadAllLocalFonts } from "./rich-content-fonts.js";
 import { serializeRichBody, deserializeRichBody, serializeRichNode } from "./rich-content-core.js?v=4";
 import { JA_RICH_PREFIX } from "./rich-content-spec.js";
 import { installRichContentEnhancements, installRichEditorHistory, recordRichEditorChange, resetRichEditorHistory, scaleRichEditorFontSize, saveRichEditorSelection, restoreRichEditorSelection, applyRichEditorInlineStyle, replaceRichEditorSelection } from "./rich-content-actions.js?v=17";
