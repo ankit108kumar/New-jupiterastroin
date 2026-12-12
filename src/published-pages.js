@@ -1,5 +1,18 @@
 const PUBLIC_REVALIDATION = "public, max-age=0, must-revalidate";
 const PAGE_TYPES = new Set(["blogs", "collections"]);
+const PUBLIC_CACHE_HOST = "jupiterastro.in";
+
+// Canonical cache keys prevent host aliases and tracking parameters from
+// creating entries that the corresponding mutation cannot invalidate.
+function publicCacheKeyRequest(request, { stripSearch = false } = {}) {
+  const url = new URL(request.url);
+  url.protocol = "https:";
+  url.hostname = PUBLIC_CACHE_HOST;
+  url.port = "";
+  if (stripSearch) url.search = "";
+  url.hash = "";
+  return new Request(url.toString(), { method: "GET" });
+}
 // Increment whenever the generated Blog or Collection HTML contract changes.
 export const GENERATED_PAGE_TEMPLATE_VERSION = "17";
 
@@ -46,7 +59,7 @@ export async function storeGeneratedPage(env, type, slug, html, metadata = {}) {
   // Purge the local-colo HTML cache whenever a new generated version is stored.
   try {
     const cache = typeof caches !== "undefined" && caches.default;
-    if (cache) await cache.delete(new Request("https://jupiterastro.in/" + type + "/" + slug + ".html", { method: "GET" }));
+    if (cache) await cache.delete(publicCacheKeyRequest(new Request("https://jupiterastro.in/" + type + "/" + slug + ".html"), { stripSearch: true }));
   } catch (error) {
     console.warn("Generated page edge-cache invalidation failed", type, slug, error);
   }
@@ -106,7 +119,7 @@ export async function deleteGeneratedPage(env, type, slug) {
   await bucket.delete(generatedPageKey(type, slug));
   try {
     const cache = typeof caches !== "undefined" && caches.default;
-    if (cache) await cache.delete(new Request("https://jupiterastro.in/" + type + "/" + slug + ".html", { method: "GET" }));
+    if (cache) await cache.delete(publicCacheKeyRequest(new Request("https://jupiterastro.in/" + type + "/" + slug + ".html"), { stripSearch: true }));
   } catch (error) {
     console.warn("Deleted page edge-cache invalidation failed", type, slug, error);
   }
@@ -120,7 +133,7 @@ export async function invalidatePublicListingCache(env, type) {
   try {
     const cache = typeof caches !== "undefined" && caches.default;
     if (!cache) return false;
-    await cache.delete(new Request("https://jupiterastro.in/api/" + kind, { method: "GET" }));
+    await cache.delete(publicCacheKeyRequest(new Request("https://jupiterastro.in/api/" + kind), { stripSearch: true }));
     return true;
   } catch (error) {
     console.warn("Public listing cache invalidation failed", kind, error);
@@ -196,8 +209,7 @@ export async function markPublicationRetryFailed(db,job,error) {
 export async function cachedPublicResponse(request, env, buildResponse, ttlSeconds = 120) {
   if (!request || request.method !== "GET") return buildResponse();
   const cache = typeof caches !== "undefined" && caches.default;
-  const url = new URL(request.url);
-  const key = new Request(url.toString(), { method: "GET" });
+  const key = publicCacheKeyRequest(request, { stripSearch: true });
   if (cache) {
     try {
       const hit = await cache.match(key);
@@ -228,15 +240,17 @@ export async function cachedPublicResponse(request, env, buildResponse, ttlSecon
 
 // Short-lived Cloudflare edge cache for anonymous published HTML. Browser
 // clients revalidate while repeat visits in the same colo avoid D1/R2 work.
-export async function cachedPublicPage(request, buildResponse, ttlSeconds = 180) {
+export async function cachedPublicPage(request, buildResponse, ttlSeconds = 60) {
   if (!request || request.method !== "GET") return buildResponse();
   const cache = typeof caches !== "undefined" && caches.default;
   if (!cache) return buildResponse();
-  const url = new URL(request.url);
-  url.search = "";
-  const key = new Request(url.toString(), { method: "GET" });
+  const key = publicCacheKeyRequest(request, { stripSearch: true });
+  // Conditional requests validate against the current D1/R2 publication,
+  // never a potentially stale local-colo entry. Cache API deletion is local
+  // to a Cloudflare location and is not globally propagated.
+  const mustRevalidateCurrent = request.headers.has("If-None-Match") || request.headers.has("If-Modified-Since");
   try {
-    const hit = await cache.match(key);
+    const hit = mustRevalidateCurrent ? null : await cache.match(key);
     if (hit) {
       const headers = new Headers(hit.headers);
       headers.set("Cache-Control", "public, max-age=0, must-revalidate");
