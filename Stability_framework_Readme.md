@@ -294,7 +294,15 @@ Current design:
 7. Draft/rejected/unpublished transitions and record deletion cancel outstanding retry jobs. Successful immediate publication removes only the retry for the exact saved version. Both Blog and Collection write paths follow the same lifecycle.
 8. Cache invalidation is attempted when a generated page is stored or deleted, and public listing caches are invalidated after CMS record mutations.
 
-**Consistency boundary:** D1 and R2 do not share a transaction, and R2 does not provide a compare-and-swap write for the mutable public slug key. Therefore the Worker uses D1 version checks, post-write reconciliation and D1 validation on cold public cache misses rather than claiming atomic D1/R2 publication. A short-lived edge cache hit can remain until its TTL or local-colo invalidation takes effect; verify cache behaviour in production across the relevant routes.
+**Consistency boundary:** D1 and R2 do not share a transaction, and R2 does not provide a compare-and-swap write for the mutable public slug key. The Worker therefore retains D1 version checks, post-write reconciliation and D1 validation on cold public cache misses. Cloudflare Cache API invalidation is local to a data-centre/colo and is not a global purge. The system must not claim immediate cross-colo freshness based only on `cache.delete()`. The bounded TTL is the fallback freshness guarantee for ordinary non-conditional cache hits.
+
+**Cache-key contract (12 December 2026):**
+- Public cache keys are normalized to the canonical HTTPS host `jupiterastro.in`, regardless of a same-zone hostname alias used by the incoming request.
+- Public listing endpoints `/api/blogs` and `/api/collections` are query-independent today; their Worker cache keys intentionally omit query strings and fragments. If either endpoint later gains query-dependent output, change this contract and its tests before adding query parameters to the API.
+- Generated public HTML cache keys omit query strings/fragments because tracking parameters do not change rendered article content.
+- Store, delete and listing invalidation use the same key builder as cache reads. Do not hand-construct a different hostname or query variant.
+
+**Conditional page revalidation:** A request carrying `If-None-Match` or `If-Modified-Since` bypasses the local HTML cache lookup and rebuilds/validates against the current D1/R2 publication path before returning a body or 304. This prevents a stale local-colo ETag from incorrectly validating a browser's conditional request. A request without conditional headers may still receive a cached page until the local TTL expires; this is intentional and bounded.
 
 Current generated template version: **17** (source of truth: `GENERATED_PAGE_TEMPLATE_VERSION` in `src/published-pages.js`). Increment it only when the generated Blog/Collection HTML contract changes and existing artifacts must be regenerated. A version increment alone does not regenerate every page automatically; confirm the inventory/backfill strategy before changing it.
 
@@ -303,17 +311,30 @@ Current generated template version: **17** (source of truth: `GENERATED_PAGE_TEM
 
 | Resource | Current source-level policy |
 |---|---|
-| Public Blog listing JSON | 120-second Worker cache helper |
-| Public Collection listing JSON | 120-second Worker cache helper |
-| Published Blog/Collection HTML | 180-second Worker edge cache helper default |
-| Public HTML/JSON revalidation | ETag / conditional request handling where implemented |
+| Public Blog listing JSON | 30-second Worker cache helper |
+| Public Collection listing JSON | 30-second Worker cache helper |
+| Published Blog/Collection HTML | 60-second Worker edge cache helper default |
+| Public HTML/JSON revalidation | ETag / conditional request handling where implemented; conditional HTML requests validate against current publication data |
 | R2 content-addressed editorial images | 1 year, immutable |
+| Self-hosted fonts | 1 year, immutable; bump the URL version whenever an asset is replaced |
+| Versioned CSS/JS | Browser cache identity follows the versioned URL; bump every changed asset reference consistently |
 | Authenticated CMS/API responses | Do not place in public shared cache |
 | Session and authorization endpoints | No-store / private behaviour |
+| Research correction dataset | Manifest/source-hash-keyed IndexedDB cache with source verification |
 
 These are source-level defaults and headers, not a guarantee that every Cloudflare colo or browser will have a cache hit. Confirm actual response headers and `X-JA-*` diagnostic headers in production.
 
-**Cache invalidation is part of the write transaction's observable behaviour.** After create/update/publish/unpublish/delete, verify the listing, generated page, relevant edge cache and sitemap/metadata as applicable. Never “fix” stale content by globally disabling useful caching.
+**Cache invalidation is part of the write transaction's observable behaviour.** After create/update/publish/unpublish/delete, verify the listing, generated page, relevant edge cache and sitemap/metadata as applicable. Cache invalidation is best-effort acceleration; correctness also depends on canonical cache keys, current-version validation on conditional requests, and bounded TTLs. Never “fix” stale content by globally disabling useful caching.
+
+### 4.6 Cache change acceptance and regression rules
+
+- Keep public cache entries anonymous and GET-only. Do not cache CMS editor queues, record detail, media-management, session, authorization or other protected responses.
+- Keep listing TTL at 30 seconds and generated HTML TTL at 60 seconds unless a measured production requirement justifies a separately tested change.
+- Keep conditional HTML requests off the local edge-cache hit path so a cached old ETag cannot produce a false 304 after an update.
+- Test canonical host aliases, query-string variants, cache hit/miss behaviour, invalidation, conditional revalidation, R2 stale metadata and publication retry races.
+- Do not interpret successful local-colo deletion as a global purge. If immediate global invalidation becomes a strict requirement, add a separately reviewed Cloudflare-wide purge mechanism with scoped credentials/permissions and failure handling; do not add secrets or new bindings casually.
+- Do not change static asset routing, content-addressed media URL conventions, font versioning, research IndexedDB identity, editor draft recovery, session handling or publication queue semantics as part of a cache-key change.
+- Required validation: the complete Node regression suite, `node scripts/check-project.mjs`, browser smoke tests for Blog/Collection listings, and deployed response-header checks. Production multi-colo behaviour must be reported separately from source-level CI.
 
 ---
 
