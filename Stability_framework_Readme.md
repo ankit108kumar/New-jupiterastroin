@@ -1544,18 +1544,18 @@ Do not reintroduce separate competing typography values in editor and reader sty
 
 ### 29.1 Font library additions
 
-- Blog Studio and Collection Studio retain all 58 existing font choices and add 50 additional free/open-source families in a separate `Additional free fonts (50)` group.
-- Added families: Raleway, Rubik, DM Sans, Nunito Sans, Work Sans, Manrope, Karla, Mulish, Quicksand, Ubuntu, Cabin, Libre Baskerville, Lora, DM Serif Display, EB Garamond, Roboto Slab, Fira Code, JetBrains Mono, IBM Plex Sans, IBM Plex Serif, IBM Plex Mono, Source Code Pro, Space Grotesk, Space Mono, Hind, Mukta, Khand, Rajdhani, Yantramanav, Tiro Devanagari Hindi, Hind Siliguri, Mukta Vaani, Arimo, Plus Jakarta Sans, Outfit, League Spartan, Kanit, Bebas Neue, Bricolage Grotesque, Urbanist, Figtree, Fraunces, Instrument Serif, Newsreader, Cinzel, Abril Fatface, Anton, Caveat and Great Vibes.
+- Blog Studio and Collection Studio retain all 58 existing font choices and add 52 additional free/open-source families in a separate `Additional free fonts (52)` group.
+- Added families: Raleway, Rubik, DM Sans, Nunito Sans, Work Sans, Manrope, Karla, Mulish, Quicksand, Ubuntu, Cabin, Libre Baskerville, Lora, DM Serif Display, EB Garamond, Roboto Slab, Fira Code, JetBrains Mono, IBM Plex Sans, IBM Plex Serif, IBM Plex Mono, Source Code Pro, Space Grotesk, Space Mono, Hind, Mukta, Khand, Rajdhani, Yantramanav, Tiro Devanagari Hindi, Hind Siliguri, Mukta Vaani, Arimo, Plus Jakarta Sans, Outfit, League Spartan, Kanit, Bebas Neue, Bricolage Grotesque, Urbanist, Figtree, Fraunces, Instrument Serif, Newsreader, Cinzel, Abril Fatface, Anton, Caveat and Great Vibes, Bodoni Moda and Italianno.
 - All additions are sourced from the open-source Google Fonts catalog; commercial-only candidates such as Avenir Next, Proxima Nova, Gotham, Circular Std and Frutiger are intentionally excluded.
 - The Google Fonts stylesheet is extended in Blog Studio and the shared published page template so selected families are available both while editing and when reading published Blog/Collection pages. Existing font files and language fallbacks remain unchanged.
 
 ### 29.2 Jupiter Astro signature font
 
-- Great Vibes is designated as the optional signature/display font. It is a free open-source handwriting family and is labelled `Great Vibes — Signature` in both font menus.
+- Great Vibes is designated as the optional signature/display font. Cormorant Garamond remains available from the original font list; Bodoni Moda and Italianno are included among the added families for comparison with the supplied signature-logo reference. It is a free open-source handwriting family and is labelled `Great Vibes — Signature` in both font menus.
 - Signature is an optional styling choice for selected short text (brand signature, sign-off or decorative accent), not a new default for body copy or a change to the site's existing Inter typography.
 
 ### 29.3 Regression protection
 
-- `tests/rich-content-font-library.test.mjs` verifies the exact 50 additions in both selectors, retention of existing fonts, availability in editor and published Google Fonts stylesheets, and the signature-font label.
+- `tests/rich-content-font-library.test.mjs` verifies the exact 52 additions in both selectors, retention of existing fonts, availability in editor and published Google Fonts stylesheets, and the signature-font label.
 - The test is included in `scripts/check-project.mjs`.
 - Keep the existing font options and serialization behaviour. New fonts must be loaded in both the editing surface and published template before being offered in the selector. Do not add fonts that require unlicensed commercial distribution.
