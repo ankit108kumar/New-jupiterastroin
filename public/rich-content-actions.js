@@ -358,36 +358,53 @@ export function installRichContentEnhancements(editor,onChange){
    });
   }
   if(!blocks.length){alert("Place the cursor in a paragraph or select text within the paragraph(s) to change line spacing.");leading.value="";return;}
-  blocks.forEach(block=>{block.style.lineHeight=value;});
+  blocks.forEach(block=>{block.style.setProperty("line-height",value,"important");});
   editor.focus();leading.value="";onChange();
  });toolbar.append(leading);
  arrangeToolbar(toolbar);
 }
  // Apply proportional typography changes to saved content, not editor-only zoom.
  export function scaleRichEditorFontSize(editor,direction,onChange){
- if(!editor||![-1,1].includes(direction))return;
- const originalRange=selectionRange(editor);
- if(originalRange&&!originalRange.collapsed){
-  // Prepare a detached copy and route the actual replacement through the shared recovery path.
-  const fragment=originalRange.cloneContents();
-  const walker=document.createTreeWalker(fragment,NodeFilter.SHOW_TEXT),textNodes=[];
-  while(walker.nextNode())textNodes.push(walker.currentNode);
-  const factor=direction>0?1.1:1/1.1;let changed=false;
-  for(const textNode of textNodes){
-   if(!textNode.nodeValue)continue;
-   const span=document.createElement("span");span.style.fontSize=(factor*100).toFixed(4)+"%";
-   textNode.parentNode.replaceChild(span,textNode);span.append(textNode);changed=true;
+ if(!editor||![-1,1].includes(direction))return false;
+ const factor=direction>0?1.1:1/1.1;
+ const bookmark=saveRichEditorSelection(editor);
+ const hadSelection=!!bookmark?.end;
+ if(bookmark&&!restoreRichEditorSelection(bookmark))return false;
+ const range=selectionRange(editor);
+ if(hadSelection&&range&&!range.collapsed){
+  const walker=document.createTreeWalker(editor,NodeFilter.SHOW_TEXT);
+  const segments=[];
+  while(walker.nextNode()){
+   const node=walker.currentNode;
+   if(!node.nodeValue||!range.intersectsNode(node))continue;
+   const startOffset=node===range.startContainer?range.startOffset:0;
+   const endOffset=node===range.endContainer?range.endOffset:node.nodeValue.length;
+   if(endOffset>startOffset)segments.push({node,start:startOffset,end:endOffset});
   }
-  if(!changed||!replaceRichEditorSelection(editor,fragment,{preserveSelection:true}))return;
+  const wrappers=[];
+  for(let i=segments.length-1;i>=0;i--){
+   const {node,start,end}=segments[i];
+   if(!node.parentNode)continue;
+   const base=parseFloat(getComputedStyle(node.parentElement).fontSize)||16;
+   let selected=node;
+   if(end<selected.length)selected.splitText(end);
+   if(start>0)selected=selected.splitText(start);
+   const span=document.createElement("span");
+   span.style.fontSize=Math.max(8,Math.min(72,base*factor)).toFixed(3)+"px";
+   selected.parentNode.insertBefore(span,selected);
+   span.append(selected);
+   wrappers[i]=span;
+  }
+  const first=wrappers.find(Boolean),last=[...wrappers].reverse().find(Boolean);
+  if(!first||!last)return false;
+  const selectedRange=document.createRange();
+  selectedRange.setStartBefore(first);selectedRange.setEndAfter(last);
+  const selection=window.getSelection();selection?.removeAllRanges();selection?.addRange(selectedRange);
  }else{
   const current=parseFloat(getComputedStyle(editor).fontSize)||16;
-  const next=Math.min(32,Math.max(10,current*(direction>0?1.1:1/1.1)));
-  const factor=next/current;if(Math.abs(factor-1)<0.0001)return;
+  const next=Math.max(10,Math.min(32,current*factor));
+  if(Math.abs(next-current)<0.001)return false;
   editor.style.fontSize=next.toFixed(3)+"px";
-  editor.querySelectorAll("*").forEach(node=>{
-   const match=(node.style?.fontSize||"").match(/^(\d+(?:\.\d+)?)(px|pt)$/i);
-   if(match)node.style.fontSize=(Number(match[1])*factor).toFixed(3)+match[2];
-  });
  }
- editor.focus();onChange?.();
+ editor.focus();onChange?.();return true;
 }

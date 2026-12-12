@@ -285,7 +285,7 @@ if (studioSource.includes("applyEditorFontSize()") ||
     !studioHtmlSource.includes('href="/cms-studio-rich-content.css?v=5"') ||
     !studioHtmlSource.includes('href="/cms-studio-toolbar.css?v=6"') ||
     !studioControllerSource.includes('import("./collections-studio.js?v=21")') ||
-    !collectionsStudioSource.includes('rich-content-actions.js?v=16') ||
+    !collectionsStudioSource.includes('rich-content-actions.js?v=17') ||
     !collectionsStudioSource.includes("function invalidateCollectionImageUpload()") ||
     !collectionsStudioSource.includes('cms-studio-api.js?v=2') ||
     !collectionsStudioSource.includes('invalidateCollectionImageUpload();$("collectionImageFile").value="";') ||
@@ -549,7 +549,7 @@ if (!Object.prototype.hasOwnProperty.call(wranglerConfig, "previews")) {
   errors.push("wrangler.jsonc: Cloudflare preview configuration is missing");
 }
 
-const regressionTests = spawnSync(process.execPath, ["--experimental-default-type=module", "--test", "tests/rich-content.test.mjs", "tests/rich-content-table-grid.test.mjs", "tests/rich-content-typography.test.mjs", "tests/published-pages.test.mjs", "tests/cms-studio-api.test.mjs", "tests/cms-worker-routes.test.mjs", "tests/cms-studio-publication.test.mjs", "tests/cms-upload-race.test.mjs", "tests/published-page-renderer.test.mjs", "tests/publication-queue.test.mjs", "tests/publication-retry-worker.test.mjs", "tests/publication-lifecycle.integration.test.mjs", "tests/static-assets-routing.test.mjs", "tests/asset-reference-check.test.mjs", "tests/legacy-blog-migration.test.mjs"], { encoding: "utf8" });
+const regressionTests = spawnSync(process.execPath, ["--experimental-default-type=module", "--test", "tests/rich-content.test.mjs", "tests/rich-content-table-grid.test.mjs", "tests/rich-content-typography.test.mjs", "tests/rich-content-selection-regression.test.mjs", "tests/published-pages.test.mjs", "tests/cms-studio-api.test.mjs", "tests/cms-worker-routes.test.mjs", "tests/cms-studio-publication.test.mjs", "tests/cms-upload-race.test.mjs", "tests/published-page-renderer.test.mjs", "tests/publication-queue.test.mjs", "tests/publication-retry-worker.test.mjs", "tests/publication-lifecycle.integration.test.mjs", "tests/static-assets-routing.test.mjs", "tests/asset-reference-check.test.mjs", "tests/legacy-blog-migration.test.mjs"], { encoding: "utf8" });
 if (regressionTests.status !== 0) errors.push("regression tests: " + (regressionTests.stderr || regressionTests.stdout).trim());
 else console.log(regressionTests.stdout.trim());
 const assetReferenceCheck = spawnSync(process.execPath, ["scripts/check-asset-references.mjs"], { encoding: "utf8" });
