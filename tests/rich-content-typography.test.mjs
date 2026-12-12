@@ -32,6 +32,7 @@ test("shared typography defines matching body rhythm and heading hierarchy",()=>
   assert.match(shared,/font-size:29px/);
   assert.match(shared,/font-size:24px/);
   assert.match(shared,/font-size:20px/);
+  assert.match(shared,/var\(--reader-font-scale,1\)/);
 });
 
 test("editor-only and published-only layout rules remain in their own stylesheets",()=>{
