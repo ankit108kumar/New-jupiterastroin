@@ -358,7 +358,7 @@ export function installRichContentEnhancements(editor,onChange){
    });
   }
   if(!blocks.length){alert("Place the cursor in a paragraph or select text within the paragraph(s) to change line spacing.");leading.value="";return;}
-  blocks.forEach(block=>{block.style.lineHeight=value;});
+  blocks.forEach(block=>{block.style.setProperty("line-height",value,"important");});
   editor.focus();leading.value="";onChange();
  });toolbar.append(leading);
  arrangeToolbar(toolbar);
@@ -369,7 +369,7 @@ export function installRichContentEnhancements(editor,onChange){
  const factor=direction>0?1.1:1/1.1;
  const bookmark=saveRichEditorSelection(editor);
  const hadSelection=!!bookmark?.end;
- if(hadSelection&&!restoreRichEditorSelection(bookmark))return false;
+ if(bookmark&&!restoreRichEditorSelection(bookmark))return false;
  const range=selectionRange(editor);
  if(hadSelection&&range&&!range.collapsed){
   const walker=document.createTreeWalker(editor,NodeFilter.SHOW_TEXT);
