@@ -126,7 +126,11 @@ test("public HTML edge cache serves repeat requests without rebuilding and honor
     assert.equal(second.headers.get("X-JA-Page-Cache"), "HIT");
     assert.equal(await second.text(), "<!doctype html><title>Cached</title>");
     assert.equal(builds, 1);
-    const conditional = await cachedPublicPage(new Request("https://jupiterastro.in/blogs/sample.html", { headers: { "If-None-Match": '"cached-v1"' } }), build, 45);
+    const conditionalBuild = async () => {
+      builds++;
+      return new Response(null, { status: 304, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=0, must-revalidate", ETag: '"cached-v1"' } });
+    };
+    const conditional = await cachedPublicPage(new Request("https://jupiterastro.in/blogs/sample.html", { headers: { "If-None-Match": '"cached-v1"' } }), conditionalBuild, 45);
     assert.equal(conditional.status, 304);
     assert.equal(builds, 2, "conditional validation must rebuild from the current publication, not trust a local cache hit");
   } finally {
