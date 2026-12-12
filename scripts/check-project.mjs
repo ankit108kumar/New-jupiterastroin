@@ -391,6 +391,16 @@ if (!collectionSource.includes('const metadataColumns="id,slug,title,collection_
 }
 const articleCssSource = fs.readFileSync(path.join(publicDir, "blogs/article.css"), "utf8");
 if (!articleCssSource.includes('font-family:Inter,"Noto Serif Devanagari","Noto Sans Devanagari"')) errors.push("published reader typography must render Devanagari through font fallback without requiring language metadata");
+const sharedTypographySource = fs.readFileSync(path.join(publicDir, "rich-content-typography.css"), "utf8");
+const blogStudioHtmlSource = fs.readFileSync(path.join(publicDir, "blog-studio.html"), "utf8");
+if (!blogStudioHtmlSource.includes('href="/rich-content-typography.css?v=1"') ||
+    !sharedPublishedTemplateSource.includes('href="/rich-content-typography.css?v=1"') ||
+    !sharedTypographySource.includes(".rich-editor,.reader-content") ||
+    !sharedTypographySource.includes(".rich-editor h2,.reader-content h2") ||
+    !sharedTypographySource.includes(".rich-editor p,.reader-content p") ||
+    !sharedTypographySource.includes("--ja-rich-body-leading:1.8")) {
+  errors.push("Blog/Collection editors and published pages must load the canonical shared rich-content typography contract");
+}
 const sharedPublishedTemplateSource = fs.readFileSync(path.join(publicDir, "collection-entry.html"), "utf8");
 if (!sharedPublishedTemplateSource.includes('<link rel="stylesheet" href="/footer.css?v=1">') ||
     !sharedPublishedTemplateSource.includes('class="ja-site-footer"') ||
@@ -540,7 +550,7 @@ if (!Object.prototype.hasOwnProperty.call(wranglerConfig, "previews")) {
   errors.push("wrangler.jsonc: Cloudflare preview configuration is missing");
 }
 
-const regressionTests = spawnSync(process.execPath, ["--experimental-default-type=module", "--test", "tests/rich-content.test.mjs", "tests/rich-content-table-grid.test.mjs", "tests/published-pages.test.mjs", "tests/cms-studio-api.test.mjs", "tests/cms-worker-routes.test.mjs", "tests/cms-studio-publication.test.mjs", "tests/cms-upload-race.test.mjs", "tests/published-page-renderer.test.mjs", "tests/publication-queue.test.mjs", "tests/publication-retry-worker.test.mjs", "tests/publication-lifecycle.integration.test.mjs", "tests/static-assets-routing.test.mjs", "tests/asset-reference-check.test.mjs", "tests/legacy-blog-migration.test.mjs"], { encoding: "utf8" });
+const regressionTests = spawnSync(process.execPath, ["--experimental-default-type=module", "--test", "tests/rich-content.test.mjs", "tests/rich-content-table-grid.test.mjs", "tests/rich-content-typography.test.mjs", "tests/published-pages.test.mjs", "tests/cms-studio-api.test.mjs", "tests/cms-worker-routes.test.mjs", "tests/cms-studio-publication.test.mjs", "tests/cms-upload-race.test.mjs", "tests/published-page-renderer.test.mjs", "tests/publication-queue.test.mjs", "tests/publication-retry-worker.test.mjs", "tests/publication-lifecycle.integration.test.mjs", "tests/static-assets-routing.test.mjs", "tests/asset-reference-check.test.mjs", "tests/legacy-blog-migration.test.mjs"], { encoding: "utf8" });
 if (regressionTests.status !== 0) errors.push("regression tests: " + (regressionTests.stderr || regressionTests.stdout).trim());
 else console.log(regressionTests.stdout.trim());
 const assetReferenceCheck = spawnSync(process.execPath, ["scripts/check-asset-references.mjs"], { encoding: "utf8" });
