@@ -2,6 +2,8 @@
 // System fonts are intentionally absent: they use the platform font stack and need no network request.
 export const GOOGLE_FONT_VARIANTS = Object.freeze({
   "Inter":{weights:[400,500,600,700,800],italic:true},
+  "Noto Sans":{weights:[400,500,600,700,800,900],italic:false},
+  "Noto Serif":{weights:[400,500,600,700,800,900],italic:false},
   "Noto Sans Devanagari":{weights:[400,500,600,700],italic:false},
   "Noto Serif Devanagari":{weights:[400,500,600,700],italic:false},
   "Cormorant Garamond":{weights:[300,400,500,600,700],italic:true},
