@@ -1689,3 +1689,13 @@ Do not reintroduce separate competing typography values in editor and reader sty
 - Homepage initial authentication/session overlay remains owned by the existing Firebase/Worker session flow. The shared navigation controller does not hide the homepage overlay on initial load; it only handles navigation away and browser history restoration.
 - This is a navigation/document loader, not an indicator for in-page search, filters, pagination, modals, or background requests. Existing local loading/error states remain intact.
 - Do not inject the loader from Worker response rewriting. Add the shared assets and markup to new page templates. Verify direct entry, internal navigation, Back/Forward, authentication redirect, and failed/slow navigation whenever page templates change.
+
+---
+
+## 34. Blog and Collection listing pagination placement
+
+- The existing pagination navigation is positioned immediately before the filter/search toolbar on both `public/blogs.html` and `public/collections.html`.
+- This is a presentation-only DOM placement change. Preserve the existing pagination element ID, labels, generated controls, page size, URL query-state handling, filtering, search, card rendering and browser history behaviour.
+- Do not duplicate the pagination element or create a second pagination controller. The existing JavaScript continues to render into the same `#listingPagination` node.
+- No pagination navigation remains after the card grid. Do not change card/grid dimensions, content, data loading, API calls, cache behaviour or publication logic.
+- Regression check: verify each listing contains exactly one `#listingPagination`, located before its `.toolbar`, and the JavaScript still selects the same element by ID. Run the standard project checks and CI.

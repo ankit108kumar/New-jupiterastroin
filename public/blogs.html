@@ -34,6 +34,7 @@
   </section>
   <section class="content-panel" aria-label="Blog articles">
     <section class="explore" id="explore">
+            <nav class="listing-pagination" id="listingPagination" aria-label="Blog pagination" hidden></nav>
       <div class="toolbar">
         <div class="filters" role="group" aria-label="Filter articles">
           <button class="filter active" type="button" data-filter="all">All articles</button>
@@ -46,8 +47,7 @@
       </div>
       <div class="blog-grid" id="blogGrid" aria-busy="true"></div>
       <div class="listing-status" id="listingStatus" role="status" aria-live="polite" style="padding:28px 12px;text-align:center">Loading articles…</div>
-      <div class="empty-state" id="emptyState">No articles match your search. Try another keyword or category.</div>      <nav class="listing-pagination" id="listingPagination" aria-label="Blog pagination" hidden></nav>
-    </section>
+      <div class="empty-state" id="emptyState">No articles match your search. Try another keyword or category.</div>    </section>
   </section>
 </main>
 <footer class="ja-site-footer" aria-label="Jupiter Astro footer">
