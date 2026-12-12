@@ -36,9 +36,12 @@ test("the four reference fonts are available and Great Vibes remains the signatu
     assert.ok(studio.includes(`value="${font}"`),font+" missing from font menu");
   }
   assert.match(studio,/Great Vibes — Signature/);
-  assert.match(studio,/family=Cormorant\\+Garamond/);
+  assert.match(studio,/family=Cormorant Garamond:ital/);
+  assert.match(published,/family=Cormorant Garamond:ital/);
   assert.match(studio,/family=Bodoni\\+Moda/);
+  assert.match(published,/family=Bodoni\\+Moda/);
   assert.match(studio,/family=Italianno/);
+  assert.match(published,/family=Italianno/);
   assert.match(published,/family=Great\\+Vibes/);
 });
 
