@@ -957,7 +957,7 @@ export function extractRichContentFontFamilies(html){
  return [...found].sort();
 }
 export function buildPublishedFontLinks(html){
- const names=extractRichContentFontFamilies(html);const urls=[...new Set(names.flatMap(name=>(LOCAL_FONT_ASSETS[name]||[]).filter(url=>!url.includes("-italic.")))];
+ const names=extractRichContentFontFamilies(html);const urls=[...new Set(names.flatMap(name=>(LOCAL_FONT_ASSETS[name]||[]).filter(url=>!url.includes("-italic."))))];
  return urls.map(url=>'<link rel="preload" as="font" type="font/woff2" crossorigin href="'+url+'">').join("");
 }
 let preloadPromise;
