@@ -209,7 +209,7 @@ async function browseMedia(){
 }
 $("collectionModeTab").addEventListener("click",async()=>{
  activeMode="collection";setCollectionQueueVisible(true);$("blogModeTab").classList.remove("active");$("blogModeTab").setAttribute("aria-selected","false");$("collectionModeTab").classList.add("active");$("collectionModeTab").setAttribute("aria-selected","true");$("blogWorkspace").hidden=true;$("blogWorkspace").classList.add("hidden");$("collectionsWorkspace").hidden=false;$("collectionsWorkspace").classList.remove("hidden");
- try{await loadEntries();if(!editingId){clearForm();requestAnimationFrame(()=>setTimeout(()=>{if(document.visibilityState==="visible"&&activeMode==="collection")void restoreCollectionRecovery();},250));}}catch(error){notice(error.message,true);}
+ try{await loadEntries();if(!editingId){clearForm();requestAnimationFrame(()=>setTimeout(async()=>{if(document.visibilityState==="visible"&&activeMode==="collection")await restoreCollectionRecovery();},250));}}catch(error){notice(error.message,true);}
 });
 $("blogModeTab").addEventListener("click",()=>{activeMode="blog";setCollectionQueueVisible(false);$("collectionModeTab").classList.remove("active");$("collectionModeTab").setAttribute("aria-selected","false");$("blogModeTab").classList.add("active");$("blogModeTab").setAttribute("aria-selected","true");$("collectionsWorkspace").hidden=true;$("collectionsWorkspace").classList.add("hidden");$("blogWorkspace").hidden=false;$("blogWorkspace").classList.remove("hidden");});
 $("collectionType").addEventListener("change",setTypeFields);
