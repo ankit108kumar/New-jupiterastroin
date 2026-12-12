@@ -1,0 +1,30 @@
+name: Production performance baseline
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 1"
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: npm install --no-save --no-package-lock playwright@1.56.1
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Measure production TTFB, LCP and cache headers
+        run: node scripts/production-performance-baseline.mjs
+      - name: Upload performance report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jupiter-astro-production-performance
+          path: artifacts/production-performance.json
+          if-no-files-found: warn
+          retention-days: 30
