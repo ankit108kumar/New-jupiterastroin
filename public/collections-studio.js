@@ -1,5 +1,6 @@
 import { processCmsImage, createCmsThumbnail, showCmsToast } from "./cms-image-processing.js";
 import { renderMarkdownSource } from "./rich-content.js";
+import { loadGoogleFont, observeRichEditorFonts } from "./rich-content-fonts.js";
 import { serializeRichBody, deserializeRichBody, serializeRichNode } from "./rich-content-core.js?v=4";
 import { JA_RICH_PREFIX } from "./rich-content-spec.js";
 import { installRichContentEnhancements, installRichEditorHistory, recordRichEditorChange, resetRichEditorHistory, scaleRichEditorFontSize, saveRichEditorSelection, restoreRichEditorSelection, replaceRichEditorSelection, applyRichEditorInlineStyle } from "./rich-content-actions.js?v=17";
@@ -27,12 +28,13 @@ function collectionEditorHtml(source,editor){return deserializeRichBody(source,e
 
 function collectionApplyEditorTools(){
  const editor=$("collectionBodyEditor"),family=$("collectionFontFamily"),color=$("collectionTextColor"),highlight=$("collectionHighlightColor");
+ observeRichEditorFonts(editor);
  let familyBookmark=null,colorBookmark=null;
  family?.addEventListener("pointerdown",()=>{familyBookmark=saveRichEditorSelection(editor);});
  [color,highlight].forEach(control=>control?.addEventListener("pointerdown",()=>{colorBookmark=saveRichEditorSelection(editor);}));
  family?.addEventListener("change",()=>{
   const restored=familyBookmark?restoreRichEditorSelection(familyBookmark):false;familyBookmark=null;
-  if(restored)applyRichEditorInlineStyle(editor,"fontFamily",family.value,syncCollectionEditor);
+  if(restored){loadGoogleFont(family.value);applyRichEditorInlineStyle(editor,"fontFamily",family.value,syncCollectionEditor);}
  });
  const applyColor=(property,control)=>{
   const bookmark=colorBookmark;colorBookmark=null;
