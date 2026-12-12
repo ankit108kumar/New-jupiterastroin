@@ -49,6 +49,9 @@ test("Blogs listing renders, filters, paginates and promotes the first visible c
     await page.locator("#listingPagination button[aria-label='Next page']").click();
     await page.waitForFunction(()=>document.querySelector("#blogGrid .blog-card h3")?.textContent==="Smoke Blog 8");
     assert.equal(await cards.first().getAttribute("class").then(v=>v.includes("featured-card")),true);
+    await page.locator('[data-filter="practice"]').click();
+    assert.equal(await cards.count(),1);
+    await page.locator('[data-filter="all"]').click();
     await page.locator("#blogSearch").fill("Smoke Blog 8");
     assert.equal(await cards.count(),1);
     assert.deepEqual(errors,[]);
@@ -65,6 +68,9 @@ test("Collections listing renders, filters, paginates and promotes the first vis
     await page.locator("#listingPagination button[aria-label='Next page']").click();
     await page.waitForFunction(()=>document.querySelector("#blogGrid .blog-card h3")?.textContent==="Smoke Collection 8");
     assert.equal(await cards.first().getAttribute("class").then(v=>v.includes("featured-card")),true);
+    await page.locator('[data-filter="story"]').click();
+    assert.equal(await cards.count(),1);
+    await page.locator('[data-filter="all"]').click();
     await page.locator("#blogSearch").fill("Smoke Collection 8");
     assert.equal(await cards.count(),1);
     assert.deepEqual(errors,[]);
