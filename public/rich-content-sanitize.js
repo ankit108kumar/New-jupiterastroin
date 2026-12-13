@@ -1,7 +1,7 @@
-import { JA_RICH_PREFIX, JA_RICH_TAG_SET, JA_RICH_STYLE_TAGS, JA_RICH_CELL_SPAN_MAX } from "./rich-content-spec.js";
-export function sanitizeRichBody(value,max=100000){
+import { JA_RICH_PREFIX, JA_RICH_BODY_MAX_CHARS, JA_RICH_TAG_SET, JA_RICH_STYLE_TAGS, JA_RICH_CELL_SPAN_MAX } from "./rich-content-spec.js";
+export function sanitizeRichBody(value,max=JA_RICH_BODY_MAX_CHARS){
  let raw=String(value??"").trim();
- if(!raw.startsWith(JA_RICH_PREFIX))return raw.slice(0,max);
+ if(!raw.startsWith(JA_RICH_PREFIX))return raw.length>max?"":raw;
  // Rich HTML contains structural and formatting markup. Limit its transport size
  // separately, then enforce the 100k limit against the actual text content below.
  if(raw.length>Math.max(max*32,1000000))return "";
