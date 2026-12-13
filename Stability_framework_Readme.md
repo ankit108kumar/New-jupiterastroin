@@ -1701,3 +1701,86 @@ Do not reintroduce separate competing typography values in editor and reader sty
 - The existing pagination JavaScript continues to render into the same node by ID. Do not change page size, generated controls, query parameters, browser history, filter/search behaviour, card markup, data loading or publication logic.
 - The `.explore` top margin is removed only to avoid the old large gap now that pagination is outside the explore section. No other card/grid or content spacing is intentionally changed.
 - Regression check: exactly one `#listingPagination` per listing; it must be a direct child of `.content-panel` and precede `.explore`. Confirm toolbar and grid remain inside `.explore`; test page changes and filter/search state on both pages.
+
+
+---
+
+## 26. Blog and Collection Studio content limits (13 December 2026)
+
+### 26.1 Scope and limit policy
+
+The Blog Studio and Collection Studio content-field limits have been expanded using the rule max(500, previous_limit × 3). The shared rich-content maximum is now **300,000 visible characters**. This is a field-capacity change only; it does not change editor dimensions, typography, default text colour, authentication, ownership, publication, URL routing, SEO rendering, D1 schema, R2 object layout or generated-page architecture.
+
+### 26.2 Blog Studio limits
+
+| Field | Maximum characters |
+|---|---:|
+| Title | 540 |
+| Slug | 500 |
+| Category | 500 |
+| Author | 500 |
+| Short introduction / excerpt | 1,260 |
+| Main article content | 300,000 |
+| Image alt text | 720 |
+| Image prompt / source notes | 6,000 |
+| SEO title | 540 |
+| Meta description | 960 |
+| SEO keywords | 1,500 |
+| Editorial review note (API) | 3,000 |
+
+### 26.3 Collection Studio limits
+
+| Field | Maximum characters |
+|---|---:|
+| Title | 540 |
+| Slug | 500 |
+| Author | 500 |
+| Short introduction / summary | 1,260 |
+| Main entry content | 300,000 |
+| Image alt text | 720 |
+| Image prompt / source notes | 6,000 |
+| SEO title | 540 |
+| Meta description | 960 |
+| SEO keywords | 1,500 |
+| Editorial review note (API) | 3,000 |
+
+Structured Collection fields:
+
+| Field | Maximum characters |
+|---|---:|
+| Source | 720 |
+| Tradition | 540 |
+| Sanskrit | 36,000 |
+| Transliteration | 18,000 |
+| Translation | 18,000 |
+| Word meaning | 30,000 |
+| Characters | 6,000 |
+| Lesson / subject / key idea | 12,000 |
+| Scripture | 720 |
+| Chapter | 500 |
+| Verse / passage | 500 |
+| Image prompt | 6,000 |
+
+### 26.4 Implementation and safety boundaries
+
+- public/rich-content-spec.js is the shared source of truth for the 300,000-character main-content maximum.
+- Browser field maxlength values, Blog/Collection client-side validation, Worker field bounds and Collection structured-data bounds must remain aligned with the tables above.
+- Both Blog API write paths and both Collection API write paths reject over-limit main content before sanitisation. Do not rely on client-side validation or truncation for this invariant.
+- Rich HTML is measured by visible text, not markup bytes. The sanitizer transport-size guard remains separate from the visible-character maximum.
+- Plain text exceeding the sanitizer maximum is rejected rather than silently truncated.
+- Existing D1 rows, revision history, slug values and published URLs are not migrated or rewritten by this change.
+- Do not increase the 500-character technical media URL/crop-position bounds: these are storage/transport fields, not editorial text fields.
+- The six short metadata textareas retain their fixed initial dimensions and internal scrolling. A higher maximum must not add auto-expansion or resize handles.
+- Blog Studio and lazy-loaded Collection Studio module cache versions are bumped so browsers do not retain stale field limits.
+
+### 26.5 Required verification
+
+- [ ] node scripts/check-project.mjs passes.
+- [ ] Rich-content tests accept exactly 300,000 visible characters and reject 300,001.
+- [ ] Blog and Collection create/update API tests reject oversized bodies before sanitisation.
+- [ ] All frontend text fields have the matching maximums in the tables above.
+- [ ] Hindi, Sanskrit, transliteration, formatted HTML, tables, footnotes and Word-pasted content survive sanitisation within the limit.
+- [ ] Revision save/restore, autosave/recovery, edit/reopen and publication lifecycle remain intact.
+- [ ] Existing published URLs and records remain unchanged.
+- [ ] Run the existing CMS Worker, publication, rich-content, and browser smoke tests.
+- [ ] Verify the deployed Worker and live Blog/Collection Studio in a browser; a Git commit alone is not deployment confirmation.
