@@ -2,7 +2,7 @@ import { processCmsImage, createCmsThumbnail, showCmsToast } from "./cms-image-p
 import { renderMarkdownSource } from "./rich-content.js";
 import { loadGoogleFont, observeRichEditorFonts, preloadAllLocalFonts } from "./rich-content-fonts.js";
 import { serializeRichBody, deserializeRichBody, serializeRichNode } from "./rich-content-core.js?v=5";
-import { JA_RICH_PREFIX } from "./rich-content-spec.js";
+import { JA_RICH_PREFIX, JA_RICH_BODY_MAX_CHARS } from "./rich-content-spec.js";
 import { normalizeRichPasteHtml } from "./rich-content-paste.js?v=1";
 import { installRichContentEnhancements, installRichEditorHistory, recordRichEditorChange, resetRichEditorHistory, scaleRichEditorFontSize, saveRichEditorSelection, restoreRichEditorSelection, replaceRichEditorSelection, applyRichEditorInlineStyle } from "./rich-content-actions.js?v=17";
 import { createCmsStudioApi } from "./cms-studio-api.js?v=2";
@@ -240,7 +240,7 @@ $("collectionRevisionBtn").addEventListener("click",async()=>{if(!editingId)retu
 $("collectionForm").addEventListener("input",scheduleCollectionRecovery);$("collectionForm").addEventListener("change",scheduleCollectionRecovery);
 $("collectionForm").addEventListener("submit",async event=>{
  event.preventDefault();syncCollectionEditor();const title=$("collectionTitle").value.trim(),body=$("collectionBody").value.trim(),bodyText=$("collectionBodyEditor").textContent||"";if(!title||!bodyText.trim()){notice("Please enter a title and entry content.",true);return;}
- if(bodyText.length>100000){notice("Collection text must be 100,000 characters or fewer ("+bodyText.length.toLocaleString("en-IN")+" currently).",true);$("collectionBodyEditor").focus();return;}const button=$("collectionSave");button.disabled=true;button.textContent="Saving…";
+ if(bodyText.length>JA_RICH_BODY_MAX_CHARS){notice("Collection text must be 300,000 characters or fewer ("+bodyText.length.toLocaleString("en-IN")+" currently).",true);$("collectionBodyEditor").focus();return;}const button=$("collectionSave");button.disabled=true;button.textContent="Saving…";
  try{
   await uploadImage();
   const payload={title,slug:$("collectionSlug").value,collection_type:$("collectionType").value,summary:$("collectionSummary").value,body,structured_data:structuredFromForm(),author:$("collectionAuthor").value,expected_updated_at:expectedUpdatedAt,save_draft:saveDraftRequested,featured_image_url:featuredImageUrl,thumbnail_image_url:thumbnailImageUrl,featured_image_position:featuredPosition,image_alt:$("collectionImageAlt").value,seo_title:$("collectionSeoTitle").value,seo_description:$("collectionSeoDescription").value,seo_keywords:$("collectionSeoKeywords").value};
