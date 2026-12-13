@@ -1,7 +1,7 @@
 import { ensureCollectionSchema, seedCollectionSamples, collectionsApi, collectionPageRoute } from "./collections.js";
 import { logVisitorEvent, visitorAnalyticsApi } from "./visitor-analytics.js";
 import { sanitizeRichBody as sanitizeJaRichBody, renderMarkdownBody } from "./rich-content.js";
-import { JA_RICH_PREFIX, JA_RICH_BODY_MAX_CHARS } from "../public/rich-content-spec.js";
+import { JA_RICH_BODY_MAX_CHARS } from "../public/rich-content-spec.js";
 import { readGeneratedPage, storeGeneratedPage, isGeneratedPageObjectVersionCurrent, deleteGeneratedPage, enqueuePublicationRetry, removePublicationRetry, duePublicationRetries, markPublicationRetryProcessing, markPublicationRetryFailed, cachedPublicResponse, cachedPublicPage, invalidatePublicListingCache } from "./published-pages.js";
 import { renderPublishedPage } from "./published-page-renderer.js";
 import { parseLegacyBlogHtml } from "./legacy-blog-migration.js";
