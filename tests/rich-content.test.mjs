@@ -29,9 +29,22 @@ test("counts visible text rather than rich HTML markup", () => {
   assert.ok(output.includes("हिंदी English"));
 });
 
+test("accepts exactly 300,000 plain-text characters and rejects 300,001", () => {
+  const atLimit = "x".repeat(300000);
+  assert.equal(sanitizeRichBody(atLimit).length, 300000);
+  assert.equal(sanitizeRichBody(atLimit + "x"), "");
+});
+
+test("accepts rich content up to the expanded 300,000-character limit", () => {
+  const text = "अ".repeat(300000);
+  const output = sanitizeRichBody(prefix + "<p>" + text + "</p>");
+  assert.ok(output.startsWith(prefix));
+  assert.equal(output.replace(/<[^>]*>/g, "").length, 300000);
+});
+
 test("rejects rich content whose visible text exceeds the limit", () => {
   const phrase = "हिंदी English ";
-  const formatted = Array.from({ length: 8000 }, () => '<span style="color:#123456">' + phrase + "</span>").join("");
+  const formatted = Array.from({ length: 24000 }, () => '<span style="color:#123456">' + phrase + "</span>").join("");
   assert.equal(sanitizeRichBody(prefix + "<p>" + formatted + "</p>"), "");
 });
 
