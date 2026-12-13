@@ -39,7 +39,7 @@ test("accepts rich content up to the expanded 300,000-character limit", () => {
   const text = "अ".repeat(300000);
   const output = sanitizeRichBody(prefix + "<p>" + text + "</p>");
   assert.ok(output.startsWith(prefix));
-  assert.equal(output.replace(/<[^>]*>/g, "").length, 300000);
+  assert.equal(output.slice(prefix.length).replace(/<[^>]*>/g, "").length, 300000);
 });
 
 test("rejects rich content whose visible text exceeds the limit", () => {
