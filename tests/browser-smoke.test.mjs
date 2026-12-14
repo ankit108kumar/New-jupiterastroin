@@ -9,7 +9,7 @@ const root=path.resolve("public");
 const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"text/javascript; charset=utf-8",".mjs":"text/javascript; charset=utf-8",".svg":"image/svg+xml",".webp":"image/webp",".png":"image/png",".jpg":"image/jpeg",".woff2":"font/woff2",".json":"application/json"};
 let server,origin,browser;
 const blogRows=Array.from({length:12},(_,i)=>({id:i+1,slug:"smoke-blog-"+(i+1),title:"Smoke Blog "+(i+1),excerpt:"Browser smoke article "+(i+1),category:i===7?"Practice":"Research",author:"Jupiter Astro",status:"published",created_at:"2026-12-12T08:00:00.000Z",published_at:"2026-12-12T08:00:00.000Z",featured_image_url:"/images/jupiter-astro-blog-default.svg"}));
-const collectionRows=Array.from({length:8},(_,i)=>({id:i+1,slug:"smoke-collection-"+(i+1),title:"Smoke Collection "+(i+1),summary:"Browser smoke collection "+(i+1),collection_type:i===7?"story":"mantra",structured_data:"{}",created_at:"2026-12-12T08:00:00.000Z",published_at:"2026-12-12T08:00:00.000Z"}));
+const collectionRows=Array.from({length:12},(_,i)=>({id:i+1,slug:"smoke-collection-"+(i+1),title:"Smoke Collection "+(i+1),summary:"Browser smoke collection "+(i+1),collection_type:i===7?"story":"mantra",structured_data:"{}",created_at:"2026-12-12T08:00:00.000Z",published_at:"2026-12-12T08:00:00.000Z"}));
 
 test.before(async()=>{
   server=http.createServer((req,res)=>{
@@ -69,7 +69,7 @@ test("Collections listing renders, filters, paginates and promotes the first vis
   try{
     const errors=await openListing(page,"/collections.html","/api/collections",{ok:true,entries:collectionRows});
     const cards=page.locator("#blogGrid .blog-card");
-    assert.equal(await cards.count(),7);
+    assert.equal(await cards.count(),10);
     assert.equal(await cards.first().getAttribute("class").then(v=>v.includes("featured-card")),true);
     assert.equal(await page.locator("#listingPaginationBottom .pagination-summary").textContent(),"Showing 1–10 of 12 collections");
     await page.locator("#listingPaginationBottom button[aria-label='Next page']").click();
