@@ -102,7 +102,7 @@
    last=page;
   }
   const from=start+1,to=Math.min(start+PAGE_SIZE,total);
-  pagination.innerHTML='<span class="pagination-summary">Showing '+from+'–'+to+' of '+total+' articles</span><div class="pagination-controls"><button class="pagination-button" type="button" data-page="'+(currentPage-1)+'"'+(currentPage===1?' disabled':'')+' aria-label="Previous page">‹</button>'+numberLinks+'<button class="pagination-button" type="button" data-page="'+(currentPage+1)+'"'+(currentPage===totalPages?' disabled':'')+' aria-label="Next page">›</button></div>';
+  const markup='<span class="pagination-summary">Showing '+from+'–'+to+' of '+total+' articles</span><div class="pagination-controls"><button class="pagination-button" type="button" data-page="'+(currentPage-1)+'"'+(currentPage===1?' disabled':'')+' aria-label="Previous page">‹</button>'+numberLinks+'<button class="pagination-button" type="button" data-page="'+(currentPage+1)+'"'+(currentPage===totalPages?' disabled':'')+' aria-label="Next page">›</button></div>'; pagination.innerHTML=markup; bottomPagination.innerHTML=markup;
  }
  function draw(){
   if(!listingStatus.hidden){empty.style.display="none";pagination.hidden=true;bottomPagination.hidden=true;return;}
