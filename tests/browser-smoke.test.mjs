@@ -46,8 +46,8 @@ test("Blogs listing renders, filters, paginates and promotes the first visible c
     const cards=page.locator("#blogGrid .blog-card");
     assert.equal(await page.locator("#listingPagination").count(),1);
     assert.equal(await page.locator("#listingPaginationBottom").count(),1);
-    assert.equal(await page.locator("#listingPagination").evaluate(el=>el.compareDocumentPosition(document.querySelector("#explore")) & Node.DOCUMENT_POSITION_FOLLOWING),Node.DOCUMENT_POSITION_FOLLOWING);
-    assert.equal(await page.locator("#listingPaginationBottom").evaluate(el=>el.compareDocumentPosition(document.querySelector("#explore")) & Node.DOCUMENT_POSITION_PRECEDING),Node.DOCUMENT_POSITION_PRECEDING);
+    assert.equal(await page.locator("#listingPagination").evaluate(el=>Boolean(el.compareDocumentPosition(document.querySelector("#explore")) & 4)),true);
+    assert.equal(await page.locator("#listingPaginationBottom").evaluate(el=>Boolean(el.compareDocumentPosition(document.querySelector("#explore")) & 2)),true);
     assert.equal(await cards.count(),10);
     assert.equal(await cards.first().getAttribute("class").then(v=>v.includes("featured-card")),true);
     assert.equal(await page.locator("#listingPaginationBottom .pagination-summary").textContent(),"Showing 1–10 of 12 articles");
@@ -83,8 +83,8 @@ test("Collections listing renders, filters, paginates and promotes the first vis
     const cards=page.locator("#blogGrid .blog-card");
     assert.equal(await page.locator("#listingPagination").count(),1);
     assert.equal(await page.locator("#listingPaginationBottom").count(),1);
-    assert.equal(await page.locator("#listingPagination").evaluate(el=>el.compareDocumentPosition(document.querySelector("#explore")) & Node.DOCUMENT_POSITION_FOLLOWING),Node.DOCUMENT_POSITION_FOLLOWING);
-    assert.equal(await page.locator("#listingPaginationBottom").evaluate(el=>el.compareDocumentPosition(document.querySelector("#explore")) & Node.DOCUMENT_POSITION_PRECEDING),Node.DOCUMENT_POSITION_PRECEDING);
+    assert.equal(await page.locator("#listingPagination").evaluate(el=>Boolean(el.compareDocumentPosition(document.querySelector("#explore")) & 4)),true);
+    assert.equal(await page.locator("#listingPaginationBottom").evaluate(el=>Boolean(el.compareDocumentPosition(document.querySelector("#explore")) & 2)),true);
     assert.equal(await cards.count(),10);
     assert.equal(await cards.first().getAttribute("class").then(v=>v.includes("featured-card")),true);
     assert.equal(await page.locator("#listingPaginationBottom .pagination-summary").textContent(),"Showing 1–10 of 12 collections");
