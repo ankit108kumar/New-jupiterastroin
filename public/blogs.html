@@ -132,7 +132,7 @@
  }
  readUrlState();
  async function loadArticles(){
-  listingStatus.hidden=false;listingStatus.textContent="Loading articles…";grid.setAttribute("aria-busy","true");grid.innerHTML="";empty.style.display="none";pagination.hidden=true;
+  listingStatus.hidden=false;listingStatus.textContent="Loading articles…";grid.setAttribute("aria-busy","true");grid.innerHTML="";empty.style.display="none";pagination.hidden=true;bottomPagination.hidden=true;
   try{
    const response=await fetch("/api/blogs",{signal:AbortSignal.timeout(10000),cache:"default"});
    if(!response.ok)throw new Error("Blog listing request failed (HTTP "+response.status+").");
