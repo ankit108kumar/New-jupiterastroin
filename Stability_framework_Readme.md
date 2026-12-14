@@ -1456,7 +1456,7 @@ This SEO correction does not change authentication, `ja_session`, CMS permission
 ### 26.3 Browser smoke tests
 
 - `tests/browser-smoke.test.mjs` launches Chromium against a local static server and stubs only the public Blog/Collection listing APIs.
-- It verifies successful initial rendering, the seven-card page size, first-visible-card featured treatment, pagination, search and absence of uncaught page exceptions.
+- It verifies successful initial rendering, the ten-card page size, first-visible-card featured treatment, synchronized top/bottom pagination, page changes from either location, search and absence of uncaught page exceptions.
 - This validates public listing DOM behaviour; it does not replace authenticated end-to-end CMS tests or a production browser crawl.
 
 ### 26.4 Static Assets and R2 routing
@@ -1686,24 +1686,27 @@ Do not reintroduce separate competing typography values in editor and reader sty
 
 ## 34. Blog and Collection listing pagination placement
 
-- The existing pagination navigation is positioned immediately before the filter/search toolbar on both `public/blogs.html` and `public/collections.html`.
-- This is a presentation-only DOM placement change. Preserve the existing pagination element ID, labels, generated controls, page size, URL query-state handling, filtering, search, card rendering and browser history behaviour.
-- Do not duplicate the pagination element or create a second pagination controller. The existing JavaScript continues to render into the same `#listingPagination` node.
-- No pagination navigation remains after the card grid. Do not change card/grid dimensions, content, data loading, API calls, cache behaviour or publication logic.
-- Regression check: verify each listing contains exactly one `#listingPagination`, located before its `.toolbar`, and the JavaScript still selects the same element by ID. Run the standard project checks and CI.
+- The primary pagination navigation is positioned immediately before the filter/search toolbar on both `public/blogs.html` and `public/collections.html`.
+- A synchronized secondary presentation of the same pagination is positioned after the card grid, within the same `.content-panel`.
+- Each listing has exactly one primary `#listingPagination` and one secondary `#listingPaginationBottom`. These are presentation containers, not separate controllers.
+- Preserve one `currentPage` state, one page-size constant per listing, one pagination renderer and one shared page-change handler. The renderer writes identical summary, controls, active/disabled states and page numbers into both containers.
+- Clicks at either location update the same page state, URL query state and browser history. Search/category changes and browser back/forward update both presentations together.
+- The bottom navigation remains hidden whenever the top navigation is hidden, including when the filtered result set fits on one page or listing data is unavailable.
+- Page size is ten items for both Blogs and Collections. The first visible item on each page retains the featured-card treatment.
+- Do not create a second pagination controller, duplicate data loading, alter API calls, change cache behaviour or modify publication logic.
+- Regression check: verify exactly one top and one bottom pagination container per listing; confirm both render identical markup/state and clicks at either location stay synchronized. Run the standard project checks and browser smoke tests.
 
 ---
 
 ## 35. Listing pagination placement — hero/content boundary
 
-- On both Blog and Collection listings, the single existing `#listingPagination` node is a direct child of `.content-panel`, immediately before `.explore`. It therefore sits below the unchanged hero/intro section and above the muted divider and filter/search toolbar, matching the approved Image 1 mockup.
-- Keep the pagination row compact: summary left, controls right, thin muted bottom divider, and restrained vertical spacing. Do not move it into the intro title/subtitle area.
-- The existing pagination JavaScript continues to render into the same node by ID. Do not change page size, generated controls, query parameters, browser history, filter/search behaviour, card markup, data loading or publication logic.
-- The `.explore` top margin is removed only to avoid the old large gap now that pagination is outside the explore section. No other card/grid or content spacing is intentionally changed.
-- Regression check: exactly one `#listingPagination` per listing; it must be a direct child of `.content-panel` and precede `.explore`. Confirm toolbar and grid remain inside `.explore`; test page changes and filter/search state on both pages.
+- On both Blog and Collection listings, the primary `#listingPagination` node is a direct child of `.content-panel`, immediately before `.explore`. It therefore sits below the unchanged hero/intro section and above the muted divider and filter/search toolbar.
+- The synchronized `#listingPaginationBottom` node is a direct child of `.content-panel` immediately after `.explore`, below the card grid and empty/status content.
+- Keep both pagination rows compact. The top row retains the summary-left/controls-right layout and muted bottom divider; the bottom row uses a restrained top divider and spacing. Neither belongs inside the intro title/subtitle area.
+- Preserve the existing top placement, element ID and URL-state behaviour. The bottom presentation is an additional view of the same controller, not an independent pagination system.
+- The `.explore` top margin remains as previously established; no card/grid dimensions, card content, image ratios or content spacing are changed by the dual-pagination feature.
+- Regression check: exactly one top and one bottom pagination container per listing; top must precede `.explore`, bottom must follow it, and both must be direct children of `.content-panel`. Confirm toolbar and grid remain inside `.explore`; test page changes from both locations, search/filter state and browser history.
 
-
----
 
 ## 26. Blog and Collection Studio content limits (13 December 2026)
 
