@@ -84,7 +84,7 @@
  }
  function renderPagination(totalPages,total,start){
   pagination.hidden=totalPages<=1;bottomPagination.hidden=totalPages<=1;
-  if(totalPages<=1){const markup="";bottomPagination.innerHTML="";return;}
+  if(totalPages<=1){pagination.innerHTML="";bottomPagination.innerHTML="";return;}
   const pages=new Set([1,totalPages]);
   for(let page=Math.max(2,currentPage-2);page<=Math.min(totalPages-1,currentPage+2);page++)pages.add(page);
   let last=0,numberLinks="";
