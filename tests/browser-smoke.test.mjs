@@ -44,6 +44,10 @@ test("Blogs listing renders, filters, paginates and promotes the first visible c
   try{
     const errors=await openListing(page,"/blogs.html","/api/blogs",{ok:true,articles:blogRows});
     const cards=page.locator("#blogGrid .blog-card");
+    assert.equal(await page.locator("#listingPagination").count(),1);
+    assert.equal(await page.locator("#listingPaginationBottom").count(),1);
+    assert.equal(await page.locator("#listingPagination").evaluate(el=>el.compareDocumentPosition(document.querySelector("#explore")) & Node.DOCUMENT_POSITION_FOLLOWING),Node.DOCUMENT_POSITION_FOLLOWING);
+    assert.equal(await page.locator("#listingPaginationBottom").evaluate(el=>el.compareDocumentPosition(document.querySelector("#explore")) & Node.DOCUMENT_POSITION_PRECEDING),Node.DOCUMENT_POSITION_PRECEDING);
     assert.equal(await cards.count(),10);
     assert.equal(await cards.first().getAttribute("class").then(v=>v.includes("featured-card")),true);
     assert.equal(await page.locator("#listingPaginationBottom .pagination-summary").textContent(),"Showing 1–10 of 12 articles");
@@ -55,6 +59,12 @@ test("Blogs listing renders, filters, paginates and promotes the first visible c
     await page.locator("#listingPagination button[aria-label='Previous page']").click();
     await page.waitForFunction(()=>document.querySelector("#blogGrid .blog-card h3")?.textContent==="Smoke Blog 1");
     assert.equal(await cards.count(),10);
+    await page.goBack();
+    await page.waitForFunction(()=>document.querySelector("#blogGrid .blog-card h3")?.textContent==="Smoke Blog 11");
+    assert.equal(await page.locator("#listingPagination button.active").textContent(),"2");
+    assert.equal(await page.locator("#listingPaginationBottom button.active").textContent(),"2");
+    await page.goForward();
+    await page.waitForFunction(()=>document.querySelector("#blogGrid .blog-card h3")?.textContent==="Smoke Blog 1");
     await page.locator('[data-filter="practice"]').click();
     assert.equal(await cards.count(),1);
     await page.locator('[data-filter="all"]').click();
@@ -69,6 +79,10 @@ test("Collections listing renders, filters, paginates and promotes the first vis
   try{
     const errors=await openListing(page,"/collections.html","/api/collections",{ok:true,entries:collectionRows});
     const cards=page.locator("#blogGrid .blog-card");
+    assert.equal(await page.locator("#listingPagination").count(),1);
+    assert.equal(await page.locator("#listingPaginationBottom").count(),1);
+    assert.equal(await page.locator("#listingPagination").evaluate(el=>el.compareDocumentPosition(document.querySelector("#explore")) & Node.DOCUMENT_POSITION_FOLLOWING),Node.DOCUMENT_POSITION_FOLLOWING);
+    assert.equal(await page.locator("#listingPaginationBottom").evaluate(el=>el.compareDocumentPosition(document.querySelector("#explore")) & Node.DOCUMENT_POSITION_PRECEDING),Node.DOCUMENT_POSITION_PRECEDING);
     assert.equal(await cards.count(),10);
     assert.equal(await cards.first().getAttribute("class").then(v=>v.includes("featured-card")),true);
     assert.equal(await page.locator("#listingPaginationBottom .pagination-summary").textContent(),"Showing 1–10 of 12 collections");
@@ -80,6 +94,12 @@ test("Collections listing renders, filters, paginates and promotes the first vis
     await page.locator("#listingPagination button[aria-label='Previous page']").click();
     await page.waitForFunction(()=>document.querySelector("#blogGrid .blog-card h3")?.textContent==="Smoke Collection 1");
     assert.equal(await cards.count(),10);
+    await page.goBack();
+    await page.waitForFunction(()=>document.querySelector("#blogGrid .blog-card h3")?.textContent==="Smoke Collection 11");
+    assert.equal(await page.locator("#listingPagination button.active").textContent(),"2");
+    assert.equal(await page.locator("#listingPaginationBottom button.active").textContent(),"2");
+    await page.goForward();
+    await page.waitForFunction(()=>document.querySelector("#blogGrid .blog-card h3")?.textContent==="Smoke Collection 1");
     await page.locator('[data-filter="story"]').click();
     assert.equal(await cards.count(),1);
     await page.locator('[data-filter="all"]').click();
