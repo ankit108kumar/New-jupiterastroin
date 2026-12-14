@@ -17,7 +17,7 @@ h1{margin:0;color:#432b1a;font-size:clamp(36px,5vw,56px);line-height:1.04;letter
   border-bottom:1px solid rgba(125,83,48,.14);
 }
 .content-panel>.listing-pagination[hidden]{display:none!important}
-.listing-pagination-bottom{margin:22px 0 0;padding:18px 0 0;border-top:1px solid rgba(125,83,48,.14);border-bottom:0}
+.content-panel>.listing-pagination-bottom{margin:22px 0 0;padding:18px 0 0;border-top:1px solid rgba(125,83,48,.14);border-bottom:0}
 .toolbar{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:0 0 19px}
 .filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .filter{border:1px solid rgba(139,91,49,.20);border-radius:999px;padding:8px 13px;background:rgba(255,255,255,.43);color:#755b44;font:600 11px var(--sans);cursor:pointer;transition:all .16s}
