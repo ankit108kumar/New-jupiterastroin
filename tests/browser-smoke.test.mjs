@@ -161,10 +161,9 @@ test("shared rich editor quote toggle and NBSP shortcut work in Blog and Collect
       const authorPrevented=sendShortcut(form.querySelector("#author"));
       const summaryPrevented=sendShortcut(form.querySelector("#summary"));
       const bodyPrevented=sendShortcut(form.querySelector("#body"));
-      const bodyEditor=document.createElement("div");bodyEditor.contentEditable="true";bodyEditor.innerHTML="<p>Text</p>";form.append(bodyEditor);
       const toolbarNbsp=field.querySelector('button[aria-label="Insert non-breaking space (Ctrl+Shift+Space)"]');
-      const bodyText=bodyEditor.querySelector("p").firstChild,bodyRange=document.createRange();bodyRange.setStart(bodyText,4);bodyRange.collapse(true);const bodySelection=window.getSelection();bodySelection.removeAllRanges();bodySelection.addRange(bodyRange);toolbarNbsp.click();
-      return {applied,removed,afterApply,afterRemove,author:form.querySelector("#author").value,summary:form.querySelector("#summary").value,body:form.querySelector("#body").textContent,bodyEditor:bodyEditor.textContent,authorPrevented,summaryPrevented,bodyPrevented};
+      const editorText=editor.querySelector("p").firstChild,editorRange=document.createRange();editorRange.setStart(editorText,editorText.length);editorRange.collapse(true);const editorSelection=window.getSelection();editorSelection.removeAllRanges();editorSelection.addRange(editorRange);toolbarNbsp.click();
+      return {applied,removed,afterApply,afterRemove,author:form.querySelector("#author").value,summary:form.querySelector("#summary").value,body:form.querySelector("#body").textContent,editorText:editor.textContent,authorPrevented,summaryPrevented,bodyPrevented};
     });
     assert.equal(result.applied,true);
     assert.match(result.afterApply,/<blockquote><p>First paragraph<\/p><\/blockquote>/);
@@ -177,5 +176,6 @@ test("shared rich editor quote toggle and NBSP shortcut work in Blog and Collect
     assert.equal(result.authorPrevented,true);
     assert.equal(result.summaryPrevented,true);
     assert.equal(result.bodyPrevented,true);
+    assert.ok(result.editorText.includes("\\u00a0"));
   }finally{await page.close();}
 });
