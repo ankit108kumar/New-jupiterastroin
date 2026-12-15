@@ -95,7 +95,7 @@ function collectionEditorToMarkdown(root){
  return blocks.filter(Boolean).join("\n\n").replace(/\n{3,}/g,"\n\n").trim();
 }
 function updateCollectionEditorCounts(){const value=$("collectionBody").value,words=value.trim()?value.trim().split(/\s+/).length:0;$("collectionWordCount").textContent=words+" "+(words===1?"word":"words");$("collectionCharCount").textContent=value.length.toLocaleString("en-IN")+" "+(value.length===1?"character":"characters");}
-function syncCollectionEditor(){$("collectionBody").value=collectionRichBody($("collectionBodyEditor"));updateCollectionEditorCounts();updateCollectionSeo();recordRichEditorChange($("collectionBodyEditor"));updateCollectionSeo();}
+function syncCollectionEditor(){$("collectionBody").value=collectionRichBody($("collectionBodyEditor"));updateCollectionEditorCounts();recordRichEditorChange($("collectionBodyEditor"));updateCollectionSeo();}
 function resetCollectionTypography(){const editor=$("collectionBodyEditor");editor.removeAttribute("style");editor.removeAttribute("lang");$("collectionFontFamily").value="Inter";}
 function syncCollectionTypographyControls(){const editor=$("collectionBodyEditor"),family=(editor.style.fontFamily||"").replace(/[\u0022\u0027]/g,"").split(",")[0].trim(),select=$("collectionFontFamily");select.value=[...select.options].some(option=>option.value===family)?family:"Inter";}
 resetCollectionTypography();
@@ -124,14 +124,14 @@ document.querySelectorAll("[data-collection-command]").forEach(button=>{button.a
 });});
 installRichEditorHistory($("collectionBodyEditor"),()=>{syncCollectionEditor();syncCollectionTypographyControls();});
 $("collectionPreviewBtn").addEventListener("click",()=>{syncCollectionEditor();$("collectionPreview").innerHTML="<h1>"+collectionEscapeHtml($("collectionTitle").value)+"</h1>"+collectionMarkdownToHtml($("collectionBody").value);$("collectionPreview").classList.add("show");});
-updateCollectionEditorCounts();
+updateCollectionEditorCounts();updateCollectionSeo();
 
 
 function structuredFromForm(){return {source:$("collectionSource").value,tradition:$("collectionTradition").value,sanskrit:$("collectionSanskrit").value,transliteration:$("collectionTransliteration").value,translation:$("collectionTranslation").value,word_meaning:$("collectionWordMeaning").value,characters:$("collectionCharacters").value,lesson:$("collectionLesson").value||$("collectionLessonWisdom").value,scripture:$("collectionScripture").value,chapter:$("collectionChapter").value,verse:$("collectionVerse").value,image_prompt:$("collectionImagePrompt").value};}
 
 function collectionSeoReadableContent(){
  const editor=$("collectionBodyEditor"),data=structuredFromForm(),bodyText=String(editor?.innerText||editor?.textContent||$("collectionBody").value.replace(/^JA-RICH-1:/,"").replace(/<[^>]*>/g," "));
- return [bodyText,$("collectionSummary").value,...Object.values(data)].filter(Boolean).join(" ").replace(/\\s+/g," ").trim();
+ return [bodyText,$("collectionSummary").value,...Object.values(data)].filter(Boolean).join(" ").replace(/\s+/g," ").trim();
 }
 function updateCollectionSeo(){
  const title=$("collectionTitle").value.trim(),slug=$("collectionSlug").value.trim(),seoTitle=$("collectionSeoTitle").value.trim(),meta=$("collectionSeoDescription").value.trim(),summary=$("collectionSummary").value.trim(),keywords=$("collectionSeoKeywords").value.trim(),readableText=collectionSeoReadableContent(),data=structuredFromForm(),editor=$("collectionBodyEditor"),imageAlt=$("collectionImageAlt").value.trim();
@@ -141,7 +141,7 @@ function updateCollectionSeo(){
  const explanatoryText=[summary,editor?.innerText||"",data.transliteration,data.translation,data.word_meaning,data.lesson].filter(Boolean).join(" ").replace(/\\s+/g," ").trim();
  const hasH2=!!editor?.querySelector("h2")||!!(data.sanskrit||data.source||data.tradition||data.scripture||data.chapter||data.verse||data.characters||data.lesson||data.transliteration||data.translation||data.word_meaning);
  const hasH3=!!editor?.querySelector("h3");
- const hasInternalLink=!!editor?.querySelector('a[href^="/"],a[href^="https://jupiterastro.in"],a[href^="https://www.jupiterastro.in"]')||/\\[[^\\]]+\\]\\((?:\\/|https?:\\/\\/(?:www\\.)?jupiterastro\\.in)/i.test($("collectionBody").value);
+ const hasInternalLink=!!editor?.querySelector('a[href^="/"],a[href^="https://jupiterastro.in"],a[href^="https://www.jupiterastro.in"]')||/\[[^\]]+\]\((?:\/|https?:\/\/(?:www\.)?jupiterastro\.in)/i.test($("collectionBody").value);
  const primary=(keywords.split(",")[0]||"").trim().toLocaleLowerCase();
  const containsPrimaryKeyword=!!primary&&(title+" "+summary+" "+readableText).toLocaleLowerCase().includes(primary);
  const groups=[
