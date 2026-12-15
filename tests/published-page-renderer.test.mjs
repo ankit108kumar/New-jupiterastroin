@@ -32,7 +32,8 @@ test("actual shared template renders a Blog with content, SEO, header and footer
   const result = await renderPublishedPage("blogs", record, env, new URL("https://jupiterastro.in/"));
   assert.match(result.html, /SEO Blog Title \| Jupiter Astro/);
   assert.match(result.html, /id="collectionArticle" data-ssr-rendered="true"/);
-  assert.match(result.html, /Pipeline Blog/);
+  assert.match(result.html, /<h1>Pipeline Blog<\/h1>/);
+  assert.match(result.html, /<h2>Editorial heading<\/h2>/);
   assert.match(result.html, /Safe <strong>formatted<\/strong> content\./);
   assert.match(result.html, /class="ja-site-header"/);
   assert.match(result.html, /class="ja-site-footer"/);
