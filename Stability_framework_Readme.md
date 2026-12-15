@@ -70,6 +70,7 @@ At the original audited baseline, the repository contained **145 tracked files**
 ### Test files present
 
 - `tests/cms-studio-api.test.mjs`
+- `tests/cms-studio-seo.test.mjs`
 - `tests/asset-reference-check.test.mjs`
 - `tests/browser-smoke.test.mjs`
 - `tests/cms-studio-publication.test.mjs`
@@ -718,6 +719,7 @@ node --experimental-default-type=module --test \
   tests/rich-content-table-grid.test.mjs \
   tests/published-pages.test.mjs \
   tests/cms-studio-api.test.mjs \
+  tests/cms-studio-seo.test.mjs \
   tests/cms-worker-routes.test.mjs \
   tests/cms-studio-publication.test.mjs \
   tests/cms-upload-race.test.mjs \
