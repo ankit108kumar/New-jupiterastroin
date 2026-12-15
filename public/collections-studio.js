@@ -1,4 +1,5 @@
 import { processCmsImage, createCmsThumbnail, showCmsToast } from "./cms-image-processing.js";
+import { renderCmsSeoChecklistItems, updateCmsSeoCharacterCounts, updateCmsSocialPreview } from "./cms-studio-seo.js?v=1";
 import { renderMarkdownSource } from "./rich-content.js";
 import { loadGoogleFont, observeRichEditorFonts, preloadAllLocalFonts } from "./rich-content-fonts.js";
 import { serializeRichBody, deserializeRichBody, serializeRichNode } from "./rich-content-core.js?v=5";
@@ -94,7 +95,7 @@ function collectionEditorToMarkdown(root){
  return blocks.filter(Boolean).join("\n\n").replace(/\n{3,}/g,"\n\n").trim();
 }
 function updateCollectionEditorCounts(){const value=$("collectionBody").value,words=value.trim()?value.trim().split(/\s+/).length:0;$("collectionWordCount").textContent=words+" "+(words===1?"word":"words");$("collectionCharCount").textContent=value.length.toLocaleString("en-IN")+" "+(value.length===1?"character":"characters");}
-function syncCollectionEditor(){$("collectionBody").value=collectionRichBody($("collectionBodyEditor"));updateCollectionEditorCounts();recordRichEditorChange($("collectionBodyEditor"));}
+function syncCollectionEditor(){$("collectionBody").value=collectionRichBody($("collectionBodyEditor"));updateCollectionEditorCounts();updateCollectionSeo();recordRichEditorChange($("collectionBodyEditor"));updateCollectionSeo();}
 function resetCollectionTypography(){const editor=$("collectionBodyEditor");editor.removeAttribute("style");editor.removeAttribute("lang");$("collectionFontFamily").value="Inter";}
 function syncCollectionTypographyControls(){const editor=$("collectionBodyEditor"),family=(editor.style.fontFamily||"").replace(/[\u0022\u0027]/g,"").split(",")[0].trim(),select=$("collectionFontFamily");select.value=[...select.options].some(option=>option.value===family)?family:"Inter";}
 resetCollectionTypography();
@@ -127,11 +128,52 @@ updateCollectionEditorCounts();
 
 
 function structuredFromForm(){return {source:$("collectionSource").value,tradition:$("collectionTradition").value,sanskrit:$("collectionSanskrit").value,transliteration:$("collectionTransliteration").value,translation:$("collectionTranslation").value,word_meaning:$("collectionWordMeaning").value,characters:$("collectionCharacters").value,lesson:$("collectionLesson").value||$("collectionLessonWisdom").value,scripture:$("collectionScripture").value,chapter:$("collectionChapter").value,verse:$("collectionVerse").value,image_prompt:$("collectionImagePrompt").value};}
+
+function collectionSeoReadableContent(){
+ const editor=$("collectionBodyEditor"),data=structuredFromForm(),bodyText=String(editor?.innerText||editor?.textContent||$("collectionBody").value.replace(/^JA-RICH-1:/,"").replace(/<[^>]*>/g," "));
+ return [bodyText,$("collectionSummary").value,...Object.values(data)].filter(Boolean).join(" ").replace(/\\s+/g," ").trim();
+}
+function updateCollectionSeo(){
+ const title=$("collectionTitle").value.trim(),slug=$("collectionSlug").value.trim(),seoTitle=$("collectionSeoTitle").value.trim(),meta=$("collectionSeoDescription").value.trim(),summary=$("collectionSummary").value.trim(),keywords=$("collectionSeoKeywords").value.trim(),readableText=collectionSeoReadableContent(),data=structuredFromForm(),editor=$("collectionBodyEditor"),imageAlt=$("collectionImageAlt").value.trim();
+ updateCmsSeoCharacterCounts({title:$("collectionSeoTitle").value,description:$("collectionSeoDescription").value,titleCountElement:$("collectionSeoTitleCount"),descriptionCountElement:$("collectionSeoDescriptionCount")});
+ updateCmsSocialPreview({title:seoTitle||title||"Your collection title",description:meta||summary||"Your collection description will appear here.",imageUrl:featuredImageUrl,imageAlt:imageAlt||title,titleElement:$("collectionSocialPreviewTitle"),descriptionElement:$("collectionSocialPreviewDescription"),imageElement:$("collectionSocialPreviewImage")});
+ const previewImage=$("collectionImagePreview");if(previewImage)previewImage.alt=imageAlt||title||"Collection image preview";
+ const explanatoryText=[summary,editor?.innerText||"",data.transliteration,data.translation,data.word_meaning,data.lesson].filter(Boolean).join(" ").replace(/\\s+/g," ").trim();
+ const hasH2=!!editor?.querySelector("h2")||!!(data.sanskrit||data.source||data.tradition||data.scripture||data.chapter||data.verse||data.characters||data.lesson||data.transliteration||data.translation||data.word_meaning);
+ const hasH3=!!editor?.querySelector("h3");
+ const hasInternalLink=!!editor?.querySelector('a[href^="/"],a[href^="https://jupiterastro.in"],a[href^="https://www.jupiterastro.in"]')||/\\[[^\\]]+\\]\\((?:\\/|https?:\\/\\/(?:www\\.)?jupiterastro\\.in)/i.test($("collectionBody").value);
+ const primary=(keywords.split(",")[0]||"").trim().toLocaleLowerCase();
+ const containsPrimaryKeyword=!!primary&&(title+" "+summary+" "+readableText).toLocaleLowerCase().includes(primary);
+ const groups=[
+  {id:"collectionSeoSearchChecklist",items:[
+   {ok:!!title,text:"Collection entry has a descriptive title"},
+   {ok:seoTitle.length>=30&&seoTitle.length<=60,text:"SEO title is approximately 30–60 characters ("+seoTitle.length+")"},
+   {ok:(meta||summary).length>=120&&(meta||summary).length<=160,text:"Meta description or introduction is approximately 120–160 characters ("+(meta||summary).length+")"},
+   {ok:!!slug&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug),text:"URL slug is lowercase with hyphen-separated words"},
+   {ok:containsPrimaryKeyword,text:"Primary keyword appears naturally in the title or content (add a keyword to assess)"},
+   {ok:!!summary,text:"Short introduction is provided for collection cards and search snippets"}
+  ]},
+  {id:"collectionSeoContentChecklist",items:[
+   {ok:!!title,text:"Page H1 is provided by the collection title"},
+   {ok:hasH2,text:"Section heading is provided by the body or structured collection fields"},
+   {ok:true,text:hasH3?"Article body includes an H3 subsection heading":"H3 subsection heading is optional"},
+   {ok:explanatoryText.length>=120,text:"Entry includes explanatory content ("+explanatoryText.length+" readable characters; Sanskrit source text is not counted alone)"},
+   {ok:hasInternalLink,text:"Relevant internal JupiterAstro link is included"},
+   {ok:explanatoryText.length>=350,text:"Entry provides additional context, meaning or interpretation"}
+  ]},
+  {id:"collectionSeoImageChecklist",items:[
+   {ok:!!featuredImageUrl,text:"Relevant featured image is attached"},
+   {ok:!!imageAlt,text:"Featured image has descriptive ALT text"}
+  ]}
+ ];
+ for(const group of groups){const list=$(group.id);if(list)list.innerHTML=renderCmsSeoChecklistItems(group.items);}
+}
+
 function setTypeFields(){const type=$("collectionType").value;document.querySelectorAll(".collection-meta-field").forEach(el=>{el.classList.toggle("hidden",!el.dataset.types.split(" ").includes(type));});}
 let collectionPreviewObjectUrl="";
 function setCollectionPreviewSource(url){const image=$("collectionImagePreview");if(collectionPreviewObjectUrl){URL.revokeObjectURL(collectionPreviewObjectUrl);collectionPreviewObjectUrl="";}image.src=url||"";}
 function syncImagePosition(){}
-function setImage(url,thumbnail=""){featuredImageUrl=url||"";thumbnailImageUrl=thumbnail||"";setCollectionPreviewSource(featuredImageUrl);$("collectionImagePreview").classList.toggle("hidden",!featuredImageUrl);$("collectionImageStatus").textContent=featuredImageUrl?"Featured image selected from the shared media library.":"No image selected.";syncImagePosition();updateCollectionImagePreview();}
+function setImage(url,thumbnail=""){featuredImageUrl=url||"";thumbnailImageUrl=thumbnail||"";setCollectionPreviewSource(featuredImageUrl);$("collectionImagePreview").classList.toggle("hidden",!featuredImageUrl);$("collectionImageStatus").textContent=featuredImageUrl?"Featured image selected from the shared media library.":"No image selected.";syncImagePosition();updateCollectionImagePreview();updateCollectionSeo();}
 function invalidateCollectionImageUpload(){collectionUploadGuard.invalidate();collectionUploadPromise=null;}
 function clearForm(){
  invalidateCollectionImageUpload();editingId=null;expectedUpdatedAt=null;saveDraftRequested=false;$("collectionRevisionBtn").disabled=true;$("collectionRevisionHistory").classList.remove("show");featuredPosition={x:50,y:50,zoom:1};$("collectionForm").reset();syncImagePosition();$("collectionType").value="mantra";$("collectionImageFile").value="";$("collectionEditImage").disabled=true;$("collectionRemoveImage").disabled=true;$("collectionImageAlt").value="";$("collectionImagePrompt").value="";updateCollectionImagePreview();$("collectionSeoTitle").value="";$("collectionSeoDescription").value="";$("collectionSeoKeywords").value="";$("collectionBody").value="";resetCollectionTypography();$("collectionBodyEditor").innerHTML="";resetRichEditorHistory($("collectionBodyEditor"));syncCollectionTypographyControls();updateCollectionEditorCounts();$("collectionPreview").classList.remove("show");setImage("");setTypeFields();$("collectionStatus").value="pending";$("collectionFormTitle").textContent="Create a collection entry";$("collectionSave").textContent=role==="editor"?"Publish entry":"Submit for approval";$("collectionNew").classList.add("hidden");$("collectionDelete").classList.add("hidden");$("collectionEditorControls").classList.toggle("hidden",role!=="editor");$("collectionNotice").classList.remove("show");$("collectionMediaGrid").classList.add("hidden");$("collectionImageFile").value="";
@@ -154,7 +196,7 @@ async function restoreCollectionRecovery(){
   featuredImageUrl=d.featuredImageUrl??featuredImageUrl;thumbnailImageUrl=d.thumbnailImageUrl??thumbnailImageUrl;featuredPosition=d.featuredPosition||featuredPosition;setImage(featuredImageUrl,thumbnailImageUrl);
   $("collectionImageAlt").value=d.imageAlt||"";$("collectionImagePrompt").value=d.imagePrompt||"";$("collectionStatus").value=d.status||$("collectionStatus").value;
   resetCollectionTypography();$("collectionBodyEditor").innerHTML=(d.body||"").startsWith(COLLECTION_RICH_PREFIX)?collectionEditorHtml(d.body.slice(COLLECTION_RICH_PREFIX.length),$("collectionBodyEditor")):collectionMarkdownToHtml(d.body||"");
-  syncCollectionTypographyControls();resetRichEditorHistory($("collectionBodyEditor"));updateCollectionEditorCounts();setTypeFields();$("collectionEditImage").disabled=!featuredImageUrl;$("collectionRemoveImage").disabled=!featuredImageUrl;updateCollectionImagePreview();
+  syncCollectionTypographyControls();resetRichEditorHistory($("collectionBodyEditor"));updateCollectionEditorCounts();setTypeFields();$("collectionEditImage").disabled=!featuredImageUrl;$("collectionRemoveImage").disabled=!featuredImageUrl;updateCollectionImagePreview();updateCollectionSeo();
   notice(d.editingId?"Locally recovered collection changes restored.":"Locally recovered collection draft restored.");
  }catch(error){notice("Could not restore the local collection draft: "+error.message,true);}
 }
@@ -180,7 +222,7 @@ async function loadEntry(id){
  editingId=Number(e.id);expectedUpdatedAt=e.updated_at||null;resetCollectionTypography();$("collectionRevisionBtn").disabled=false;$("collectionTitle").value=e.title||"";$("collectionSlug").value=e.slug||"";$("collectionType").value=e.collection_type||"wisdom";$("collectionAuthor").value=e.author||"";$("collectionSummary").value=e.summary||"";$("collectionBody").value=e.body||"";$("collectionBodyEditor").innerHTML=(e.body||"").startsWith(COLLECTION_RICH_PREFIX)?collectionEditorHtml(e.body.slice(COLLECTION_RICH_PREFIX.length),$("collectionBodyEditor")):collectionMarkdownToHtml(e.body||"");syncCollectionTypographyControls();resetRichEditorHistory($("collectionBodyEditor"));updateCollectionEditorCounts();$("collectionPreview").classList.remove("show");
  $("collectionSource").value=data.source||"";$("collectionTradition").value=data.tradition||"";$("collectionSanskrit").value=data.sanskrit||"";$("collectionTransliteration").value=data.transliteration||"";$("collectionTranslation").value=data.translation||"";$("collectionWordMeaning").value=data.word_meaning||"";$("collectionCharacters").value=data.characters||"";$("collectionLesson").value=data.lesson||"";$("collectionScripture").value=data.scripture||"";$("collectionChapter").value=data.chapter||"";$("collectionVerse").value=data.verse||"";$("collectionLessonWisdom").value=data.lesson||"";
  featuredPosition=(()=>{try{return JSON.parse(e.featured_image_position||'{"x":50,"y":50,"zoom":1}')}catch{return {x:50,y:50,zoom:1}}})();setImage(e.featured_image_url||"",e.thumbnail_image_url||"");$("collectionEditImage").disabled=!e.featured_image_url;$("collectionRemoveImage").disabled=!e.featured_image_url;updateCollectionImagePreview();$("collectionImageAlt").value=e.image_alt||"";$("collectionImagePrompt").value=data.image_prompt||"";$("collectionSeoTitle").value=e.seo_title||"";$("collectionSeoDescription").value=e.seo_description||"";$("collectionSeoKeywords").value=e.seo_keywords||"";$("collectionStatus").value=e.status||"pending";setTypeFields();
- $("collectionFormTitle").textContent="Review and edit collection entry";$("collectionSave").textContent=role==="editor"?"Save collection entry":"Update submission";$("collectionNew").classList.remove("hidden");$("collectionDelete").classList.toggle("hidden",role!=="editor");$("collectionEditorControls").classList.toggle("hidden",role!=="editor");window.scrollTo({top:0,behavior:"smooth"});return true;
+ updateCollectionSeo();$("collectionFormTitle").textContent="Review and edit collection entry";$("collectionSave").textContent=role==="editor"?"Save collection entry":"Update submission";$("collectionNew").classList.remove("hidden");$("collectionDelete").classList.toggle("hidden",role!=="editor");$("collectionEditorControls").classList.toggle("hidden",role!=="editor");window.scrollTo({top:0,behavior:"smooth"});return true;
 }
 async function uploadImage(){
  if(collectionUploadPromise)return collectionUploadPromise;const file=$("collectionImageFile").files?.[0];if(!file)return featuredImageUrl;const upload=collectionUploadGuard.begin(),uploadToken=upload.token,controller=upload.controller;
@@ -237,7 +279,7 @@ $("collectionCropModal").addEventListener("keydown",e=>{if(e.key==="Escape"){e.p
 $("collectionBrowseMedia").addEventListener("click",browseMedia);
 $("collectionSaveDraft").addEventListener("click",()=>{saveDraftRequested=true;$("collectionForm").requestSubmit();});
 $("collectionRevisionBtn").addEventListener("click",async()=>{if(!editingId)return;const panel=$("collectionRevisionHistory");panel.classList.add("show");try{const data=await api("/api/cms/collections/"+editingId+"/revisions"),rows=data.revisions||[];panel.innerHTML=rows.length?rows.map((r,i)=>'<div class="cms-revision-row"><strong>Version '+(rows.length-i)+'</strong> · '+esc(r.created_at)+' · '+esc(r.actor_email)+'<p>'+esc(r.title)+'</p><button type="button" data-restore-collection-revision="'+r.id+'">Restore text version</button></div>').join(""):"No previous text revisions.";panel.innerHTML+='<h3>Editorial activity</h3>'+((data.audit||[]).map(a=>'<p>'+esc(a.created_at)+' · '+esc(a.actor_email)+' · '+esc(a.action)+' · '+esc(a.summary||"")+"</p>").join("")||"<p>No editorial activity recorded.</p>");panel.querySelectorAll("[data-restore-collection-revision]").forEach(button=>button.addEventListener("click",()=>{const r=rows.find(x=>x.id===Number(button.dataset.restoreCollectionRevision));if(!r||!confirm("Restore this text version? The current image and crop settings will remain unchanged."))return;$("collectionTitle").value=r.title;$("collectionSummary").value=r.summary;$("collectionBody").value=r.body;$("collectionBodyEditor").innerHTML=(r.body||"").startsWith(COLLECTION_RICH_PREFIX)?collectionEditorHtml(r.body.slice(COLLECTION_RICH_PREFIX.length),$("collectionBodyEditor")):collectionMarkdownToHtml(r.body||"");$("collectionAuthor").value=r.author;const d=JSON.parse(r.structured_data||"{}");$("collectionSource").value=d.source||"";$("collectionTradition").value=d.tradition||"";$("collectionSanskrit").value=d.sanskrit||"";$("collectionTransliteration").value=d.transliteration||"";$("collectionTranslation").value=d.translation||"";$("collectionWordMeaning").value=d.word_meaning||"";$("collectionCharacters").value=d.characters||"";$("collectionLesson").value=d.lesson||"";$("collectionScripture").value=d.scripture||"";$("collectionChapter").value=d.chapter||"";$("collectionVerse").value=d.verse||"";$("collectionLessonWisdom").value=d.lesson||"";$("collectionImagePrompt").value=d.image_prompt||"";$("collectionSeoTitle").value=r.seo_title||"";$("collectionSeoDescription").value=r.seo_description||"";$("collectionSeoKeywords").value=r.seo_keywords||"";syncCollectionEditor();notice("Previous text restored in the editor. Save to apply it.");}));}catch(error){panel.textContent=error.message;}});
-$("collectionForm").addEventListener("input",scheduleCollectionRecovery);$("collectionForm").addEventListener("change",scheduleCollectionRecovery);
+$("collectionForm").addEventListener("input",()=>{scheduleCollectionRecovery();updateCollectionSeo();});$("collectionForm").addEventListener("change",()=>{scheduleCollectionRecovery();updateCollectionSeo();});
 $("collectionForm").addEventListener("submit",async event=>{
  event.preventDefault();syncCollectionEditor();const title=$("collectionTitle").value.trim(),body=$("collectionBody").value.trim(),bodyText=$("collectionBodyEditor").textContent||"";if(!title||!bodyText.trim()){notice("Please enter a title and entry content.",true);return;}
  if(bodyText.length>JA_RICH_BODY_MAX_CHARS){notice("Collection text must be 300,000 characters or fewer ("+bodyText.length.toLocaleString("en-IN")+" currently).",true);$("collectionBodyEditor").focus();return;}const button=$("collectionSave");button.disabled=true;button.textContent="Saving…";
