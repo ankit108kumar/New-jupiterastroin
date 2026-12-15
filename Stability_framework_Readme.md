@@ -742,7 +742,6 @@ The project source-check workflow runs the current 20-file Node regression suite
 ```bash
 node --experimental-default-type=module --test \
   tests/asset-reference-check.test.mjs \
-  tests/browser-smoke.test.mjs \
   tests/cms-local-recovery-ux.test.mjs \
   tests/cms-studio-api.test.mjs \
   tests/cms-studio-publication.test.mjs \
@@ -1742,42 +1741,6 @@ Do not reintroduce separate competing typography values in editor and reader sty
 - Regression check: exactly one top and one bottom pagination container per listing; top must precede `.explore`, bottom must follow it, and both must be direct children of `.content-panel`. Confirm toolbar and grid remain inside `.explore`; test page changes from both locations, search/filter state and browser history.
 
 
----
-
-## 38. Shared rich-editor Quote toggle and non-breaking-space insertion (15 December 2026)
-
-### 38.1 Shared implementation
-
-- `public/rich-content-actions.js` is the shared implementation used by Blog Studio and the lazily loaded Collection Studio.
-- The Quote toolbar action is intercepted by the shared editor enhancement and uses `toggleRichEditorQuote()`. The first activation wraps the selected paragraph/block in a `blockquote`; activating it again unwraps the quote instead of nesting another blockquote.
-- Empty-editor selection is handled by creating an empty quote paragraph and keeping the caret inside it.
-- Quote/unquote operations use selection bookmarks so toolbar focus does not discard the editor range. Preserve text and inline markup while wrapping/unwrapping.
-- The NBSP toolbar control inserts U+00A0 (`\u00A0`) at the current selection. The shared form-level `installNonBreakingSpaceShortcut()` handles `Ctrl + Shift + Space` (and the platform Meta modifier) for applicable text inputs, textareas and contenteditable editors.
-- The shortcut intentionally ignores disabled/read-only controls and non-text input types. It dispatches the normal bubbling `input` event so existing editor synchronization, character counts and local draft recovery can react.
-- The shared NBSP toolbar control is part of the rich editor. The form-level shortcut is installed by both controllers on their respective forms, so it also works in applicable metadata fields such as Author.
-
-### 38.2 Keyboard and editor behaviour contract
-
-| User action | Required behaviour |
-|---|---|
-| Enter in either rich editor | Insert a new paragraph (`insertParagraph`) |
-| Shift + Enter in either rich editor | Insert a line break (`insertLineBreak`) |
-| First Quote activation | Wrap the selected block in a blockquote |
-| Second Quote activation | Unwrap the selected block; do not retain an empty quote wrapper |
-| Ctrl + Shift + Space in an applicable text field | Insert one U+00A0 at the caret/replacement selection |
-| NBSP toolbar activation | Insert one U+00A0 at the rich-editor selection |
-
-Do not change the Enter/Shift+Enter distinction, Quote toggle semantics, NBSP code point, supported field types, selection restoration or input-event propagation as an incidental toolbar redesign.
-
-### 38.3 Regression coverage and acceptance
-
-- `tests/browser-smoke.test.mjs` contains browser coverage for the shared Quote/Unquote action, including empty-editor insertion, and NBSP insertion/shortcut behaviour in form fields and the rich-editor toolbar.
-- `tests/rich-content-selection-regression.test.mjs` protects selection-sensitive rich-editor operations and shared action-module expectations.
-- `scripts/check-project.mjs` includes the rich-content selection regression test in the mandatory Node suite and enforces shared module/source invariants.
-- The source-check GitHub Actions workflow runs `node scripts/check-project.mjs` and `node --test tests/browser-smoke.test.mjs`. The exact audited main commit passed that workflow; this is not a substitute for manual production browser acceptance.
-- Manual acceptance must test both Blog and Collection: quote a selected paragraph, unquote it, quote an empty editor, verify Enter and Shift+Enter, insert NBSP in Author and other text fields, insert NBSP within rich text, then save/reopen and verify the character remains U+00A0.
-- Do not duplicate Quote/NBSP implementation in either Studio controller. Changes belong in the shared action module unless a separately justified field-specific behaviour is required.
-- This feature does not change the rich-content storage schema, server sanitization contract, D1/R2 publication lifecycle, authentication/session rules, Worker routing, research calculations or published-page template version.
 
 ## 37. Blog and Collection Studio content limits (13 December 2026)
 
@@ -1858,3 +1821,43 @@ Structured Collection fields:
 - [ ] Existing published URLs and records remain unchanged.
 - [ ] Run the existing CMS Worker, publication, rich-content, and browser smoke tests.
 - [ ] Verify the deployed Worker and live Blog/Collection Studio in a browser; a Git commit alone is not deployment confirmation.
+
+---
+
+---
+
+## 38. Shared rich-editor Quote toggle and non-breaking-space insertion (15 December 2026)
+
+### 38.1 Shared implementation
+
+- `public/rich-content-actions.js` is the shared implementation used by Blog Studio and the lazily loaded Collection Studio.
+- The Quote toolbar action is intercepted by the shared editor enhancement and uses `toggleRichEditorQuote()`. The first activation wraps the selected paragraph/block in a `blockquote`; activating it again unwraps the quote instead of nesting another blockquote.
+- Empty-editor selection is handled by creating an empty quote paragraph and keeping the caret inside it.
+- Quote/unquote operations use selection bookmarks so toolbar focus does not discard the editor range. Preserve text and inline markup while wrapping/unwrapping.
+- The NBSP toolbar control inserts U+00A0 (`\u00A0`) at the current selection. The shared form-level `installNonBreakingSpaceShortcut()` handles `Ctrl + Shift + Space` (and the platform Meta modifier) for applicable text inputs, textareas and contenteditable editors.
+- The shortcut intentionally ignores disabled/read-only controls and non-text input types. It dispatches the normal bubbling `input` event so existing editor synchronization, character counts and local draft recovery can react.
+- The shared NBSP toolbar control is part of the rich editor. The form-level shortcut is installed by both controllers on their respective forms, so it also works in applicable metadata fields such as Author.
+
+### 38.2 Keyboard and editor behaviour contract
+
+| User action | Required behaviour |
+|---|---|
+| Enter in either rich editor | Insert a new paragraph (`insertParagraph`) |
+| Shift + Enter in either rich editor | Insert a line break (`insertLineBreak`) |
+| First Quote activation | Wrap the selected block in a blockquote |
+| Second Quote activation | Unwrap the selected block; do not retain an empty quote wrapper |
+| Ctrl + Shift + Space in an applicable text field | Insert one U+00A0 at the caret/replacement selection |
+| NBSP toolbar activation | Insert one U+00A0 at the rich-editor selection |
+
+Do not change the Enter/Shift+Enter distinction, Quote toggle semantics, NBSP code point, supported field types, selection restoration or input-event propagation as an incidental toolbar redesign.
+
+### 38.3 Regression coverage and acceptance
+
+- `tests/browser-smoke.test.mjs` contains browser coverage for the shared Quote/Unquote action, including empty-editor insertion, and NBSP insertion/shortcut behaviour in form fields and the rich-editor toolbar.
+- `tests/rich-content-selection-regression.test.mjs` protects selection-sensitive rich-editor operations and shared action-module expectations.
+- `scripts/check-project.mjs` includes the rich-content selection regression test in the mandatory Node suite and enforces shared module/source invariants.
+- The source-check GitHub Actions workflow runs `node scripts/check-project.mjs` and `node --test tests/browser-smoke.test.mjs`. The exact audited main commit passed that workflow; this is not a substitute for manual production browser acceptance.
+- Manual acceptance must test both Blog and Collection: quote a selected paragraph, unquote it, quote an empty editor, verify Enter and Shift+Enter, insert NBSP in Author and other text fields, insert NBSP within rich text, then save/reopen and verify the character remains U+00A0.
+- Do not duplicate Quote/NBSP implementation in either Studio controller. Changes belong in the shared action module unless a separately justified field-specific behaviour is required.
+- This feature does not change the rich-content storage schema, server sanitization contract, D1/R2 publication lifecycle, authentication/session rules, Worker routing, research calculations or published-page template version.
+
