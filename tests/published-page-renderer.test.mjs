@@ -25,7 +25,7 @@ function memoryBucket({ failPut = false } = {}) {
 }
 
 const now = "2026-12-09T10:00:00.000Z";
-const richBody = 'JA-RICH-1:<h2>Editorial heading</h2><p>Safe <strong>formatted</strong> content.</p><p onclick="alert(1)">Sanitized paragraph</p>';
+const richBody = 'JA-RICH-1:<h2>Editorial heading</h2><h3>Editorial subsection</h3><p>Safe <strong>formatted</strong> content.</p><p onclick="alert(1)">Sanitized paragraph</p>';
 
 test("actual shared template renders a Blog with content, SEO, header and footer", async () => {
   const record = { slug:"pipeline-blog", title:"Pipeline Blog", excerpt:"Blog excerpt", category:"Research", author:"Editor", body:richBody, created_at:now, updated_at:now, published_at:now, seo_title:"SEO Blog Title", seo_description:"SEO description", seo_keywords:"astrology, research" };
@@ -34,6 +34,7 @@ test("actual shared template renders a Blog with content, SEO, header and footer
   assert.match(result.html, /id="collectionArticle" data-ssr-rendered="true"/);
   assert.match(result.html, /<h1>Pipeline Blog<\/h1>/);
   assert.match(result.html, /<h2>Editorial heading<\/h2>/);
+  assert.match(result.html, /<h3>Editorial subsection<\/h3>/);
   assert.match(result.html, /Safe <strong>formatted<\/strong> content\./);
   assert.match(result.html, /class="ja-site-header"/);
   assert.match(result.html, /class="ja-site-footer"/);
