@@ -1,4 +1,5 @@
 import { processCmsImage, createCmsThumbnail, showCmsToast } from "./cms-image-processing.js";
+import { renderCmsSeoChecklistItems, updateCmsSeoCharacterCounts, updateCmsSocialPreview } from "./cms-studio-seo.js?v=1";
 
 
 import { renderMarkdownSource } from "./rich-content.js";
@@ -168,7 +169,7 @@ installRichContentEnhancements($("bodyEditor"),syncEditor);
 installRichEditorHistory($("bodyEditor"),()=>{syncEditor();syncBlogTypographyControls();});
 function jaInsertTable(editor){const rows=Math.max(1,Math.min(12,Number(prompt("Number of rows (1–12):","3"))||0));if(!rows)return;const cols=Math.max(1,Math.min(8,Number(prompt("Number of columns (1–8):","3"))||0));if(!cols)return;const table=document.createElement("table"),body=document.createElement("tbody");for(let r=0;r<rows;r++){const tr=document.createElement("tr");for(let col=0;col<cols;col++){const cell=document.createElement(r===0?"th":"td");cell.append(document.createElement("br"));tr.append(cell);}body.append(tr);}table.append(body);if(!replaceRichEditorSelection(editor,table))msg("Select an insertion point inside the article before inserting a table.",true);}
 document.querySelectorAll(".toolbar [data-command]").forEach(button=>{button.addEventListener("mousedown",event=>event.preventDefault());button.addEventListener("click",()=>{const editor=$("bodyEditor");editor.focus();const command=button.dataset.command;if(command==="createLink"){const url=prompt("Enter the link URL (https://…)");if(url&&/^https?:\/\//i.test(url))document.execCommand("createLink",false,url);}else if(command==="insertTable")jaInsertTable(editor);else document.execCommand(command,false,button.dataset.value||null);syncEditor();});});
-function updateSeoCounts(){$("seoTitleCount").textContent=$("seoTitle").value.length;$("seoDescriptionCount").textContent=$("seoDescription").value.length;}
+function updateSeoCounts(){updateCmsSeoCharacterCounts({title:$("seoTitle").value,description:$("seoDescription").value,titleCountElement:$("seoTitleCount"),descriptionCountElement:$("seoDescriptionCount")});}
 ["seoTitle","seoDescription"].forEach(id=>$(id).addEventListener("input",updateSeoCounts));
 let cropCanvas=null,cropCtx=null,cropStage=null;
 let cropBitmap=null,cropScale=1,cropOffsetX=0,cropOffsetY=0,cropDragging=false,cropLastX=0,cropLastY=0,cropSourceFile=null,cropSourceBlob=null,cropRectHeight=0,cropRectTop=0,cropEditorInitialized=false;
@@ -342,8 +343,7 @@ function seoReadableContent(){
 }
 function updateSocialPreview(){
  const title=$("seoTitle").value.trim()||$("title").value.trim()||"Your article title",desc=$("seoDescription").value.trim()||$("excerpt").value.trim()||"Your article description will appear here.";
- $("socialPreviewTitle").textContent=title;$("socialPreviewDescription").textContent=desc;
- const img=$("socialPreviewImage");if(featuredImageUrl){img.src=featuredImageUrl;img.alt=$("imageAlt").value||title;img.classList.remove("hidden");}else{img.removeAttribute("src");img.classList.add("hidden");}
+ updateCmsSocialPreview({title,description:desc,imageUrl:featuredImageUrl,imageAlt:$("imageAlt").value,titleElement:$("socialPreviewTitle"),descriptionElement:$("socialPreviewDescription"),imageElement:$("socialPreviewImage")});
  const seoTitle=$("seoTitle").value.trim(),meta=$("seoDescription").value.trim(),body=$("body").value.trim(),readableText=seoReadableContent(),slug=$("slug").value.trim(),editor=$("bodyEditor");
  // The published template renders the article title as the page's sole H1.
  // Check body H2/H3 separately; a second H1 is neither required nor desirable.
@@ -377,7 +377,7 @@ function updateSocialPreview(){
   ]}
  ];
  seoIssues=groups.flatMap(group=>group.items);
- for(const group of groups){const list=$(group.id);if(list)list.innerHTML=group.items.map(item=>'<li class="'+(item.ok?"is-ok":"is-pending")+'"><span aria-hidden="true">'+(item.ok?"✓":"○")+'</span>'+escapeHtml(item.text)+'</li>').join("");}
+ for(const group of groups){const list=$(group.id);if(list)list.innerHTML=renderCmsSeoChecklistItems(group.items);}
 }
 const keywordStopWords=new Set(("a an and are as at be been being by for from had has have he her hers him his how i if in into is it its itself of on or our ours she that the their them then there these they this those through to was we were what when where which who why will with you your about after again all also any because before between both but can could did do does doing down during each few further get got here just more most no nor not now off once only other out over own same so some such than too under until up very via would article blog read reader guide overview introduction conclusion").split(" "));
 function generateBlogKeywordSuggestions(){
