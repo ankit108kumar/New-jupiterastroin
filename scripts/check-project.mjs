@@ -215,7 +215,7 @@ if (!studioHtmlSource.includes('id="seoSearchChecklist"') ||
     !studioHtmlSource.includes('id="generateKeywordsBtn"') ||
     !studioControllerSource.includes("function generateBlogKeywordSuggestions") ||
     !studioControllerSource.includes("function updateSocialPreview") ||
-    !studioHtmlSource.includes('blog-studio.js?v=8')) {
+    !studioHtmlSource.includes('blog-studio.js?v=9')) {
   errors.push("Blog Studio must provide the three-group advisory SEO checklist and content-derived keyword suggestions");
 }
 const studioSource = studioHtmlSource + "\n" + studioControllerSource;
@@ -233,13 +233,22 @@ if (!blogStudioControllerSource.includes('cms-studio-seo.js?v=1') ||
   errors.push("Blog and Collection SEO UI must use shared checklist, counter and social-preview helpers, with Collection-aware structured-section validation");
 }
 
+if (!tableActionsSource.includes("toggleRichEditorQuote") ||
+    !tableActionsSource.includes('button[aria-label="Quote"]') ||
+    !tableActionsSource.includes("Insert non-breaking space (Ctrl+Shift+Space)") ||
+    !tableActionsSource.includes("installNonBreakingSpaceShortcut") ||
+    !blogStudioControllerSource.includes('installNonBreakingSpaceShortcut($("articleForm"))') ||
+    !collectionsStudioSource.includes('installNonBreakingSpaceShortcut($("collectionForm"))')) {
+  errors.push("Blog and Collection rich editors must share the Quote/Unquote toggle and form-wide NBSP shortcut");
+}
+
 const cmsQueueDrawerSource = fs.readFileSync(path.join(publicDir, "cms-studio-queue-drawer.js"), "utf8");
 const cmsStudioSharedCss = fs.readFileSync(path.join(publicDir, "cms-studio-shared.css"), "utf8");
 if (!cmsStudioSharedCss.includes("#excerpt") || !cmsStudioSharedCss.includes("#seoDescription") || !cmsStudioSharedCss.includes("#imagePrompt") || !cmsStudioSharedCss.includes("#collectionSummary") || !cmsStudioSharedCss.includes("#collectionSeoDescription") || !cmsStudioSharedCss.includes("#collectionImagePrompt") || !cmsStudioSharedCss.includes("resize: none !important")) {
   errors.push("public/cms-studio-shared.css: the six short Blog/Collection metadata textareas must remain fixed-size without native resize handles");
 }
 if (!studioHtmlSource.includes('cms-studio-shared.css?v=6') ||
-    !studioHtmlSource.includes('blog-studio.js?v=8') ||
+    !studioHtmlSource.includes('blog-studio.js?v=9') ||
     !studioHtmlSource.includes('class="two cms-title-slug-grid"') ||
     !studioHtmlSource.includes('id="category" list="blogCategoryOptions"') ||
     studioHtmlSource.includes('id="roleTag"') ||
@@ -297,8 +306,8 @@ if (studioSource.includes("applyEditorFontSize()") ||
     !studioHtmlSource.includes('href="/cms-studio-layout.css?v=3"') ||
     !studioHtmlSource.includes('href="/cms-studio-rich-content.css?v=5"') ||
     !studioHtmlSource.includes('href="/cms-studio-toolbar.css?v=6"') ||
-    !studioControllerSource.includes('import("./collections-studio.js?v=24")') ||
-    !collectionsStudioSource.includes('rich-content-actions.js?v=17') ||
+    !studioControllerSource.includes('import("./collections-studio.js?v=25")') ||
+    !collectionsStudioSource.includes('rich-content-actions.js?v=18') ||
     !collectionsStudioSource.includes("function invalidateCollectionImageUpload()") ||
     !collectionsStudioSource.includes('cms-studio-api.js?v=2') ||
     !collectionsStudioSource.includes('invalidateCollectionImageUpload();$("collectionImageFile").value="";') ||
@@ -450,7 +459,7 @@ const blogsSource = fs.readFileSync(path.join(publicDir, "blogs.html"), "utf8");
 const contentListingCssSource = fs.readFileSync(path.join(publicDir, "content-listing.css"), "utf8");
 const collectionsSource = fs.readFileSync(path.join(srcDir, "collections.js"), "utf8");
 const collectionsListingSource = fs.readFileSync(path.join(publicDir, "collections.html"), "utf8");
-if (!blogsSource.includes('content-listing.css?v=9') || !collectionsListingSource.includes('content-listing.css?v=9')) errors.push("public blog and collection listings must reference the current shared content-listing stylesheet version");
+if (!blogsSource.includes('content-listing.css?v=12') || !collectionsListingSource.includes('content-listing.css?v=12')) errors.push("public blog and collection listings must reference the current shared content-listing stylesheet version");
 if (!contentListingCssSource.includes(".blog-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:20px}") || !contentListingCssSource.includes(".blog-card .card-art{position:relative;width:100%;aspect-ratio:4.1/1")) errors.push("public listing CSS must retain the canonical responsive card grid and 4.1:1 banner geometry");
 if (!collectionsSource.includes("thumbnail_image_url TEXT NOT NULL DEFAULT") ||
     !collectionsSource.includes("thumbnail_image_url,featured_image_position") ||
@@ -474,15 +483,15 @@ if (!blogsSource.includes("a.featured_image_position") ||
     !blogsSource.includes("object-position:") ||
     !blogsSource.includes("aspect-ratio:4.1/1") ||
     !blogsSource.includes("a.thumbnail_image_url||a.featured_image_url") ||
-    !blogsSource.includes("const PAGE_SIZE=7") ||
-    !collectionsListingSource.includes("const PAGE_SIZE=7") ||
+    !blogsSource.includes("const PAGE_SIZE=10") ||
+    !collectionsListingSource.includes("const PAGE_SIZE=10") ||
     !blogsSource.includes("const featured=i===0;") ||
     !collectionsListingSource.includes("const featured=i===0;") ||
     !blogsSource.includes("featured-card") ||
     !collectionsListingSource.includes("featured-card") ||
     blogsSource.includes("card-art:before") ||
     blogsSource.includes("card-art:after")) {
-  errors.push("public listings: preserve compact 4.1:1 cards, feature the first article on every listing page, and paginate seven items per page");
+  errors.push("public listings: preserve compact 4.1:1 cards, feature the first article on every listing page, and paginate ten items per page");
 }
 
 if (!studioSource.includes("let cropCanvas=null") ||
@@ -595,7 +604,7 @@ if (researchShellSource.includes('fetch("/api/session"') ||
   errors.push("Research startup must avoid duplicate browser session requests and persist integrity-verified correction data with bounded waits");
 }
 if (blogStudioHtmlSource.includes('src="/collections-studio.js') ||
-    !blogStudioControllerSource.includes('import("./collections-studio.js?v=24")')) {
+    !blogStudioControllerSource.includes('import("./collections-studio.js?v=25")')) {
   errors.push("Collection Studio controller must load only when its tab is first opened");
 }
 if (!collectionsPageSource.includes("Loading collections…") ||

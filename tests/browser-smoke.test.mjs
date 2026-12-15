@@ -112,3 +112,77 @@ test("Collections listing renders, filters, paginates and promotes the first vis
     assert.deepEqual(errors,[]);
   }finally{await page.close();}
 });
+
+test("shared rich editor quote toggle and NBSP shortcut work in Blog and Collection form fields",async()=>{
+  const page=await browser.newPage();
+  try{
+    await page.route("**/blog-studio.js*",route=>route.fulfill({status:200,contentType:"text/javascript",body:""}));
+    await page.goto(origin+"/blog-studio.html",{waitUntil:"domcontentloaded"});
+    const result=await page.evaluate(async()=>{
+      const {toggleRichEditorQuote,installNonBreakingSpaceShortcut,installRichContentEnhancements}=await import("/rich-content-actions.js");
+      const field=document.createElement("div");
+      field.className="field";
+      field.innerHTML='<div class="editor-toolbar-row"><div class="toolbar ribbon-toolbar"><span class="ribbon-group" aria-label="Text size"></span><button type="button" class="tool" data-command="formatBlock" data-value="BLOCKQUOTE" title="Quote" aria-label="Quote">❝</button></div></div>';
+      const editor=document.createElement("div");
+      editor.className="rich-editor";
+      editor.contentEditable="true";
+      editor.innerHTML="<p>First paragraph</p><p>Second paragraph</p>";
+      field.append(editor);document.body.append(field);
+      installRichContentEnhancements(editor,()=>{});
+      const placeCaret=()=>{
+        const text=editor.querySelector("p").firstChild;
+        const range=document.createRange();range.setStart(text,5);range.collapse(true);
+        const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);
+      };
+      placeCaret();
+      field.querySelector('button[aria-label="Quote"]').click();
+      const applied=editor.querySelector("blockquote")!==null;
+      const afterApply=editor.innerHTML;
+      placeCaret();
+      field.querySelector('button[aria-label="Quote"]').click();
+      const removed=editor.querySelector("blockquote")===null;
+      const afterRemove=editor.innerHTML;
+      const emptyEditor=document.createElement("div");emptyEditor.contentEditable="true";field.append(emptyEditor);
+      const emptyRange=document.createRange();emptyRange.setStart(emptyEditor,0);emptyRange.collapse(true);
+      const emptySelection=window.getSelection();emptySelection.removeAllRanges();emptySelection.addRange(emptyRange);
+      const emptyQuoteApplied=toggleRichEditorQuote(emptyEditor);
+      const emptyCaretInside=emptyEditor.querySelector("blockquote")?.contains(window.getSelection()?.getRangeAt(0).startContainer)===true;
+      const form=document.createElement("form");
+      form.innerHTML='<input id="author" type="text" value="Ankit"><textarea id="summary">Intro</textarea><div id="body" contenteditable="true">Body</div>';
+      document.body.append(form);
+      installNonBreakingSpaceShortcut(form);
+      const sendShortcut=element=>{
+        element.focus();
+        if("setSelectionRange" in element)element.setSelectionRange(element.value.length,element.value.length);
+        else{
+          const text=element.firstChild,range=document.createRange();
+          range.setStart(text,text.length);range.collapse(true);
+          const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);
+        }
+        const event=new KeyboardEvent("keydown",{key:" ",code:"Space",ctrlKey:true,shiftKey:true,bubbles:true,cancelable:true});
+        element.dispatchEvent(event);
+        return event.defaultPrevented;
+      };
+      const authorPrevented=sendShortcut(form.querySelector("#author"));
+      const summaryPrevented=sendShortcut(form.querySelector("#summary"));
+      const bodyPrevented=sendShortcut(form.querySelector("#body"));
+      const toolbarNbsp=field.querySelector('button[aria-label="Insert non-breaking space (Ctrl+Shift+Space)"]');
+      const editorText=editor.querySelector("p").firstChild,editorRange=document.createRange();editorRange.setStart(editorText,editorText.length);editorRange.collapse(true);const editorSelection=window.getSelection();editorSelection.removeAllRanges();editorSelection.addRange(editorRange);toolbarNbsp.click();
+      return {applied,removed,afterApply,afterRemove,emptyQuoteApplied,emptyCaretInside,author:form.querySelector("#author").value,summary:form.querySelector("#summary").value,body:form.querySelector("#body").textContent,editorText:editor.textContent,authorPrevented,summaryPrevented,bodyPrevented};
+    });
+    assert.equal(result.applied,true);
+    assert.match(result.afterApply,/<blockquote><p>First paragraph<\/p><\/blockquote>/);
+    assert.equal(result.removed,true);
+    assert.match(result.afterRemove,/<p>First paragraph<\/p>/);
+    assert.doesNotMatch(result.afterRemove,/<blockquote>/);
+    assert.equal(result.emptyQuoteApplied,true);
+    assert.equal(result.emptyCaretInside,true);
+    assert.equal(result.author,"Ankit\u00a0");
+    assert.equal(result.summary,"Intro\u00a0");
+    assert.equal(result.body,"Body\u00a0");
+    assert.equal(result.authorPrevented,true);
+    assert.equal(result.summaryPrevented,true);
+    assert.equal(result.bodyPrevented,true);
+    assert.ok(result.editorText.includes("\u00a0"));
+  }finally{await page.close();}
+});

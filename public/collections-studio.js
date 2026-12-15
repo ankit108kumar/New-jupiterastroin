@@ -5,7 +5,7 @@ import { loadGoogleFont, observeRichEditorFonts, preloadAllLocalFonts } from "./
 import { serializeRichBody, deserializeRichBody, serializeRichNode } from "./rich-content-core.js?v=5";
 import { JA_RICH_PREFIX, JA_RICH_BODY_MAX_CHARS } from "./rich-content-spec.js";
 import { normalizeRichPasteHtml } from "./rich-content-paste.js?v=1";
-import { installRichContentEnhancements, installRichEditorHistory, recordRichEditorChange, resetRichEditorHistory, scaleRichEditorFontSize, saveRichEditorSelection, restoreRichEditorSelection, replaceRichEditorSelection, applyRichEditorInlineStyle } from "./rich-content-actions.js?v=17";
+import { installRichContentEnhancements, installRichEditorHistory, installNonBreakingSpaceShortcut, recordRichEditorChange, resetRichEditorHistory, scaleRichEditorFontSize, saveRichEditorSelection, restoreRichEditorSelection, replaceRichEditorSelection, applyRichEditorInlineStyle } from "./rich-content-actions.js?v=18";
 import { createCmsStudioApi } from "./cms-studio-api.js?v=2";
 import { isCmsPublicationComplete, finalizeCmsPublication } from "./cms-studio-publication.js";
 import { createUploadGuard } from "./cms-upload-guard.js";
@@ -13,6 +13,7 @@ import { installCmsQueueDrawer } from "./cms-studio-queue-drawer.js?v=2";
 const COLLECTION_RICH_PREFIX=JA_RICH_PREFIX;
 preloadAllLocalFonts();
 const $=id=>document.getElementById(id);
+installNonBreakingSpaceShortcut($("collectionForm"));
 const collectionQueue=$("collectionSubmissions");
 const collectionWorkspaceLayout=$("collectionsWorkspace")?.querySelector(".cms-workspace-layout");
 // Keep the submissions queue inside the Collections workspace and hidden until that tab is opened.
