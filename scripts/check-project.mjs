@@ -215,18 +215,31 @@ if (!studioHtmlSource.includes('id="seoSearchChecklist"') ||
     !studioHtmlSource.includes('id="generateKeywordsBtn"') ||
     !studioControllerSource.includes("function generateBlogKeywordSuggestions") ||
     !studioControllerSource.includes("function updateSocialPreview") ||
-    !studioHtmlSource.includes('blog-studio.js?v=7')) {
+    !studioHtmlSource.includes('blog-studio.js?v=8')) {
   errors.push("Blog Studio must provide the three-group advisory SEO checklist and content-derived keyword suggestions");
 }
 const studioSource = studioHtmlSource + "\n" + studioControllerSource;
 const collectionsStudioSource = fs.readFileSync(path.join(publicDir, "collections-studio.js"), "utf8");
+const cmsStudioSeoSource = fs.readFileSync(path.join(publicDir, "cms-studio-seo.js"), "utf8");
+if (!blogStudioControllerSource.includes('cms-studio-seo.js?v=1') ||
+    !collectionsStudioSource.includes('cms-studio-seo.js?v=1') ||
+    !cmsStudioSeoSource.includes("export function renderCmsSeoChecklistItems") ||
+    !cmsStudioSeoSource.includes("export function updateCmsSeoCharacterCounts") ||
+    !cmsStudioSeoSource.includes("export function updateCmsSocialPreview") ||
+    !studioHtmlSource.includes('id="collectionSeoAssistant"') ||
+    !studioHtmlSource.includes('id="collectionSocialPreview"') ||
+    !collectionsStudioSource.includes("function updateCollectionSeo()") ||
+    !collectionsStudioSource.includes("structuredFromForm()")) {
+  errors.push("Blog and Collection SEO UI must use shared checklist, counter and social-preview helpers, with Collection-aware structured-section validation");
+}
+
 const cmsQueueDrawerSource = fs.readFileSync(path.join(publicDir, "cms-studio-queue-drawer.js"), "utf8");
 const cmsStudioSharedCss = fs.readFileSync(path.join(publicDir, "cms-studio-shared.css"), "utf8");
 if (!cmsStudioSharedCss.includes("#excerpt") || !cmsStudioSharedCss.includes("#seoDescription") || !cmsStudioSharedCss.includes("#imagePrompt") || !cmsStudioSharedCss.includes("#collectionSummary") || !cmsStudioSharedCss.includes("#collectionSeoDescription") || !cmsStudioSharedCss.includes("#collectionImagePrompt") || !cmsStudioSharedCss.includes("resize: none !important")) {
   errors.push("public/cms-studio-shared.css: the six short Blog/Collection metadata textareas must remain fixed-size without native resize handles");
 }
 if (!studioHtmlSource.includes('cms-studio-shared.css?v=6') ||
-    !studioHtmlSource.includes('blog-studio.js?v=7') ||
+    !studioHtmlSource.includes('blog-studio.js?v=8') ||
     !studioHtmlSource.includes('class="two cms-title-slug-grid"') ||
     !studioHtmlSource.includes('id="category" list="blogCategoryOptions"') ||
     studioHtmlSource.includes('id="roleTag"') ||
@@ -284,7 +297,7 @@ if (studioSource.includes("applyEditorFontSize()") ||
     !studioHtmlSource.includes('href="/cms-studio-layout.css?v=3"') ||
     !studioHtmlSource.includes('href="/cms-studio-rich-content.css?v=5"') ||
     !studioHtmlSource.includes('href="/cms-studio-toolbar.css?v=6"') ||
-    !studioControllerSource.includes('import("./collections-studio.js?v=23")') ||
+    !studioControllerSource.includes('import("./collections-studio.js?v=24")') ||
     !collectionsStudioSource.includes('rich-content-actions.js?v=17') ||
     !collectionsStudioSource.includes("function invalidateCollectionImageUpload()") ||
     !collectionsStudioSource.includes('cms-studio-api.js?v=2') ||
@@ -549,7 +562,7 @@ if (!Object.prototype.hasOwnProperty.call(wranglerConfig, "previews")) {
   errors.push("wrangler.jsonc: Cloudflare preview configuration is missing");
 }
 
-const regressionTests = spawnSync(process.execPath, ["--experimental-default-type=module", "--test", "tests/rich-content.test.mjs", "tests/rich-content-word-paste.test.mjs", "tests/cms-local-recovery-ux.test.mjs", "tests/rich-content-table-grid.test.mjs", "tests/rich-content-typography.test.mjs", "tests/rich-content-selection-regression.test.mjs", "tests/rich-content-font-library.test.mjs", "tests/published-pages.test.mjs", "tests/cms-studio-api.test.mjs", "tests/cms-worker-routes.test.mjs", "tests/cms-studio-publication.test.mjs", "tests/cms-upload-race.test.mjs", "tests/published-page-renderer.test.mjs", "tests/publication-queue.test.mjs", "tests/publication-retry-worker.test.mjs", "tests/publication-lifecycle.integration.test.mjs", "tests/static-assets-routing.test.mjs", "tests/asset-reference-check.test.mjs", "tests/legacy-blog-migration.test.mjs"], { encoding: "utf8" });
+const regressionTests = spawnSync(process.execPath, ["--experimental-default-type=module", "--test", "tests/rich-content.test.mjs", "tests/rich-content-word-paste.test.mjs", "tests/cms-local-recovery-ux.test.mjs", "tests/rich-content-table-grid.test.mjs", "tests/rich-content-typography.test.mjs", "tests/rich-content-selection-regression.test.mjs", "tests/rich-content-font-library.test.mjs", "tests/published-pages.test.mjs", "tests/cms-studio-api.test.mjs", "tests/cms-studio-seo.test.mjs", "tests/cms-worker-routes.test.mjs", "tests/cms-studio-publication.test.mjs", "tests/cms-upload-race.test.mjs", "tests/published-page-renderer.test.mjs", "tests/publication-queue.test.mjs", "tests/publication-retry-worker.test.mjs", "tests/publication-lifecycle.integration.test.mjs", "tests/static-assets-routing.test.mjs", "tests/asset-reference-check.test.mjs", "tests/legacy-blog-migration.test.mjs"], { encoding: "utf8" });
 if (regressionTests.status !== 0) errors.push("regression tests: " + (regressionTests.stderr || regressionTests.stdout).trim());
 else console.log(regressionTests.stdout.trim());
 const assetReferenceCheck = spawnSync(process.execPath, ["scripts/check-asset-references.mjs"], { encoding: "utf8" });
@@ -582,7 +595,7 @@ if (researchShellSource.includes('fetch("/api/session"') ||
   errors.push("Research startup must avoid duplicate browser session requests and persist integrity-verified correction data with bounded waits");
 }
 if (blogStudioHtmlSource.includes('src="/collections-studio.js') ||
-    !blogStudioControllerSource.includes('import("./collections-studio.js?v=23")')) {
+    !blogStudioControllerSource.includes('import("./collections-studio.js?v=24")')) {
   errors.push("Collection Studio controller must load only when its tab is first opened");
 }
 if (!collectionsPageSource.includes("Loading collections…") ||
