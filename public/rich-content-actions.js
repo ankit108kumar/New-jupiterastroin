@@ -75,9 +75,11 @@ export function toggleRichEditorQuote(editor){
    blocks=blocks.filter(block=>!blocks.some(other=>other!==block&&other.contains(block)));
   }
   if(!blocks.length){
-   const p=document.createElement("p");p.append(document.createElement("br"));editor.append(p);blocks=[p];
-  }
-  changed=blocks.every(wrapQuotedBlock);
+   const p=document.createElement("p"),quote=document.createElement("blockquote");
+   p.append(bookmark.start);if(bookmark.end)p.append(bookmark.end);
+   p.append(document.createElement("br"));quote.append(p);editor.append(quote);
+   changed=true;
+  }else changed=blocks.every(wrapQuotedBlock);
  }
  const restored=restoreRichEditorSelection(bookmark);
  editor.focus();
