@@ -116,23 +116,31 @@ test("Collections listing renders, filters, paginates and promotes the first vis
 test("shared rich editor quote toggle and NBSP shortcut work in Blog and Collection form fields",async()=>{
   const page=await browser.newPage();
   try{
+    await page.route("**/blog-studio.js*",route=>route.fulfill({status:200,contentType:"text/javascript",body:""}));
     await page.goto(origin+"/blog-studio.html",{waitUntil:"domcontentloaded"});
     const result=await page.evaluate(async()=>{
-      const {toggleRichEditorQuote,installNonBreakingSpaceShortcut}=await import("/rich-content-actions.js");
+      const {toggleRichEditorQuote,installNonBreakingSpaceShortcut,installRichContentEnhancements}=await import("/rich-content-actions.js");
+      const field=document.createElement("div");
+      field.className="field";
+      field.innerHTML='<div class="editor-toolbar-row"><div class="toolbar ribbon-toolbar"><span class="ribbon-group" aria-label="Text size"></span><button type="button" class="tool" data-command="formatBlock" data-value="BLOCKQUOTE" title="Quote" aria-label="Quote">❝</button></div></div>';
       const editor=document.createElement("div");
+      editor.className="rich-editor";
       editor.contentEditable="true";
       editor.innerHTML="<p>First paragraph</p><p>Second paragraph</p>";
-      document.body.append(editor);
+      field.append(editor);document.body.append(field);
+      installRichContentEnhancements(editor,()=>{});
       const placeCaret=()=>{
         const text=editor.querySelector("p").firstChild;
         const range=document.createRange();range.setStart(text,5);range.collapse(true);
         const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);
       };
       placeCaret();
-      const applied=toggleRichEditorQuote(editor);
+      field.querySelector('button[aria-label="Quote"]').click();
+      const applied=editor.querySelector("blockquote")!==null;
       const afterApply=editor.innerHTML;
       placeCaret();
-      const removed=toggleRichEditorQuote(editor);
+      field.querySelector('button[aria-label="Quote"]').click();
+      const removed=editor.querySelector("blockquote")===null;
       const afterRemove=editor.innerHTML;
       const form=document.createElement("form");
       form.innerHTML='<input id="author" type="text" value="Ankit"><textarea id="summary">Intro</textarea><div id="body" contenteditable="true">Body</div>';
@@ -153,7 +161,10 @@ test("shared rich editor quote toggle and NBSP shortcut work in Blog and Collect
       const authorPrevented=sendShortcut(form.querySelector("#author"));
       const summaryPrevented=sendShortcut(form.querySelector("#summary"));
       const bodyPrevented=sendShortcut(form.querySelector("#body"));
-      return {applied,removed,afterApply,afterRemove,author:form.querySelector("#author").value,summary:form.querySelector("#summary").value,body:form.querySelector("#body").textContent,authorPrevented,summaryPrevented,bodyPrevented};
+      const bodyEditor=document.createElement("div");bodyEditor.contentEditable="true";bodyEditor.innerHTML="<p>Text</p>";form.append(bodyEditor);
+      const toolbarNbsp=field.querySelector('button[aria-label="Insert non-breaking space (Ctrl+Shift+Space)"]');
+      const bodyText=bodyEditor.querySelector("p").firstChild,bodyRange=document.createRange();bodyRange.setStart(bodyText,4);bodyRange.collapse(true);const bodySelection=window.getSelection();bodySelection.removeAllRanges();bodySelection.addRange(bodyRange);toolbarNbsp.click();
+      return {applied,removed,afterApply,afterRemove,author:form.querySelector("#author").value,summary:form.querySelector("#summary").value,body:form.querySelector("#body").textContent,bodyEditor:bodyEditor.textContent,authorPrevented,summaryPrevented,bodyPrevented};
     });
     assert.equal(result.applied,true);
     assert.match(result.afterApply,/<blockquote><p>First paragraph<\/p><\/blockquote>/);
