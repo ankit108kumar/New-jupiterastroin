@@ -131,7 +131,7 @@ function structuredFromForm(){return {source:$("collectionSource").value,traditi
 
 function collectionSeoReadableContent(){
  const editor=$("collectionBodyEditor"),data=structuredFromForm(),bodyText=String(editor?.innerText||editor?.textContent||$("collectionBody").value.replace(/^JA-RICH-1:/,"").replace(/<[^>]*>/g," "));
- return [bodyText,$("collectionSummary").value,...Object.values(data)].filter(Boolean).join(" ").replace(/\s+/g," ").trim();
+ return [bodyText,$("collectionSummary").value,data.sanskrit,data.transliteration,data.translation,data.word_meaning,data.lesson,data.source,data.tradition,data.scripture,data.chapter,data.verse,data.characters].filter(Boolean).join(" ").replace(/\s+/g," ").trim();
 }
 function updateCollectionSeo(){
  const title=$("collectionTitle").value.trim(),slug=$("collectionSlug").value.trim(),seoTitle=$("collectionSeoTitle").value.trim(),meta=$("collectionSeoDescription").value.trim(),summary=$("collectionSummary").value.trim(),keywords=$("collectionSeoKeywords").value.trim(),readableText=collectionSeoReadableContent(),data=structuredFromForm(),editor=$("collectionBodyEditor"),imageAlt=$("collectionImageAlt").value.trim();
@@ -234,7 +234,7 @@ async function uploadImage(){
   $("collectionImageStatus").textContent="Uploading optimized image and thumbnail…";
   const result=await api("/api/cms/images",{method:"POST",body:form,signal:controller.signal});if(!collectionUploadGuard.isCurrent(uploadToken))return featuredImageUrl;featuredImageUrl=result.featuredImageUrl;thumbnailImageUrl=result.thumbnailImageUrl||"";featuredPosition={x:50,y:50,zoom:1};
   $("collectionImageFile").value="";setCollectionPreviewSource(featuredImageUrl);$("collectionImagePreview").classList.remove("hidden");$("collectionEditImage").disabled=false;$("collectionRemoveImage").disabled=false;
-  $("collectionImageStatus").textContent="";showCmsToast("✓ Image uploaded successfully.");syncImagePosition();updateCollectionImagePreview();return featuredImageUrl;
+  $("collectionImageStatus").textContent="";showCmsToast("✓ Image uploaded successfully.");syncImagePosition();updateCollectionImagePreview();updateCollectionSeo();return featuredImageUrl;
  }catch(error){if(!collectionUploadGuard.isCurrent(uploadToken))return featuredImageUrl;$("collectionImageStatus").textContent="Upload failed: "+error.message;$("collectionImageStatus").style.color="#b42318";throw error;}})();
  const wrapped=task.finally(()=>{if(collectionUploadGuard.isCurrent(uploadToken))collectionUploadGuard.finish(uploadToken);if(collectionUploadPromise===wrapped)collectionUploadPromise=null;});collectionUploadPromise=wrapped;return wrapped;
 }
