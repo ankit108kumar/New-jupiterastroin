@@ -183,6 +183,6 @@ test("shared rich editor quote toggle and NBSP shortcut work in Blog and Collect
     assert.equal(result.authorPrevented,true);
     assert.equal(result.summaryPrevented,true);
     assert.equal(result.bodyPrevented,true);
-    assert.ok(result.editorText.includes("\\u00a0"));
+    assert.ok(result.editorText.includes("\u00a0"));
   }finally{await page.close();}
 });
