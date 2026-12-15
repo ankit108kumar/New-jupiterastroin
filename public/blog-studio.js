@@ -7,7 +7,7 @@ import { loadGoogleFont, observeRichEditorFonts, preloadAllLocalFonts } from "./
 import { serializeRichBody, deserializeRichBody, serializeRichNode } from "./rich-content-core.js?v=5";
 import { JA_RICH_PREFIX, JA_RICH_BODY_MAX_CHARS } from "./rich-content-spec.js";
 import { normalizeRichPasteHtml } from "./rich-content-paste.js?v=1";
-import { installRichContentEnhancements, installRichEditorHistory, recordRichEditorChange, resetRichEditorHistory, scaleRichEditorFontSize, saveRichEditorSelection, restoreRichEditorSelection, applyRichEditorInlineStyle, replaceRichEditorSelection } from "./rich-content-actions.js?v=17";
+import { installRichContentEnhancements, installRichEditorHistory, installNonBreakingSpaceShortcut, recordRichEditorChange, resetRichEditorHistory, scaleRichEditorFontSize, saveRichEditorSelection, restoreRichEditorSelection, applyRichEditorInlineStyle, replaceRichEditorSelection } from "./rich-content-actions.js?v=18";
 import { createCmsStudioApi } from "./cms-studio-api.js?v=2";
 import { isCmsPublicationComplete, finalizeCmsPublication } from "./cms-studio-publication.js";
 import { createUploadGuard } from "./cms-upload-guard.js";
@@ -17,6 +17,7 @@ const $=id=>document.getElementById(id);let accountEmail="",role="contributor",a
 const fields=["title","slug","category","author","excerpt","body"];let featuredImageUrl="",thumbnailImageUrl="",pendingImageFile=null,imageUploadPromise=null,activeBlogImageFile=null,blogImageUploadGuard=createUploadGuard(),featuredPosition={x:50,y:50,zoom:1};
 let noticeTimer=null;function msg(text,error=false){const notice=$("notice");clearTimeout(noticeTimer);notice.textContent=text;notice.className="status show"+(error?" error":"");noticeTimer=setTimeout(()=>{notice.classList.remove("show");},error?5000:2800);}
 const api=createCmsStudioApi({onUnauthorized:showSignedOut});
+installNonBreakingSpaceShortcut($("articleForm"));
 function escapeHtml(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function jaRichNode(node){return serializeRichNode(node);}
 function jaRichBody(root){return serializeRichBody(root);}
