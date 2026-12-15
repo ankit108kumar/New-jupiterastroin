@@ -3,11 +3,11 @@
 **File:** `Stability_framework_Readme.md`  
 **Repository:** `ankit108kumar/New-jupiterastroin`  
 **Branch audited:** `main`  
-**Audited baseline:** `ba3c933a3388ee144f4a4a1362f15ea3aa27ae7d`  
-**Audit date:** 12 December 2026  
+**Audited baseline:** `70b4897d396c3eee51a5ee843a37f4469eab49e5`  
+**Audit date:** 15 December 2026  
 **Purpose:** Prevent regressions, protect shared architecture, and make every future change verifiable before it reaches production.
 
-> This document describes the repository as inspected at the baseline commit above. It is an operating contract and risk map, not a claim that every feature in the repository is currently active or production-verified. Re-audit this document whenever the architecture, bindings, entry points, or deployment model changes.
+> This document describes the repository as inspected at the audited baseline commit above. The README update itself is a documentation-only change on a separate branch; update the baseline after any subsequent application-code merge. It is an operating contract and risk map, not a claim that every feature is production-verified. Re-audit whenever architecture, bindings, entry points, or deployment model changes.
 
 ---
 
@@ -44,7 +44,7 @@ These are project-level constraints and must be treated as architectural invaria
 
 ## 2. Repository baseline and structure
 
-At the original audited baseline, the repository contained **145 tracked files**. The latest `main` snapshot reviewed on 12 December 2026 contains **151 tracked files** (175 recursive Git tree entries including directories). The production-quality regression branch adds nine tracked files; refresh this count after its merge. The principal application structure is:
+The current `main` snapshot audited at commit `70b4897d396c3eee51a5ee843a37f4469eab49e5` on 15 December 2026 contains **296 tracked files** (393 recursive Git tree entries including directories). The repository contains **22 test files**. Treat these as a dated inventory, not permanent constants; refresh them from the Git tree after material repository changes. The principal application structure is:
 
 | Path | Responsibility |
 |---|---|
@@ -69,11 +69,13 @@ At the original audited baseline, the repository contained **145 tracked files**
 
 ### Test files present
 
-- `tests/cms-studio-api.test.mjs`
-- `tests/cms-studio-seo.test.mjs`
+Current inventory (22 files):
 - `tests/asset-reference-check.test.mjs`
 - `tests/browser-smoke.test.mjs`
+- `tests/cms-local-recovery-ux.test.mjs`
+- `tests/cms-studio-api.test.mjs`
 - `tests/cms-studio-publication.test.mjs`
+- `tests/cms-studio-seo.test.mjs`
 - `tests/cms-upload-race.test.mjs`
 - `tests/cms-worker-routes.test.mjs`
 - `tests/correction-v4-browser-integrity.js`
@@ -83,9 +85,15 @@ At the original audited baseline, the repository contained **145 tracked files**
 - `tests/publication-retry-worker.test.mjs`
 - `tests/published-page-renderer.test.mjs`
 - `tests/published-pages.test.mjs`
+- `tests/rich-content-font-library.test.mjs`
+- `tests/rich-content-selection-regression.test.mjs`
 - `tests/rich-content-table-grid.test.mjs`
+- `tests/rich-content-typography.test.mjs`
+- `tests/rich-content-word-paste.test.mjs`
 - `tests/rich-content.test.mjs`
 - `tests/static-assets-routing.test.mjs`
+
+The project source-check script runs the Node regression suite and browser smoke test as separate commands. The correction-v4 browser integrity test is run by its dedicated workflow.
 
 ### Public-page and CMS files
 
@@ -346,13 +354,20 @@ These are source-level defaults and headers, not a guarantee that every Cloudfla
 Blog Studio and Collection Studio are separate editing experiences built on a shared CMS foundation. Their shared dependencies include:
 
 - `public/cms-studio-api.js` — authenticated fetch contract, bounded requests and safe read retry policy.
-- `public/rich-content-actions.js` — shared rich-editor commands, history/undo-redo and formatting actions.
+- `public/cms-studio-seo.js` — shared SEO checklist, character counts and social preview.
+- `public/cms-studio-publication.js` — shared publication-completion/finalization helpers.
+- `public/cms-studio-queue-drawer.js` — shared queue drawer and queue presentation.
+- `public/cms-upload-guard.js` — upload generation/abort guard against stale asynchronous responses.
+- `public/cms-image-processing.js` — browser image processing and thumbnail preparation.
+- `public/rich-content-actions.js` — shared rich-editor commands, history/undo-redo, Quote/Unquote toggle and NBSP insertion.
 - `public/rich-content-core.js` — editor serialization/deserialization and core content operations.
+- `public/rich-content-paste.js` — Microsoft Office clipboard HTML normalization before serialization.
+- `public/rich-content-fonts.js` / `public/rich-content-fonts.css` — self-hosted font catalogue, loading and font-face declarations.
+- `public/rich-content-typography.css` — shared editor and published-reader typography rules.
 - `public/rich-content-sanitize.js` — client-side sanitization helpers.
-- `public/rich-content-spec.js` — shared rich-content format contract/prefix.
+- `public/rich-content-spec.js` — shared rich-content format contract and 300,000-character body maximum.
 - `public/rich-content-table-grid.js` — logical table-grid operations.
 - `public/rich-content.js` — shared rich-content integration.
-- `public/cms-image-processing.js` — browser image processing.
 - `public/cms-studio-layout.css`
 - `public/cms-studio-rich-content.css`
 - `public/cms-studio-toolbar.css`
@@ -377,6 +392,10 @@ Do not collapse the queue and detail endpoint into one large query for convenien
 ### 5.3 Shared editor and upload rules
 
 - Blog and Collection toolbars should remain functionally aligned.
+- Both controllers explicitly distinguish **Enter** (new paragraph via `insertParagraph`) from **Shift + Enter** (line break via `insertLineBreak`). Preserve this distinction in both editors.
+- The shared Quote action is a toggle: apply a blockquote on first activation and unwrap it on the next; do not create redundant nested blockquotes.
+- The shared NBSP action inserts U+00A0 at the current selection. The toolbar exposes an NBSP control and `Ctrl + Shift + Space` is supported in applicable text inputs, textareas and rich editors across both Studio forms.
+- Toolbar actions must preserve the editor selection/caret and dispatch the input/change flow expected by synchronization and local recovery.
 - Shared editor history must not record duplicate input changes.
 - Loading a different record or resetting a form must reset editor state, typography and pending image state.
 - Image upload tokens/controllers must be invalidated when a new record loads or the form resets.
@@ -389,7 +408,7 @@ Do not collapse the queue and detail endpoint into one large query for convenien
 
 ### 5.4 CMS text and content limits
 
-Current Collection API source enforces a 100,000-character body limit before sanitization. The client and server limits must agree. Do not remove or enlarge a limit casually; test actual editor payload size, Unicode, rich-content serialization, sanitization and database storage before changing it.
+Current shared rich-content source defines a **300,000 visible-character** maximum for the main Blog and Collection body. Field-specific metadata and structured Collection limits are documented in Section 37. The client and server limits must agree. Rich HTML visible-text length and sanitizer transport-size limits are separate contracts; do not conflate them or silently truncate content.
 
 ### 5.5 Studio CSS ownership
 
@@ -439,15 +458,22 @@ A change to any file below can affect multiple pages or subsystems. These are no
 | File | Shared impact |
 |---|---|
 | `public/cms-studio-api.js` | Both Studio request timeout/retry/auth/error behaviour |
+| `public/cms-studio-seo.js` | Both Studio SEO checklist, counts and social-preview helpers |
+| `public/cms-studio-publication.js` | Both Studio publication completion/finalization flow |
+| `public/cms-studio-queue-drawer.js` | Shared queue drawer |
+| `public/cms-upload-guard.js` | Both Studio upload generation/abort and stale-response protection |
 | `public/cms-image-processing.js` | Both Studio image processing and generated thumbnail contract |
 | `public/cms-studio-layout.css` | Both Studio layouts |
 | `public/cms-studio-rich-content.css` | Both rich-text editors |
 | `public/cms-studio-toolbar.css` | Both editor toolbars |
 | `public/cms-studio-shared.css` | Shared Studio components |
-| `public/rich-content-actions.js` | Both editors' commands, undo/redo and formatting |
+| `public/rich-content-actions.js` | Both editors' commands, undo/redo, Quote/Unquote toggle, NBSP and formatting |
 | `public/rich-content-core.js` | Shared serialization and editor state |
+| `public/rich-content-paste.js` | Both editors' Microsoft Office paste normalization |
+| `public/rich-content-fonts.js` / `public/rich-content-fonts.css` | Shared self-hosted font catalogue and loading |
+| `public/rich-content-typography.css` | Editor and published-reader typography |
 | `public/rich-content-sanitize.js` | Shared client sanitization |
-| `public/rich-content-spec.js` | Shared stored-format contract |
+| `public/rich-content-spec.js` | Shared stored-format contract and body-size maximum |
 | `public/rich-content-table-grid.js` | Table editing and merged-cell operations |
 | `public/rich-content.js` | Shared rich-content integration |
 | `public/blog-studio.html` | Common Studio shell and Blog markup; dynamic Collections activation |
@@ -711,25 +737,30 @@ This script currently:
 
 The script is valuable but contains source-text assertions. It can fail because an expected string/file has become obsolete, even when the intended behaviour is correct. Conversely, a string assertion can pass while runtime behaviour is broken. Treat a failure as a required investigation, not an instruction to weaken the check.
 
-The project source-check workflow runs the Node regression suites through `scripts/check-project.mjs`, including:
+The project source-check workflow runs the current 20-file Node regression suite through `scripts/check-project.mjs`, including:
 
 ```bash
 node --experimental-default-type=module --test \
-  tests/rich-content.test.mjs \
-  tests/rich-content-table-grid.test.mjs \
-  tests/published-pages.test.mjs \
+  tests/asset-reference-check.test.mjs \
+  tests/cms-local-recovery-ux.test.mjs \
   tests/cms-studio-api.test.mjs \
-  tests/cms-studio-seo.test.mjs \
-  tests/cms-worker-routes.test.mjs \
   tests/cms-studio-publication.test.mjs \
+  tests/cms-studio-seo.test.mjs \
   tests/cms-upload-race.test.mjs \
-  tests/published-page-renderer.test.mjs \
+  tests/cms-worker-routes.test.mjs \
+  tests/legacy-blog-migration.test.mjs \
+  tests/publication-lifecycle.integration.test.mjs \
   tests/publication-queue.test.mjs \
   tests/publication-retry-worker.test.mjs \
-  tests/publication-lifecycle.integration.test.mjs \
-  tests/static-assets-routing.test.mjs \
-  tests/asset-reference-check.test.mjs \
-  tests/legacy-blog-migration.test.mjs
+  tests/published-page-renderer.test.mjs \
+  tests/published-pages.test.mjs \
+  tests/rich-content-font-library.test.mjs \
+  tests/rich-content-selection-regression.test.mjs \
+  tests/rich-content-table-grid.test.mjs \
+  tests/rich-content-typography.test.mjs \
+  tests/rich-content-word-paste.test.mjs \
+  tests/rich-content.test.mjs \
+  tests/static-assets-routing.test.mjs
 ```
 
 The same workflow installs Playwright/Chromium and runs:
@@ -934,7 +965,7 @@ Do not update the architecture documentation merely to rationalize an accidental
 
 ## 15. Current audit status and open verification work
 
-This audit snapshot was reconciled against `main` at commit `ba3c933a3388ee144f4a4a1362f15ea3aa27ae7d` on 12 December 2026. The following items require ongoing verification; they are not represented as completed by this README:
+This audit snapshot was reconciled against `main` at commit `70b4897d396c3eee51a5ee843a37f4469eab49e5` on 15 December 2026. The following items require ongoing verification; they are not represented as completed by this README:
 
 - [x] Add behavioural Worker route tests for static bypass versus R2-backed media (`tests/static-assets-routing.test.mjs`); deployed Cloudflare edge behaviour still requires live verification.
 - [x] Add a generic check for missing local CSS/JS/image references (`scripts/check-asset-references.mjs`); dynamic references and all cache-busting/version mismatches are not exhaustively detectable by static scanning.
@@ -949,7 +980,7 @@ This audit snapshot was reconciled against `main` at commit `ba3c933a3388ee144f4
 
 ### Current source-level facts, not production guarantees
 
-- The GitHub Actions source-check run for `ba3c933a3388ee144f4a4a1362f15ea3aa27ae7d` completed successfully.
+- The GitHub Actions project-source-check workflow for audited main commit `70b4897d396c3eee51a5ee843a37f4469eab49e5` completed successfully (run `49538642947`). This confirms the checked-in source/Node/browser-smoke gates, not a production deployment.
 - The source checker covers syntax and selected source invariants plus selected Node test suites.
 - The correction-v4 workflow is separate and runs on relevant dataset/loader/test changes or manual dispatch.
 - The production performance workflow is configured for weekly/manual read-only sampling; no baseline artifact has yet been produced.
@@ -1680,13 +1711,13 @@ Do not reintroduce separate competing typography values in editor and reader sty
 
 ---
 
-## Universal full-page navigation loader (paused)
+## 34. Universal full-page navigation loader (paused)
 
 - The site-wide navigation overlay was removed at the owner's request. The shared `public/page-loader.css` and `public/page-loader.js` assets are no longer part of the active page experience.
 - Preserve the pre-existing homepage authentication/initialization loader in `public/index.html`; it is separate from the paused site-wide navigation loader and remains unchanged in behaviour.
 - Do not reintroduce a universal navigation overlay without a new explicit request and a fresh design review.
 
-## 34. Blog and Collection listing pagination placement
+## 35. Blog and Collection listing pagination placement
 
 - The primary pagination navigation is positioned immediately before the filter/search toolbar on both `public/blogs.html` and `public/collections.html`.
 - A synchronized secondary presentation of the same pagination is positioned after the card grid, within the same `.content-panel`.
@@ -1700,7 +1731,7 @@ Do not reintroduce separate competing typography values in editor and reader sty
 
 ---
 
-## 35. Listing pagination placement — hero/content boundary
+## 36. Listing pagination placement — hero/content boundary
 
 - On both Blog and Collection listings, the primary `#listingPagination` node is a direct child of `.content-panel`, immediately before `.explore`. It therefore sits below the unchanged hero/intro section and above the muted divider and filter/search toolbar.
 - The synchronized `#listingPaginationBottom` node is a direct child of `.content-panel` immediately after `.explore`, below the card grid and empty/status content.
@@ -1710,7 +1741,8 @@ Do not reintroduce separate competing typography values in editor and reader sty
 - Regression check: exactly one top and one bottom pagination container per listing; top must precede `.explore`, bottom must follow it, and both must be direct children of `.content-panel`. Confirm toolbar and grid remain inside `.explore`; test page changes from both locations, search/filter state and browser history.
 
 
-## 26. Blog and Collection Studio content limits (13 December 2026)
+
+## 37. Blog and Collection Studio content limits (13 December 2026)
 
 ### 26.1 Scope and limit policy
 
@@ -1789,3 +1821,43 @@ Structured Collection fields:
 - [ ] Existing published URLs and records remain unchanged.
 - [ ] Run the existing CMS Worker, publication, rich-content, and browser smoke tests.
 - [ ] Verify the deployed Worker and live Blog/Collection Studio in a browser; a Git commit alone is not deployment confirmation.
+
+---
+
+---
+
+## 38. Shared rich-editor Quote toggle and non-breaking-space insertion (15 December 2026)
+
+### 38.1 Shared implementation
+
+- `public/rich-content-actions.js` is the shared implementation used by Blog Studio and the lazily loaded Collection Studio.
+- The Quote toolbar action is intercepted by the shared editor enhancement and uses `toggleRichEditorQuote()`. The first activation wraps the selected paragraph/block in a `blockquote`; activating it again unwraps the quote instead of nesting another blockquote.
+- Empty-editor selection is handled by creating an empty quote paragraph and keeping the caret inside it.
+- Quote/unquote operations use selection bookmarks so toolbar focus does not discard the editor range. Preserve text and inline markup while wrapping/unwrapping.
+- The NBSP toolbar control inserts U+00A0 (`\u00A0`) at the current selection. The shared form-level `installNonBreakingSpaceShortcut()` handles `Ctrl + Shift + Space` (and the platform Meta modifier) for applicable text inputs, textareas and contenteditable editors.
+- The shortcut intentionally ignores disabled/read-only controls and non-text input types. It dispatches the normal bubbling `input` event so existing editor synchronization, character counts and local draft recovery can react.
+- The shared NBSP toolbar control is part of the rich editor. The form-level shortcut is installed by both controllers on their respective forms, so it also works in applicable metadata fields such as Author.
+
+### 38.2 Keyboard and editor behaviour contract
+
+| User action | Required behaviour |
+|---|---|
+| Enter in either rich editor | Insert a new paragraph (`insertParagraph`) |
+| Shift + Enter in either rich editor | Insert a line break (`insertLineBreak`) |
+| First Quote activation | Wrap the selected block in a blockquote |
+| Second Quote activation | Unwrap the selected block; do not retain an empty quote wrapper |
+| Ctrl + Shift + Space in an applicable text field | Insert one U+00A0 at the caret/replacement selection |
+| NBSP toolbar activation | Insert one U+00A0 at the rich-editor selection |
+
+Do not change the Enter/Shift+Enter distinction, Quote toggle semantics, NBSP code point, supported field types, selection restoration or input-event propagation as an incidental toolbar redesign.
+
+### 38.3 Regression coverage and acceptance
+
+- `tests/browser-smoke.test.mjs` contains browser coverage for the shared Quote/Unquote action, including empty-editor insertion, and NBSP insertion/shortcut behaviour in form fields and the rich-editor toolbar.
+- `tests/rich-content-selection-regression.test.mjs` protects selection-sensitive rich-editor operations and shared action-module expectations.
+- `scripts/check-project.mjs` includes the rich-content selection regression test in the mandatory Node suite and enforces shared module/source invariants.
+- The source-check GitHub Actions workflow runs `node scripts/check-project.mjs` and `node --test tests/browser-smoke.test.mjs`. The exact audited main commit passed that workflow; this is not a substitute for manual production browser acceptance.
+- Manual acceptance must test both Blog and Collection: quote a selected paragraph, unquote it, quote an empty editor, verify Enter and Shift+Enter, insert NBSP in Author and other text fields, insert NBSP within rich text, then save/reopen and verify the character remains U+00A0.
+- Do not duplicate Quote/NBSP implementation in either Studio controller. Changes belong in the shared action module unless a separately justified field-specific behaviour is required.
+- This feature does not change the rich-content storage schema, server sanitization contract, D1/R2 publication lifecycle, authentication/session rules, Worker routing, research calculations or published-page template version.
+
