@@ -33,6 +33,95 @@ export function installRichEditorHistory(editor,onChange){
 
 function selectionRange(editor){const selection=window.getSelection();if(!selection?.rangeCount)return null;const range=selection.getRangeAt(0);return editor.contains(range.commonAncestorContainer)?range:null;}
 
+function unwrapQuote(quote){
+ const parent=quote?.parentNode;if(!parent)return false;
+ while(quote.firstChild)parent.insertBefore(quote.firstChild,quote);
+ quote.remove();return true;
+}
+function wrapQuotedBlock(block){
+ if(!block?.parentNode)return false;
+ const quote=document.createElement("blockquote");
+ if(block.tagName==="LI"){
+  while(block.firstChild)quote.append(block.firstChild);
+  block.append(quote);
+ }else{
+  block.before(quote);quote.append(block);
+ }
+ return true;
+}
+export function toggleRichEditorQuote(editor){
+ if(!editor)return false;
+ const range=selectionRange(editor);if(!range)return false;
+ const bookmark=saveRichEditorSelection(editor);
+ if(!bookmark)return false;
+ const selectedQuote=(()=>{
+  let node=range.startContainer;if(node?.nodeType===3)node=node.parentElement;
+  const quote=node?.closest("blockquote");
+  return quote&&editor.contains(quote)?quote:null;
+ })();
+ let changed=false;
+ if(selectedQuote){
+  changed=unwrapQuote(selectedQuote);
+ }else{
+  let blocks=[];
+  if(range.collapsed){
+   let node=range.startContainer;if(node?.nodeType===3)node=node.parentElement;
+   const block=node?.closest("p,h1,h2,h3,h4,h5,h6,li,pre,ul,ol,div");
+   if(block&&editor.contains(block)&&block!==editor)blocks=[block];
+  }else{
+   blocks=[...editor.querySelectorAll("p,h1,h2,h3,h4,h5,h6,li,pre")]
+    .filter(block=>{try{return range.intersectsNode(block);}catch{return false;}});
+   // Prefer the outer selected block when a selection intersects nested block markup.
+   blocks=blocks.filter(block=>!blocks.some(other=>other!==block&&other.contains(block)));
+  }
+  if(!blocks.length){
+   const p=document.createElement("p");p.append(document.createElement("br"));editor.append(p);blocks=[p];
+  }
+  changed=blocks.every(wrapQuotedBlock);
+ }
+ const restored=restoreRichEditorSelection(bookmark);
+ editor.focus();
+ return changed&&restored;
+}
+function insertNonBreakingSpace(target){
+ if(!target)return false;
+ if(target.isContentEditable){
+  const editor=target.closest?.('[contenteditable="true"]')||target;
+  const range=selectionRange(editor);if(!range)return false;
+  range.deleteContents();
+  const text=document.createTextNode("\u00a0");
+  range.insertNode(text);range.setStartAfter(text);range.collapse(true);
+  const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);
+  editor.focus();
+  editor.dispatchEvent(new Event("input",{bubbles:true}));
+  return true;
+ }
+ if(target instanceof HTMLInputElement||target instanceof HTMLTextAreaElement){
+  if(target.disabled||target.readOnly)return false;
+  const type=String(target.type||"text").toLowerCase();
+  if(target instanceof HTMLInputElement&&!["text","search","email","url","tel"].includes(type))return false;
+  const start=target.selectionStart??target.value.length,end=target.selectionEnd??start;
+  if(typeof target.setRangeText==="function")target.setRangeText("\u00a0",start,end,"end");
+  else target.value=target.value.slice(0,start)+"\u00a0"+target.value.slice(end);
+  target.dispatchEvent(new Event("input",{bubbles:true}));
+  return true;
+ }
+ return false;
+}
+export function installNonBreakingSpaceShortcut(form){
+ if(!form||form.dataset.jaNbspShortcut==="1")return;
+ form.dataset.jaNbspShortcut="1";
+ form.addEventListener("keydown",event=>{
+  if(!(event.ctrlKey||event.metaKey)||!event.shiftKey||event.altKey||
+     !(event.code==="Space"||event.key===" "||event.key==="Spacebar"))return;
+  const target=event.target;
+  if(!(target instanceof HTMLInputElement||target instanceof HTMLTextAreaElement||target?.isContentEditable))return;
+  if(target instanceof HTMLInputElement&&["button","submit","reset","checkbox","radio","file","hidden","image","range","color"].includes(target.type))return;
+  event.preventDefault();event.stopPropagation();
+  insertNonBreakingSpace(target);
+ },true);
+}
+
 // Selection bookmarks adapted from Jodit's marker-based selection strategy.
 // Unlike a cloned Range, boundary markers remain anchored when toolbar focus changes.
 export function saveRichEditorSelection(editor){
@@ -234,7 +323,7 @@ function arrangeToolbar(toolbar){
   byLabel("Superscript"),byLabel("Subscript"),byTitle("Text colour")?.closest(".editor-color-palette"),byTitle("Highlight colour")?.closest(".editor-color-palette"),
   byLabel("Align left"),byLabel("Align centre"),byLabel("Align right"),byLabel("Justify"),
   byLabel("Bullet list"),byLabel("Numbered list"),find(".ja-rich-leading"),
-  byLabel("Quote"),byLabel("Insert link (Ctrl+K)"),byTitle("Insert inline image"),
+  byLabel("Quote"),byLabel("Insert link (Ctrl+K)"),byTitle("Insert inline image"),byTitle("Insert non-breaking space (Ctrl+Shift+Space)"),
   byLabel("Insert table"),byLabel("Horizontal divider"),byTitle("Code block"),
   byTitle("Insert numbered footnote"),byTitle("Expandable references"),
   byTitle("Insert structured content block"),
@@ -335,6 +424,8 @@ export function installRichContentEnhancements(editor,onChange){
  addButton(toolbar,"⇥","Merge cell right",()=>tableAction(editor,"merge-right",onChange));
  addButton(toolbar,"⇤","Split merged cell",()=>tableAction(editor,"split-right",onChange));
  addButton(toolbar,"TH","Toggle header cell",()=>tableAction(editor,"header",onChange));
+ addButton(toolbar,"NBSP","Insert non-breaking space (Ctrl+Shift+Space)",()=>{if(insertNonBreakingSpace(editor))onChange();});
+ toolbar.addEventListener("click",event=>{const button=event.target.closest('button[aria-label="Quote"]');if(!button)return;event.preventDefault();event.stopImmediatePropagation();if(toggleRichEditorQuote(editor))onChange();},true);
  enhanceToolbarIcons(toolbar);
  const referenceDetails=editor.querySelector("details[data-ja-references]");if(referenceDetails)referenceDetails.open=false;
  const size=$("select",{class:"ja-rich-select ja-rich-size", "aria-label":"Selected text size",title:"Apply saved font size"});size.append($("option",{value:"",text:"Size"}));for(const n of [12,13,14,15,16,18,20,22,24,28,32])size.append($("option",{value:String(n),text:n+" px"}));let savedSizeBookmark=null;size.addEventListener("pointerdown",()=>{savedSizeBookmark=saveRichEditorSelection(editor);});size.addEventListener("change",()=>{const n=Number(size.value);if(!n)return;if(savedSizeBookmark)restoreRichEditorSelection(savedSizeBookmark);savedSizeBookmark=null;const range=selectionRange(editor);if(!range||range.collapsed){alert("Select text before applying a custom font size.");size.value="";return;}editor.focus();if(!applyRichEditorFontSize(editor,n,onChange))alert("The selected content could not be formatted. No content was removed.");size.value="";});toolbar.append(size);
