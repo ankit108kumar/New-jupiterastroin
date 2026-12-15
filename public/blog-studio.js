@@ -349,8 +349,8 @@ function updateSocialPreview(){
  // Check body H2/H3 separately; a second H1 is neither required nor desirable.
  const markdownHeadings=body.replace(/^JA-RICH-1:/,"");
  const hasMainHeading=!!$("title").value.trim();
- const hasH2=!!editor?.querySelector("h2")||/^##\\s+.+/m.test(markdownHeadings);
- const hasH3=!!editor?.querySelector("h3")||/^###\\s+.+/m.test(markdownHeadings);
+ const hasH2=!!editor?.querySelector("h2")||/^##\s+.+/m.test(markdownHeadings);
+ const hasH3=!!editor?.querySelector("h3")||/^###\s+.+/m.test(markdownHeadings);
  const hasInternalLink=!!editor?.querySelector('a[href^="/"],a[href^="https://jupiterastro.in"],a[href^="https://www.jupiterastro.in"]')||/\[[^\]]+\]\((?:\/|https?:\/\/(?:www\.)?jupiterastro\.in)/i.test(body);
  const primary=($("seoKeywords").value.split(",")[0]||"").trim().toLocaleLowerCase();
  const containsPrimaryKeyword=!!primary&&$("title").value.toLocaleLowerCase().includes(primary);
