@@ -138,7 +138,7 @@ function updateCollectionSeo(){
  updateCmsSeoCharacterCounts({title:$("collectionSeoTitle").value,description:$("collectionSeoDescription").value,titleCountElement:$("collectionSeoTitleCount"),descriptionCountElement:$("collectionSeoDescriptionCount")});
  updateCmsSocialPreview({title:seoTitle||title||"Your collection title",description:meta||summary||"Your collection description will appear here.",imageUrl:featuredImageUrl,imageAlt:imageAlt||title,titleElement:$("collectionSocialPreviewTitle"),descriptionElement:$("collectionSocialPreviewDescription"),imageElement:$("collectionSocialPreviewImage")});
  const previewImage=$("collectionImagePreview");if(previewImage)previewImage.alt=imageAlt||title||"Collection image preview";
- const explanatoryText=[summary,editor?.innerText||"",data.transliteration,data.translation,data.word_meaning,data.lesson].filter(Boolean).join(" ").replace(/\\s+/g," ").trim();
+ const explanatoryText=[summary,editor?.innerText||"",data.transliteration,data.translation,data.word_meaning,data.lesson].filter(Boolean).join(" ").replace(/\s+/g," ").trim();
  const hasH2=!!editor?.querySelector("h2")||!!(data.sanskrit||data.source||data.tradition||data.scripture||data.chapter||data.verse||data.characters||data.lesson||data.transliteration||data.translation||data.word_meaning);
  const hasH3=!!editor?.querySelector("h3");
  const hasInternalLink=!!editor?.querySelector('a[href^="/"],a[href^="https://jupiterastro.in"],a[href^="https://www.jupiterastro.in"]')||/\[[^\]]+\]\((?:\/|https?:\/\/(?:www\.)?jupiterastro\.in)/i.test($("collectionBody").value);
@@ -156,7 +156,7 @@ function updateCollectionSeo(){
   {id:"collectionSeoContentChecklist",items:[
    {ok:!!title,text:"Page H1 is provided by the collection title"},
    {ok:hasH2,text:"Section heading is provided by the body or structured collection fields"},
-   {ok:true,text:hasH3?"Article body includes an H3 subsection heading":"H3 subsection heading is optional"},
+   {ok:true,text:hasH3?"Entry body includes an H3 subsection heading":"H3 subsection heading is optional"},
    {ok:explanatoryText.length>=120,text:"Entry includes explanatory content ("+explanatoryText.length+" readable characters; Sanskrit source text is not counted alone)"},
    {ok:hasInternalLink,text:"Relevant internal JupiterAstro link is included"},
    {ok:explanatoryText.length>=350,text:"Entry provides additional context, meaning or interpretation"}
