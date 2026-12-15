@@ -345,7 +345,12 @@ function updateSocialPreview(){
  $("socialPreviewTitle").textContent=title;$("socialPreviewDescription").textContent=desc;
  const img=$("socialPreviewImage");if(featuredImageUrl){img.src=featuredImageUrl;img.alt=$("imageAlt").value||title;img.classList.remove("hidden");}else{img.removeAttribute("src");img.classList.add("hidden");}
  const seoTitle=$("seoTitle").value.trim(),meta=$("seoDescription").value.trim(),body=$("body").value.trim(),readableText=seoReadableContent(),slug=$("slug").value.trim(),editor=$("bodyEditor");
- const hasMainHeading=!!editor?.querySelector("h1")||/^#\s+.+/m.test(body),hasSubheading=!!editor?.querySelector("h2,h3")||/^##\s+.+/m.test(body);
+ // The published template renders the article title as the page's sole H1.
+ // Check body H2/H3 separately; a second H1 is neither required nor desirable.
+ const markdownHeadings=body.replace(/^JA-RICH-1:/,"");
+ const hasMainHeading=!!$("title").value.trim();
+ const hasH2=!!editor?.querySelector("h2")||/^##\\s+.+/m.test(markdownHeadings);
+ const hasH3=!!editor?.querySelector("h3")||/^###\\s+.+/m.test(markdownHeadings);
  const hasInternalLink=!!editor?.querySelector('a[href^="/"],a[href^="https://jupiterastro.in"],a[href^="https://www.jupiterastro.in"]')||/\[[^\]]+\]\((?:\/|https?:\/\/(?:www\.)?jupiterastro\.in)/i.test(body);
  const primary=($("seoKeywords").value.split(",")[0]||"").trim().toLocaleLowerCase();
  const containsPrimaryKeyword=!!primary&&$("title").value.toLocaleLowerCase().includes(primary);
@@ -359,7 +364,9 @@ function updateSocialPreview(){
    {ok:!!$("excerpt").value.trim(),text:"Short introduction is provided"}
   ]},
   {id:"seoContentChecklist",items:[
-   {ok:hasMainHeading&&hasSubheading,text:"Article has a main heading and logical subheadings"},
+   {ok:hasMainHeading,text:"Page H1 is provided by the article title"},
+   {ok:hasH2,text:"Article body includes an H2 section heading"},
+   {ok:true,text:hasH3?"Article body includes an H3 subsection heading":"H3 subsection heading is optional"},
    {ok:readableText.length>=300,text:"Article has substantive content ("+readableText.length+" readable characters; editorial judgement still matters)"},
    {ok:hasInternalLink,text:"Relevant internal JupiterAstro link is included"},
    {ok:readableText.length>=600,text:"Article provides enough context to address its subject in depth"}
