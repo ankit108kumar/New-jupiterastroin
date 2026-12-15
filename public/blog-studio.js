@@ -438,7 +438,7 @@ $("collectionModeTab").addEventListener("click",event=>{
  if(collectionStudioLoad)return;
  event.stopImmediatePropagation();
  const button=event.currentTarget;button.disabled=true;
- collectionStudioLoad=import("./collections-studio.js?v=23").catch(error=>{collectionStudioLoad=null;msg("Collections workspace could not be loaded: "+(error?.message||error),true);throw error;}).finally(()=>{button.disabled=false;});
+ collectionStudioLoad=import("./collections-studio.js?v=24").catch(error=>{collectionStudioLoad=null;msg("Collections workspace could not be loaded: "+(error?.message||error),true);throw error;}).finally(()=>{button.disabled=false;});
  collectionStudioLoad.then(()=>button.click()).catch(()=>{});
 },{capture:true});
 $("studioConnectionRetry").addEventListener("click",initialiseStudio);
