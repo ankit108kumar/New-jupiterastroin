@@ -233,6 +233,15 @@ if (!blogStudioControllerSource.includes('cms-studio-seo.js?v=1') ||
   errors.push("Blog and Collection SEO UI must use shared checklist, counter and social-preview helpers, with Collection-aware structured-section validation");
 }
 
+if (!tableActionsSource.includes("toggleRichEditorQuote") ||
+    !tableActionsSource.includes('button[aria-label="Quote"]') ||
+    !tableActionsSource.includes("Insert non-breaking space (Ctrl+Shift+Space)") ||
+    !tableActionsSource.includes("installNonBreakingSpaceShortcut") ||
+    !blogStudioControllerSource.includes('installNonBreakingSpaceShortcut($("articleForm"))') ||
+    !collectionsStudioSource.includes('installNonBreakingSpaceShortcut($("collectionForm"))')) {
+  errors.push("Blog and Collection rich editors must share the Quote/Unquote toggle and form-wide NBSP shortcut");
+}
+
 const cmsQueueDrawerSource = fs.readFileSync(path.join(publicDir, "cms-studio-queue-drawer.js"), "utf8");
 const cmsStudioSharedCss = fs.readFileSync(path.join(publicDir, "cms-studio-shared.css"), "utf8");
 if (!cmsStudioSharedCss.includes("#excerpt") || !cmsStudioSharedCss.includes("#seoDescription") || !cmsStudioSharedCss.includes("#imagePrompt") || !cmsStudioSharedCss.includes("#collectionSummary") || !cmsStudioSharedCss.includes("#collectionSeoDescription") || !cmsStudioSharedCss.includes("#collectionImagePrompt") || !cmsStudioSharedCss.includes("resize: none !important")) {
@@ -298,7 +307,7 @@ if (studioSource.includes("applyEditorFontSize()") ||
     !studioHtmlSource.includes('href="/cms-studio-rich-content.css?v=5"') ||
     !studioHtmlSource.includes('href="/cms-studio-toolbar.css?v=6"') ||
     !studioControllerSource.includes('import("./collections-studio.js?v=25")') ||
-    !collectionsStudioSource.includes('rich-content-actions.js?v=17') ||
+    !collectionsStudioSource.includes('rich-content-actions.js?v=18') ||
     !collectionsStudioSource.includes("function invalidateCollectionImageUpload()") ||
     !collectionsStudioSource.includes('cms-studio-api.js?v=2') ||
     !collectionsStudioSource.includes('invalidateCollectionImageUpload();$("collectionImageFile").value="";') ||
