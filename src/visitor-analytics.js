@@ -36,11 +36,15 @@ export async function logVisitorEvent(request,env,url,id){
 const LEGACY_TYPE="CASE WHEN e.page_path LIKE '/24641%' OR e.page_path LIKE '/blog-studio%' OR e.page_path LIKE '/admin-visitors%' THEN 'internal' WHEN lower(e.user_agent) LIKE '%bot%' OR lower(e.user_agent) LIKE '%crawler%' OR lower(e.user_agent) LIKE '%spider%' OR lower(e.user_agent) LIKE '%headless%' OR lower(e.user_agent) LIKE '%curl%' OR lower(e.user_agent) LIKE '%wget%' OR lower(e.user_agent) LIKE '%python-requests%' THEN 'automated' WHEN e.page_path LIKE '/api/%' OR e.page_path GLOB '*.js' OR e.page_path GLOB '*.css' OR e.page_path GLOB '*.svg' OR e.page_path GLOB '*.png' OR e.page_path GLOB '*.jpg' OR e.page_path GLOB '*.jpeg' OR e.page_path GLOB '*.webp' OR e.page_path GLOB '*.gif' OR e.page_path GLOB '*.ico' OR e.page_path GLOB '*.woff' OR e.page_path GLOB '*.woff2' OR e.page_path GLOB '*.ttf' OR e.page_path GLOB '*.map' OR e.page_path GLOB '*.json' THEN 'excluded' ELSE 'public' END";
 const PUBLIC_FILTER=`COALESCE(c.traffic_type,${LEGACY_TYPE})='public'`;
 const CLASSIFIED="FROM visitor_events e LEFT JOIN visitor_event_classification c ON c.event_id=e.id";
-function dateFilters(url,alias="e"){
+function dateFilters(url,alias="e",includeGeo=true){
  const parts=[],values=[],from=url.searchParams.get("from"),to=url.searchParams.get("to");
  if(from){parts.push(alias+".created_at >= ?");values.push(from.slice(0,30));}
  if(to){parts.push(alias+".created_at <= ?");values.push(to.slice(0,30));}
- const country=url.searchParams.get("country");if(country){parts.push(alias+".country = ?");values.push(country.slice(0,100));}
+ if(includeGeo){
+  const country=url.searchParams.get("country"),city=url.searchParams.get("city");
+  if(country){parts.push("COALESCE(NULLIF("+alias+".country,''),'Unknown') = ?");values.push(country.slice(0,100));}
+  if(city){parts.push("COALESCE(NULLIF("+alias+".city,''),'Unknown') = ?");values.push(city.slice(0,100));}
+ }
  return {sql:parts.length?" AND "+parts.join(" AND "):"",values};
 }
 async function publicTotals(db,filter){
@@ -53,6 +57,15 @@ export async function visitorAnalyticsApi(request,env,url){
  const db=env.VISITOR_DB;if(!db)return json({ok:false,error:"Visitor database is not configured."},503);
  await ensureSchema(db);
  const filter=dateFilters(url);
+ if(url.pathname==="/api/admin/visitor-filter-options"){
+  const period=dateFilters(url,"e",false);
+  const country=(url.searchParams.get("country")||"").slice(0,100);
+  const countryRows=await db.prepare("SELECT DISTINCT COALESCE(NULLIF(e.country,''),'Unknown') country FROM visitor_events e WHERE 1=1"+period.sql+" ORDER BY country COLLATE NOCASE LIMIT 300").bind(...period.values).all();
+  const cityParts=[...period.values],citySql=period.sql+(country?" AND COALESCE(NULLIF(e.country,''),'Unknown') = ?":"");
+  if(country)cityParts.push(country);
+  const cityRows=await db.prepare("SELECT DISTINCT COALESCE(NULLIF(e.city,''),'Unknown') city FROM visitor_events e WHERE 1=1"+citySql+" ORDER BY city COLLATE NOCASE LIMIT 500").bind(...cityParts).all();
+  return json({ok:true,countries:(countryRows.results||[]).map(x=>x.country),cities:(cityRows.results||[]).map(x=>x.city)});
+ }
  if(url.pathname==="/api/admin/visitor-stats"){
   const {row,sessions,classified}=await publicTotals(db,filter);
   const [countries,pages,trend]=await Promise.all([
@@ -67,13 +80,26 @@ export async function visitorAnalyticsApi(request,env,url){
   return json({ok:true,rows:result.results||[]});
  }
  if(url.pathname==="/api/admin/visitors"){
-  const limit=Math.min(200,Math.max(1,Number(url.searchParams.get("limit"))||50)),offset=Math.max(0,Number(url.searchParams.get("offset"))||0);
+  const limit=Math.min(100,Math.max(1,Number(url.searchParams.get("limit"))||100)),offset=Math.max(0,Number(url.searchParams.get("offset"))||0);
   const ip=(url.searchParams.get("ip")||"").slice(0,64),category=url.searchParams.get("traffic")||"public";
+  const view=url.searchParams.get("view")==="unique"?"unique":"events";
+  const sort=["oldest","active"].includes(url.searchParams.get("sort"))?url.searchParams.get("sort"):"newest";
   const conditions=[PUBLIC_FILTER+filter.sql],values=[...filter.values];
   if(category==="all")conditions.splice(0,1,"1=1"+filter.sql);else if(["internal","automated","excluded"].includes(category)){conditions.splice(0,1,"COALESCE(c.traffic_type,"+LEGACY_TYPE+") = ?"+filter.sql);values.unshift(category);}
   if(ip){conditions.push("e.ip_address LIKE ?");values.push("%"+ip+"%");}
-  const result=await db.prepare(`SELECT e.id,e.visitor_id,e.ip_address,e.country,e.region,e.city,e.postal_code,e.latitude,e.longitude,e.timezone,e.asn,e.colo,e.page_path,e.referrer,e.user_agent,e.browser,e.operating_system,e.device,e.created_at,COALESCE(c.traffic_type,${LEGACY_TYPE}) traffic_type,COALESCE(c.reason,'legacy_record_classified_from_path_and_user_agent') classification_reason ${CLASSIFIED} WHERE ${conditions.join(" AND ")} ORDER BY e.id DESC LIMIT ? OFFSET ?`).bind(...values,limit+1,offset).all();
-  const rows=result.results||[];return json({ok:true,visitors:rows.slice(0,limit),limit,offset,hasMore:rows.length>limit});
+  const where=conditions.join(" AND ");
+  const selected="e.id,e.visitor_id,e.ip_address,e.country,e.region,e.city,e.postal_code,e.latitude,e.longitude,e.timezone,e.asn,e.colo,e.page_path,e.referrer,e.user_agent,e.browser,e.operating_system,e.device,e.created_at,COALESCE(c.traffic_type,"+LEGACY_TYPE+") traffic_type,COALESCE(c.reason,'legacy_record_classified_from_path_and_user_agent') classification_reason";
+  let sql;
+  if(view==="unique"){
+   const order=sort==="oldest"?"last_seen ASC,visitor_id ASC":sort==="active"?"event_count DESC,last_seen DESC,visitor_id ASC":"last_seen DESC,visitor_id ASC";
+   sql=`WITH filtered AS (SELECT ${selected} ${CLASSIFIED} WHERE ${where}), ranked AS (SELECT filtered.*,COUNT(*) OVER(PARTITION BY visitor_id) event_count,MIN(created_at) OVER(PARTITION BY visitor_id) first_seen,MAX(created_at) OVER(PARTITION BY visitor_id) last_seen,ROW_NUMBER() OVER(PARTITION BY visitor_id ORDER BY created_at DESC,id DESC) visitor_row FROM filtered) SELECT * FROM ranked WHERE visitor_row=1 ORDER BY ${order} LIMIT ? OFFSET ?`;
+  }else{
+   const order=sort==="oldest"?"e.created_at ASC,e.id ASC":"e.created_at DESC,e.id DESC";
+   sql=`SELECT ${selected} ${CLASSIFIED} WHERE ${where} ORDER BY ${order} LIMIT ? OFFSET ?`;
+  }
+  const result=await db.prepare(sql).bind(...values,limit+1,offset).all();
+  const rows=result.results||[];
+  return json({ok:true,visitors:rows.slice(0,limit),limit,offset,hasMore:rows.length>limit,view,sort});
  }
  if(url.pathname==="/api/admin/visitors.csv"){
   const result=await db.prepare(`SELECT e.id,e.visitor_id,e.country,e.region,e.city,e.page_path,e.referrer,e.browser,e.operating_system,e.device,e.created_at,COALESCE(c.traffic_type,${LEGACY_TYPE}) traffic_type ${CLASSIFIED} WHERE ${PUBLIC_FILTER} ORDER BY e.id DESC LIMIT 10000`).bind(...filter.values).all();
