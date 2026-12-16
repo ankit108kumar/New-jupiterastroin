@@ -1861,3 +1861,33 @@ Do not change the Enter/Shift+Enter distinction, Quote toggle semantics, NBSP co
 - Do not duplicate Quote/NBSP implementation in either Studio controller. Changes belong in the shared action module unless a separately justified field-specific behaviour is required.
 - This feature does not change the rich-content storage schema, server sanitization contract, D1/R2 publication lifecycle, authentication/session rules, Worker routing, research calculations or published-page template version.
 
+
+---
+
+## 39. Visitor Analytics record exploration (17 December 2026)
+
+### 39.1 Record table and pagination
+
+- `public/admin-visitors.html` renders 100 visitor records per page. The table viewport is capped at `75vh` and scrolls internally, with a sticky header and horizontal overflow for the complete event schema.
+- Previous/Next controls remain outside the scroll container and operate on the same 100-row page size. Filters and view changes reset the offset to zero.
+- The existing dashboard cards, traffic classification, public-page charts, landing/exit analysis, date-period controls, CSV export, and visual theme remain intact.
+
+### 39.2 Geography filters
+
+- Country and City filters are available above the visitor records. City choices are scoped to the selected country; changing country clears the selected city.
+- `/api/admin/visitor-filter-options` returns distinct country and city values, respects the selected date period, and uses `Unknown` for missing geolocation.
+- Record queries combine country, city, date range, IP substring, and traffic classification filters using parameterized SQL. Geography controls apply to the record table and do not silently change the dashboard's aggregate charts.
+
+### 39.3 Event ordering and unique visitor views
+
+- Newest first is the default event order; Oldest first sorts by timestamp and event ID for deterministic ties.
+- Unique visitors returns one representative row per browser visitor cookie, using the latest event for that visitor. It additionally exposes total event count, first seen, and last seen.
+- Most active visitors uses the same unique visitor grouping and orders by event count, then last-seen time. This is browser-cookie identity, not verified human identity.
+- View and sort inputs are allowlisted server-side. The API bounds page size at 100 and continues to use SQL pagination; it does not fetch the full event table into the browser.
+
+### 39.4 Regression coverage and operational boundaries
+
+- `tests/visitor-analytics.test.mjs` covers date-aware country/city options, combined record filters, 100-row defaults, deterministic oldest ordering, and unique/most-active visitor aggregation.
+- `scripts/check-project.mjs` enforces the UI/API source invariants and includes the analytics regression suite in the standard project check.
+- Existing Cloudflare session authorization, authorised-editor checks, cookie lifetime, classification rules, D1 retention, data collection schema, and CSV export remain unchanged.
+- Run `node scripts/check-project.mjs` and the repository CI workflow before deployment. A successful source commit does not itself confirm production deployment.
