@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { visitorAnalyticsApi } from "../src/visitor-analytics.js";
+import { visitorAnalyticsApi, classifyVisitorRequest } from "../src/visitor-analytics.js";
 
 class FakeDb {
   constructor(){this.statements=[];}
@@ -64,6 +64,17 @@ test("unique visitor mode returns one latest representative row with activity an
   assert.deepEqual(query.values,[101,100]);
 });
 
+test("classification separates known automation from unverified browser-like requests",()=>{
+  const classify=(ua,path="/",cookie="")=>classifyVisitorRequest(new Request("https://jupiterastro.in"+path,{headers:{"User-Agent":ua,...(cookie?{Cookie:cookie}:{})}}),new URL("https://jupiterastro.in"+path));
+  assert.deepEqual(classify("FaviconHash-API/1.0"),{type:"automated",reason:"known_automated_service"});
+  assert.deepEqual(classify("WhatsApp/2.0"),{type:"automated",reason:"known_automated_service"});
+  assert.deepEqual(classify("Googlebot/2.1 (+http://www.google.com/bot.html)"),{type:"automated",reason:"search_crawler_user_agent_unverified"});
+  assert.deepEqual(classify("Mozilla/5.0 Chrome/159.0 Safari/537.36"),{type:"public",reason:"browser_navigation_unverified"});
+  assert.deepEqual(classify("Mozilla/5.0 Chrome/159.0 Safari/537.36","/wp-login.php"),{type:"automated",reason:"scanner_probe"});
+  assert.deepEqual(classify("Googlebot/2.1","/site.css"),{type:"excluded",reason:"asset_or_api"});
+  assert.deepEqual(classify("Chrome/159.0","/24641.html"),{type:"internal",reason:"workspace_or_analytics"});
+  assert.deepEqual(classify("Chrome/159.0","/","ja_session=active"),{type:"internal",reason:"authenticated_session"});
+});
 test("oldest event ordering is explicit and pagination remains bounded",async()=>{
   const db=new FakeDb(),url=new URL("https://jupiterastro.in/api/admin/visitors?sort=oldest&limit=999&offset=0");
   const response=await visitorAnalyticsApi(request("/api/admin/visitors",url.search.slice(1)),env(db),url);
