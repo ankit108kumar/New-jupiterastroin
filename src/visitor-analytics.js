@@ -92,7 +92,7 @@ export async function visitorAnalyticsApi(request,env,url){
   const view=url.searchParams.get("view")==="unique"?"unique":"events";
   const sort=["oldest","active"].includes(url.searchParams.get("sort"))?url.searchParams.get("sort"):"newest";
   const conditions=[PUBLIC_FILTER+filter.sql],values=[...filter.values];
-  if(category==="all")conditions.splice(0,1,"1=1"+filter.sql);else if(["internal","automated","excluded"].includes(category)){conditions.splice(0,1,"COALESCE(c.traffic_type,"+LEGACY_TYPE+") = ?"+filter.sql);values.unshift(category);}
+  if(category==="all")conditions.splice(0,1,"1=1"+filter.sql);else if(["internal","automated","excluded"].includes(category)){conditions.splice(0,1,STORED_AUTOMATION_OVERRIDE+" = ?"+filter.sql);values.unshift(category);}
   if(ip){conditions.push("e.ip_address LIKE ?");values.push("%"+ip+"%");}
   const where=conditions.join(" AND ");
   const selected="e.id,e.visitor_id,e.ip_address,e.country,e.region,e.city,e.postal_code,e.latitude,e.longitude,e.timezone,e.asn,e.colo,e.page_path,e.referrer,e.user_agent,e.browser,e.operating_system,e.device,e.created_at,"+STORED_AUTOMATION_OVERRIDE+" traffic_type,CASE WHEN lower(e.user_agent) LIKE '%faviconhash%' THEN 'known_automated_service' WHEN lower(e.user_agent) LIKE '%googlebot%' OR lower(e.user_agent) LIKE '%bingbot%' OR lower(e.user_agent) LIKE '%yandexbot%' OR lower(e.user_agent) LIKE '%baiduspider%' THEN 'search_crawler_user_agent_unverified' WHEN lower(e.user_agent) LIKE '%bot%' OR lower(e.user_agent) LIKE '%crawler%' OR lower(e.user_agent) LIKE '%spider%' THEN 'automated_user_agent' ELSE COALESCE(c.reason,'legacy_record_classified_from_path_and_user_agent') END classification_reason";
