@@ -14,7 +14,7 @@ const toolPath=p=>/^\/(?:24641(?:\.html)?|blog-studio(?:\.html)?|admin-visitors(
 const SEARCH_CRAWLER_UA=/\b(?:Googlebot|GoogleOther|Google-InspectionTool|bingbot|BingPreview|YandexBot|Baiduspider|DuckDuckBot|Applebot|Slurp|PetalBot|Bytespider)\b/i;
 const KNOWN_AUTOMATION_UA=/FaviconHash|facebookexternalhit|Facebot|WhatsApp|TelegramBot|Twitterbot|Slackbot|Discordbot|LinkedInBot|Embedly|Quora Link Preview|Pinterestbot|AhrefsBot|SemrushBot|MJ12bot|DotBot|GPTBot|ClaudeBot|CCBot|PerplexityBot|HeadlessChrome|PhantomJS|Playwright|Puppeteer|Selenium|Lighthouse|PageSpeed|Pingdom|UptimeRobot|StatusCake|curl\/|Wget\/|python-requests|httpx\/|aiohttp|Scrapy|Go-http-client|Java\/|okhttp|libwww-perl|httpclient/i;
 const GENERIC_AUTOMATION_UA=/\b(?:bot|crawler|spider|slurp|headless|monitor|uptime|preview)\b/i;
-const SCANNER_PATH=/\/(?:wp-(?:login|admin|content)|phpmyadmin|cgi-bin)(?:\/|$)|\.env(?:\.|$)|xmlrpc\.php|\.git\//i;
+const SCANNER_PATH=/\/(?:wp-(?:login|admin|content)|phpmyadmin|cgi-bin)(?:\/|\.|$)|\.env(?:\.|$)|xmlrpc\.php|\.git\//i;
 export function classifyVisitorRequest(request,url){
  const path=url.pathname,ua=request.headers.get("User-Agent")||"";
  if(toolPath(path))return {type:"internal",reason:"workspace_or_analytics"};
