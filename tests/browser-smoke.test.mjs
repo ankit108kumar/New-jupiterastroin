@@ -186,3 +186,35 @@ test("shared rich editor quote toggle and NBSP shortcut work in Blog and Collect
     assert.ok(result.editorText.includes("\u00a0"));
   }finally{await page.close();}
 });
+
+
+test("Blog and Collection listings use one full-width card per row on phones",async()=>{
+  for (const [path,apiPath,payload] of [
+    ["/blogs.html","/api/blogs",{ok:true,articles:blogRows}],
+    ["/collections.html","/api/collections",{ok:true,entries:collectionRows}]
+  ]) {
+    const page=await browser.newPage();
+    try {
+      for (const width of [375,390,430,560]) {
+        await page.setViewportSize({width,height:844});
+        const errors=await openListing(page,path,apiPath,payload);
+        const layout=await page.locator("#blogGrid").evaluate(grid=>{
+          const cards=[...grid.querySelectorAll(":scope > .blog-card")];
+          const columns=getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length;
+          const first=cards[0],rect=first.getBoundingClientRect();
+          return {columns,cardWidth:rect.width,gridWidth:grid.getBoundingClientRect().width,documentWidth:document.documentElement.scrollWidth,viewportWidth:innerWidth,featured:first.classList.contains("featured-card"),cardCount:cards.length};
+        });
+        assert.equal(layout.columns,1,path+" should have one column at "+width+"px");
+        assert.ok(layout.cardWidth>=layout.gridWidth-1,path+" card should fill the mobile grid at "+width+"px");
+        assert.ok(layout.documentWidth<=layout.viewportWidth,path+" should not overflow horizontally at "+width+"px");
+        assert.equal(layout.featured,true);
+        assert.equal(layout.cardCount,10);
+        assert.deepEqual(errors,[]);
+      }
+      await page.setViewportSize({width:561,height:844});
+      await page.reload({waitUntil:"domcontentloaded"});
+      await page.waitForFunction(()=>document.querySelectorAll("#blogGrid .blog-card").length>0);
+      assert.equal(await page.locator("#blogGrid").evaluate(el=>getComputedStyle(el).gridTemplateColumns.trim().split(/\s+/).length),3,path+" should retain the existing three-column grid above the phone breakpoint");
+    } finally { await page.close(); }
+  }
+});
