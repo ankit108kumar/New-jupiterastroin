@@ -1901,3 +1901,13 @@ Do not change the Enter/Shift+Enter distinction, Quote toggle semantics, NBSP co
 - `scripts/check-project.mjs` enforces the UI/API source invariants and includes the analytics regression suite in the standard project check.
 - Existing Cloudflare session authorization, authorised-editor checks, cookie lifetime, D1 retention, data collection schema, event capture, and CSV export remain unchanged.
 - Run `node scripts/check-project.mjs` and the repository CI workflow before deployment. A successful source commit does not itself confirm production deployment.
+
+
+## 40. Blog and Collection listing phone layout (17 December 2026)
+
+- The shared `public/content-listing.css` owns the responsive card grid for both `public/blogs.html` and `public/collections.html`.
+- At viewport widths up to and including 560px, the listing grid must render exactly one full-width card per row. The phone rule is deliberately placed after the editorial card/grid declarations so the later three-column base rule cannot override it.
+- Above 560px, preserve the existing responsive behaviour: two columns through 900px and three columns above 900px. Do not change the desktop/tablet card design, featured-card treatment, banner aspect ratio, typography, card metadata, pagination, search, filters, URL state, API calls, CMS, Worker, D1/R2 or publication lifecycle.
+- The featured card remains full-width on every breakpoint. Existing image sizing and crop behaviour remain unchanged.
+- Regression coverage in `tests/browser-smoke.test.mjs` checks Blogs and Collections at 375px, 390px, 430px and 560px, verifies one column/full-width cards/no horizontal document overflow, and confirms the two-column tablet layout returns at 561px.
+- Run `node scripts/check-project.mjs` and `node --test tests/browser-smoke.test.mjs`, then the repository CI workflow. Production deployment and live-device verification are separate from a successful source commit.
