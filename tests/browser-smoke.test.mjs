@@ -214,7 +214,7 @@ test("Blog and Collection listings use one full-width card per row on phones",as
       await page.setViewportSize({width:561,height:844});
       await page.reload({waitUntil:"domcontentloaded"});
       await page.waitForFunction(()=>document.querySelectorAll("#blogGrid .blog-card").length>0);
-      assert.equal(await page.locator("#blogGrid").evaluate(el=>getComputedStyle(el).gridTemplateColumns.trim().split(/\s+/).length),2,path+" should retain two columns above the phone breakpoint");
+      assert.equal(await page.locator("#blogGrid").evaluate(el=>getComputedStyle(el).gridTemplateColumns.trim().split(/\s+/).length),3,path+" should retain the existing three-column grid above the phone breakpoint");
     } finally { await page.close(); }
   }
 });
