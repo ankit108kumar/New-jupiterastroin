@@ -15,14 +15,14 @@
 <span class="muted" id="periodNote">All retained data</span>
 </section>
 <section class="kpis">
-<div class="card"><div class="klabel">Public page views</div><div class="kvalue" id="views">—</div><div class="kdetail">Excludes internal, bots and assets</div></div>
-<div class="card"><div class="klabel">Public browser IDs</div><div class="kvalue" id="visitors">—</div><div class="kdetail">Distinct visitor cookies, not people</div></div>
+<div class="card"><div class="klabel">Public page views</div><div class="kvalue" id="views">—</div><div class="kdetail">Excludes internal, recognised automation and assets</div></div>
+<div class="card"><div class="klabel">Public browser IDs</div><div class="kvalue" id="visitors">—</div><div class="kdetail">Distinct browser cookies, not verified people</div></div>
 <div class="card"><div class="klabel">Estimated sessions</div><div class="kvalue" id="sessions">—</div><div class="kdetail">30-minute inactivity definition</div></div>
 <div class="card"><div class="klabel">Countries</div><div class="kvalue" id="countries">—</div><div class="kdetail">Approximate network geolocation</div></div>
 <div class="card"><div class="klabel">Pages / session</div><div class="kvalue" id="pagesPer">—</div><div class="kdetail">Average public page depth</div></div>
 <div class="card"><div class="klabel">Session duration</div><div class="kvalue" id="duration">—</div><div class="kdetail">Observed first-to-last page view</div></div>
 </section>
-<section class="panel" style="margin-top:13px"><h2 class="section-title">Traffic classification</h2><div class="traffic" id="traffic"><div class="empty">Loading classification…</div></div><div class="footnote">Classification is heuristic. Authenticated sessions and workspace routes are marked internal; known bot/scanner user agents and probe paths are automated; static assets and API requests are excluded. Older records without classification are labelled separately where applicable.</div></section>
+<section class="panel" style="margin-top:13px"><h2 class="section-title">Traffic classification</h2><div class="traffic" id="traffic"><div class="empty">Loading classification…</div></div><div class="footnote">Classification is heuristic, not proof of human identity. Workspace/authenticated requests are internal; recognised search-crawler User-Agents (not IP-verified), known automated services including favicon and social-preview fetchers, generic bots and scanner probes are automated; static assets and API requests are excluded. Ordinary browser requests are public / unverified. Older records use the expanded legacy fallback; historical rows are not rewritten.</div></section>
 <div class="grid">
 <section class="panel"><h2 class="section-title">Most viewed public pages</h2><div class="list" id="topPages"><div class="empty">Loading…</div></div></section>
 <section class="panel"><h2 class="section-title">Visitor geography</h2><div class="list" id="countriesList"><div class="empty">Loading…</div></div></section>
@@ -33,7 +33,7 @@
 <div class="tablewrap"><table><thead><tr><th>Event ID</th><th>Visitor ID</th><th>Date / time</th><th>Classification</th><th>Reason</th><th>IP address</th><th>Country</th><th>Region</th><th>City</th><th>Postal code</th><th>Latitude</th><th>Longitude</th><th>Timezone</th><th>ASN</th><th>Cloudflare colo</th><th>Page</th><th>Referrer</th><th>Browser</th><th>Operating system</th><th>Device</th><th>User agent</th><th>Event count</th><th>First seen</th><th>Last seen</th></tr></thead><tbody id="rows"></tbody></table></div>
 <div class="pager"><span class="muted" id="pageInfo">Loading records…</span><div class="actions"><button id="prev" disabled>Previous</button><button id="next" disabled>Next</button></div></div>
 </section>
-<div class="footnote">A visitor ID is a browser cookie, not a verified individual. Session estimates are derived by grouping public page views from the same browser ID when consecutive views are no more than 30 minutes apart. Bot detection cannot identify every automated request; treat the public audience figures as estimates, not audited unique-human counts.</div>
+<div class="footnote">A visitor ID is a browser cookie, not a verified individual. Session estimates are derived by grouping public page views from the same browser ID when consecutive views are no more than 30 minutes apart. Public means browser-like and unverified, not confirmed human. User-Agent can be spoofed; Google ASN alone is not treated as bot proof. Search-crawler User-Agents are crawler candidates but are not IP-verified. Treat audience figures as estimates, not audited unique-human counts.</div>
 <footer class="ja-site-footer" aria-label="Jupiter Astro footer"><span class="ja-footer-copy">© 2026 Jupiter Astro. All rights reserved.</span><nav class="ja-footer-links" aria-label="Footer navigation"><a href="/about">About</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/disclaimer">Disclaimer</a><a href="/contact">Contact</a></nav></footer>
 </main>
 <script>

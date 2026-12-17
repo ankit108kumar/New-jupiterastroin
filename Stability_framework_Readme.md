@@ -1885,9 +1885,19 @@ Do not change the Enter/Shift+Enter distinction, Quote toggle semantics, NBSP co
 - Most active visitors uses the same unique visitor grouping and orders by event count, then last-seen time. This is browser-cookie identity, not verified human identity.
 - View and sort inputs are allowlisted server-side. The API bounds page size at 100 and continues to use SQL pagination; it does not fetch the full event table into the browser.
 
-### 39.4 Regression coverage and operational boundaries
+### 39.4 Traffic classification and identity boundaries
 
-- `tests/visitor-analytics.test.mjs` covers date-aware country/city options, combined record filters, 100-row defaults, deterministic oldest ordering, and unique/most-active visitor aggregation.
+- `src/visitor-analytics.js` classifies page events into the existing `public`, `internal`, `automated` and `excluded` categories. Preserve this four-value schema so existing D1 records, filters, charts and CSV consumers remain compatible.
+- Classification order is intentional: workspace/analytics paths and authenticated `ja_session` cookies are internal; static assets/API paths are excluded; recognised search-crawler User-Agents, known automation services, generic bot User-Agents and scanner probes are automated; remaining browser-like requests are `public` with reason `browser_navigation_unverified`.
+- Known automation patterns include favicon hash services, social/link-preview fetchers, common uptime/monitoring clients, headless browser frameworks, scraping libraries and common search crawlers. Keep this list bounded and test each newly added family to avoid false positives.
+- Search crawler classification based on User-Agent is **not IP verification**. Do not describe it as verified Googlebot/Bingbot. User-Agent strings can be spoofed. ASN 15169 or another cloud/provider ASN alone must never cause a request to be classified as automated; ordinary people can browse through those networks. Authoritative crawler verification requires a separate, maintained IP-range or reverse/forward DNS verification design and must not add an unbounded network lookup to the request path.
+- `public` means browser-like and unverified, not a confirmed human. `ja_vid` is a persistent browser cookie, not a person or device identity. Cookie deletion/blocking, shared devices and spoofed User-Agents limit unique-human claims.
+- The legacy SQL fallback (`LEGACY_TYPE`) must mirror current category precedence and broad User-Agent/path families for rows without a classification record. It cannot recreate detailed historical reason codes; retain the explicit legacy reason label in the record API.
+- Do not rewrite historical event rows, change the four-category CHECK constraint, alter the 365-day `ja_vid` lifetime, change 90-day retention, or change event capture/route/session contracts as part of classification improvements.
+
+### 39.5 Regression coverage and operational boundaries
+
+- `tests/visitor-analytics.test.mjs` covers classification precedence (internal, authenticated, excluded, search-crawler candidate, known automated service, generic browser-like and scanner paths), plus date-aware geography filters, combined record filters, 100-row defaults, deterministic oldest ordering, and unique/most-active visitor aggregation.
 - `scripts/check-project.mjs` enforces the UI/API source invariants and includes the analytics regression suite in the standard project check.
-- Existing Cloudflare session authorization, authorised-editor checks, cookie lifetime, classification rules, D1 retention, data collection schema, and CSV export remain unchanged.
+- Existing Cloudflare session authorization, authorised-editor checks, cookie lifetime, D1 retention, data collection schema, event capture, and CSV export remain unchanged.
 - Run `node scripts/check-project.mjs` and the repository CI workflow before deployment. A successful source commit does not itself confirm production deployment.
