@@ -152,6 +152,6 @@ body :is(button,input,select,textarea){font-family:Inter,ui-sans-serif,system-ui
 
 /* Phone listing layout: one readable card per row. Keep tablet and desktop grids unchanged. */
 @media(max-width:560px){
-  .blog-grid{grid-template-columns:minmax(0,1fr)!important}
+  .blog-grid{grid-template-columns:minmax(0,1fr)}
   .blog-grid>.blog-card{grid-column:1/-1;min-width:0;width:100%}
 }
