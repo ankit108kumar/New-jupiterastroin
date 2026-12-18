@@ -100,3 +100,28 @@ test("Blog and Collection load the same selection-aware shared toolbar module",(
   assert.match(blog,/rich-content-actions\.js\?v=23/);
   assert.match(collection,/rich-content-actions\.js\?v=23/);
 });
+
+
+test("font-size scaling reuses simple font-size wrappers and normalizes fixed pixel leading",()=>{
+  assert.match(actions,/const reusable=existing\?\.tagName==="SPAN"/);
+  assert.match(actions,/existing\.style\.fontSize=nextSize/);
+  assert.match(actions,/function normalizeRichEditorLineHeight\(editor,range\)/);
+  assert.match(actions,/normalizeRichEditorLineHeight\(editor,range\)/);
+  assert.match(actions,/node\.style\.setProperty\("line-height",Math\.max\(\.8,Math\.min\(3,line\/font\)\)/);
+});
+test("toolbar state sync resolves the actual Blog and Collection button labels",()=>{
+  assert.match(actions,/bold:\["Bold","Bold \(Ctrl\+B\)"\]/);
+  assert.match(actions,/const byCommand=toolbar\.querySelector/);
+  assert.match(actions,/const byLabel=labels\.map/);
+  assert.match(actions,/const button=byCommand\|\|byLabel/);
+});
+test("active formatting buttons use a recessed pressed visual state",()=>{
+  const toolbarCss=fs.readFileSync("public/cms-studio-toolbar.css","utf8");
+  assert.match(toolbarCss,/\.tool\.is-active[\s\S]*?transform:translateY\(1px\)!important/);
+  assert.match(toolbarCss,/box-shadow:inset 0 2px 4px/);
+  assert.match(toolbarCss,/outline:none!important/);
+});
+test("both Studio pages use refreshed shared editor and toolbar assets",()=>{
+  assert.match(blog,/rich-content-actions\.js\?v=23/);
+  assert.match(collection,/rich-content-actions\.js\?v=23/);
+});
