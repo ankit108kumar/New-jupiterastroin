@@ -253,3 +253,25 @@
 .editor-toolbar-row .ja-toolbar-group-0 select,
 .editor-toolbar-row .ja-toolbar-group-3 select{color:var(--ja-group-ink)!important}
 .editor-toolbar-row .ribbon-divider{background:linear-gradient(180deg,transparent,#d4dbe5,transparent)!important}
+
+
+/* Selection-aware formatting state: active and mixed indicators stay legible in the pastel toolbar. */
+.editor-toolbar-row .tool.is-active,
+.editor-toolbar-row .ribbon-toolbar>.ja-rich-action.is-active{
+  outline:2px solid color-mix(in srgb,currentColor 35%,transparent)!important;
+  outline-offset:1px!important;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 18%,transparent),0 1px 3px rgba(35,48,70,.10)!important;
+  filter:saturate(1.18)!important;
+}
+.editor-toolbar-row .tool.is-mixed,
+.editor-toolbar-row .ribbon-toolbar>.ja-rich-action.is-mixed,
+.editor-toolbar-row .editor-color-trigger.is-mixed{
+  outline:1.5px dashed currentColor!important;
+  outline-offset:1px!important;
+  background-image:repeating-linear-gradient(135deg,transparent 0 5px,rgba(90,105,125,.09) 5px 10px)!important;
+}
+.editor-toolbar-row .ja-rich-select[data-ja-mixed="true"],
+.editor-toolbar-row select[data-ja-mixed="true"]{
+  border-style:dashed!important;
+  font-style:normal!important;
+}
