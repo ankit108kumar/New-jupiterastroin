@@ -2060,3 +2060,11 @@ This contract records the intended behaviour and test requirements. It is not a 
 - [ ] Verify inline fixed-pixel line-height is converted without a visual jump; unitless line-height and custom spacing ratios remain unchanged.
 - [ ] Save, reopen, preview and publish a test draft; verify serialized rich HTML and published rendering remain valid.
 - [ ] Browser-check both studios at desktop and mobile widths. Do not merge or deploy based on source assertions alone.
+
+
+## 47. Shared rich-editor placeholder contrast (18 December 2026)
+
+- The empty-state data-placeholder hint in Blog Studio and the lazily loaded Collection Studio must use muted grey (#9298a3, opacity .88), not the editor's entered-text colour.
+- Keep .rich-editor entered text black. Do not apply placeholder styling to actual content, toolbar controls, helper text, or published reader content.
+- Bump the shared editor stylesheet query version in the Blog Studio workspace host when changing this shared CSS. Collection Studio reuses the same editor surface and stylesheet; do not add a duplicate stylesheet import.
+- Regression coverage must assert both the muted empty-state hint and black entered text.
