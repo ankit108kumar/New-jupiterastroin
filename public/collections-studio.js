@@ -95,7 +95,7 @@ function collectionEditorToMarkdown(root){
  }
  return blocks.filter(Boolean).join("\n\n").replace(/\n{3,}/g,"\n\n").trim();
 }
-function updateCollectionEditorCounts(){const value=$("collectionBody").value,words=value.trim()?value.trim().split(/\s+/).length:0;$("collectionWordCount").textContent=words+" "+(words===1?"word":"words");$("collectionCharCount").textContent=value.length.toLocaleString("en-IN")+" "+(value.length===1?"character":"characters");}
+function updateCollectionEditorCounts(){const {words,characters}=readableRichTextMetrics($("collectionBodyEditor"));$("collectionWordCount").textContent=words+" "+(words===1?"word":"words");$("collectionCharCount").textContent=characters.toLocaleString("en-IN")+" "+(characters===1?"character":"characters");}
 function syncCollectionEditor(){$("collectionBody").value=collectionRichBody($("collectionBodyEditor"));updateCollectionEditorCounts();recordRichEditorChange($("collectionBodyEditor"));updateCollectionSeo();}
 function resetCollectionTypography(){const editor=$("collectionBodyEditor");editor.removeAttribute("style");editor.removeAttribute("lang");$("collectionFontFamily").value="Inter";}
 function syncCollectionTypographyControls(){const editor=$("collectionBodyEditor"),family=(editor.style.fontFamily||"").replace(/[\u0022\u0027]/g,"").split(",")[0].trim(),select=$("collectionFontFamily");select.value=[...select.options].some(option=>option.value===family)?family:"Inter";}
