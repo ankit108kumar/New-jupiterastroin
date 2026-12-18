@@ -304,7 +304,7 @@ if (studioSource.includes("applyEditorFontSize()") ||
     !fs.readFileSync(path.join(publicDir, "rich-content-core.js"), "utf8").includes('editor.removeAttribute("style");editor.removeAttribute("lang");') ||
     !studioSource.includes("Original files up to 25 MB are automatically resized and compressed to a featured image under 4.8 MB and a thumbnail under 512 KB.") ||
     !studioHtmlSource.includes('href="/cms-studio-layout.css?v=3"') ||
-    !studioHtmlSource.includes('href="/cms-studio-rich-content.css?v=5"') ||
+    !studioHtmlSource.includes('href="/cms-studio-rich-content.css?v=6"') ||
     !studioHtmlSource.includes('href="/cms-studio-toolbar.css?v=9"') ||
     !studioControllerSource.includes('import("./collections-studio.js?v=25")') ||
     !collectionsStudioSource.includes('rich-content-actions.js?v=23') ||
