@@ -171,3 +171,85 @@
   .editor-toolbar-row .tool,
   .editor-toolbar-row .ribbon-toolbar>.ja-rich-action{transition:none!important}
 }
+
+
+/* Pastel semantic accents: colour by function, not by individual button. */
+.editor-toolbar-row .ja-toolbar-group-0{
+  --ja-group-ink:#4568a5;--ja-group-bg:#eaf0ff;--ja-group-border:#cbd9f6;
+}
+.editor-toolbar-row .ja-toolbar-group-1{
+  --ja-group-ink:#a94f72;--ja-group-bg:#fcebf1;--ja-group-border:#f1cbd9;
+}
+.editor-toolbar-row .ja-toolbar-group-2,
+.editor-toolbar-row .ja-toolbar-group-3{
+  --ja-group-ink:#397b58;--ja-group-bg:#e8f5ed;--ja-group-border:#c9e6d3;
+}
+.editor-toolbar-row .ja-toolbar-group-4{
+  --ja-group-ink:#a66a32;--ja-group-bg:#fff1e2;--ja-group-border:#f0d8bc;
+}
+.editor-toolbar-row .ja-toolbar-group-5{
+  --ja-group-ink:#397d8e;--ja-group-bg:#e6f4f7;--ja-group-border:#c7e4e9;
+}
+.editor-toolbar-row .ja-toolbar-group-6{
+  --ja-group-ink:#7254a5;--ja-group-bg:#f0eafd;--ja-group-border:#d9cdf2;
+}
+.editor-toolbar-row .ja-toolbar-group-7{
+  --ja-group-ink:#626b7c;--ja-group-bg:#edf0f4;--ja-group-border:#d8dee7;
+}
+.editor-toolbar-row .tool.ja-toolbar-group-0,
+.editor-toolbar-row .ja-rich-action.ja-toolbar-group-0,
+.editor-toolbar-row .editor-select-label.ja-toolbar-group-0,
+.editor-toolbar-row .editor-color-palette.ja-toolbar-group-0,
+.editor-toolbar-row .ja-rich-select.ja-toolbar-group-0,
+.editor-toolbar-row .font-size-controls.ja-toolbar-group-0,
+.editor-toolbar-row .tool.ja-toolbar-group-1,
+.editor-toolbar-row .ja-rich-action.ja-toolbar-group-1,
+.editor-toolbar-row .editor-select-label.ja-toolbar-group-1,
+.editor-toolbar-row .editor-color-palette.ja-toolbar-group-1,
+.editor-toolbar-row .tool.ja-toolbar-group-2,
+.editor-toolbar-row .ja-rich-action.ja-toolbar-group-2,
+.editor-toolbar-row .tool.ja-toolbar-group-3,
+.editor-toolbar-row .ja-rich-action.ja-toolbar-group-3,
+.editor-toolbar-row .ja-rich-select.ja-toolbar-group-3,
+.editor-toolbar-row .tool.ja-toolbar-group-4,
+.editor-toolbar-row .ja-rich-action.ja-toolbar-group-4,
+.editor-toolbar-row .tool.ja-toolbar-group-5,
+.editor-toolbar-row .ja-rich-action.ja-toolbar-group-5,
+.editor-toolbar-row .tool.ja-toolbar-group-6,
+.editor-toolbar-row .ja-rich-action.ja-toolbar-group-6,
+.editor-toolbar-row .tool.ja-toolbar-group-7,
+.editor-toolbar-row .ja-rich-action.ja-toolbar-group-7{
+  color:var(--ja-group-ink,#4d5b70)!important;
+  background:var(--ja-group-bg,#f2f4f7)!important;
+  border-color:var(--ja-group-border,#dce2ea)!important;
+}
+.editor-toolbar-row .ja-toolbar-group-0 svg,
+.editor-toolbar-row .ja-toolbar-group-1 svg,
+.editor-toolbar-row .ja-toolbar-group-2 svg,
+.editor-toolbar-row .ja-toolbar-group-3 svg,
+.editor-toolbar-row .ja-toolbar-group-4 svg,
+.editor-toolbar-row .ja-toolbar-group-5 svg,
+.editor-toolbar-row .ja-toolbar-group-6 svg,
+.editor-toolbar-row .ja-toolbar-group-7 svg{color:inherit!important}
+.editor-toolbar-row .tool.ja-toolbar-group-0:hover:not(:disabled),
+.editor-toolbar-row .tool.ja-toolbar-group-1:hover:not(:disabled),
+.editor-toolbar-row .tool.ja-toolbar-group-2:hover:not(:disabled),
+.editor-toolbar-row .tool.ja-toolbar-group-3:hover:not(:disabled),
+.editor-toolbar-row .tool.ja-toolbar-group-4:hover:not(:disabled),
+.editor-toolbar-row .tool.ja-toolbar-group-5:hover:not(:disabled),
+.editor-toolbar-row .tool.ja-toolbar-group-6:hover:not(:disabled),
+.editor-toolbar-row .tool.ja-toolbar-group-7:hover:not(:disabled),
+.editor-toolbar-row .ja-rich-action[class*="ja-toolbar-group-"]:hover:not(:disabled){
+  filter:saturate(1.12) brightness(.985);
+  box-shadow:0 2px 7px rgba(43,57,82,.11)!important;
+  transform:translateY(-1px);
+}
+.editor-toolbar-row .tool[class*="ja-toolbar-group-"][aria-pressed="true"],
+.editor-toolbar-row .tool[class*="ja-toolbar-group-"].is-active,
+.editor-toolbar-row .tool[class*="ja-toolbar-group-"]:active{
+  filter:saturate(1.22) brightness(.96);
+  box-shadow:inset 0 1px 3px rgba(37,48,68,.12)!important;
+}
+.editor-toolbar-row .ja-toolbar-group-0 select,
+.editor-toolbar-row .ja-toolbar-group-3 select{color:var(--ja-group-ink)!important}
+.editor-toolbar-row .ribbon-divider{background:linear-gradient(180deg,transparent,#d4dbe5,transparent)!important}

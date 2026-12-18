@@ -25,8 +25,8 @@ test("line spacing applies to selected paragraph blocks and overrides conflictin
 });
 
 test("Blog and Collection load the corrected shared editor actions without changing toolbar feature wiring",()=>{
-  assert.match(blog,/rich-content-actions\.js\?v=20/);
-  assert.match(collection,/rich-content-actions\.js\?v=20/);
+  assert.match(blog,/rich-content-actions\.js\?v=21/);
+  assert.match(collection,/rich-content-actions\.js\?v=21/);
   for(const source of [blog,collection]){
     assert.match(source,/fontSmaller|collectionFontSmaller/);
     assert.match(source,/fontLarger|collectionFontLarger/);
@@ -58,8 +58,8 @@ test("context actions provide reversible operations for callouts, collapsible se
   assert.match(actions,/function removeSelectedTable/);
 });
 test("Blog and Collection use the same versioned shared reversible editor module",()=>{
-  assert.match(blog,/rich-content-actions\.js\?v=20/);
-  assert.match(collection,/rich-content-actions\.js\?v=20/);
+  assert.match(blog,/rich-content-actions\.js\?v=21/);
+  assert.match(collection,/rich-content-actions\.js\?v=21/);
 });
 
 test("shared editor toolbar uses naturally wrapping controls, modern icon sizing and group separators",()=>{
@@ -70,4 +70,14 @@ test("shared editor toolbar uses naturally wrapping controls, modern icon sizing
   assert.match(actions,/className="ribbon-divider"/);
   assert.match(actions,/const groups=\[/);
   assert.match(toolbarCss,/prefers-reduced-motion:reduce/);
+});
+
+
+test("toolbar applies restrained pastel accents by semantic group without changing commands",()=>{
+  const toolbarCss=fs.readFileSync("public/cms-studio-toolbar.css","utf8");
+  assert.match(actions,/groupClassPrefix="ja-toolbar-group-"/);
+  assert.match(actions,/controls\.forEach\(node=>node\.classList\.add\(groupClassPrefix\+groupIndex\)\)/);
+  for(const colour of ["#eaf0ff","#fcebf1","#e8f5ed","#fff1e2","#e6f4f7","#f0eafd","#edf0f4"])assert.ok(toolbarCss.includes(colour));
+  assert.match(toolbarCss,/filter:saturate\(1\.12\)/);
+  assert.match(toolbarCss,/ja-toolbar-group-7/);
 });

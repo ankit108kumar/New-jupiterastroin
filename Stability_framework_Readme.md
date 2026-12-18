@@ -1970,3 +1970,22 @@ This contract records the intended behaviour and test requirements. It is not a 
 - [ ] Browser-check both Blog Studio and Collection Studio at desktop, tablet and narrow phone widths. Confirm the toolbar forms one continuous flow and wraps to additional lines without horizontal scrolling or clipping.
 - [ ] Confirm every command still fires, dropdowns and colour popovers remain usable, focus indicators are visible, and the word/character counter remains below/outside the toolbar.
 - [ ] A source commit or CI pass is not proof of production deployment; verify the deployed Worker/static asset and live editor separately.
+
+
+## 42. Pastel semantic toolbar accents (18 December 2026)
+
+- The shared editor toolbar uses a restrained pastel palette to distinguish functional groups without assigning a different arbitrary colour to every individual button.
+- Semantic group colours: typography blue/lavender, inline formatting rose, paragraph/list mint, insertion peach, advanced tools aqua, table tools lavender, and history/utilities neutral slate.
+- Group identity is applied by the shared arrangeToolbar() function through CSS classes on existing controls. Do not wrap controls in new DOM containers: the toolbar must remain a single naturally wrapping flex flow.
+- Keep icon strokes legible and consistent. Icons inherit the group's dark foreground colour; pastel fills and borders remain subtle. Hover/active states increase contrast slightly while keyboard focus remains independently visible.
+- Preserve all control labels, title/aria-label attributes, keyboard shortcuts, native select behaviour, colour popovers, selection bookmarks and event handlers.
+- Shared action module cache version is v21 in both Studio controllers. Shared toolbar stylesheet version is v8 in Blog Studio HTML. Update scripts/check-project.mjs and tests/rich-content-selection-regression.test.mjs whenever these versions change.
+- No editor command, content schema, sanitizer, upload, auth/session, CMS API, publication, D1/R2 or generated-page behaviour may change for this visual enhancement.
+
+### Verification
+
+- [ ] node scripts/check-project.mjs passes, including shared asset versions, continuous wrapping, control sizing and pastel semantic group assertions.
+- [ ] node --test tests/browser-smoke.test.mjs passes.
+- [ ] Browser-check Blog Studio and Collection Studio at desktop, tablet and phone widths; ensure all semantic accents remain visible and readable in both light theme and hover/active states.
+- [ ] Confirm dropdowns, text/highlight colour palettes, font controls and all existing toolbar commands remain fully functional.
+- [ ] Confirm no horizontal toolbar scrolling, clipped controls or fixed row count.

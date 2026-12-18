@@ -330,7 +330,14 @@ function arrangeToolbar(toolbar){
   [byLabel("Undo (Ctrl+Z)"),byLabel("Redo (Ctrl+Y)"),byLabel("Show non-printing characters")]
  ];
  const ordered=[];
- for(const group of groups){const controls=group.filter(Boolean);if(!controls.length)continue;if(ordered.length)ordered.push(separator());ordered.push(...controls);}
+ const groupClassPrefix="ja-toolbar-group-";
+ for(const [groupIndex,group] of groups.entries()){
+  const controls=group.filter(Boolean);
+  if(!controls.length)continue;
+  controls.forEach(node=>node.classList.add(groupClassPrefix+groupIndex));
+  if(ordered.length)ordered.push(separator());
+  ordered.push(...controls);
+ }
  const unique=[...new Set(ordered)];
  const allControls=[...toolbar.querySelectorAll(".tool,.editor-select-label,.editor-color-label,.font-size-controls,.ja-rich-select")];
  for(const node of allControls)if(!unique.includes(node))unique.push(node);
