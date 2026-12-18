@@ -130,3 +130,16 @@ test("Blog and Collection counters use shared visible-text metrics and matching 
   assert.match(blog,/articleMetrics\.characters>JA_RICH_BODY_MAX_CHARS/);
   assert.match(collection,/bodyMetrics\.characters>JA_RICH_BODY_MAX_CHARS/);
 });
+
+
+test("permanent clear action resets editor history and keeps the destructive action explicit",()=>{
+  assert.match(actions,/Clear editor permanently/);
+  assert.match(actions,/window\.confirm\("Permanently clear all content and formatting in this editor\? This action cannot be undone\."\)/);
+  assert.match(actions,/editor\.replaceChildren\(\)/);
+  assert.match(actions,/resetRichEditorHistory\(editor\)/);
+  assert.match(actions,/editor\.dispatchEvent\(new Event\("input",\{bubbles:true\}\)\)/);
+  assert.match(actions,/byTitle\("Clear editor permanently"\)/);
+  const toolbarCss=fs.readFileSync("public/cms-studio-toolbar.css","utf8");
+  assert.match(toolbarCss,/\.ja-clear-editor-btn/);
+  assert.ok(toolbarCss.includes("color:#e11d48"),"clear action must use vivid red");
+});

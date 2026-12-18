@@ -2068,3 +2068,26 @@ This contract records the intended behaviour and test requirements. It is not a 
 - Keep .rich-editor entered text black. Do not apply placeholder styling to actual content, toolbar controls, helper text, or published reader content.
 - Bump the shared editor stylesheet query version in the Blog Studio workspace host when changing this shared CSS. Collection Studio reuses the same editor surface and stylesheet; do not add a duplicate stylesheet import.
 - Regression coverage must assert both the muted empty-state hint and black entered text.
+
+
+## 48. Shared rich-editor permanent clear action (18 December 2026)
+
+- Blog Studio and Collection Studio share one red cross toolbar action labelled "Clear editor permanently". Keep it in the shared toolbar arrangement; do not duplicate it in the Studio controllers.
+- Always require explicit confirmation before clearing. The confirmation must state that all editor content and formatting will be permanently removed and cannot be undone. Cancelling must leave editor DOM, root typography, selection and history unchanged.
+- On confirmation, remove all editor descendants and root inline typography/language formatting, reset whitespace visualization and font-family controls, synchronize the serialized hidden body, readable word/character counters, SEO state and local recovery through the existing input/change callbacks.
+- Clear the editor's custom undo and redo stacks by resetting its history baseline after the DOM is empty. Ctrl+Z, Ctrl+Y and toolbar Undo/Redo must not restore pre-clear content. Do not add a recoverable history snapshot for this destructive action.
+- Do not clear other form fields, images, record identity, revision history, SEO metadata or publication state.
+- Style the action distinctly as destructive red. Keep the existing wrapping toolbar layout; do not add a new fixed row or alter unrelated control styling.
+- Update the shared toolbar stylesheet cache version in Blog Studio and its source invariant in scripts/check-project.mjs.
+
+### Verification
+- [ ] node scripts/check-project.mjs passes.
+- [ ] node --test tests/rich-content-selection-regression.test.mjs passes.
+- [ ] Browser-test both Blog and Collection editor configurations.
+- [ ] Dismiss confirmation and verify no DOM, formatting or history changes.
+- [ ] Accept confirmation and verify content, semantic formatting, inline styles, root typography and language are cleared.
+- [ ] Verify serialized body, readable counters, SEO state and local recovery reflect the empty editor.
+- [ ] Verify Ctrl+Z, Ctrl+Y and toolbar Undo do not restore cleared content.
+- [ ] Verify title, author, images, SEO fields, record identity and publication state remain untouched.
+
+- The destructive toolbar control uses a bold multiplication-cross glyph (✖), with a compact rounded red-tinted surface, stronger weight, hover and pressed feedback; keep its accessible label/title unchanged.

@@ -368,7 +368,7 @@ function arrangeToolbar(toolbar){
   [byLabel("Quote"),byLabel("Insert link (Ctrl+K)"),byTitle("Insert inline image"),byTitle("Insert non-breaking space (Ctrl+Shift+Space)"),byLabel("Insert table"),byLabel("Horizontal divider")],
   [byTitle("Code block"),byTitle("Insert numbered footnote"),byTitle("Expandable references"),byTitle("Insert structured content block"),byTitle("Callout box"),byTitle("Collapsible section")],
   [byTitle("Add table row above"),byTitle("Add table row below"),byTitle("Add table column right"),byTitle("Delete table row"),byTitle("Delete table column"),byTitle("Merge cell right"),byTitle("Split merged cell"),byTitle("Toggle header cell")],
-  [byLabel("Undo (Ctrl+Z)"),byLabel("Redo (Ctrl+Y)"),byLabel("Show non-printing characters")]
+  [byLabel("Undo (Ctrl+Z)"),byLabel("Redo (Ctrl+Y)"),byLabel("Show non-printing characters"),byTitle("Clear editor permanently")]
  ];
  const ordered=[];
  const groupClassPrefix="ja-toolbar-group-";
@@ -760,6 +760,24 @@ export function installRichContentEnhancements(editor,onChange){
  addButton(toolbar,"⇤","Split merged cell",()=>tableAction(editor,"split-right",onChange));
  addButton(toolbar,"TH","Toggle header cell",()=>tableAction(editor,"header",onChange));
  addButton(toolbar,"NBSP","Insert non-breaking space (Ctrl+Shift+Space)",()=>{if(insertNonBreakingSpace(editor))onChange();});
+ const clearButton=addButton(toolbar,"✖","Clear editor permanently",()=>{
+  if(!window.confirm("Permanently clear all content and formatting in this editor? This action cannot be undone."))return;
+  editor.replaceChildren();
+  editor.removeAttribute("style");
+  editor.removeAttribute("lang");
+  editor.classList.remove("ja-show-whitespace");
+  const whitespaceButton=document.getElementById(editor.id==="bodyEditor"?"toggleBlogWhitespace":editor.id==="collectionBodyEditor"?"toggleCollectionWhitespace":"");
+  if(whitespaceButton){whitespaceButton.setAttribute("aria-pressed","false");whitespaceButton.textContent="¶";whitespaceButton.title="Show non-printing characters";whitespaceButton.setAttribute("aria-label",whitespaceButton.title);}
+  const fontFamily=document.getElementById(editor.id==="bodyEditor"?"blogFontFamily":editor.id==="collectionBodyEditor"?"collectionFontFamily":"");
+  if(fontFamily)fontFamily.value="Inter";
+  editor.focus();
+  const caret=document.createRange();caret.setStart(editor,0);caret.collapse(true);
+  const selection=window.getSelection();selection?.removeAllRanges();selection?.addRange(caret);
+  resetRichEditorHistory(editor);
+  onChange?.();
+  editor.dispatchEvent(new Event("input",{bubbles:true}));
+ });
+ clearButton.classList.add("ja-clear-editor-btn");
  toolbar.addEventListener("click",event=>{const button=event.target.closest('button[aria-label="Quote"]');if(!button)return;event.preventDefault();event.stopImmediatePropagation();if(toggleRichEditorQuote(editor))onChange();},true);
  enhanceToolbarIcons(toolbar);
  const referenceDetails=editor.querySelector("details[data-ja-references]");if(referenceDetails)referenceDetails.open=false;

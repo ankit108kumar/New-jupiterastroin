@@ -290,3 +290,63 @@ test("shared rich editor font resizing is reversible in real browser selections 
     }
   }finally{await page.close();}
 });
+
+
+
+test("permanent rich-editor clear confirms, resets all editor formatting and cannot be undone in Blog and Collection editors",async()=>{
+  const page=await browser.newPage();
+  try{
+    await page.goto(origin+"/blog-studio.html",{waitUntil:"domcontentloaded"});
+    await page.evaluate(async()=>{
+      const {installRichContentEnhancements,installRichEditorHistory,recordRichEditorChange}=await import("/rich-content-actions.js");
+      window.__clearTestEditors={};
+      // The real Studio page contains hidden/template editor nodes with these IDs.
+      // Rename them so the isolated fixtures below have unique, deterministic selectors.
+      for(const id of ["bodyEditor","collectionBodyEditor","blogFontFamily","collectionFontFamily","toggleBlogWhitespace","toggleCollectionWhitespace"]){
+        document.querySelectorAll(`[id="${id}"]`).forEach((node,index)=>{node.id=`${id}Original${index+1}`;});
+      }
+      for(const id of ["bodyEditor","collectionBodyEditor"]){
+        const field=document.createElement("div");field.className="field";
+        const toolbarRow=document.createElement("div");toolbarRow.className="editor-toolbar-row";
+        const toolbar=document.createElement("div");toolbar.id=id+"Toolbar";toolbar.className="toolbar ribbon-toolbar";
+        const sizeGroup=document.createElement("span");sizeGroup.className="ribbon-group";sizeGroup.setAttribute("aria-label","Text size");
+        toolbar.append(sizeGroup);toolbarRow.append(toolbar);
+        const editor=document.createElement("div");editor.id=id;editor.className="rich-editor ja-show-whitespace";editor.contentEditable="true";
+        editor.setAttribute("style","font-size:22px;line-height:1.8;font-family:Georgia");editor.setAttribute("lang","hi");
+        editor.innerHTML='<h2><strong>Important</strong> article</h2><p><a href="https://example.com">formatted link</a></p><table><tbody><tr><td>table content</td></tr></tbody></table>';
+        const body=document.createElement("textarea");
+        const family=document.createElement("select");family.id=id==="bodyEditor"?"blogFontFamily":"collectionFontFamily";family.innerHTML='<option value="Inter">Inter</option><option value="Georgia">Georgia</option>';family.value="Georgia";
+        const whitespace=document.createElement("button");whitespace.id=id==="bodyEditor"?"toggleBlogWhitespace":"toggleCollectionWhitespace";whitespace.setAttribute("aria-pressed","true");whitespace.textContent="¶ Hide marks";
+        field.append(toolbarRow,editor,body,family,whitespace);document.body.append(field);
+        const sync=()=>{body.value=editor.innerHTML;};
+        installRichContentEnhancements(editor,sync);
+        installRichEditorHistory(editor,sync);
+        editor.innerHTML+='<p>new edit</p>';recordRichEditorChange(editor);
+        window.__clearTestEditors[id]={editor,toolbar,body,family,whitespace};
+      }
+    });
+    for(const id of ["bodyEditor","collectionBodyEditor"]){
+      const button=page.locator("#"+id+"Toolbar [aria-label='Clear editor permanently']");
+      assert.equal(await button.count(),1,id+" clear button exists");
+      page.once("dialog",dialog=>dialog.dismiss());
+      await button.click();
+      assert.ok((await page.locator("#"+id).innerHTML()).length>0,id+" cancel must preserve content");
+      page.once("dialog",dialog=>dialog.accept());
+      await button.click();
+      const state=await page.evaluate(id=>{
+        const {editor,body,family,whitespace}=window.__clearTestEditors[id];
+        return {html:editor.innerHTML,style:editor.getAttribute("style"),lang:editor.getAttribute("lang"),whitespaceClass:editor.classList.contains("ja-show-whitespace"),body:body.value,family:family.value,whitespacePressed:whitespace.getAttribute("aria-pressed")};
+      },id);
+      assert.equal(state.html,"",id+" confirmation must remove all content and formatting");
+      assert.equal(state.style,null,id+" root typography styles must be cleared");
+      assert.equal(state.lang,null,id+" root language formatting must be cleared");
+      assert.equal(state.whitespaceClass,false,id+" whitespace display mode must reset");
+      assert.equal(state.body,"",id+" serialized body must synchronize");
+      assert.equal(state.family,"Inter",id+" font family control must reset");
+      assert.equal(state.whitespacePressed,"false",id+" whitespace toggle must reset");
+      await page.locator("#"+id).focus();
+      await page.keyboard.press("Control+z");
+      assert.equal(await page.locator("#"+id).innerHTML(),"",id+" cleared content must not return through undo");
+    }
+  }finally{await page.close();}
+});
