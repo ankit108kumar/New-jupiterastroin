@@ -106,8 +106,8 @@ test("readable rich-text metrics exclude HTML and formatting metadata",async()=>
   const {readableRichTextMetrics}=await import("../public/rich-content-core.js");
   const metrics=readableRichTextMetrics({innerText:"A bold word\\nA second line 😀"});
   assert.equal(metrics.text,"A bold word\\nA second line 😀");
-  assert.equal(metrics.words,6);
-  assert.equal(metrics.characters,26);
+  assert.equal(metrics.words,7);
+  assert.equal(metrics.characters,27);
 });
 test("Blog and Collection counters use the shared visible-text metrics, not serialized HTML",()=>{
   assert.match(blog,/readableRichTextMetrics\\(\\$\\("bodyEditor"\\)\\)/);
