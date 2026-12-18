@@ -639,11 +639,13 @@ function syncRichEditorToolbarState(editor,toolbar){
   quote:elements.map(node=>!!node.closest("blockquote")),
   createLink:elements.map(node=>!!node.closest("a[href]"))
  };
- const commandLabels={bold:"Bold (Ctrl+B)",italic:"Italic (Ctrl+I)",underline:"Underline (Ctrl+U)",superscript:"Superscript",subscript:"Subscript",justifyLeft:"Align left",justifyCenter:"Align centre",justifyRight:"Align right",justifyFull:"Justify",insertUnorderedList:"Bullet list",insertOrderedList:"Numbered list",quote:"Quote","createLink":"Insert link (Ctrl+K)"};
+ const commandLabels={bold:["Bold","Bold (Ctrl+B)"],italic:["Italic","Italic (Ctrl+I)"],underline:["Underline","Underline (Ctrl+U)"],superscript:["Superscript"],subscript:["Subscript"],justifyLeft:["Align left"],justifyCenter:["Align centre"],justifyRight:["Align right"],justifyFull:["Justify"],insertUnorderedList:["Bullet list"],insertOrderedList:["Numbered list"],quote:["Quote"],createLink:["Insert link (Ctrl+K)","Insert link"]};
  for(const [command,values] of Object.entries(states)){
   const state=richToolbarState(values);if(state===null)continue;
-  const label=commandLabels[command];
-  const button=label?toolbar.querySelector('button[aria-label="'+label+'"]'):toolbar.querySelector('button[data-command="'+command+'"],button[data-collection-command="'+command+'"]');
+  const labels=commandLabels[command]||[];
+  const byCommand=toolbar.querySelector('button[data-command="'+command+'"],button[data-collection-command="'+command+'"]');
+  const byLabel=labels.map(label=>toolbar.querySelector('button[aria-label="'+label+'"],button[title="'+label+'"]')).find(Boolean);
+  const button=byCommand||byLabel;
   if(button)setToolbarButtonState(button,state);
  }
  const blockTags=blocks.map(node=>node.tagName);
@@ -751,7 +753,20 @@ export function installRichContentEnhancements(editor,onChange){
  installRichToolbarStateSync(editor,toolbar);
 }
  // Apply proportional typography changes to saved content, not editor-only zoom.
- export function scaleRichEditorFontSize(editor,direction,onChange){
+ function normalizeRichEditorLineHeight(editor,range){
+ const candidates=[...editor.querySelectorAll("[style]")].filter(node=>{
+  if(!node.style?.lineHeight)return false;
+  try{return range.intersectsNode(node);}catch{return false;}
+ });
+ for(const node of candidates){
+  const inline=node.style.lineHeight.trim();
+  if(!/^-?(?:\\d+\\.?\\d*|\\.\\d+)px$/i.test(inline))continue;
+  const computed=getComputedStyle(node),line=parseFloat(computed.lineHeight),font=parseFloat(computed.fontSize);
+  if(!Number.isFinite(line)||!Number.isFinite(font)||font<=0)continue;
+  node.style.setProperty("line-height",Math.max(.8,Math.min(3,line/font)).toFixed(3),node.style.getPropertyPriority("line-height"));
+ }
+}
+export function scaleRichEditorFontSize(editor,direction,onChange){
  if(!editor||![-1,1].includes(direction))return false;
  const factor=direction>0?1.1:1/1.1;
  const bookmark=saveRichEditorSelection(editor);
@@ -759,6 +774,7 @@ export function installRichContentEnhancements(editor,onChange){
  if(bookmark&&!restoreRichEditorSelection(bookmark))return false;
  const range=selectionRange(editor);
  if(hadSelection&&range&&!range.collapsed){
+  normalizeRichEditorLineHeight(editor,range);
   const walker=document.createTreeWalker(editor,NodeFilter.SHOW_TEXT);
   const segments=[];
   while(walker.nextNode()){
@@ -776,11 +792,11 @@ export function installRichContentEnhancements(editor,onChange){
    let selected=node;
    if(end<selected.length)selected.splitText(end);
    if(start>0)selected=selected.splitText(start);
-   const span=document.createElement("span");
-   span.style.fontSize=Math.max(8,Math.min(72,base*factor)).toFixed(3)+"px";
-   selected.parentNode.insertBefore(span,selected);
-   span.append(selected);
-   wrappers[i]=span;
+   const nextSize=Math.max(8,Math.min(72,base*factor)).toFixed(3)+"px";
+   const existing=selected.parentElement;
+   const reusable=existing?.tagName==="SPAN"&&existing.parentNode&&existing.childNodes.length===1&&existing.firstChild===selected&&[...existing.attributes].every(attribute=>attribute.name==="style")&&[...existing.style].every(property=>property==="font-size");
+   if(reusable){existing.style.fontSize=nextSize;wrappers[i]=existing;}
+   else{const span=document.createElement("span");span.style.fontSize=nextSize;selected.parentNode.insertBefore(span,selected);span.append(selected);wrappers[i]=span;}
   }
   const first=wrappers.find(Boolean),last=[...wrappers].reverse().find(Boolean);
   if(!first||!last)return false;
