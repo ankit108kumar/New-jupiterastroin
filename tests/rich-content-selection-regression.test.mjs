@@ -81,3 +81,22 @@ test("toolbar applies restrained pastel accents by semantic group without changi
   assert.match(toolbarCss,/filter:saturate\(1\.12\)/);
   assert.match(toolbarCss,/ja-toolbar-group-7/);
 });
+
+
+test("shared toolbar reflects live cursor and selection formatting, including mixed states",()=>{
+  assert.match(actions,/function syncRichEditorToolbarState\(editor,toolbar\)/);
+  assert.match(actions,/document\.addEventListener\("selectionchange",refresh\)/);
+  assert.match(actions,/getComputedStyle\(node\)/);
+  assert.match(actions,/aria-pressed",state==="mixed"\?"mixed":String\(state\)/);
+  assert.match(actions,/data-ja-state-sync/);
+  assert.match(actions,/data-ja-mixed-option/);
+  assert.match(actions,/function richToolbarTextNodes\(editor,range\)/);
+  assert.match(actions,/function richToolbarBlocks\(editor,range,elements\)/);
+  assert.match(actions,/installRichToolbarStateSync\(editor,toolbar\)/);
+  assert.doesNotMatch(actions,/queryCommandState\(/);
+  assert.doesNotMatch(actions,/queryCommandValue\(/);
+});
+test("Blog and Collection load the same selection-aware shared toolbar module",()=>{
+  assert.match(blog,/rich-content-actions\.js\?v=22/);
+  assert.match(collection,/rich-content-actions\.js\?v=22/);
+});
