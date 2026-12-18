@@ -25,8 +25,8 @@ test("line spacing applies to selected paragraph blocks and overrides conflictin
 });
 
 test("Blog and Collection load the corrected shared editor actions without changing toolbar feature wiring",()=>{
-  assert.match(blog,/rich-content-actions\.js\?v=21/);
-  assert.match(collection,/rich-content-actions\.js\?v=21/);
+  assert.match(blog,/rich-content-actions\.js\?v=22/);
+  assert.match(collection,/rich-content-actions\.js\?v=22/);
   for(const source of [blog,collection]){
     assert.match(source,/fontSmaller|collectionFontSmaller/);
     assert.match(source,/fontLarger|collectionFontLarger/);
@@ -58,8 +58,8 @@ test("context actions provide reversible operations for callouts, collapsible se
   assert.match(actions,/function removeSelectedTable/);
 });
 test("Blog and Collection use the same versioned shared reversible editor module",()=>{
-  assert.match(blog,/rich-content-actions\.js\?v=21/);
-  assert.match(collection,/rich-content-actions\.js\?v=21/);
+  assert.match(blog,/rich-content-actions\.js\?v=22/);
+  assert.match(collection,/rich-content-actions\.js\?v=22/);
 });
 
 test("shared editor toolbar uses naturally wrapping controls, modern icon sizing and group separators",()=>{
