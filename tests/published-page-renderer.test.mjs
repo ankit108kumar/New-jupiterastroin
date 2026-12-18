@@ -45,9 +45,11 @@ test("actual shared template renders a Blog with content, SEO, header and footer
   assert.match(result.html, /Submit comment/);
   assert.doesNotMatch(result.html, /Like this article or share a considered comment\\.|Reader engagement is not available yet\\./);
   assert.match(result.html, /reader-engagement\.js/);
-  assert.match(result.html, /reader-engagement\.css\?v=2/);
+  assert.match(result.html, /reader-engagement\.css\?v=3/);
   assert.match(engagementCss, /\.reader-engagement\{[^}]*padding:0 24px/);
   assert.match(engagementCss, /@media\(max-width:600px\)\{\.reader-engagement\{[^}]*padding-left:16px;padding-right:16px/);
+  assert.match(engagementCss, /\.reader-engagement-button\{[^}]*background:#d95700;color:#fff/);
+  assert.doesNotMatch(engagementCss, /linear-gradient\(135deg,#fffdf8,#f6ead7\)|rgba\(153,112,57/);
   assert.match(result.html, /canonical/);
   assert.doesNotMatch(result.html, /collection-entry-data|dateText\(/);
   assert.doesNotMatch(result.html, /onclick=/i);
