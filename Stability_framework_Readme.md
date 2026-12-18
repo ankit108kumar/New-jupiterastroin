@@ -2033,3 +2033,29 @@ This contract records the intended behaviour and test requirements. It is not a 
 - [ ] Unicode text, emoji, punctuation, NBSP and multiple paragraphs count as readable text; formatting tags and style attributes never count.
 - [ ] The 300,000-character limit uses the same Unicode code-point metric shown by the counter in both studios.
 - [ ] Saving and reopening retains the original rich formatting; only the counter source changes.
+
+
+## 46. Shared rich-editor font scaling (18 December 2026)
+
+- Blog Studio and Collection Studio must use one shared live-range font-size implementation for both stepper controls and the custom-size selector.
+- Capture selected text nodes and their offsets before mutation. Split only at selection boundaries; preserve all surrounding text, block structure, semantic wrappers, links, colour, font family and other inline properties.
+- When a selected text node is the sole child of an existing span with an inline font size, update that span's font-size property in place. Preserve other attributes and inline styles. Do not repeatedly nest dedicated font-size spans.
+- Apply the same implementation to custom font sizes and increase/decrease controls. Selected text scales from its computed current size; repeated increase/decrease operations should return to the original size within rounding tolerance.
+- Convert intersecting legacy inline pixel line-height values to their equivalent unitless ratio before selected-text resizing. Include the editor root when it has an inline pixel line-height. For whole-editor resizing, normalize all inline pixel line-height declarations in the editor. Preserve the original ratio and CSS priority; do not clamp the ratio or overwrite unrelated line-height declarations.
+- Whole-editor font-size changes must also scale H1/H2/H3. Editor heading sizes therefore use em ratios matching the existing 29/24/20px baseline; public reader heading sizes remain unchanged.
+- Keep line-height unitless and proportional. Do not set fixed pixel leading on every newly wrapped text span.
+- Remove the obsolete clone-and-replace custom font-size implementation once the shared live-range helper is in use. Do not remove shared selection replacement helpers used by other editor operations.
+- Preserve selection, undo/redo, count synchronization, save/reopen, sanitizer, preview, publication, authentication and D1/R2 contracts.
+- Shared action module cache version is v23 in both Studio controllers; shared typography stylesheet cache version is v2 in Blog Studio HTML. Update any actual Collection Studio host page only if it loads that stylesheet; do not invent a second stylesheet import or change reader typography.
+
+### Verification
+
+- [ ] node scripts/check-project.mjs passes.
+- [ ] node --test tests/rich-content-selection-regression.test.mjs passes.
+- [ ] In both studios, select a word inside a paragraph and repeat increase/decrease cycles; text and line box return to baseline without accumulating nested size spans.
+- [ ] Repeat for partial text within a styled span, bold/italic/underlined text, links, mixed-size selections and multi-paragraph selections.
+- [ ] Use the custom size selector on a partial selection; surrounding text and inline styles remain unchanged.
+- [ ] Use Ctrl+A or select all content and resize; paragraphs, H1/H2/H3, lists, quotes and tables scale consistently.
+- [ ] Verify inline fixed-pixel line-height is converted without a visual jump; unitless line-height and custom spacing ratios remain unchanged.
+- [ ] Save, reopen, preview and publish a test draft; verify serialized rich HTML and published rendering remain valid.
+- [ ] Browser-check both studios at desktop and mobile widths. Do not merge or deploy based on source assertions alone.
