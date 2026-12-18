@@ -102,12 +102,12 @@ test("legacy generated HTML without a template version is rejected for regenerat
   assert.equal(await readGeneratedPage(request, env, "collections", "gayatri-mantra"), null);
 });
 
-test("generated HTML with an obsolete template version is rejected", async () => {
+test("generated HTML with the previous renderer template version is rejected after UI-only template changes", async () => {
   const objects = new Map();
   const key = generatedPageKey("blogs", "sample-article");
   objects.set(key, {
     body: "<!doctype html><title>Old blog template</title>",
-    customMetadata: { templateVersion: "1", sha256: "old" },
+    customMetadata: { templateVersion: "17", sha256: "old", publicationState: "published" },
     httpMetadata: { contentType: "text/html; charset=utf-8" }
   });
   const env = { BLOG_MEDIA: { async get(name) { return objects.get(name) || null; } } };
