@@ -326,7 +326,7 @@ function arrangeToolbar(toolbar){
   [byLabel("Bullet list"),byLabel("Numbered list"),find(".ja-rich-leading")],
   [byLabel("Quote"),byLabel("Insert link (Ctrl+K)"),byTitle("Insert inline image"),byTitle("Insert non-breaking space (Ctrl+Shift+Space)"),byLabel("Insert table"),byLabel("Horizontal divider")],
   [byTitle("Code block"),byTitle("Insert numbered footnote"),byTitle("Expandable references"),byTitle("Insert structured content block"),byTitle("Callout box"),byTitle("Collapsible section")],
-  [byTitle("Add table row above"),byTitle("Add table row below"),byTitle("Add table column right"),byTitle("Delete table row"),byTitle("Delete table column"),byTitle("Merge cell right"),byTitle("Split cell"),byTitle("Toggle header cell")],
+  [byTitle("Add table row above"),byTitle("Add table row below"),byTitle("Add table column right"),byTitle("Delete table row"),byTitle("Delete table column"),byTitle("Merge cell right"),byTitle("Split merged cell"),byTitle("Toggle header cell")],
   [byLabel("Undo (Ctrl+Z)"),byLabel("Redo (Ctrl+Y)"),byLabel("Show non-printing characters")]
  ];
  const ordered=[];
