@@ -599,7 +599,7 @@ function setToolbarButtonState(button,state){
  if(state===null)return;
  button.classList.toggle("is-active",state===true);
  button.classList.toggle("is-mixed",state==="mixed");
- button.setAttribute("aria-pressed",state==="mixed"?"mixed":String(state));
+ button.setAttribute("aria-pressed",state==="mixed"?"mixed":String(state));button.dataset.jaStateSync="true";
  if(state==="mixed")button.dataset.jaMixed="true";else delete button.dataset.jaMixed;
 }
 function setToolbarSelectState(select,value,{mixed=false}={}){
@@ -613,7 +613,13 @@ function setToolbarSelectState(select,value,{mixed=false}={}){
  select.value=[...select.options].some(item=>item.value===value)?value:"";
 }
 function syncRichEditorToolbarState(editor,toolbar){
- const range=selectionRange(editor);if(!range)return false;
+ const range=selectionRange(editor);
+ if(!range){
+  toolbar.querySelectorAll("[data-ja-state-sync=true]").forEach(button=>{button.classList.remove("is-active","is-mixed");button.removeAttribute("aria-pressed");button.removeAttribute("data-ja-mixed");button.removeAttribute("data-ja-state-sync");});
+  toolbar.querySelectorAll("select[data-ja-mixed=true]").forEach(select=>{select.querySelector('option[data-ja-mixed-option="true"]')?.remove();delete select.dataset.jaMixed;});
+  toolbar.querySelectorAll(".editor-color-trigger").forEach(trigger=>{trigger.classList.remove("is-mixed");delete trigger.dataset.jaMixed;trigger.removeAttribute("aria-description");});
+  return false;
+ }
  const elements=richToolbarTextNodes(editor,range),blocks=richToolbarBlocks(editor,range,elements);
  if(!elements.length)return false;
  const styles=elements.map(node=>getComputedStyle(node));
@@ -655,6 +661,7 @@ function syncRichEditorToolbarState(editor,toolbar){
  if(sizeSelect){
   const values=styles.map(style=>String(Math.round(parseFloat(style.fontSize)||16)));
   const unique=[...new Set(values)];
+  if(unique.length===1&&!([...sizeSelect.options].some(option=>option.value===unique[0]))){let option=sizeSelect.querySelector("option[data-ja-current-size=true]");if(!option){option=document.createElement("option");option.dataset.jaCurrentSize="true";sizeSelect.append(option);}option.value=unique[0];option.textContent=unique[0]+" px";}
   setToolbarSelectState(sizeSelect,unique.length===1?unique[0]:"",{mixed:unique.length>1});
  }
  const leading=toolbar.querySelector("select.ja-rich-leading");
@@ -681,7 +688,7 @@ function installRichToolbarStateSync(editor,toolbar){
  editor.dataset.jaToolbarStateSync="1";
  const refresh=()=>syncRichEditorToolbarState(editor,toolbar);
  ["keyup","mouseup","input","focus"].forEach(type=>editor.addEventListener(type,refresh));
- document.addEventListener("selectionchange",()=>{const range=selectionRange(editor);if(range)refresh();});
+ document.addEventListener("selectionchange",refresh);
  toolbar.addEventListener("click",event=>{if(event.target.closest("button"))refresh();});
  toolbar.addEventListener("change",refresh);
  refresh();
