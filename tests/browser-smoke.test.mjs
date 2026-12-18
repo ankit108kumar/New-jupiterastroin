@@ -300,6 +300,11 @@ test("permanent rich-editor clear confirms, resets all editor formatting and can
     await page.evaluate(async()=>{
       const {installRichContentEnhancements,installRichEditorHistory,recordRichEditorChange}=await import("/rich-content-actions.js");
       window.__clearTestEditors={};
+      // The real Studio page contains hidden/template editor nodes with these IDs.
+      // Rename them so the isolated fixtures below have unique, deterministic selectors.
+      for(const id of ["bodyEditor","collectionBodyEditor"]){
+        document.querySelectorAll(`[id="${id}"]`).forEach((node,index)=>{node.id=`${id}Original${index+1}`;});
+      }
       for(const id of ["bodyEditor","collectionBodyEditor"]){
         const field=document.createElement("div");field.className="field";
         const toolbarRow=document.createElement("div");toolbarRow.className="editor-toolbar-row";
