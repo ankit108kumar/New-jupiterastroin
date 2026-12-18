@@ -342,6 +342,176 @@ function arrangeToolbar(toolbar){
  toolbar.replaceChildren(...unique);
 }
 function addButton(toolbar,label,title,action){const b=$("button",{type:"button",class:"tool ja-rich-action",title,"aria-label":title});b.textContent=label;b.addEventListener("mousedown",e=>e.preventDefault());b.addEventListener("click",()=>action());toolbar.append(b);return b;}
+
+function editorNodeAtSelection(editor,selector){
+ const range=selectionRange(editor);if(!range)return null;
+ let node=range.startContainer;if(node?.nodeType===3)node=node.parentElement;
+ const direct=node?.closest?.(selector);if(direct&&editor.contains(direct))return direct;
+ const candidates=[...editor.querySelectorAll(selector)];
+ return candidates.find(candidate=>{try{return range.intersectsNode(candidate);}catch{return false;}})||null;
+}
+function unwrapEditorNode(node,{keepSummary=false}={}){
+ if(!node?.parentNode)return false;
+ const parent=node.parentNode;
+ if(keepSummary&&node.matches("details")){
+  const summary=node.querySelector(":scope > summary");
+  if(summary){const p=document.createElement("p");while(summary.firstChild)p.append(summary.firstChild);node.insertBefore(p,node.firstChild);summary.remove();}
+ }
+ while(node.firstChild)parent.insertBefore(node.firstChild,node);
+ node.remove();return true;
+}
+function validEditorLink(value){
+ try{const url=new URL(String(value||"").trim(),window.location.href);return ["http:","https:"].includes(url.protocol)&&/^https?:\/\//i.test(String(value||"").trim())?url.href:null;}catch{return null;}
+}
+function editAnchor(editor){
+ const anchor=editorNodeAtSelection(editor,"a[href]");
+ if(!anchor)return;
+ const current=anchor.getAttribute("href")||"";
+ const next=prompt("Update hyperlink destination (https://…):",current);
+ if(next===null)return;
+ const href=validEditorLink(next);
+ if(!href){alert("Enter a valid URL beginning with http:// or https://.");return;}
+ anchor.setAttribute("href",href);anchor.setAttribute("rel","noopener noreferrer");
+ editor.focus();editor.dispatchEvent(new Event("input",{bubbles:true}));
+}
+function unlinkAnchor(editor){
+ const anchor=editorNodeAtSelection(editor,"a[href]");
+ if(!anchor)return;
+ const parent=anchor.parentNode;if(!parent)return;
+ while(anchor.firstChild)parent.insertBefore(anchor.firstChild,anchor);
+ anchor.remove();editor.focus();editor.dispatchEvent(new Event("input",{bubbles:true}));
+}
+function imageFigure(editor){
+ const node=editorNodeAtSelection(editor,"figure,img");
+ if(!node)return null;
+ return node.tagName==="FIGURE"?node:node.closest("figure")||node;
+}
+function editInlineImage(editor,onChange){
+ const figure=imageFigure(editor);if(!figure)return;
+ const img=figure.matches("img")?figure:figure.querySelector("img");if(!img)return;
+ const alt=prompt("Image ALT text:",img.getAttribute("alt")||"");if(alt===null)return;
+ const captionNode=figure.matches("figure")?figure.querySelector("figcaption"):null;
+ const caption=prompt("Image caption (leave blank for none):",captionNode?.textContent||"");
+ if(caption===null)return;
+ img.setAttribute("alt",alt.trim());
+ if(figure.matches("figure")){
+  if(caption.trim()){let node=captionNode;if(!node){node=document.createElement("figcaption");figure.append(node);}node.textContent=caption.trim();}
+  else captionNode?.remove();
+ }
+ editor.focus();editor.dispatchEvent(new Event("input",{bubbles:true}));onChange?.();
+}
+async function replaceInlineImage(editor,onChange){
+ const figure=imageFigure(editor);if(!figure)return;
+ const img=figure.matches("img")?figure:figure.querySelector("img");if(!img)return;
+ const picker=$("input",{type:"file",accept:"image/jpeg,image/png,image/webp,image/avif"});picker.hidden=true;document.body.append(picker);
+ picker.addEventListener("change",async()=>{
+  const file=picker.files?.[0];picker.remove();if(!file)return;
+  if(file.size>5*1024*1024){alert("Choose an image no larger than 5 MB.");return;}
+  try{const url=await uploadInlineImage(file);img.setAttribute("src",url);editor.focus();editor.dispatchEvent(new Event("input",{bubbles:true}));onChange?.();}
+  catch(error){alert(error.message||"Unable to replace this image.");}
+ },{once:true});picker.click();
+}
+function removeInlineImage(editor,onChange){
+ const figure=imageFigure(editor);if(!figure)return;
+ if(figure.tagName==="FIGURE"){
+  const caption=figure.querySelector("figcaption")?.textContent?.trim()||"";
+  if(caption){const p=document.createElement("p");p.textContent=caption;figure.replaceWith(p);}else figure.remove();
+ }else figure.remove();
+ editor.focus();editor.dispatchEvent(new Event("input",{bubbles:true}));onChange?.();
+}
+function unwrapSelectedStructure(editor,onChange){
+ const node=editorNodeAtSelection(editor,'blockquote[data-ja-callout],details,pre,div[data-ja-block]');
+ if(!node)return;
+ if(node.matches("details"))unwrapEditorNode(node,{keepSummary:true});else unwrapEditorNode(node);
+ editor.focus();editor.dispatchEvent(new Event("input",{bubbles:true}));onChange?.();
+}
+function editSelectedStructure(editor,onChange){
+ const node=editorNodeAtSelection(editor,'blockquote[data-ja-callout],details,div[data-ja-block]');
+ if(!node)return;
+ if(node.matches("blockquote[data-ja-callout]")){
+  const current=node.getAttribute("data-ja-callout")||"note";
+  const next=(prompt("Callout type: note, important, or warning:",current)||"").toLowerCase();
+  if(!["note","important","warning"].includes(next))return;
+  node.setAttribute("data-ja-callout",next);
+ }else if(node.matches("details")){
+  const summary=node.querySelector(":scope > summary");if(!summary)return;
+  const next=prompt("Collapsible section heading:",summary.textContent||"");if(next===null)return;
+  summary.textContent=next.trim();
+ }else{
+  const heading=node.querySelector(":scope > h3");if(!heading)return;
+  const next=prompt("Structured block heading:",heading.textContent||"");if(next===null)return;
+  heading.textContent=next.trim();
+ }
+ editor.focus();editor.dispatchEvent(new Event("input",{bubbles:true}));onChange?.();
+}
+function removeSelectedDivider(editor,onChange){
+ const hr=editorNodeAtSelection(editor,"hr");if(!hr)return;
+ const p=document.createElement("p");p.append(document.createElement("br"));hr.replaceWith(p);
+ editor.focus();editor.dispatchEvent(new Event("input",{bubbles:true}));onChange?.();
+}
+function removeSelectedTable(editor,onChange){
+ const table=editorNodeAtSelection(editor,"table");if(!table)return;
+ if(!confirm("Delete this entire table and all its cell contents? This cannot be undone with the editor's normal text selection."))return;
+ table.remove();editor.focus();editor.dispatchEvent(new Event("input",{bubbles:true}));onChange?.();
+}
+function removeSelectedFootnote(editor,onChange){
+ let node=editorNodeAtSelection(editor,'li[data-ja-footnote],a[id^="ja-fn-"][id$="-ref"],a[href^="#ja-fn-"]');
+ if(!node)return;
+ let item=node.matches('li[data-ja-footnote]')?node:node.closest('li[data-ja-footnote]');
+ if(!item&&node.matches('a[id$="-ref"]')){const id=node.getAttribute("href")?.slice(1);item=id?editor.querySelector('li[data-ja-footnote][id="'+CSS.escape(id)+'"]'):null;}
+ if(!item&&node.matches('a[href^="#ja-fn-"]')){const id=node.getAttribute("href").slice(1);item=editor.querySelector('li[data-ja-footnote][id="'+CSS.escape(id)+'"]');}
+ if(!item)return;
+ const oldId=item.id,oldRef=oldId+"-ref";
+ const ref=editor.querySelector('[id="'+CSS.escape(oldRef)+'"]');
+ const sup=ref?.closest("sup");if(sup){const parent=sup.parentNode;if(sup.textContent.trim()===String(parseInt(oldId.replace("ja-fn-",""),10)))sup.remove();else ref.remove();if(parent?.tagName==="P"&&!parent.textContent.trim())parent.remove();}
+ item.remove();
+ [...editor.querySelectorAll("li[data-ja-footnote]")].forEach((entry,index)=>{
+  const number=index+1,newId="ja-fn-"+number,newRef=newId+"-ref",priorId=entry.id,priorRef=priorId+"-ref";
+  const refNode=editor.querySelector('[id="'+CSS.escape(priorRef)+'"]');
+  const back=entry.querySelector('a[href="#'+priorRef+'"]');
+  entry.id=newId;if(refNode){refNode.id=newRef;refNode.textContent=String(number);}
+  if(back)back.setAttribute("href","#"+newRef);
+ });
+ editor.focus();editor.dispatchEvent(new Event("input",{bubbles:true}));onChange?.();
+}
+function installContextActions(editor,toolbar,onChange){
+ const group=$("div",{class:"ja-rich-context-actions","aria-label":"Edit selected content"});group.hidden=true;
+ group.style.cssText="display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding-left:8px;margin-left:4px;border-left:1px solid var(--line,#d8dce5)";
+ const controls=[];
+ const add=(label,title,handler)=>{const button=$("button",{type:"button",class:"tool ja-rich-context-action",title,"aria-label":title});button.textContent=label;button.addEventListener("mousedown",event=>event.preventDefault());button.addEventListener("click",handler);group.append(button);controls.push({button,title});};
+ add("Edit URL","Edit hyperlink URL",()=>editAnchor(editor));
+ add("Unlink","Remove hyperlink but keep its text",()=>unlinkAnchor(editor));
+ add("Edit image","Edit inline image ALT text and caption",()=>editInlineImage(editor,onChange));
+ add("Replace","Replace selected inline image",()=>replaceInlineImage(editor,onChange));
+ add("Remove image","Remove inline image and preserve its caption as text",()=>removeInlineImage(editor,onChange));
+ add("Edit block","Edit callout, collapsible heading or structured block",()=>editSelectedStructure(editor,onChange));
+ add("Unwrap","Remove selected block formatting but keep its contents",()=>unwrapSelectedStructure(editor,onChange));
+ add("Remove footnote","Remove selected footnote and its matching reference",()=>removeSelectedFootnote(editor,onChange));
+ add("Remove divider","Remove selected horizontal divider",()=>removeSelectedDivider(editor,onChange));
+ add("Delete table","Delete selected table",()=>removeSelectedTable(editor,onChange));
+ toolbar.append(group);
+ let clickedTarget=null;
+ const refresh=()=>{
+  const range=selectionRange(editor);let node=range?.startContainer;if(node?.nodeType===3)node=node.parentElement;
+  const find=(selector)=>{const direct=node?.closest?.(selector);if(direct&&editor.contains(direct))return direct;if(clickedTarget?.matches?.(selector)&&editor.contains(clickedTarget))return clickedTarget;return editorNodeAtSelection(editor,selector);};
+  const states=[
+   ["Edit URL",!!find("a[href]")],["Unlink",!!find("a[href]")],
+   ["Edit image",!!find("figure,img")],["Replace",!!find("figure,img")],["Remove image",!!find("figure,img")],
+   ["Edit block",!!find('blockquote[data-ja-callout],details,div[data-ja-block]')],
+   ["Unwrap",!!find('blockquote[data-ja-callout],details,pre,div[data-ja-block]')],
+   ["Remove footnote",!!find('li[data-ja-footnote],a[id^="ja-fn-"][id$="-ref"],a[href^="#ja-fn-"]')],
+   ["Remove divider",!!find("hr")],["Delete table",!!find("table")]
+  ];
+  controls.forEach(({button,title})=>{const state=states.find(item=>item[0]===title);button.hidden=!state?.[1];});
+  group.hidden=!controls.some(({button})=>!button.hidden);
+ };
+ editor.addEventListener("click",event=>{const target=event.target?.closest?.("a[href],figure,img,hr,table,blockquote[data-ja-callout],details,pre,div[data-ja-block],li[data-ja-footnote]");clickedTarget=target&&editor.contains(target)?target:null;refresh();});
+ editor.addEventListener("keyup",()=>{clickedTarget=null;refresh();});
+ editor.addEventListener("mouseup",()=>{clickedTarget=null;refresh();});
+ document.addEventListener("selectionchange",()=>{if(document.activeElement===editor||editor.contains(document.activeElement))refresh();});
+ refresh();
+}
+
 function activeCell(editor){const range=selectionRange(editor);let node=range?.startContainer;if(node?.nodeType===3)node=node.parentElement;const cell=node?.closest("td,th");return cell&&editor.contains(cell)?cell:null;}
 function tableAction(editor,action,onChange){
  const cell=activeCell(editor);if(!cell){alert("Place the cursor inside a table cell first.");return;}
@@ -455,6 +625,7 @@ export function installRichContentEnhancements(editor,onChange){
   editor.focus();leading.value="";onChange();
  });toolbar.append(leading);
  arrangeToolbar(toolbar);
+ installContextActions(editor,toolbar,onChange);
 }
  // Apply proportional typography changes to saved content, not editor-only zoom.
  export function scaleRichEditorFontSize(editor,direction,onChange){
