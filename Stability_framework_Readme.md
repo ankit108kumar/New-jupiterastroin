@@ -1989,3 +1989,27 @@ This contract records the intended behaviour and test requirements. It is not a 
 - [ ] Browser-check Blog Studio and Collection Studio at desktop, tablet and phone widths; ensure all semantic accents remain visible and readable in both light theme and hover/active states.
 - [ ] Confirm dropdowns, text/highlight colour palettes, font controls and all existing toolbar commands remain fully functional.
 - [ ] Confirm no horizontal toolbar scrolling, clipped controls or fixed row count.
+
+
+## 43. Context-aware formatting toolbar state (18 December 2026)
+
+- The shared public/rich-content-actions.js module owns toolbar state synchronisation for both Blog Studio and Collection Studio. Do not duplicate the logic in either page controller.
+- The toolbar reflects the live DOM formatting at the active caret or selected text range. Use Selection/Range inspection and computed styles from the actual content nodes; do not use document.execCommand queryCommandState/queryCommandValue as the state source.
+- Synchronise inline emphasis (bold, italic, underline, superscript, subscript), paragraph alignment, list type, quote/link context, paragraph style, font family, font size, line spacing, and text/highlight colour where the relevant control exists.
+- For a collapsed caret, reflect the formatting inherited at the caret position. For a non-collapsed selection, inspect all intersecting text nodes and relevant paragraph blocks.
+- Uniform formatting uses aria-pressed true/false and a visible active treatment. Mixed selections use aria-pressed="mixed", a visible indeterminate treatment, and a clear mixed indication on applicable select/colour controls. Never report a single uniform state when the selected range contains different values.
+- Refresh after selectionchange, keyup, mouseup, input, focus and toolbar control changes. Preserve the editor selection when toolbar controls receive focus; do not collapse or replace the user's range just to update visual state.
+- Clear synchronised active/mixed indicators when the selection leaves the editor so the toolbar cannot retain stale formatting state. Do not clear native control values that are still meaningful user defaults.
+- Do not alter editor content, selection bookmarks, undo/redo history, sanitisation, serialisation, uploads, CMS APIs, authentication, publication pipeline, D1/R2 or generated pages during state refresh.
+- Shared action module cache version is v22 in both Studio controllers; shared toolbar stylesheet version is v9 in Blog Studio HTML. Keep scripts/check-project.mjs and regression tests in sync with asset versions.
+
+### Verification
+
+- [ ] node scripts/check-project.mjs passes, including JavaScript syntax and the Node regression suite.
+- [ ] node --test tests/browser-smoke.test.mjs passes.
+- [ ] Browser-test both Blog Studio and Collection Studio: caret inside bold/italic/underline/superscript/subscript text; caret inside headings, lists, quotes and links; alignment and line spacing; font family, exact font size, text colour and highlight.
+- [ ] Select ranges with uniform and mixed formatting. Confirm mixed state is shown only for mixed values and selection changes update immediately.
+- [ ] Move the caret out of the editor and confirm stale active/mixed indicators clear. Re-enter and confirm the correct state returns.
+- [ ] Verify toolbar clicks, native dropdowns, colour popovers, keyboard shortcuts, undo/redo and selection bookmarks still work.
+- [ ] Verify at desktop, tablet and phone widths; no clipping or horizontal scrolling.
+- [ ] CI/browser checks are not proof of production deployment; verify the deployed Worker/static asset and live Studio pages separately.

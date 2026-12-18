@@ -575,6 +575,125 @@ async function uploadInlineImage(file){
  if(!response.ok)throw new Error(result.error||"Image upload failed.");
  return result.featuredImageUrl;
 }
+
+function richToolbarTextNodes(editor,range){
+ const nodes=[];
+ if(!range)return nodes;
+ if(range.collapsed){let node=range.startContainer;if(node?.nodeType===3)node=node.parentElement;if(node&&editor.contains(node))nodes.push(node);return nodes;}
+ const walker=document.createTreeWalker(editor,NodeFilter.SHOW_TEXT);
+ while(walker.nextNode()){const node=walker.currentNode;if(!node.nodeValue?.trim())continue;try{if(range.intersectsNode(node))nodes.push(node.parentElement);}catch{}}
+ if(!nodes.length){let node=range.startContainer;if(node?.nodeType===3)node=node.parentElement;if(node&&editor.contains(node))nodes.push(node);}
+ return [...new Set(nodes)];
+}
+function richToolbarBlocks(editor,range,elements){
+ const selector="p,h1,h2,h3,h4,h5,h6,li,blockquote,pre,div";
+ if(range?.collapsed){const block=elements[0]?.closest?.(selector);return block&&editor.contains(block)?[block]:[];}
+ const blocks=[...editor.querySelectorAll(selector)].filter(node=>{try{return range.intersectsNode(node);}catch{return false;}});
+ return blocks.filter(node=>!blocks.some(other=>other!==node&&other.contains(node)));
+}
+function richToolbarState(values){
+ if(!values.length)return null;
+ return values.every(Boolean)?true:values.every(value=>!value)?false:"mixed";
+}
+function setToolbarButtonState(button,state){
+ if(state===null)return;
+ button.classList.toggle("is-active",state===true);
+ button.classList.toggle("is-mixed",state==="mixed");
+ button.setAttribute("aria-pressed",state==="mixed"?"mixed":String(state));button.dataset.jaStateSync="true";
+ if(state==="mixed")button.dataset.jaMixed="true";else delete button.dataset.jaMixed;
+}
+function setToolbarSelectState(select,value,{mixed=false}={}){
+ let option=select.querySelector('option[data-ja-mixed-option="true"]');
+ if(mixed){
+  if(!option){option=document.createElement("option");option.dataset.jaMixedOption="true";option.value="__ja_mixed__";option.textContent="Mixed";select.prepend(option);}
+  select.value="__ja_mixed__";select.dataset.jaMixed="true";select.setAttribute("aria-label",(select.getAttribute("aria-label")||"Formatting")+", mixed selection");return;
+ }
+ option?.remove();delete select.dataset.jaMixed;
+ const label=select.getAttribute("aria-label")||"Formatting";select.setAttribute("aria-label",label.replace(/, mixed selection$/,""));
+ select.value=[...select.options].some(item=>item.value===value)?value:"";
+}
+function syncRichEditorToolbarState(editor,toolbar){
+ const range=selectionRange(editor);
+ if(!range){
+  toolbar.querySelectorAll("[data-ja-state-sync=true]").forEach(button=>{button.classList.remove("is-active","is-mixed");button.removeAttribute("aria-pressed");button.removeAttribute("data-ja-mixed");button.removeAttribute("data-ja-state-sync");});
+  toolbar.querySelectorAll("select[data-ja-mixed=true]").forEach(select=>{select.querySelector('option[data-ja-mixed-option="true"]')?.remove();delete select.dataset.jaMixed;});
+  toolbar.querySelectorAll(".editor-color-trigger").forEach(trigger=>{trigger.classList.remove("is-mixed");delete trigger.dataset.jaMixed;trigger.removeAttribute("aria-description");const current=trigger.querySelector(".editor-color-current");if(current){current.style.backgroundImage="";current.style.backgroundColor=trigger.value||"";}});
+  return false;
+ }
+ const elements=richToolbarTextNodes(editor,range),blocks=richToolbarBlocks(editor,range,elements);
+ if(!elements.length)return false;
+ const styles=elements.map(node=>getComputedStyle(node));
+ const hasAncestor=(node,selector)=>!!node.closest?.(selector);
+ const states={
+  bold:elements.map((node,i)=>hasAncestor(node,"b,strong")||Number.parseInt(styles[i].fontWeight,10)>=600||styles[i].fontWeight==="bold"),
+  italic:elements.map((node,i)=>hasAncestor(node,"i,em")||styles[i].fontStyle==="italic"||styles[i].fontStyle==="oblique"),
+  underline:elements.map((node,i)=>hasAncestor(node,"u")||styles[i].textDecorationLine.split(/\s+/).includes("underline")),
+  superscript:elements.map((node,i)=>hasAncestor(node,"sup")||styles[i].verticalAlign==="super"),
+  subscript:elements.map((node,i)=>hasAncestor(node,"sub")||styles[i].verticalAlign==="sub"),
+  justifyLeft:blocks.map(node=>["left","start"].includes(getComputedStyle(node).textAlign)),
+  justifyCenter:blocks.map(node=>getComputedStyle(node).textAlign==="center"),
+  justifyRight:blocks.map(node=>getComputedStyle(node).textAlign==="right"),
+  justifyFull:blocks.map(node=>getComputedStyle(node).textAlign==="justify"),
+  insertUnorderedList:elements.map(node=>!!node.closest("ul")),
+  insertOrderedList:elements.map(node=>!!node.closest("ol")),
+  quote:elements.map(node=>!!node.closest("blockquote")),
+  createLink:elements.map(node=>!!node.closest("a[href]"))
+ };
+ const commandLabels={bold:"Bold (Ctrl+B)",italic:"Italic (Ctrl+I)",underline:"Underline (Ctrl+U)",superscript:"Superscript",subscript:"Subscript",justifyLeft:"Align left",justifyCenter:"Align centre",justifyRight:"Align right",justifyFull:"Justify",insertUnorderedList:"Bullet list",insertOrderedList:"Numbered list",quote:"Quote","createLink":"Insert link (Ctrl+K)"};
+ for(const [command,values] of Object.entries(states)){
+  const state=richToolbarState(values);if(state===null)continue;
+  const label=commandLabels[command];
+  const button=label?toolbar.querySelector('button[aria-label="'+label+'"]'):toolbar.querySelector('button[data-command="'+command+'"],button[data-collection-command="'+command+'"]');
+  if(button)setToolbarButtonState(button,state);
+ }
+ const blockTags=blocks.map(node=>node.tagName);
+ for(const [tag,label] of [["H1","Heading 1"],["H2","Heading"],["H3","Subheading"],["P","Normal paragraph"]]){
+  const button=toolbar.querySelector('button[title="'+label+'"],button[aria-label="'+label+'"]');
+  if(button&&blockTags.length)setToolbarButtonState(button,richToolbarState(blockTags.map(value=>value===tag)));
+ }
+ const family=toolbar.querySelector('select[aria-label="Font family"]');
+ if(family){
+  const values=styles.map(style=>style.fontFamily.replace(/["']/g,"").split(",")[0].trim());
+  const unique=[...new Set(values)];
+  setToolbarSelectState(family,unique.length===1?unique[0]:"",{mixed:unique.length>1});
+ }
+ const sizeSelect=toolbar.querySelector("select.ja-rich-size");
+ if(sizeSelect){
+  const values=styles.map(style=>String(Math.round(parseFloat(style.fontSize)||16)));
+  const unique=[...new Set(values)];
+  if(unique.length===1&&!([...sizeSelect.options].some(option=>option.value===unique[0]))){let option=sizeSelect.querySelector("option[data-ja-current-size=true]");if(!option){option=document.createElement("option");option.dataset.jaCurrentSize="true";sizeSelect.append(option);}option.value=unique[0];option.textContent=unique[0]+" px";}
+  setToolbarSelectState(sizeSelect,unique.length===1?unique[0]:"",{mixed:unique.length>1});
+ }
+ const leading=toolbar.querySelector("select.ja-rich-leading");
+ if(leading&&blocks.length){
+  const values=blocks.map(node=>{const style=getComputedStyle(node),font=parseFloat(style.fontSize)||16,line=parseFloat(style.lineHeight);return Number.isFinite(line)?(line/font).toFixed(1):"";});
+  const unique=[...new Set(values)];
+  setToolbarSelectState(leading,unique.length===1?unique[0]:"",{mixed:unique.length>1});
+ }
+ for(const [id,property] of [["blogTextColor","color"],["collectionTextColor","color"],["blogHighlightColor","backgroundColor"],["collectionHighlightColor","backgroundColor"]]){
+  const trigger=toolbar.querySelector("#"+id);if(!trigger)continue;
+  const values=styles.map(style=>{const value=style[property];if(!value||value==="rgba(0, 0, 0, 0)")return "";const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");if(!ctx)return value;ctx.fillStyle=value;return ctx.fillStyle;});
+  const unique=[...new Set(values)];
+  const current=trigger.querySelector(".editor-color-current");
+  trigger.classList.toggle("is-mixed",unique.length>1);trigger.dataset.jaMixed=unique.length>1?"true":"false";
+  if(unique.length===1&&unique[0]){trigger.value=unique[0];if(current)current.style.backgroundColor=unique[0];}
+  else if(unique.length>1&&current)current.style.background="repeating-linear-gradient(135deg,#fff 0 4px,#aab4c3 4px 8px)";
+  else if(unique.length===1&&current)current.style.backgroundColor="";
+  trigger.setAttribute("aria-description",unique.length>1?"Mixed formatting in selection":property==="color"?"Current text colour":"Current highlight colour");
+ }
+ return true;
+}
+function installRichToolbarStateSync(editor,toolbar){
+ if(editor.dataset.jaToolbarStateSync==="1")return;
+ editor.dataset.jaToolbarStateSync="1";
+ const refresh=()=>syncRichEditorToolbarState(editor,toolbar);
+ ["keyup","mouseup","input","focus"].forEach(type=>editor.addEventListener(type,refresh));
+ document.addEventListener("selectionchange",refresh);
+ toolbar.addEventListener("click",event=>{if(event.target.closest("button"))refresh();});
+ toolbar.addEventListener("change",refresh);
+ refresh();
+}
+
 export function installRichContentEnhancements(editor,onChange){
  if(!editor||editor.dataset.jaRichEnhancements==="1")return;
  const field=editor.closest(".field")||editor.parentElement;
@@ -629,6 +748,7 @@ export function installRichContentEnhancements(editor,onChange){
  });toolbar.append(leading);
  arrangeToolbar(toolbar);
  installContextActions(editor,toolbar,onChange);
+ installRichToolbarStateSync(editor,toolbar);
 }
  // Apply proportional typography changes to saved content, not editor-only zoom.
  export function scaleRichEditorFontSize(editor,direction,onChange){

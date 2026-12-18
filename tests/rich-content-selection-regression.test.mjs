@@ -25,8 +25,8 @@ test("line spacing applies to selected paragraph blocks and overrides conflictin
 });
 
 test("Blog and Collection load the corrected shared editor actions without changing toolbar feature wiring",()=>{
-  assert.match(blog,/rich-content-actions\.js\?v=21/);
-  assert.match(collection,/rich-content-actions\.js\?v=21/);
+  assert.match(blog,/rich-content-actions\.js\?v=22/);
+  assert.match(collection,/rich-content-actions\.js\?v=22/);
   for(const source of [blog,collection]){
     assert.match(source,/fontSmaller|collectionFontSmaller/);
     assert.match(source,/fontLarger|collectionFontLarger/);
@@ -58,8 +58,8 @@ test("context actions provide reversible operations for callouts, collapsible se
   assert.match(actions,/function removeSelectedTable/);
 });
 test("Blog and Collection use the same versioned shared reversible editor module",()=>{
-  assert.match(blog,/rich-content-actions\.js\?v=21/);
-  assert.match(collection,/rich-content-actions\.js\?v=21/);
+  assert.match(blog,/rich-content-actions\.js\?v=22/);
+  assert.match(collection,/rich-content-actions\.js\?v=22/);
 });
 
 test("shared editor toolbar uses naturally wrapping controls, modern icon sizing and group separators",()=>{
@@ -80,4 +80,23 @@ test("toolbar applies restrained pastel accents by semantic group without changi
   for(const colour of ["#eaf0ff","#fcebf1","#e8f5ed","#fff1e2","#e6f4f7","#f0eafd","#edf0f4"])assert.ok(toolbarCss.includes(colour));
   assert.match(toolbarCss,/filter:saturate\(1\.12\)/);
   assert.match(toolbarCss,/ja-toolbar-group-7/);
+});
+
+
+test("shared toolbar reflects live cursor and selection formatting, including mixed states",()=>{
+  assert.match(actions,/function syncRichEditorToolbarState\(editor,toolbar\)/);
+  assert.match(actions,/document\.addEventListener\("selectionchange",refresh\)/);
+  assert.match(actions,/getComputedStyle\(node\)/);
+  assert.match(actions,/aria-pressed",state==="mixed"\?"mixed":String\(state\)/);
+  assert.match(actions,/data-ja-state-sync/);
+  assert.match(actions,/data-ja-mixed-option/);
+  assert.match(actions,/function richToolbarTextNodes\(editor,range\)/);
+  assert.match(actions,/function richToolbarBlocks\(editor,range,elements\)/);
+  assert.match(actions,/installRichToolbarStateSync\(editor,toolbar\)/);
+  assert.doesNotMatch(actions,/queryCommandState\(/);
+  assert.doesNotMatch(actions,/queryCommandValue\(/);
+});
+test("Blog and Collection load the same selection-aware shared toolbar module",()=>{
+  assert.match(blog,/rich-content-actions\.js\?v=22/);
+  assert.match(collection,/rich-content-actions\.js\?v=22/);
 });
