@@ -617,7 +617,7 @@ function syncRichEditorToolbarState(editor,toolbar){
  if(!range){
   toolbar.querySelectorAll("[data-ja-state-sync=true]").forEach(button=>{button.classList.remove("is-active","is-mixed");button.removeAttribute("aria-pressed");button.removeAttribute("data-ja-mixed");button.removeAttribute("data-ja-state-sync");});
   toolbar.querySelectorAll("select[data-ja-mixed=true]").forEach(select=>{select.querySelector('option[data-ja-mixed-option="true"]')?.remove();delete select.dataset.jaMixed;});
-  toolbar.querySelectorAll(".editor-color-trigger").forEach(trigger=>{trigger.classList.remove("is-mixed");delete trigger.dataset.jaMixed;trigger.removeAttribute("aria-description");});
+  toolbar.querySelectorAll(".editor-color-trigger").forEach(trigger=>{trigger.classList.remove("is-mixed");delete trigger.dataset.jaMixed;trigger.removeAttribute("aria-description");const current=trigger.querySelector(".editor-color-current");if(current){current.style.backgroundImage="";current.style.backgroundColor=trigger.value||"";}});
   return false;
  }
  const elements=richToolbarTextNodes(editor,range),blocks=richToolbarBlocks(editor,range,elements);
