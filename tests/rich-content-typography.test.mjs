@@ -15,12 +15,17 @@ const core=read("public/rich-content-core.js");
 const actions=read("public/rich-content-actions.js");
 
 test("Blog/Collection editor and published pages load canonical typography after local styles",()=>{
-  assert.match(editor,/cms-studio-rich-content\.css\?v=5/);
+  assert.match(editor,/cms-studio-rich-content\.css\?v=6/);
   assert.match(editor,/rich-content-typography\.css\?v=2/);
   assert.match(published,/collection-content\.css\?v=1/);
   assert.match(published,/rich-content-typography\.css\?v=1/);
   assert.ok(editor.indexOf("cms-studio-rich-content.css")<editor.indexOf("rich-content-typography.css"));
   assert.ok(published.indexOf("collection-content.css")<published.indexOf("rich-content-typography.css"));
+});
+
+test("rich editor placeholder is visually muted while entered text remains black",()=>{
+  assert.match(editorCss,/\.rich-editor:empty:before\{[^}]*color:#9298a3;opacity:\.88/s);
+  assert.match(editorCss,/\.rich-editor\{[^}]*color:#000000/s);
 });
 
 test("shared typography defines matching body rhythm and heading hierarchy",()=>{
