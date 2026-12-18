@@ -760,7 +760,7 @@ export function installRichContentEnhancements(editor,onChange){
  addButton(toolbar,"⇤","Split merged cell",()=>tableAction(editor,"split-right",onChange));
  addButton(toolbar,"TH","Toggle header cell",()=>tableAction(editor,"header",onChange));
  addButton(toolbar,"NBSP","Insert non-breaking space (Ctrl+Shift+Space)",()=>{if(insertNonBreakingSpace(editor))onChange();});
- const clearButton=addButton(toolbar,"✕","Clear editor permanently",()=>{
+ const clearButton=addButton(toolbar,"✖","Clear editor permanently",()=>{
   if(!window.confirm("Permanently clear all content and formatting in this editor? This action cannot be undone."))return;
   editor.replaceChildren();
   editor.removeAttribute("style");
