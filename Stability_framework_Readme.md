@@ -2013,3 +2013,23 @@ This contract records the intended behaviour and test requirements. It is not a 
 - [ ] Verify toolbar clicks, native dropdowns, colour popovers, keyboard shortcuts, undo/redo and selection bookmarks still work.
 - [ ] Verify at desktop, tablet and phone widths; no clipping or horizontal scrolling.
 - [ ] CI/browser checks are not proof of production deployment; verify the deployed Worker/static asset and live Studio pages separately.
+
+
+## 45. Rich-text word and character counters (18 December 2026)
+
+- Blog Studio and Collection Studio counters must measure the readable text rendered by their contenteditable editor, never the serialized JA-RICH-1 HTML stored in the hidden form field.
+- Use the shared readableRichTextMetrics(root) helper from rich-content-core.js. It reads innerText (with textContent fallback), normalizes CRLF/CR to LF, removes zero-width formatting artifacts, counts words by Unicode whitespace, and counts Unicode code points with Array.from.
+- Formatting markup, tag names, CSS declarations, attributes, editor selection bookmarks and other non-readable metadata must not inflate word or character counts. Actual visible spaces, punctuation, line breaks and emoji remain part of the readable character count.
+- Both Studio counters and the 300,000-character content-field validation must use the same metrics helper, so the displayed count and enforced limit cannot disagree because of HTML serialization.
+- Keep the serialized rich HTML unchanged for saving, recovery, preview and publication. This is a counting/validation correction only; do not strip or flatten formatting from the stored content.
+- Both Studio controllers import the same versioned rich-content core module (rich-content-core.js?v=6).
+
+### Verification
+
+- [ ] node scripts/check-project.mjs passes.
+- [ ] node --test tests/rich-content-selection-regression.test.mjs passes.
+- [ ] Typing plain text updates words and characters correctly.
+- [ ] Applying/removing bold, italic, underline, font size, font family, colour, highlight, alignment, lists, tables and links does not change the count.
+- [ ] Unicode text, emoji, punctuation, NBSP and multiple paragraphs count as readable text; formatting tags and style attributes never count.
+- [ ] The 300,000-character limit uses the same Unicode code-point metric shown by the counter in both studios.
+- [ ] Saving and reopening retains the original rich formatting; only the counter source changes.

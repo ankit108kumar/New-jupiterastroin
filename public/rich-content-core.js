@@ -3,6 +3,17 @@ const esc = value => String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<"
 const hexColor = value => {const m=String(value||"").match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);return m?"#"+[m[1],m[2],m[3]].map(v=>Number(v).toString(16).padStart(2,"0")).join(""):value;};
 const orphan = node => !String(node?.textContent ?? node?.nodeValue ?? "").replace(/\u00a0/g," ").trim();
 const orphanBlock = node => node?.nodeType===1 && JA_RICH_BLOCK_TAGS.includes(node.tagName.toLowerCase()) && orphan(node);
+// Read only rendered, human-readable editor content; never serialized HTML or style metadata.
+export function readableRichText(root){
+ if(!root)return "";
+ const value=typeof root.innerText==="string"?root.innerText:String(root.textContent??"");
+ return value.replace(/\r\n?/g,"\n").replace(/\u200b/g,"");
+}
+export function readableRichTextMetrics(root){
+ const text=readableRichText(root);
+ const trimmed=text.trim();
+ return {text,words:trimmed?trimmed.split(/\s+/u).length:0,characters:Array.from(text).length};
+}
 export function serializeRichNode(node){
  if(node.nodeType===1&&node.hasAttribute("data-ja-ws"))return esc(node.textContent||"");
  if(node.nodeType===1&&node.hasAttribute("data-ja-selection-bookmark"))return "";

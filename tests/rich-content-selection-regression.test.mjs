@@ -100,3 +100,21 @@ test("Blog and Collection load the same selection-aware shared toolbar module",(
   assert.match(blog,/rich-content-actions\.js\?v=22/);
   assert.match(collection,/rich-content-actions\.js\?v=22/);
 });
+
+
+
+test("readable rich-text metrics count rendered text, words and Unicode code points",async()=>{
+  const {readableRichTextMetrics}=await import("../public/rich-content-core.js");
+  const metrics=readableRichTextMetrics({innerText:"A bold word\nA second line 😀"});
+  assert.equal(metrics.text,"A bold word\nA second line 😀");
+  assert.equal(metrics.words,7);
+  assert.equal(metrics.characters,27);
+});
+test("Blog and Collection counters use shared visible-text metrics and matching limits",()=>{
+  assert.match(blog,/readableRichTextMetrics\(\$\("bodyEditor"\)\)/);
+  assert.match(collection,/readableRichTextMetrics\(\$\("collectionBodyEditor"\)\)/);
+  assert.doesNotMatch(blog,/function updateCounts\(\)\{const value=\$\("body"\)\.value/);
+  assert.doesNotMatch(collection,/function updateCollectionEditorCounts\(\)\{const value=\$\("collectionBody"\)\.value/);
+  assert.match(blog,/articleMetrics\.characters>JA_RICH_BODY_MAX_CHARS/);
+  assert.match(collection,/bodyMetrics\.characters>JA_RICH_BODY_MAX_CHARS/);
+});
