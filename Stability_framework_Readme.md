@@ -2013,3 +2013,25 @@ This contract records the intended behaviour and test requirements. It is not a 
 - [ ] Verify toolbar clicks, native dropdowns, colour popovers, keyboard shortcuts, undo/redo and selection bookmarks still work.
 - [ ] Verify at desktop, tablet and phone widths; no clipping or horizontal scrolling.
 - [ ] CI/browser checks are not proof of production deployment; verify the deployed Worker/static asset and live Studio pages separately.
+
+
+## 44. Font-size leading stability and pressed formatting controls (18 December 2026)
+
+- Font-size increase/decrease must remain proportional to the actual computed font size of each selected text segment. When the selected segment is the sole child of a plain span whose only inline property is font-size, update that span in place instead of nesting another font-size span.
+- Preserve semantic wrappers (strong/em/u/a/sup/sub), colour, font family, highlight, language and other inline metadata. Partial selections may receive a new font-size wrapper; do not rewrite unselected text.
+- Before selected-text scaling, inspect intersecting inline-styled descendants for legacy fixed-pixel line-height declarations. Convert a valid pixel line-height to its equivalent unitless ratio using the element's computed line-height / computed font-size, preserving the CSS priority. This prevents a previous fixed leading value from leaving excess vertical space when text is reduced.
+- The line-spacing selector continues to store unitless ratios (for example 1.8), never fixed pixel values. Unitless leading must scale with the actual font size. Do not add a fixed line-height to every selected text span.
+- Toolbar state synchronisation must resolve existing controls by data-command/data-collection-command first, then by the actual accessible label/title used by each Studio. Do not assume the label contains keyboard-shortcut text.
+- Active formatting commands (bold, italic, underline, superscript/subscript, alignment, list, quote and link) use a pressed/recessed visual treatment: slight downward offset, darker pastel fill and inset shadow. Do not use an outer outline as the primary active indicator. Mixed state remains visibly distinct and accessible.
+- Shared action module cache version is v23 in both Studio controllers; toolbar stylesheet cache version is v10 in Blog Studio HTML. Keep source checks and regression tests synchronised.
+- Preserve selection bookmarks, focus, undo/redo, content serialization, sanitization, publication and authentication contracts. The font-size and toolbar-state corrections must not mutate unrelated content or alter the publication pipeline.
+
+### Verification
+
+- [ ] node scripts/check-project.mjs passes, including syntax and all Node regression tests.
+- [ ] node --test tests/browser-smoke.test.mjs passes.
+- [ ] In both Blog Studio and Collection Studio, repeatedly increase then decrease the same selected text; verify font size and baseline/leading return to the original appearance without residual vertical gaps.
+- [ ] Repeat with an existing inline pixel line-height, mixed font sizes, partial text selections, and paragraphs/headings/lists/quotes. Confirm legacy pixel leading is converted proportionally only on intersecting elements.
+- [ ] Confirm bold, italic and underline show a recessed pressed state for a caret inside formatted text and for uniformly formatted selections; mixed selections show the mixed state.
+- [ ] Verify clicking toolbar buttons preserves selection, and undo/redo, save/reopen, preview and publish remain unchanged.
+- [ ] Browser-check desktop, tablet and phone widths. Do not merge until CI passes; do not treat CI as proof of production deployment.
