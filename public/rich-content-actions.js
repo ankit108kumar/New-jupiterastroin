@@ -792,6 +792,16 @@ export function installRichContentEnhancements(editor,onChange){
  installRichToolbarStateSync(editor,toolbar);
 }
  // Apply proportional typography changes to saved content, not editor-only zoom.
+ function scaleAbsoluteInlineFontSizes(editor,factor){
+  if(!Number.isFinite(factor)||factor<=0||Math.abs(factor-1)<.000001)return;
+  for(const node of editor.querySelectorAll("[style]")){
+   const inline=node.style.fontSize.trim();
+   if(!/^(?:\d+\.?\d*|\.\d+)(?:px|pt|pc|in|cm|mm|q)$/i.test(inline))continue;
+   const current=parseFloat(getComputedStyle(node).fontSize);
+   if(!Number.isFinite(current)||current<=0)continue;
+   node.style.setProperty("font-size",(current*factor).toFixed(3)+"px",node.style.getPropertyPriority("font-size"));
+  }
+ }
  function normalizeRichEditorLineHeight(editor,range,wholeEditor=false){
   const candidates=[editor,...editor.querySelectorAll("[style]")].filter(node=>{
    if(!node.style?.lineHeight)return false;
@@ -822,6 +832,7 @@ export function installRichContentEnhancements(editor,onChange){
   const current=parseFloat(getComputedStyle(editor).fontSize)||16;
   const next=Math.max(10,Math.min(32,current*factor));
   if(Math.abs(next-current)<0.001)return false;
+  scaleAbsoluteInlineFontSizes(editor,next/current);
   editor.style.fontSize=next.toFixed(3)+"px";
   editor.focus();onChange?.();return true;
 }
