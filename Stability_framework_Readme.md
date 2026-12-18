@@ -2089,3 +2089,5 @@ This contract records the intended behaviour and test requirements. It is not a 
 - [ ] Verify serialized body, readable counters, SEO state and local recovery reflect the empty editor.
 - [ ] Verify Ctrl+Z, Ctrl+Y and toolbar Undo do not restore cleared content.
 - [ ] Verify title, author, images, SEO fields, record identity and publication state remain untouched.
+
+- The destructive toolbar control uses a bold multiplication-cross glyph (✖), with a compact rounded red-tinted surface, stronger weight, hover and pressed feedback; keep its accessible label/title unchanged.
