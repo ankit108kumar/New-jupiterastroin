@@ -302,7 +302,7 @@ test("permanent rich-editor clear confirms, resets all editor formatting and can
       window.__clearTestEditors={};
       // The real Studio page contains hidden/template editor nodes with these IDs.
       // Rename them so the isolated fixtures below have unique, deterministic selectors.
-      for(const id of ["bodyEditor","collectionBodyEditor"]){
+      for(const id of ["bodyEditor","collectionBodyEditor","blogFontFamily","collectionFontFamily","toggleBlogWhitespace","toggleCollectionWhitespace"]){
         document.querySelectorAll(`[id="${id}"]`).forEach((node,index)=>{node.id=`${id}Original${index+1}`;});
       }
       for(const id of ["bodyEditor","collectionBodyEditor"]){
