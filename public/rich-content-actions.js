@@ -293,6 +293,7 @@ function applyRichEditorFontSize(editor,size,onChange){
  const range=selectionRange(editor);
  const target=Number(size);
  if(!range||range.collapsed||!Number.isFinite(target))return false;
+ normalizeRichEditorLineHeight(editor,range);
  return setRichEditorSelectionFontSize(editor,range,()=>Math.max(8,Math.min(72,target)),onChange);
 }
 function wrapCallout(editor,kind){const range=selectionRange(editor);let node=range?.startContainer;if(node?.nodeType===3)node=node.parentElement;const block=node?.closest("p");if(block&&editor.contains(block)){const box=$("blockquote",{"data-ja-callout":kind});while(block.firstChild)box.append(block.firstChild);block.replaceWith(box);editor.focus();return;}wrapSelection(editor,"blockquote",{"data-ja-callout":kind});}
