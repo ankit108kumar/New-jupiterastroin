@@ -307,7 +307,7 @@ if (studioSource.includes("applyEditorFontSize()") ||
     !studioHtmlSource.includes('href="/cms-studio-rich-content.css?v=5"') ||
     !studioHtmlSource.includes('href="/cms-studio-toolbar.css?v=9"') ||
     !studioControllerSource.includes('import("./collections-studio.js?v=25")') ||
-    !collectionsStudioSource.includes('rich-content-actions.js?v=22') ||
+    !collectionsStudioSource.includes('rich-content-actions.js?v=23') ||
     !collectionsStudioSource.includes("function invalidateCollectionImageUpload()") ||
     !collectionsStudioSource.includes('cms-studio-api.js?v=2') ||
     !collectionsStudioSource.includes('invalidateCollectionImageUpload();$("collectionImageFile").value="";') ||
@@ -417,7 +417,7 @@ const sharedPublishedTemplateSource = fs.readFileSync(path.join(publicDir, "coll
 const articleCssSource = fs.readFileSync(path.join(publicDir, "blogs/article.css"), "utf8");
 if (!articleCssSource.includes('font-family:Inter,"Noto Serif Devanagari","Noto Sans Devanagari"')) errors.push("published reader typography must render Devanagari through font fallback without requiring language metadata");
 const sharedTypographySource = fs.readFileSync(path.join(publicDir, "rich-content-typography.css"), "utf8");
-if (!blogStudioHtmlSource.includes('href="/rich-content-typography.css?v=1"') ||
+if (!blogStudioHtmlSource.includes('href="/rich-content-typography.css?v=2"') ||
     !sharedPublishedTemplateSource.includes('href="/rich-content-typography.css?v=1"') ||
     !sharedTypographySource.includes(".rich-editor,.reader-content") ||
     !sharedTypographySource.includes(".rich-editor h2,.reader-content h2") ||

@@ -6,16 +6,28 @@ const actions=fs.readFileSync("public/rich-content-actions.js","utf8");
 const blog=fs.readFileSync("public/blog-studio.js","utf8");
 const collection=fs.readFileSync("public/collections-studio.js","utf8");
 
-test("selected font size uses absolute computed px values so increase/decrease are reversible",()=>{
-  const start=actions.indexOf("export function scaleRichEditorFontSize");
-  const end=actions.indexOf("\n}",start)+2;
-  const implementation=actions.slice(start,end);
-  assert.match(implementation,/getComputedStyle\(node\.parentElement\)\.fontSize/);
-  assert.match(implementation,/span\.style\.fontSize=.*"px"/);
-  assert.doesNotMatch(implementation,/factor\*100/);
-  assert.match(implementation,/Math\.max\(8,Math\.min\(72,base\*factor\)\)/);
-  assert.match(implementation,/saveRichEditorSelection\(editor\)/);
-  assert.match(implementation,/restoreRichEditorSelection\(bookmark\)/);
+test("selected and custom font sizing share one reversible live-range implementation",()=>{
+  assert.match(actions,/function setRichEditorSelectionFontSize\(editor,range,getNextSize,onChange\)/);
+  assert.match(actions,/getComputedStyle\(node\.parentElement\)\.fontSize/);
+  assert.match(actions,/existing\.style\.fontSize=nextSize\.toFixed\(3\)\+"px"/);
+  assert.match(actions,/function applyRichEditorFontSize\(editor,size,onChange\)/);
+  assert.match(actions,/return setRichEditorSelectionFontSize\(editor,range,\(\)=>Math\.max\(8,Math\.min\(72,target\)\),onChange\)/);
+  assert.match(actions,/normalizeRichEditorLineHeight\(editor,range\)/);
+  assert.match(actions,/saveRichEditorSelection\(editor\)/);
+  assert.match(actions,/restoreRichEditorSelection\(bookmark\)/);
+  assert.doesNotMatch(actions,/const fragment=range\.cloneContents\(\),walker=document\.createTreeWalker\(fragment,NodeFilter\.SHOW_TEXT\)/);
+});
+test("fixed pixel leading is converted proportionally without clamping and whole-editor headings scale",()=>{
+  const typography=fs.readFileSync("public/rich-content-typography.css","utf8");
+  assert.match(actions,/function normalizeRichEditorLineHeight\(editor,range,wholeEditor=false\)/);
+  assert.match(actions,/line\/font\)\.toFixed\(4\)/);
+  assert.doesNotMatch(actions,/Math\.max\(\.8,Math\.min\(3,line\/font\)\)/);
+  assert.match(actions,/normalizeRichEditorLineHeight\(editor,range,true\)/);
+  assert.match(actions,/function scaleAbsoluteInlineFontSizes\(editor,factor\)/);
+  assert.match(actions,/scaleAbsoluteInlineFontSizes\(editor,next\/current\)/);
+  assert.match(typography,/\.rich-editor h1\{font-size:1\.8125em\}/);
+  assert.match(typography,/\.rich-editor h2\{font-size:1\.5em\}/);
+  assert.match(typography,/\.rich-editor h3\{font-size:1\.25em\}/);
 });
 
 test("line spacing applies to selected paragraph blocks and overrides conflicting inline declarations",()=>{
@@ -25,8 +37,8 @@ test("line spacing applies to selected paragraph blocks and overrides conflictin
 });
 
 test("Blog and Collection load the corrected shared editor actions without changing toolbar feature wiring",()=>{
-  assert.match(blog,/rich-content-actions\.js\?v=22/);
-  assert.match(collection,/rich-content-actions\.js\?v=22/);
+  assert.match(blog,/rich-content-actions\.js\?v=23/);
+  assert.match(collection,/rich-content-actions\.js\?v=23/);
   for(const source of [blog,collection]){
     assert.match(source,/fontSmaller|collectionFontSmaller/);
     assert.match(source,/fontLarger|collectionFontLarger/);
@@ -58,8 +70,8 @@ test("context actions provide reversible operations for callouts, collapsible se
   assert.match(actions,/function removeSelectedTable/);
 });
 test("Blog and Collection use the same versioned shared reversible editor module",()=>{
-  assert.match(blog,/rich-content-actions\.js\?v=22/);
-  assert.match(collection,/rich-content-actions\.js\?v=22/);
+  assert.match(blog,/rich-content-actions\.js\?v=23/);
+  assert.match(collection,/rich-content-actions\.js\?v=23/);
 });
 
 test("shared editor toolbar uses naturally wrapping controls, modern icon sizing and group separators",()=>{
@@ -97,8 +109,8 @@ test("shared toolbar reflects live cursor and selection formatting, including mi
   assert.doesNotMatch(actions,/queryCommandValue\(/);
 });
 test("Blog and Collection load the same selection-aware shared toolbar module",()=>{
-  assert.match(blog,/rich-content-actions\.js\?v=22/);
-  assert.match(collection,/rich-content-actions\.js\?v=22/);
+  assert.match(blog,/rich-content-actions\.js\?v=23/);
+  assert.match(collection,/rich-content-actions\.js\?v=23/);
 });
 
 

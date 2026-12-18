@@ -16,7 +16,7 @@ const actions=read("public/rich-content-actions.js");
 
 test("Blog/Collection editor and published pages load canonical typography after local styles",()=>{
   assert.match(editor,/cms-studio-rich-content\.css\?v=5/);
-  assert.match(editor,/rich-content-typography\.css\?v=1/);
+  assert.match(editor,/rich-content-typography\.css\?v=2/);
   assert.match(published,/collection-content\.css\?v=1/);
   assert.match(published,/rich-content-typography\.css\?v=1/);
   assert.ok(editor.indexOf("cms-studio-rich-content.css")<editor.indexOf("rich-content-typography.css"));

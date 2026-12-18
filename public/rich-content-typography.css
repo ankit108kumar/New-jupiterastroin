@@ -81,3 +81,8 @@
     font-size:calc(var(--ja-rich-body-size) * var(--reader-font-scale,1));
   }
 }
+
+/* Editor headings scale with the editor base size; published reader headings retain fixed editorial sizes. */
+.rich-editor h1{font-size:1.8125em}
+.rich-editor h2{font-size:1.5em}
+.rich-editor h3{font-size:1.25em}
