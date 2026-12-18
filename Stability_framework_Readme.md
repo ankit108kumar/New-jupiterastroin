@@ -1955,12 +1955,12 @@ This contract records the intended behaviour and test requirements. It is not a 
 
 - The shared public/cms-studio-toolbar.css controls the Blog Studio and Collection Studio toolbar appearance. Both modes must continue to use the same HTML toolbar, shared public/rich-content-actions.js enhancement and stylesheet.
 - The toolbar is one continuous flex row with flex-wrap: wrap. It must wrap naturally to as many lines as the available width requires. Do not create fixed row counts, separate large toolbar rows, horizontal scrolling, or one full-width row per functional group.
-- Keep the existing command order and functional grouping. Group wrappers may remain layout-transparent (display: contents) so their controls participate in the same continuous wrapping flow.
+- Keep the existing command order and functional grouping. The shared arrangeToolbar() function inserts subtle, non-interactive separators between semantic groups; separators are ordinary flex items and may naturally wrap with the controls. Do not force a group onto a dedicated row.
 - Standard icon buttons use a consistent 36px desktop target and 34px compact/mobile target. SVG glyphs use a consistent 20px desktop / 19px mobile size, outline treatment and inherited currentColor.
 - Dropdowns, font controls and colour controls share the same restrained rounded surface, height, border and focus treatment. Preserve their native inputs, labels, option values and event handlers.
 - Hover, active/pressed, keyboard-focus, disabled and reduced-motion states must remain distinguishable and accessible. Do not remove aria-label, title, keyboard shortcuts or toolbar semantics.
 - The word/character count remains outside the wrapping toolbar controls and must not become a flex item among formatting buttons.
-- Cache-bust the shared stylesheet in public/blog-studio.html and keep scripts/check-project.mjs synchronized whenever its version changes.
+- Cache-bust the shared stylesheet in public/blog-studio.html (v7) and the shared action module in both Studio controllers (v20). Keep scripts/check-project.mjs and regression tests synchronized whenever either version changes.
 - Do not alter the editor command implementation, selection bookmarks, undo/redo, content serialization, sanitization, upload flow, CMS APIs, authentication, publication pipeline, D1/R2 or generated pages for a visual-only toolbar change.
 
 ### Verification
