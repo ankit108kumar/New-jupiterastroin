@@ -4,7 +4,7 @@ import { renderCmsSeoChecklistItems, updateCmsSeoCharacterCounts, updateCmsSocia
 
 import { renderMarkdownSource } from "./rich-content.js";
 import { loadGoogleFont, observeRichEditorFonts, preloadAllLocalFonts } from "./rich-content-fonts.js";
-import { serializeRichBody, deserializeRichBody, serializeRichNode } from "./rich-content-core.js?v=5";
+import { serializeRichBody, deserializeRichBody, serializeRichNode, readableRichTextMetrics } from "./rich-content-core.js?v=6";
 import { JA_RICH_PREFIX, JA_RICH_BODY_MAX_CHARS } from "./rich-content-spec.js";
 import { normalizeRichPasteHtml } from "./rich-content-paste.js?v=1";
 import { installRichContentEnhancements, installRichEditorHistory, installNonBreakingSpaceShortcut, recordRichEditorChange, resetRichEditorHistory, scaleRichEditorFontSize, saveRichEditorSelection, restoreRichEditorSelection, applyRichEditorInlineStyle, replaceRichEditorSelection } from "./rich-content-actions.js?v=22";
