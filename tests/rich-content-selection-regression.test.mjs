@@ -23,6 +23,8 @@ test("fixed pixel leading is converted proportionally without clamping and whole
   assert.match(actions,/line\/font\)\.toFixed\(4\)/);
   assert.doesNotMatch(actions,/Math\.max\(\.8,Math\.min\(3,line\/font\)\)/);
   assert.match(actions,/normalizeRichEditorLineHeight\(editor,range,true\)/);
+  assert.match(actions,/function scaleAbsoluteInlineFontSizes\(editor,factor\)/);
+  assert.match(actions,/scaleAbsoluteInlineFontSizes\(editor,next\/current\)/);
   assert.match(typography,/\.rich-editor h1\{font-size:1\.8125em\}/);
   assert.match(typography,/\.rich-editor h2\{font-size:1\.5em\}/);
   assert.match(typography,/\.rich-editor h3\{font-size:1\.25em\}/);
