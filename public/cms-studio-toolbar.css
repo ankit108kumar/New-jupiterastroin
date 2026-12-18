@@ -275,3 +275,20 @@
   border-style:dashed!important;
   font-style:normal!important;
 }
+
+/* Destructive editor action: visually distinct and clearly identifiable. */
+.editor-toolbar-row .ja-clear-editor-btn{
+  color:#b42318!important;
+  background:linear-gradient(180deg,rgba(255,245,244,.98),rgba(254,226,226,.92))!important;
+  border:1px solid rgba(220,38,38,.28)!important;
+  box-shadow:0 1px 2px rgba(127,29,29,.08)!important;
+}
+.editor-toolbar-row .ja-clear-editor-btn:hover{
+  color:#991b1b!important;
+  background:#fee2e2!important;
+  border-color:rgba(185,28,28,.48)!important;
+}
+.editor-toolbar-row .ja-clear-editor-btn:focus-visible{
+  outline:2px solid rgba(220,38,38,.55)!important;
+  outline-offset:2px;
+}
