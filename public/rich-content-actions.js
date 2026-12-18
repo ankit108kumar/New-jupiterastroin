@@ -494,7 +494,7 @@ function installContextActions(editor,toolbar,onChange){
  let clickedTarget=null;
  const refresh=()=>{
   const range=selectionRange(editor);let node=range?.startContainer;if(node?.nodeType===3)node=node.parentElement;
-  const find=(selector)=>{const direct=node?.closest?.(selector);if(direct&&editor.contains(direct))return direct;if(clickedTarget?.matches?.(selector)&&editor.contains(clickedTarget))return clickedTarget;return editorNodeAtSelection(editor,selector);};
+  const find=(selector)=>{if(clickedTarget?.matches?.(selector)&&editor.contains(clickedTarget))return clickedTarget;const direct=node?.closest?.(selector);if(direct&&editor.contains(direct))return direct;return editorNodeAtSelection(editor,selector);};
   const states=[
    ["Edit URL",!!find("a[href]")],["Unlink",!!find("a[href]")],
    ["Edit image",!!find("figure,img")],["Replace",!!find("figure,img")],["Remove image",!!find("figure,img")],
@@ -504,7 +504,7 @@ function installContextActions(editor,toolbar,onChange){
    ["Remove divider",!!find("hr")],["Delete table",!!find("table")]
   ];
   controls.forEach(({button,label})=>{const state=states.find(item=>item[0]===label);button.style.display=state?.[1]?"":"none";});
-  group.style.display=controls.some(({button})=>button.style.display!=="none")?"flex":"none";
+  const visible=controls.some(({button})=>button.style.display!=="none");group.hidden=!visible;group.style.display=visible?"flex":"none";
  };
  editor.addEventListener("click",event=>{const target=event.target?.closest?.("a[href],figure,img,hr,table,blockquote[data-ja-callout],details,pre,div[data-ja-block],li[data-ja-footnote]");clickedTarget=target&&editor.contains(target)?target:null;editor.__jaRichContextTarget=clickedTarget;refresh();});
  editor.addEventListener("keyup",()=>{clickedTarget=null;editor.__jaRichContextTarget=null;refresh();});
