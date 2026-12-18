@@ -1911,3 +1911,41 @@ Do not change the Enter/Shift+Enter distinction, Quote toggle semantics, NBSP co
 - The featured card remains full-width on every breakpoint. Existing image sizing and crop behaviour remain unchanged.
 - Regression coverage in `tests/browser-smoke.test.mjs` checks Blogs and Collections at 375px, 390px, 430px and 560px, verifies one column/full-width cards/no horizontal document overflow, and confirms the existing three-column grid remains unchanged at 561px.
 - Run `node scripts/check-project.mjs` and `node --test tests/browser-smoke.test.mjs`, then the repository CI workflow. Production deployment and live-device verification are separate from a successful source commit.
+
+---
+
+## Rich editor reversibility contract (18 December 2026)
+
+The shared Blog/Collection editor action module owns contextual editing operations for inserted rich-content structures. Both Studio controllers must load the same versioned module; do not duplicate these operations in blog-studio.js or collections-studio.js.
+
+### Behavioural contract
+
+- Hyperlinks: edit the destination URL or unlink while preserving linked text and inline descendants. The edit action accepts validated HTTP/HTTPS destinations.
+- Inline images: edit ALT text and caption, replace the image through the existing optimized upload endpoint, or remove the image. When removing a figure with a caption, retain the caption as a paragraph.
+- Callouts and structured blocks: edit metadata/heading or unwrap the wrapper while retaining child content.
+- Collapsible sections: edit the summary or unwrap the details element while retaining the summary as text and preserving its body.
+- Code blocks: unwrap the PRE/CODE wrapper while retaining code text.
+- Footnotes: remove a selected footnote together with its paired reference and renumber the remaining entries.
+- Horizontal dividers: remove the selected divider and leave an editable paragraph.
+- Tables: provide an explicit whole-table deletion action with confirmation; ordinary structural controls continue to use the existing logical table-grid implementation.
+
+### Implementation boundaries
+
+- public/rich-content-actions.js is the single implementation point for these contextual actions.
+- public/blog-studio.js and public/collections-studio.js only initialize the shared module and must keep their cache-busting query versions synchronized.
+- Keep the existing editor selection bookmark, undo/redo, input synchronization, serialization, paste normalization and sanitizer contracts intact.
+- Context actions are shown only when the current selection/click target is compatible with the operation. Toolbar buttons must not steal the active editor selection.
+- Removing formatting must preserve content by unwrapping the structural element; destructive deletion is a separately labelled action and requires confirmation where the whole table is removed.
+- No Worker, D1, R2, authentication, publication, URL-routing or generated-page contract is changed by this editor-only feature.
+
+### Regression verification
+
+Run the focused source and rich-content tests:
+
+```sh
+node --test tests/rich-content-selection-regression.test.mjs tests/rich-content.test.mjs tests/rich-content-table-grid.test.mjs tests/rich-content-typography.test.mjs tests/rich-content-word-paste.test.mjs
+```
+
+Then run the repository's normal source checks and browser smoke test as described in the CI section. Browser verification must cover both Studio modes: select/edit/unlink a hyperlink; edit/replace/remove an inline image; unwrap a callout, collapsible section and code block; remove a footnote/divider; delete a table only after confirmation; save, reopen and verify serialized content remains intact.
+
+This contract records the intended behaviour and test requirements. It is not a claim that a production deployment or live browser smoke test has completed.
