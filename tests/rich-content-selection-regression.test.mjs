@@ -25,8 +25,8 @@ test("line spacing applies to selected paragraph blocks and overrides conflictin
 });
 
 test("Blog and Collection load the corrected shared editor actions without changing toolbar feature wiring",()=>{
-  assert.match(blog,/rich-content-actions\.js\?v=19/);
-  assert.match(collection,/rich-content-actions\.js\?v=19/);
+  assert.match(blog,/rich-content-actions\.js\?v=20/);
+  assert.match(collection,/rich-content-actions\.js\?v=20/);
   for(const source of [blog,collection]){
     assert.match(source,/fontSmaller|collectionFontSmaller/);
     assert.match(source,/fontLarger|collectionFontLarger/);
@@ -58,6 +58,16 @@ test("context actions provide reversible operations for callouts, collapsible se
   assert.match(actions,/function removeSelectedTable/);
 });
 test("Blog and Collection use the same versioned shared reversible editor module",()=>{
-  assert.match(blog,/rich-content-actions\.js\?v=19/);
-  assert.match(collection,/rich-content-actions\.js\?v=19/);
+  assert.match(blog,/rich-content-actions\.js\?v=20/);
+  assert.match(collection,/rich-content-actions\.js\?v=20/);
+});
+
+test("shared editor toolbar uses naturally wrapping controls, modern icon sizing and group separators",()=>{
+  const toolbarCss=fs.readFileSync("public/cms-studio-toolbar.css","utf8");
+  assert.match(toolbarCss,/flex-flow:row wrap!important/);
+  assert.match(toolbarCss,/width:36px!important/);
+  assert.match(toolbarCss,/width:20px!important/);
+  assert.match(actions,/className="ribbon-divider"/);
+  assert.match(actions,/const groups=\[/);
+  assert.match(toolbarCss,/prefers-reduced-motion:reduce/);
 });

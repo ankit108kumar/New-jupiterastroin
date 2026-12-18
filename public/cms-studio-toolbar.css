@@ -62,3 +62,112 @@
 .editor-toolbar-row .whitespace-toggle{color:#68788d}
 .editor-toolbar-row .content-count{padding-top:10px}
 @media(max-width:700px){.editor-toolbar-row .ribbon-toolbar,.editor-toolbar-row .toolbar{gap:5px;padding:7px}.editor-toolbar-row .tool{width:33px!important;min-width:33px!important;flex-basis:33px!important;height:33px!important;min-height:33px!important;padding:0 6px!important}.editor-toolbar-row .ja-rich-select{max-width:125px}}
+
+
+/* 18 Dec 2026 — refined modern toolbar controls; one continuous, naturally wrapping flow. */
+.editor-toolbar-row .ribbon-toolbar{
+  display:flex!important;
+  flex-flow:row wrap!important;
+  align-items:center!important;
+  align-content:flex-start!important;
+  justify-content:flex-start!important;
+  gap:6px!important;
+  padding:11px!important;
+  width:100%!important;
+  min-width:0!important;
+  overflow:visible!important;
+}
+.editor-toolbar-row .ribbon-line,
+.editor-toolbar-row .ribbon-group,
+.editor-toolbar-row .ribbon-extras{display:contents!important}
+.editor-toolbar-row .ribbon-divider{
+  height:24px!important;
+  margin:0 5px!important;
+  background:rgba(100,116,139,.24)!important;
+}
+.editor-toolbar-row .tool,
+.editor-toolbar-row .ribbon-toolbar>.ja-rich-action{
+  box-sizing:border-box!important;
+  width:36px!important;
+  min-width:36px!important;
+  min-height:36px!important;
+  height:36px!important;
+  flex:0 0 36px!important;
+  padding:0!important;
+  border:1px solid rgba(100,116,139,.20)!important;
+  border-radius:10px!important;
+  background:rgba(255,255,255,.88)!important;
+  color:#34445b!important;
+  box-shadow:0 1px 2px rgba(20,35,55,.045),inset 0 1px 0 rgba(255,255,255,.95)!important;
+  transition:background .15s ease,border-color .15s ease,box-shadow .15s ease,color .15s ease,transform .15s ease!important;
+}
+.editor-toolbar-row .tool svg,
+.editor-toolbar-row .ribbon-toolbar>.ja-rich-action svg{
+  width:20px!important;
+  height:20px!important;
+  flex:0 0 20px!important;
+  stroke-width:1.8!important;
+}
+.editor-toolbar-row .tool:hover:not(:disabled),
+.editor-toolbar-row .ribbon-toolbar>.ja-rich-action:hover:not(:disabled){
+  background:#f1f6ff!important;
+  border-color:#a9c3eb!important;
+  color:#24569b!important;
+  box-shadow:0 2px 7px rgba(41,86,151,.10)!important;
+  transform:translateY(-1px);
+}
+.editor-toolbar-row .tool:focus-visible,
+.editor-toolbar-row .ribbon-toolbar>.ja-rich-action:focus-visible{
+  outline:2px solid #6b98d6!important;
+  outline-offset:2px!important;
+}
+.editor-toolbar-row .tool[aria-pressed="true"],
+.editor-toolbar-row .tool.is-active,
+.editor-toolbar-row .tool:active,
+.editor-toolbar-row .ribbon-toolbar>.ja-rich-action:active{
+  background:#eaf2ff!important;
+  border-color:#8eafe0!important;
+  color:#174b91!important;
+  box-shadow:inset 0 1px 2px rgba(36,78,132,.08)!important;
+  transform:none!important;
+}
+.editor-toolbar-row .editor-select-label,
+.editor-toolbar-row .editor-color-label,
+.editor-toolbar-row .ja-rich-select{
+  min-height:36px!important;
+  height:36px!important;
+  border:1px solid rgba(100,116,139,.20)!important;
+  border-radius:10px!important;
+  background:rgba(255,255,255,.92)!important;
+  box-shadow:0 1px 2px rgba(20,35,55,.04)!important;
+}
+.editor-toolbar-row .editor-select-label{padding:0 10px!important;gap:7px!important}
+.editor-toolbar-row .editor-select-label select{height:32px!important;font-size:12px!important}
+.editor-toolbar-row .ja-rich-select{padding:0 24px 0 10px!important;font-size:12px!important}
+.editor-toolbar-row .editor-color-label{padding:0 8px!important;gap:6px!important}
+.editor-toolbar-row .editor-color-trigger{height:28px!important;width:36px!important;border-radius:8px!important}
+.editor-toolbar-row .editor-color-current{width:19px!important;height:19px!important;border-radius:5px!important}
+.editor-toolbar-row .font-size-controls{gap:5px!important;margin-left:2px!important;padding-left:8px!important}
+.editor-toolbar-row .font-size-btn{
+  width:36px!important;min-width:36px!important;flex-basis:36px!important;
+  height:36px!important;min-height:36px!important;border-radius:10px!important;
+}
+.editor-toolbar-row .content-count{padding-top:7px!important}
+@media(max-width:700px){
+  .editor-toolbar-row .ribbon-toolbar{gap:5px!important;padding:8px!important}
+  .editor-toolbar-row .tool,
+  .editor-toolbar-row .ribbon-toolbar>.ja-rich-action{
+    width:34px!important;min-width:34px!important;flex-basis:34px!important;
+    height:34px!important;min-height:34px!important;
+  }
+  .editor-toolbar-row .tool svg,
+  .editor-toolbar-row .ribbon-toolbar>.ja-rich-action svg{
+    width:19px!important;height:19px!important;flex-basis:19px!important;
+  }
+  .editor-toolbar-row .editor-select-label select{width:82px!important;max-width:96px!important}
+  .editor-toolbar-row .ja-rich-select{max-width:130px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .editor-toolbar-row .tool,
+  .editor-toolbar-row .ribbon-toolbar>.ja-rich-action{transition:none!important}
+}

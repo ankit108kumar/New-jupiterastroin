@@ -305,9 +305,9 @@ if (studioSource.includes("applyEditorFontSize()") ||
     !studioSource.includes("Original files up to 25 MB are automatically resized and compressed to a featured image under 4.8 MB and a thumbnail under 512 KB.") ||
     !studioHtmlSource.includes('href="/cms-studio-layout.css?v=3"') ||
     !studioHtmlSource.includes('href="/cms-studio-rich-content.css?v=5"') ||
-    !studioHtmlSource.includes('href="/cms-studio-toolbar.css?v=6"') ||
+    !studioHtmlSource.includes('href="/cms-studio-toolbar.css?v=7"') ||
     !studioControllerSource.includes('import("./collections-studio.js?v=25")') ||
-    !collectionsStudioSource.includes('rich-content-actions.js?v=19') ||
+    !collectionsStudioSource.includes('rich-content-actions.js?v=20') ||
     !collectionsStudioSource.includes("function invalidateCollectionImageUpload()") ||
     !collectionsStudioSource.includes('cms-studio-api.js?v=2') ||
     !collectionsStudioSource.includes('invalidateCollectionImageUpload();$("collectionImageFile").value="";') ||
@@ -332,6 +332,8 @@ if (articleToolbarStart < 0 || collectionToolbarStart < 0 ||
     JSON.stringify(toolbarLabels(articleToolbarMarkup)) !== JSON.stringify(toolbarLabels(collectionToolbarMarkup)) ||
     !studioStylesSource.includes('.editor-toolbar-row .ribbon-line{display:contents!important}') ||
     !studioStylesSource.includes('flex-wrap:wrap!important') ||
+    !studioStylesSource.includes('width:36px!important') ||
+    !studioStylesSource.includes('width:20px!important') ||
     !studioStylesSource.includes('border:1px solid rgba(107,126,153,.25)!important') ||
     !studioStylesSource.includes('border-color:rgba(69,112,183,.62)') ||
     !richActionsSource.includes('.editor-toolbar-row .ribbon-toolbar') ||
