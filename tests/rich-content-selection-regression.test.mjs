@@ -71,3 +71,12 @@ test("shared editor toolbar uses naturally wrapping controls, modern icon sizing
   assert.match(actions,/const groups=\[/);
   assert.match(toolbarCss,/prefers-reduced-motion:reduce/);
 });
+
+
+test("toolbar applies restrained pastel accents by semantic group without changing commands",()=>{
+  const toolbarCss=fs.readFileSync("public/cms-studio-toolbar.css","utf8");
+  for(const group of ["0","1","2","3","4","5","6","7"])assert.match(actions,new RegExp("ja-toolbar-group-"+group));
+  for(const colour of ["#eaf0ff","#fcebf1","#e8f5ed","#fff1e2","#e6f4f7","#f0eafd","#edf0f4"])assert.ok(toolbarCss.includes(colour));
+  assert.match(toolbarCss,/filter:saturate\(1\.12\)/);
+  assert.match(toolbarCss,/ja-toolbar-group-7/);
+});
