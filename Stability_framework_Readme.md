@@ -1949,3 +1949,24 @@ node --test tests/rich-content-selection-regression.test.mjs tests/rich-content.
 Then run the repository's normal source checks and browser smoke test as described in the CI section. Browser verification must cover both Studio modes: select/edit/unlink a hyperlink; edit/replace/remove an inline image; unwrap a callout, collapsible section and code block; remove a footnote/divider; delete a table only after confirmation; save, reopen and verify serialized content remains intact.
 
 This contract records the intended behaviour and test requirements. It is not a claim that a production deployment or live browser smoke test has completed.
+
+
+## 41. Modern responsive rich-editor toolbar (18 December 2026)
+
+- The shared public/cms-studio-toolbar.css controls the Blog Studio and Collection Studio toolbar appearance. Both modes must continue to use the same HTML toolbar, shared public/rich-content-actions.js enhancement and stylesheet.
+- The toolbar is one continuous flex row with flex-wrap: wrap. It must wrap naturally to as many lines as the available width requires. Do not create fixed row counts, separate large toolbar rows, horizontal scrolling, or one full-width row per functional group.
+- Keep the existing command order and functional grouping. Group wrappers may remain layout-transparent (display: contents) so their controls participate in the same continuous wrapping flow.
+- Standard icon buttons use a consistent 36px desktop target and 34px compact/mobile target. SVG glyphs use a consistent 20px desktop / 19px mobile size, outline treatment and inherited currentColor.
+- Dropdowns, font controls and colour controls share the same restrained rounded surface, height, border and focus treatment. Preserve their native inputs, labels, option values and event handlers.
+- Hover, active/pressed, keyboard-focus, disabled and reduced-motion states must remain distinguishable and accessible. Do not remove aria-label, title, keyboard shortcuts or toolbar semantics.
+- The word/character count remains outside the wrapping toolbar controls and must not become a flex item among formatting buttons.
+- Cache-bust the shared stylesheet in public/blog-studio.html and keep scripts/check-project.mjs synchronized whenever its version changes.
+- Do not alter the editor command implementation, selection bookmarks, undo/redo, content serialization, sanitization, upload flow, CMS APIs, authentication, publication pipeline, D1/R2 or generated pages for a visual-only toolbar change.
+
+### Verification
+
+- [ ] node scripts/check-project.mjs passes, including shared toolbar markup parity and the 36px/20px sizing and wrap invariants.
+- [ ] node --test tests/browser-smoke.test.mjs passes.
+- [ ] Browser-check both Blog Studio and Collection Studio at desktop, tablet and narrow phone widths. Confirm the toolbar forms one continuous flow and wraps to additional lines without horizontal scrolling or clipping.
+- [ ] Confirm every command still fires, dropdowns and colour popovers remain usable, focus indicators are visible, and the word/character counter remains below/outside the toolbar.
+- [ ] A source commit or CI pass is not proof of production deployment; verify the deployed Worker/static asset and live editor separately.
