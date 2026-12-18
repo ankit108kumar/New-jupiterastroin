@@ -275,3 +275,26 @@
   border-style:dashed!important;
   font-style:normal!important;
 }
+
+
+/* True pressed treatment for active formatting commands. */
+.editor-toolbar-row .tool.is-active,
+.editor-toolbar-row .tool[aria-pressed="true"],
+.editor-toolbar-row .ribbon-toolbar>.ja-rich-action.is-active{
+  outline:none!important;
+  outline-offset:0!important;
+  transform:translateY(1px)!important;
+  border-color:color-mix(in srgb,currentColor 42%,#8b96a8)!important;
+  background:color-mix(in srgb,currentColor 15%,#ffffff)!important;
+  box-shadow:inset 0 2px 4px rgba(35,48,70,.22),inset 0 0 0 1px color-mix(in srgb,currentColor 18%,transparent)!important;
+  filter:saturate(1.25) brightness(.965)!important;
+}
+.editor-toolbar-row .tool.is-active svg,
+.editor-toolbar-row .tool[aria-pressed="true"] svg{transform:translateY(.5px)}
+.editor-toolbar-row .tool.is-mixed,
+.editor-toolbar-row .ribbon-toolbar>.ja-rich-action.is-mixed{
+  outline:none!important;
+  border-style:dashed!important;
+  background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.2) 0 4px,rgba(70,82,105,.13) 4px 8px)!important;
+  box-shadow:inset 0 1px 2px rgba(35,48,70,.12)!important;
+}
