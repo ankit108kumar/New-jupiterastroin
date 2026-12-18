@@ -75,7 +75,8 @@ test("shared editor toolbar uses naturally wrapping controls, modern icon sizing
 
 test("toolbar applies restrained pastel accents by semantic group without changing commands",()=>{
   const toolbarCss=fs.readFileSync("public/cms-studio-toolbar.css","utf8");
-  assert.match(actions,/groupClassPrefix="ja-toolbar-group-"/);\n  assert.match(actions,/controls\.forEach\(node=>node\.classList\.add\(groupClassPrefix\+groupIndex\)\)/);
+  assert.match(actions,/groupClassPrefix="ja-toolbar-group-"/);
+  assert.match(actions,/controls\.forEach\(node=>node\.classList\.add\(groupClassPrefix\+groupIndex\)\)/);
   for(const colour of ["#eaf0ff","#fcebf1","#e8f5ed","#fff1e2","#e6f4f7","#f0eafd","#edf0f4"])assert.ok(toolbarCss.includes(colour));
   assert.match(toolbarCss,/filter:saturate\(1\.12\)/);
   assert.match(toolbarCss,/ja-toolbar-group-7/);
