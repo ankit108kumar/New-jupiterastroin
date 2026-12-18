@@ -14,7 +14,7 @@
    if(!response.ok)throw new Error("Engagement service is unavailable.");
    const data=await response.json();
    if(!data||!Array.isArray(data.comments))throw new Error("Invalid engagement response.");
-   like.disabled=!data.reader?.authenticated;like.setAttribute("aria-pressed",data.liked?"true":"false");
+   like.disabled=!data.reader?.authenticated;form.querySelector("button[type=submit]").disabled=!data.reader?.authenticated;like.setAttribute("aria-pressed",data.liked?"true":"false");
    like.textContent="♥ "+(Number(data.likeCount)||0)+(data.liked?" · Liked":" · Like");content.replaceChildren();
    if(!data.comments.length){const empty=document.createElement("div");empty.className="reader-engagement-empty";empty.textContent="No approved comments yet. Start the conversation.";content.append(empty);}
    data.comments.forEach(item=>{const card=document.createElement("article");card.className="reader-engagement-comment";const meta=document.createElement("div");meta.className="reader-engagement-comment-meta";meta.textContent=String(item.displayName||"Reader")+(item.createdAt?" · "+String(item.createdAt):"");const body=document.createElement("p");body.textContent=String(item.body||"");card.append(meta,body);content.append(card);});
