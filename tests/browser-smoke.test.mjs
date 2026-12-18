@@ -218,3 +218,75 @@ test("Blog and Collection listings use one full-width card per row on phones",as
     } finally { await page.close(); }
   }
 });
+
+
+test("shared rich editor font resizing is reversible in real browser selections and whole-editor mode",async()=>{
+  const page=await browser.newPage();
+  try{
+    await page.goto(origin+"/blog-studio.html",{waitUntil:"domcontentloaded"});
+    const result=await page.evaluate(async()=>{
+      const {scaleRichEditorFontSize}=await import("/rich-content-actions.js");
+      const report=[];
+      for(const id of ["bodyEditor","collectionBodyEditor"]){
+        const editor=document.createElement("div");
+        editor.id=id;editor.className="rich-editor";editor.contentEditable="true";
+        editor.style.fontSize="16px";
+        editor.innerHTML='<p><strong>Bold phrase</strong> and <em>italic phrase</em></p><p>Second paragraph</p>';
+        document.body.append(editor);
+        const bold=editor.querySelector("strong").firstChild;
+        const range=document.createRange();range.setStart(bold,0);range.setEnd(bold,4);
+        const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);
+        const before=Number.parseFloat(getComputedStyle(bold.parentElement).fontSize);
+        const up=scaleRichEditorFontSize(editor,1);
+        const afterUp=Number.parseFloat(getComputedStyle(editor.querySelector("strong span")||editor.querySelector("strong")).fontSize);
+        const down=scaleRichEditorFontSize(editor,-1);
+        const afterDown=Number.parseFloat(getComputedStyle(editor.querySelector("strong span")||editor.querySelector("strong")).fontSize);
+        const textPreserved=editor.textContent==="Bold phrase and italic phraseSecond paragraph";
+        const semanticsPreserved=!!editor.querySelector("strong")&&!!editor.querySelector("em");
+        const multiStart=editor.querySelector("strong").firstChild;
+        const multiEnd=editor.querySelectorAll("p")[1].firstChild;
+        const multi=document.createRange();multi.setStart(multiStart,0);multi.setEnd(multiEnd,multiEnd.length);
+        selection.removeAllRanges();selection.addRange(multi);
+        const multiUp=scaleRichEditorFontSize(editor,1);
+        const multiSizes=[...editor.querySelectorAll("strong,em,p")].map(node=>Number.parseFloat(getComputedStyle(node).fontSize));
+        const multiDown=scaleRichEditorFontSize(editor,-1);
+        const multiTextPreserved=editor.textContent==="Bold phrase and italic phraseSecond paragraph";
+        const paragraph=editor.querySelector("p");
+        paragraph.style.lineHeight="32px";
+        const inline=editor.querySelector("em");
+        inline.style.fontSize="24px";
+        const caret=document.createRange();caret.setStart(editor,0);caret.collapse(true);selection.removeAllRanges();selection.addRange(caret);
+        const wholeUp=scaleRichEditorFontSize(editor,1);
+        const rootAfter=Number.parseFloat(getComputedStyle(editor).fontSize);
+        const inlineAfter=Number.parseFloat(getComputedStyle(inline).fontSize);
+        const lineHeightAfter=Number.parseFloat(getComputedStyle(paragraph).lineHeight);
+        const wholeDown=scaleRichEditorFontSize(editor,-1);
+        const rootRestored=Number.parseFloat(getComputedStyle(editor).fontSize);
+        const inlineRestored=Number.parseFloat(getComputedStyle(inline).fontSize);
+        const lineHeightRestored=Number.parseFloat(getComputedStyle(paragraph).lineHeight);
+        report.push({id,before,up,afterUp,down,afterDown,textPreserved,semanticsPreserved,multiUp,multiDown,multiSizes,multiTextPreserved,wholeUp,rootAfter,inlineAfter,lineHeightAfter,wholeDown,rootRestored,inlineRestored,lineHeightRestored});
+        editor.remove();
+      }
+      return report;
+    });
+    for(const r of result){
+      assert.equal(r.up,true,r.id+" selected increase");
+      assert.ok(Math.abs(r.afterUp-r.before*1.1)<.03,r.id+" selected increase should apply 10%");
+      assert.equal(r.down,true,r.id+" selected decrease");
+      assert.ok(Math.abs(r.afterDown-r.before)<.03,r.id+" selected increase/decrease should reverse");
+      assert.equal(r.textPreserved,true,r.id+" must preserve readable text");
+      assert.equal(r.semanticsPreserved,true,r.id+" must preserve bold and italic semantics");
+      assert.equal(r.multiUp,true,r.id+" multi-paragraph increase");
+      assert.equal(r.multiDown,true,r.id+" multi-paragraph decrease");
+      assert.equal(r.multiTextPreserved,true,r.id+" multi-paragraph formatting must preserve text");
+      assert.equal(r.wholeUp,true,r.id+" whole-editor increase");
+      assert.ok(Math.abs(r.rootAfter-17.6)<.03,r.id+" root font should increase proportionally");
+      assert.ok(Math.abs(r.inlineAfter-26.4)<.04,r.id+" existing absolute inline font size should scale proportionally");
+      assert.ok(Math.abs(r.lineHeightAfter-35.2)<.08,r.id+" fixed pixel line-height should scale proportionally");
+      assert.equal(r.wholeDown,true,r.id+" whole-editor decrease");
+      assert.ok(Math.abs(r.rootRestored-16)<.03,r.id+" root font should reverse");
+      assert.ok(Math.abs(r.inlineRestored-24)<.04,r.id+" inline font should reverse");
+      assert.ok(Math.abs(r.lineHeightRestored-32)<.08,r.id+" line-height should reverse");
+    }
+  }finally{await page.close();}
+});
