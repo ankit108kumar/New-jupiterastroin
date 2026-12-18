@@ -476,7 +476,7 @@ function removeSelectedFootnote(editor,onChange){
 }
 function installContextActions(editor,toolbar,onChange){
  const group=$("div",{class:"ja-rich-context-actions","aria-label":"Edit selected content"});group.hidden=true;
- group.style.cssText="display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding-left:8px;margin-left:4px;border-left:1px solid var(--line,#d8dce5)";
+ group.style.cssText="align-items:center;gap:4px;flex-wrap:wrap;padding-left:8px;margin-left:4px;border-left:1px solid var(--line,#d8dce5)";
  const controls=[];
  const add=(label,title,handler)=>{const button=$("button",{type:"button",class:"tool ja-rich-context-action",title,"aria-label":title});button.textContent=label;button.addEventListener("mousedown",event=>event.preventDefault());button.addEventListener("click",handler);group.append(button);controls.push({button,title});};
  add("Edit URL","Edit hyperlink URL",()=>editAnchor(editor));
@@ -502,8 +502,8 @@ function installContextActions(editor,toolbar,onChange){
    ["Remove footnote",!!find('li[data-ja-footnote],a[id^="ja-fn-"][id$="-ref"],a[href^="#ja-fn-"]')],
    ["Remove divider",!!find("hr")],["Delete table",!!find("table")]
   ];
-  controls.forEach(({button,title})=>{const state=states.find(item=>item[0]===title);button.hidden=!state?.[1];});
-  group.hidden=!controls.some(({button})=>!button.hidden);
+  controls.forEach(({button,title})=>{const state=states.find(item=>item[0]===title);button.style.display=state?.[1]?"":"none";});
+  group.style.display=controls.some(({button})=>button.style.display!=="none")?"flex":"none";
  };
  editor.addEventListener("click",event=>{const target=event.target?.closest?.("a[href],figure,img,hr,table,blockquote[data-ja-callout],details,pre,div[data-ja-block],li[data-ja-footnote]");clickedTarget=target&&editor.contains(target)?target:null;refresh();});
  editor.addEventListener("keyup",()=>{clickedTarget=null;refresh();});
