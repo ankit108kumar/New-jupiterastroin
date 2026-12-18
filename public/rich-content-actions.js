@@ -344,6 +344,7 @@ function arrangeToolbar(toolbar){
 function addButton(toolbar,label,title,action){const b=$("button",{type:"button",class:"tool ja-rich-action",title,"aria-label":title});b.textContent=label;b.addEventListener("mousedown",e=>e.preventDefault());b.addEventListener("click",()=>action());toolbar.append(b);return b;}
 
 function editorNodeAtSelection(editor,selector){
+ const clicked=editor.__jaRichContextTarget;if(clicked?.matches?.(selector)&&editor.contains(clicked))return clicked;
  const range=selectionRange(editor);if(!range)return null;
  let node=range.startContainer;if(node?.nodeType===3)node=node.parentElement;
  const direct=node?.closest?.(selector);if(direct&&editor.contains(direct))return direct;
@@ -451,7 +452,7 @@ function removeSelectedDivider(editor,onChange){
 }
 function removeSelectedTable(editor,onChange){
  const table=editorNodeAtSelection(editor,"table");if(!table)return;
- if(!confirm("Delete this entire table and all its cell contents? This cannot be undone with the editor's normal text selection."))return;
+ if(!confirm("Delete this entire table and all its cell contents?"))return;
  table.remove();editor.focus();editor.dispatchEvent(new Event("input",{bubbles:true}));onChange?.();
 }
 function removeSelectedFootnote(editor,onChange){
@@ -478,7 +479,7 @@ function installContextActions(editor,toolbar,onChange){
  const group=$("div",{class:"ja-rich-context-actions","aria-label":"Edit selected content"});group.hidden=true;
  group.style.cssText="align-items:center;gap:4px;flex-wrap:wrap;padding-left:8px;margin-left:4px;border-left:1px solid var(--line,#d8dce5)";
  const controls=[];
- const add=(label,title,handler)=>{const button=$("button",{type:"button",class:"tool ja-rich-context-action",title,"aria-label":title});button.textContent=label;button.addEventListener("mousedown",event=>event.preventDefault());button.addEventListener("click",handler);group.append(button);controls.push({button,title});};
+ const add=(label,title,handler)=>{const button=$("button",{type:"button",class:"tool ja-rich-context-action",title,"aria-label":title});button.textContent=label;button.addEventListener("mousedown",event=>event.preventDefault());button.addEventListener("click",handler);group.append(button);controls.push({button,label});};
  add("Edit URL","Edit hyperlink URL",()=>editAnchor(editor));
  add("Unlink","Remove hyperlink but keep its text",()=>unlinkAnchor(editor));
  add("Edit image","Edit inline image ALT text and caption",()=>editInlineImage(editor,onChange));
@@ -502,12 +503,12 @@ function installContextActions(editor,toolbar,onChange){
    ["Remove footnote",!!find('li[data-ja-footnote],a[id^="ja-fn-"][id$="-ref"],a[href^="#ja-fn-"]')],
    ["Remove divider",!!find("hr")],["Delete table",!!find("table")]
   ];
-  controls.forEach(({button,title})=>{const state=states.find(item=>item[0]===title);button.style.display=state?.[1]?"":"none";});
+  controls.forEach(({button,label})=>{const state=states.find(item=>item[0]===label);button.style.display=state?.[1]?"":"none";});
   group.style.display=controls.some(({button})=>button.style.display!=="none")?"flex":"none";
  };
- editor.addEventListener("click",event=>{const target=event.target?.closest?.("a[href],figure,img,hr,table,blockquote[data-ja-callout],details,pre,div[data-ja-block],li[data-ja-footnote]");clickedTarget=target&&editor.contains(target)?target:null;refresh();});
- editor.addEventListener("keyup",()=>{clickedTarget=null;refresh();});
- editor.addEventListener("mouseup",()=>{clickedTarget=null;refresh();});
+ editor.addEventListener("click",event=>{const target=event.target?.closest?.("a[href],figure,img,hr,table,blockquote[data-ja-callout],details,pre,div[data-ja-block],li[data-ja-footnote]");clickedTarget=target&&editor.contains(target)?target:null;editor.__jaRichContextTarget=clickedTarget;refresh();});
+ editor.addEventListener("keyup",()=>{clickedTarget=null;editor.__jaRichContextTarget=null;refresh();});
+ editor.addEventListener("mouseup",()=>{clickedTarget=null;editor.__jaRichContextTarget=null;refresh();});
  document.addEventListener("selectionchange",()=>{if(document.activeElement===editor||editor.contains(document.activeElement))refresh();});
  refresh();
 }
