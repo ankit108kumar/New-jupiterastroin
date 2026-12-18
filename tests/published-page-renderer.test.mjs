@@ -39,6 +39,9 @@ test("actual shared template renders a Blog with content, SEO, header and footer
   assert.match(result.html, /class="ja-site-header"/);
   assert.match(result.html, /class="ja-site-footer"/);
   assert.match(result.html, /data-reader-engagement/);
+  assert.doesNotMatch(result.html, /Join the conversation|Like this article or share a considered comment|Reader engagement is not available yet/);
+  assert.match(result.html, /data-engagement-like disabled/);
+  assert.match(result.html, /Submit comment/);
   assert.match(result.html, /reader-engagement\.js/);
   assert.match(result.html, /reader-engagement\.css/);
   assert.match(result.html, /canonical/);
