@@ -6,6 +6,7 @@ import { sanitizeRichBody } from "../src/rich-content.js";
 import { readGeneratedPage, storeGeneratedPage, deleteGeneratedPage } from "../src/published-pages.js";
 
 const template = await readFile(new URL("../public/collection-entry.html", import.meta.url), "utf8");
+const engagementCss = await readFile(new URL("../public/reader-engagement.css", import.meta.url), "utf8");
 const env = { ASSETS: { async fetch(request) {
   assert.equal(new URL(request.url).pathname, "/collection-entry.html");
   return new Response(template, { headers: { "Content-Type": "text/html; charset=utf-8" } });
@@ -44,7 +45,9 @@ test("actual shared template renders a Blog with content, SEO, header and footer
   assert.match(result.html, /Submit comment/);
   assert.doesNotMatch(result.html, /Like this article or share a considered comment\\.|Reader engagement is not available yet\\./);
   assert.match(result.html, /reader-engagement\.js/);
-  assert.match(result.html, /reader-engagement\.css/);
+  assert.match(result.html, /reader-engagement\.css\?v=2/);
+  assert.match(engagementCss, /\.reader-engagement\{[^}]*padding:0 24px/);
+  assert.match(engagementCss, /@media\(max-width:600px\)\{\.reader-engagement\{[^}]*padding-left:16px;padding-right:16px/);
   assert.match(result.html, /canonical/);
   assert.doesNotMatch(result.html, /collection-entry-data|dateText\(/);
   assert.doesNotMatch(result.html, /onclick=/i);
