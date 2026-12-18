@@ -741,6 +741,7 @@ export function installRichContentEnhancements(editor,onChange){
  });toolbar.append(leading);
  arrangeToolbar(toolbar);
  installContextActions(editor,toolbar,onChange);
+ installRichToolbarStateSync(editor,toolbar);
 }
  // Apply proportional typography changes to saved content, not editor-only zoom.
  export function scaleRichEditorFontSize(editor,direction,onChange){
