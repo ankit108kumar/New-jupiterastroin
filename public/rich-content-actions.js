@@ -760,7 +760,7 @@ export function installRichContentEnhancements(editor,onChange){
  });
  for(const node of candidates){
   const inline=node.style.lineHeight.trim();
-  if(!/^-?(?:\\d+\\.?\\d*|\\.\\d+)px$/i.test(inline))continue;
+  if(!/^-?(?:\d+\.?\d*|\.\d+)px$/i.test(inline))continue;
   const computed=getComputedStyle(node),line=parseFloat(computed.lineHeight),font=parseFloat(computed.fontSize);
   if(!Number.isFinite(line)||!Number.isFinite(font)||font<=0)continue;
   node.style.setProperty("line-height",Math.max(.8,Math.min(3,line/font)).toFixed(3),node.style.getPropertyPriority("line-height"));
