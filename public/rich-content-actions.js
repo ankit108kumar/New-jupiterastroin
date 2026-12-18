@@ -318,24 +318,19 @@ function arrangeToolbar(toolbar){
  const byLabel=(label)=>find('[aria-label="'+label+'"]');
  const byTitle=(title)=>find('[title="'+title+'"]');
  const textSize=[...find('.ribbon-group[aria-label="Text size"]').querySelectorAll(".tool")];
- const ordered=[
-  byTitle("Normal paragraph"),byTitle("Heading 1"),byLabel("Heading"),byLabel("Subheading"),
-  byTitle("Font family"),byTitle("Language and script"),...textSize,find(".ja-rich-size"),byTitle("Clear formatting"),
-  byLabel("Bold (Ctrl+B)"),byLabel("Italic (Ctrl+I)"),byLabel("Underline (Ctrl+U)"),
-  byLabel("Superscript"),byLabel("Subscript"),byTitle("Text colour")?.closest(".editor-color-palette"),byTitle("Highlight colour")?.closest(".editor-color-palette"),
-  byLabel("Align left"),byLabel("Align centre"),byLabel("Align right"),byLabel("Justify"),
-  byLabel("Bullet list"),byLabel("Numbered list"),find(".ja-rich-leading"),
-  byLabel("Quote"),byLabel("Insert link (Ctrl+K)"),byTitle("Insert inline image"),byTitle("Insert non-breaking space (Ctrl+Shift+Space)"),
-  byLabel("Insert table"),byLabel("Horizontal divider"),byTitle("Code block"),
-  byTitle("Insert numbered footnote"),byTitle("Expandable references"),
-  byTitle("Insert structured content block"),
-  byTitle("Callout box"),byTitle("Collapsible section"),
-  byTitle("Add table row above"),byTitle("Add table row below"),
-  byTitle("Add table column right"),byTitle("Delete table row"),byTitle("Delete table column"),
-  byTitle("Merge cell right"),byTitle("Split merged cell"),byTitle("Toggle header cell"),
-  byLabel("Undo (Ctrl+Z)"),byLabel("Redo (Ctrl+Y)"),
-  byLabel("Show non-printing characters")
- ].filter(Boolean);
+ const separator=()=>{const node=document.createElement("span");node.className="ribbon-divider";node.setAttribute("aria-hidden","true");return node;};
+ const groups=[
+  [byTitle("Normal paragraph"),byTitle("Heading 1"),byLabel("Heading"),byLabel("Subheading"),byTitle("Font family"),byTitle("Language and script"),...textSize,find(".ja-rich-size"),byTitle("Clear formatting")],
+  [byLabel("Bold (Ctrl+B)"),byLabel("Italic (Ctrl+I)"),byLabel("Underline (Ctrl+U)"),byLabel("Superscript"),byLabel("Subscript"),byTitle("Text colour")?.closest(".editor-color-palette"),byTitle("Highlight colour")?.closest(".editor-color-palette")],
+  [byLabel("Align left"),byLabel("Align centre"),byLabel("Align right"),byLabel("Justify")],
+  [byLabel("Bullet list"),byLabel("Numbered list"),find(".ja-rich-leading")],
+  [byLabel("Quote"),byLabel("Insert link (Ctrl+K)"),byTitle("Insert inline image"),byTitle("Insert non-breaking space (Ctrl+Shift+Space)"),byLabel("Insert table"),byLabel("Horizontal divider")],
+  [byTitle("Code block"),byTitle("Insert numbered footnote"),byTitle("Expandable references"),byTitle("Insert structured content block"),byTitle("Callout box"),byTitle("Collapsible section")],
+  [byTitle("Add table row above"),byTitle("Add table row below"),byTitle("Add table column right"),byTitle("Delete table row"),byTitle("Delete table column"),byTitle("Merge cell right"),byTitle("Split cell"),byTitle("Toggle header cell")],
+  [byLabel("Undo (Ctrl+Z)"),byLabel("Redo (Ctrl+Y)"),byLabel("Show non-printing characters")]
+ ];
+ const ordered=[];
+ for(const group of groups){const controls=group.filter(Boolean);if(!controls.length)continue;if(ordered.length)ordered.push(separator());ordered.push(...controls);}
  const unique=[...new Set(ordered)];
  const allControls=[...toolbar.querySelectorAll(".tool,.editor-select-label,.editor-color-label,.font-size-controls,.ja-rich-select")];
  for(const node of allControls)if(!unique.includes(node))unique.push(node);
