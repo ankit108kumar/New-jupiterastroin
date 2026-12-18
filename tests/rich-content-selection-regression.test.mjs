@@ -34,3 +34,30 @@ test("Blog and Collection load the corrected shared editor actions without chang
     assert.match(source,/restoreRichEditorSelection/);
   }
 });
+
+test("shared contextual editor actions expose safe link editing and unlink without deleting linked text",()=>{
+  for(const name of ["editAnchor","unlinkAnchor","validEditorLink","installContextActions"])assert.match(actions,new RegExp("function "+name+"\\("));
+  const unlink=actions.slice(actions.indexOf("function unlinkAnchor"),actions.indexOf("function imageFigure"));
+  assert.match(unlink,/while\(anchor\.firstChild\)parent\.insertBefore\(anchor\.firstChild,anchor\)/);
+  assert.match(unlink,/anchor\.remove\(\)/);
+  assert.match(actions,/anchor\.setAttribute\("href",href\)/);
+  assert.match(actions,/Enter a valid URL beginning with http/);
+});
+test("inline image controls support replacement, ALT/caption edits and preserve caption text when removing the image",()=>{
+  for(const name of ["editInlineImage","replaceInlineImage","removeInlineImage"])assert.match(actions,new RegExp("function "+name+"\\("));
+  const remove=actions.slice(actions.indexOf("function removeInlineImage"),actions.indexOf("function unwrapSelectedStructure"));
+  assert.match(remove,/p\.textContent=caption/);
+  assert.match(remove,/figure\.replaceWith\(p\)/);
+  assert.match(actions,/img\.setAttribute\("alt",alt\.trim\(\)\)/);
+});
+test("context actions provide reversible operations for callouts, collapsible sections, code blocks, footnotes and dividers",()=>{
+  for(const label of ["Edit block","Unwrap","Remove footnote","Remove divider","Delete table"])assert.ok(actions.includes('"'+label+'"'));
+  assert.match(actions,/unwrapEditorNode\(node,\{keepSummary:true\}\)/);
+  assert.match(actions,/data-ja-footnote/);
+  assert.match(actions,/function removeSelectedDivider/);
+  assert.match(actions,/function removeSelectedTable/);
+});
+test("Blog and Collection use the same versioned shared reversible editor module",()=>{
+  assert.match(blog,/rich-content-actions\.js\?v=19/);
+  assert.match(collection,/rich-content-actions\.js\?v=19/);
+});
