@@ -7,12 +7,12 @@ const orphanBlock = node => node?.nodeType===1 && JA_RICH_BLOCK_TAGS.includes(no
 export function readableRichText(root){
  if(!root)return "";
  const value=typeof root.innerText==="string"?root.innerText:String(root.textContent??"");
- return value.replace(/\\r\\n?/g,"\\n").replace(/\\u200b/g,"");
+ return value.replace(/\r\n?/g,"\n").replace(/\u200b/g,"");
 }
 export function readableRichTextMetrics(root){
  const text=readableRichText(root);
  const trimmed=text.trim();
- return {text,words:trimmed?trimmed.split(/\\s+/u).length:0,characters:Array.from(text).length};
+ return {text,words:trimmed?trimmed.split(/\s+/u).length:0,characters:Array.from(text).length};
 }
 export function serializeRichNode(node){
  if(node.nodeType===1&&node.hasAttribute("data-ja-ws"))return esc(node.textContent||"");
