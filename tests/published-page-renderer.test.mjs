@@ -38,6 +38,9 @@ test("actual shared template renders a Blog with content, SEO, header and footer
   assert.match(result.html, /Safe <strong>formatted<\/strong> content\./);
   assert.match(result.html, /class="ja-site-header"/);
   assert.match(result.html, /class="ja-site-footer"/);
+  assert.match(result.html, /data-reader-engagement/);
+  assert.match(result.html, /reader-engagement\.js/);
+  assert.match(result.html, /reader-engagement\.css/);
   assert.match(result.html, /canonical/);
   assert.doesNotMatch(result.html, /collection-entry-data|dateText\(/);
   assert.doesNotMatch(result.html, /onclick=/i);
@@ -51,6 +54,7 @@ test("actual shared template renders Collection structured fields and sanitized 
   assert.match(result.html, /ॐ नमः शिवाय/);
   assert.match(result.html, /Yajurveda/);
   assert.match(result.html, /Salutation to Shiva/);
+  assert.doesNotMatch(result.html, /data-reader-engagement|reader-engagement\.js|reader-engagement\.css/);
   assert.match(result.html, /Sanitized paragraph/);
   assert.match(result.html, /class="ja-site-footer"/);
 });

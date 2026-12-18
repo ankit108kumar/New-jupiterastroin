@@ -63,6 +63,10 @@ function renderContent(type, record) {
     renderHero(record,type)+
     '<div class="article-content"><div class="reader-content">'+content+'</div></div>';
 }
+function renderReaderEngagement(record) {
+  return '<section class="reader-engagement" data-reader-engagement data-article-slug="'+escapeHtml(record.slug)+'" aria-labelledby="readerEngagementTitle"><div class="reader-engagement-head"><div><h2 id="readerEngagementTitle">Join the conversation</h2><p class="reader-engagement-intro">Like this article or share a considered comment.</p></div><div class="reader-engagement-actions"><button class="reader-engagement-button" type="button" data-engagement-like disabled>♥ Like</button></div></div><p class="reader-engagement-status" data-engagement-status role="status">Reader engagement is not available yet.</p><div class="reader-engagement-content" data-engagement-content></div><form class="reader-engagement-form" data-engagement-form><label for="readerEngagementComment">Your comment</label><textarea id="readerEngagementComment" maxlength="5000" placeholder="Write a thoughtful comment…" required></textarea><button class="reader-engagement-button primary" type="submit" disabled>Submit comment</button></form></section>';
+}
+
 async function loadRelatedRecords(type, record, env) {
   const db = env?.VISITOR_DB;
   if (!db) return [];
@@ -167,7 +171,7 @@ export async function renderPublishedPage(type, record, env, requestUrl) {
     () => {
       articleTemplateReplaced = true;
       renderedArticleContent = renderContent(type,record);
-      return '<article class="article-card" id="collectionArticle" data-ssr-rendered="true">'+renderedArticleContent+renderRelatedSection(type,relatedRecords)+'</article>';
+      return '<article class="article-card" id="collectionArticle" data-ssr-rendered="true">'+renderedArticleContent+(type==="blogs"?renderReaderEngagement(record):"")+renderRelatedSection(type,relatedRecords)+'</article>';
     }
   );
   if (!articleTemplateReplaced) {
@@ -182,10 +186,11 @@ export async function renderPublishedPage(type, record, env, requestUrl) {
     '<meta name="twitter:description" content="'+escapeHtml(meta.description)+'"><meta name="twitter:image" content="'+escapeHtml(meta.image)+'">'+
     '<script type="application/ld+json">'+safeJson(meta.schema)+'</script>';
   const usedFontLinks = buildPublishedFontLinks(renderedArticleContent);
-  html = html.replace("</head>",usedFontLinks+social+"</head>");
+  html = html.replace("</head>",usedFontLinks+social+(type==="blogs"?'<link rel="stylesheet" href="/reader-engagement.css?v=1">' : "")+"</head>");
   // The record is fully server-rendered; remove the old Collection-only client renderer.
   html = html.replace(/<script type="module">[\s\S]*?<\/script>/i,"");
   const contextMenuScript = '<script>(function(){document.addEventListener("contextmenu",function(event){event.preventDefault();},true);function findTrack(event){var path=typeof event.composedPath==="function"?event.composedPath():[];for(var i=0;i<path.length;i++){var item=path[i];if(item&&item.nodeType===1&&item.matches&&item.matches(".related-content-track"))return item;}var target=event.target;return target&&target.nodeType===1&&target.closest?target.closest(".related-content-track"):null;}document.addEventListener("wheel",function(event){if(event.ctrlKey)return;var track=findTrack(event);if(!track)return;var max=track.scrollWidth-track.clientWidth;if(max<=1)return;var deltaX=event.deltaX||0,deltaY=event.deltaY||0;if(!deltaX&&!deltaY)return;var delta;if(event.shiftKey&&deltaY){delta=deltaY;}else if(Math.abs(deltaX)>Math.abs(deltaY)){delta=deltaX;}else{delta=deltaY;}if(event.deltaMode===1)delta*=16;else if(event.deltaMode===2)delta*=track.clientWidth;if(!delta)return;var current=track.scrollLeft;var next=Math.max(0,Math.min(max,current+delta));if(next===current)return;if(event.cancelable)event.preventDefault();track.scrollLeft=next;},{passive:false,capture:true});})();</script>';
-  html = html.includes("</body>") ? html.replace(/<\/body>/i,contextMenuScript+"</body>") : html+contextMenuScript;
+  const engagementScript = type==="blogs" ? '<script src="/reader-engagement.js?v=1" defer></script>' : "";
+  html = html.includes("</body>") ? html.replace(/<\/body>/i,engagementScript+contextMenuScript+"</body>") : html+engagementScript+contextMenuScript;
   return {html,headers:asset.headers};
 }
