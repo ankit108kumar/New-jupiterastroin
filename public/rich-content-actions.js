@@ -423,7 +423,7 @@ function removeInlineImage(editor,onChange){
 function unwrapSelectedStructure(editor,onChange){
  const node=editorNodeAtSelection(editor,'blockquote[data-ja-callout],details,pre,div[data-ja-block]');
  if(!node)return;
- if(node.matches("details"))unwrapEditorNode(node,{keepSummary:true});else unwrapEditorNode(node);
+ if(node.matches("details"))unwrapEditorNode(node,{keepSummary:true});else{if(node.matches("pre"))node.querySelectorAll("code").forEach(code=>unwrapEditorNode(code));unwrapEditorNode(node);}
  editor.focus();editor.dispatchEvent(new Event("input",{bubbles:true}));onChange?.();
 }
 function editSelectedStructure(editor,onChange){
