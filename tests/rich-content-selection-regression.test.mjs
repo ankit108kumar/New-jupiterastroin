@@ -140,5 +140,5 @@ test("permanent clear action resets editor history and keeps the destructive act
   assert.match(actions,/editor\.dispatchEvent\(new Event\("input",\{bubbles:true\}\)\)/);
   assert.match(actions,/byTitle\("Clear editor permanently"\)/);
   const toolbarCss=fs.readFileSync("public/cms-studio-toolbar.css","utf8");
-  assert.match(toolbarCss,/\.ja-clear-editor-btn[\s\S]*color:#b42318/);
+  assert.match(toolbarCss,/\.ja-clear-editor-btn[\\s\\S]*color:#e11d48/);
 });
