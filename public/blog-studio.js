@@ -7,7 +7,7 @@ import { loadGoogleFont, observeRichEditorFonts, preloadAllLocalFonts } from "./
 import { serializeRichBody, deserializeRichBody, serializeRichNode, readableRichTextMetrics } from "./rich-content-core.js?v=6";
 import { JA_RICH_PREFIX, JA_RICH_BODY_MAX_CHARS } from "./rich-content-spec.js";
 import { normalizeRichPasteHtml } from "./rich-content-paste.js?v=1";
-import { installRichContentEnhancements, toggleRichEditorBlockFormat, installRichEditorHistory, installNonBreakingSpaceShortcut, recordRichEditorChange, resetRichEditorHistory, scaleRichEditorFontSize, saveRichEditorSelection, restoreRichEditorSelection, applyRichEditorInlineStyle, replaceRichEditorSelection } from "./rich-content-actions.js?v=25";
+import { installRichContentEnhancements, toggleRichEditorBlockFormat, installRichEditorHistory, installNonBreakingSpaceShortcut, recordRichEditorChange, resetRichEditorHistory, scaleRichEditorFontSize, saveRichEditorSelection, restoreRichEditorSelection, applyRichEditorInlineStyle, replaceRichEditorSelection } from "./rich-content-actions.js?v=26";
 import { createCmsStudioApi } from "./cms-studio-api.js?v=2";
 import { isCmsPublicationComplete, finalizeCmsPublication } from "./cms-studio-publication.js";
 import { createUploadGuard } from "./cms-upload-guard.js";
