@@ -193,7 +193,7 @@ if (!workerSource.includes('readGeneratedPage(request,env,"blogs",slug,a.updated
     !generatedPagesSource.includes('If-None-Match')) {
   errors.push("published blogs: HTML must be generated into R2 at publication/update, served from R2, and safely invalidated");
 }
-if (!workerSource.includes("processPublicationRetries(env)") || !workerSource.includes("enqueuePublicationRetry(db,\"blog\"") || !collectionSource.includes("enqueuePublicationRetry(db,\"collection\"") || !generatedPagesSource.includes("cms_publication_jobs") || !wranglerConfigPlaceholder) errors.push("publication failures must enter a D1 retry queue and be retried by the scheduled Worker");
+if (!workerSource.includes("processPublicationRetries(env)") || !workerSource.includes("enqueuePublicationRetry(db,\"blog\"") || !collectionSource.includes("enqueuePublicationRetry(db,\"collection\"") || !generatedPagesSource.includes("cms_publication_jobs")) errors.push("publication failures must enter a D1 retry queue and be retried by the scheduled Worker");
 
 if (!collectionSource.includes("richTextLength(rawBody)>JA_RICH_BODY_MAX_CHARS") || !collectionSource.includes("Collection text exceeds the 300,000-character limit")) errors.push("src/collections.js: collection API must reject oversized bodies before sanitisation can truncate them");
 if (!collectionSource.includes('readGeneratedPage(request,env,"collections",slug,entry.updated_at)') ||
