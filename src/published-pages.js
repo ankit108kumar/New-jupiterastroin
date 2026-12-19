@@ -14,7 +14,7 @@ function publicCacheKeyRequest(request, { stripSearch = false } = {}) {
   return new Request(url.toString(), { method: "GET" });
 }
 // Increment whenever the generated Blog or Collection HTML contract changes.
-export const GENERATED_PAGE_TEMPLATE_VERSION = "19";
+export const GENERATED_PAGE_TEMPLATE_VERSION = "20";
 
 export function generatedPageKey(type, slug) {
   const kind = String(type || "");
