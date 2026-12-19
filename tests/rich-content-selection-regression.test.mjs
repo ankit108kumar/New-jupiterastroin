@@ -152,3 +152,13 @@ test("font and colour commands preserve the chosen value across selection restor
     assert.match(source,/applyRichEditorInlineStyle\(editor,property,selectedColor,/);
   }
 });
+
+
+test("H2 and H3 toolbar commands use the shared block toggle in Blog and Collection editors",()=>{
+  assert.match(actions,/export function toggleRichEditorBlockFormat\(editor,tag\)/);
+  assert.match(actions,/blocks\.every\(node=>node\.tagName===target\)\?"P":target/);
+  for(const source of [blog,collection]){
+    assert.match(source,/toggleRichEditorBlockFormat\(editor,button\.dataset\.value\|\|"P"\)/);
+    assert.match(source,/rich-content-actions\.js\?v=26/);
+  }
+});
