@@ -7,7 +7,7 @@ import { loadGoogleFont, observeRichEditorFonts, preloadAllLocalFonts } from "./
 import { serializeRichBody, deserializeRichBody, serializeRichNode, readableRichTextMetrics } from "./rich-content-core.js?v=6";
 import { JA_RICH_PREFIX, JA_RICH_BODY_MAX_CHARS } from "./rich-content-spec.js";
 import { normalizeRichPasteHtml } from "./rich-content-paste.js?v=1";
-import { installRichContentEnhancements, installRichEditorHistory, installNonBreakingSpaceShortcut, recordRichEditorChange, resetRichEditorHistory, scaleRichEditorFontSize, saveRichEditorSelection, restoreRichEditorSelection, applyRichEditorInlineStyle, replaceRichEditorSelection } from "./rich-content-actions.js?v=23";
+import { installRichContentEnhancements, installRichEditorHistory, installNonBreakingSpaceShortcut, recordRichEditorChange, resetRichEditorHistory, scaleRichEditorFontSize, saveRichEditorSelection, restoreRichEditorSelection, applyRichEditorInlineStyle, replaceRichEditorSelection } from "./rich-content-actions.js?v=24";
 import { createCmsStudioApi } from "./cms-studio-api.js?v=2";
 import { isCmsPublicationComplete, finalizeCmsPublication } from "./cms-studio-publication.js";
 import { createUploadGuard } from "./cms-upload-guard.js";
@@ -59,14 +59,17 @@ function jaApplyEditorTools(prefix,editor){
  family?.addEventListener("pointerdown",()=>{familyBookmark=saveRichEditorSelection(editor);});
  [textColor,highlight].forEach(control=>control?.addEventListener("pointerdown",()=>{colorBookmark=saveRichEditorSelection(editor);}));
  family?.addEventListener("change",()=>{
-  const restored=familyBookmark?restoreRichEditorSelection(familyBookmark):false;familyBookmark=null;
-  if(restored){loadGoogleFont(family.value);applyRichEditorInlineStyle(editor,"fontFamily",family.value,syncEditor);}
+  const selectedFamily=family.value;
+  const bookmark=familyBookmark;familyBookmark=null;
+  const restored=bookmark?restoreRichEditorSelection(bookmark):false;
+  if(restored){loadGoogleFont(selectedFamily);applyRichEditorInlineStyle(editor,"fontFamily",selectedFamily,syncEditor);}
  });
  const applyColor=(property,control)=>{
+  const selectedColor=control.value;
   const bookmark=colorBookmark;colorBookmark=null;
   const restored=bookmark?restoreRichEditorSelection(bookmark):false;
   if(!restored)return;
-  applyRichEditorInlineStyle(editor,property,control.value,syncEditor);
+  applyRichEditorInlineStyle(editor,property,selectedColor,syncEditor);
  };
  const bindPalette=(control,property)=>{
   const palette=control?.closest(".editor-color-palette");
