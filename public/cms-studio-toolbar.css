@@ -316,3 +316,14 @@
   outline:2px solid rgba(225,29,72,.62)!important;
   outline-offset:2px;
 }
+
+
+/* Compact SVG contextual actions: rose for edits, vivid red for removals. */
+.editor-toolbar-row .ja-rich-context-actions{display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding:3px 0 3px 8px;margin-left:5px;border-left:1px solid #ead2d9}
+.editor-toolbar-row .ja-rich-context-actions .ja-rich-context-action{width:32px!important;min-width:32px!important;height:32px!important;padding:5px!important;display:inline-flex;align-items:center;justify-content:center;color:#b83250!important;background:#fff5f7!important;border:1px solid #f0d2da!important;border-radius:9px!important;box-shadow:0 1px 2px rgba(115,35,55,.06);transition:background .16s ease,border-color .16s ease,transform .16s ease,box-shadow .16s ease}
+.editor-toolbar-row .ja-rich-context-actions .ja-rich-context-action svg{width:19px!important;height:19px!important;display:block;flex:none;stroke:currentColor;stroke-width:1.85}
+.editor-toolbar-row .ja-rich-context-actions .ja-rich-context-action:hover{color:#9f1239!important;background:#ffe8ee!important;border-color:#e9a9bb!important;box-shadow:0 2px 7px rgba(159,18,57,.13);transform:translateY(-1px)}
+.editor-toolbar-row .ja-rich-context-actions .ja-rich-context-action:focus-visible{outline:2px solid #e11d48!important;outline-offset:2px}
+.editor-toolbar-row .ja-rich-context-actions .ja-rich-context-destructive{color:#dc2348!important;background:#fff0f2!important;border-color:#f4b7c2!important}
+.editor-toolbar-row .ja-rich-context-actions .ja-rich-context-destructive:hover{color:#b91c3b!important;background:#ffe0e6!important;border-color:#e87991!important}
+@media(prefers-reduced-motion:reduce){.editor-toolbar-row .ja-rich-context-actions .ja-rich-context-action{transition:none}}
