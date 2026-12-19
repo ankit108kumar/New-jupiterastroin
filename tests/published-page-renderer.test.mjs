@@ -48,7 +48,8 @@ test("actual shared template renders a Blog with content, SEO, header and footer
   assert.match(result.html, /reader-engagement\.css\?v=4/);
   assert.match(engagementCss, /\.reader-engagement\{[\s\S]*?backdrop-filter:blur\(20px\) saturate\(145%\)/);
   assert.match(engagementCss, /@media\(max-width:600px\)\{[\s\S]*?\.reader-engagement\{[^}]*padding:16px 14px 18px/);
-  assert.match(engagementCss, /\.reader-engagement-button\[data-engagement-like\][\s\S]*?background:linear-gradient\(135deg,#f45b83,#dc3975\)/);\n  assert.match(engagementCss, /\.reader-engagement-button\.primary[\s\S]*?background:linear-gradient\(135deg,#fa7900,#e95c00\)/);
+  assert.match(engagementCss, /\.reader-engagement-button\[data-engagement-like\][\s\S]*?background:linear-gradient\(135deg,#f45b83,#dc3975\)/);
+  assert.match(engagementCss, /\.reader-engagement-button\.primary[\s\S]*?background:linear-gradient\(135deg,#fa7900,#e95c00\)/);
   assert.match(engagementCss, /background:linear-gradient\(135deg,rgba\(255,255,255,.46\),rgba\(255,248,246,.30\) 52%,rgba\(255,239,230,.34\)\)/);
   assert.match(result.html, /canonical/);
   assert.doesNotMatch(result.html, /collection-entry-data|dateText\(/);
