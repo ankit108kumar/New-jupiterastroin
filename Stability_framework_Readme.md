@@ -3,8 +3,8 @@
 **File:** `Stability_framework_Readme.md`  
 **Repository:** `ankit108kumar/New-jupiterastroin`  
 **Branch audited:** `main`  
-**Audited baseline:** `70b4897d396c3eee51a5ee843a37f4469eab49e5`  
-**Audit date:** 15 December 2026  
+**Audited baseline:** `88cb9cae0d74aea50d6fe1eece7ba149fdb0ced3`  
+**Audit date:** 19 December 2026  
 **Purpose:** Prevent regressions, protect shared architecture, and make every future change verifiable before it reaches production.
 
 > This document describes the repository as inspected at the audited baseline commit above. The README update itself is a documentation-only change on a separate branch; update the baseline after any subsequent application-code merge. It is an operating contract and risk map, not a claim that every feature is production-verified. Re-audit whenever architecture, bindings, entry points, or deployment model changes.
@@ -44,7 +44,7 @@ These are project-level constraints and must be treated as architectural invaria
 
 ## 2. Repository baseline and structure
 
-The current `main` snapshot audited at commit `70b4897d396c3eee51a5ee843a37f4469eab49e5` on 15 December 2026 contains **296 tracked files** (393 recursive Git tree entries including directories). The repository contains **22 test files**. Treat these as a dated inventory, not permanent constants; refresh them from the Git tree after material repository changes. The principal application structure is:
+The current `main` snapshot audited at commit `70b4897d396c3eee51a5ee843a37f4469eab49e5` on 15 December 2026 contains **300 tracked files** (393 recursive Git tree entries including directories). The repository contains **22 test files**. Treat these as a dated inventory, not permanent constants; refresh them from the Git tree after material repository changes. The principal application structure is:
 
 | Path | Responsibility |
 |---|---|
@@ -2091,3 +2091,216 @@ This contract records the intended behaviour and test requirements. It is not a 
 - [ ] Verify title, author, images, SEO fields, record identity and publication state remain untouched.
 
 - The destructive toolbar control uses a bold multiplication-cross glyph (✖), with a compact rounded red-tinted surface, stronger weight, hover and pressed feedback; keep its accessible label/title unchanged.
+
+
+## 49. Consolidated website architecture reference (19 December 2026)
+
+This section consolidates the website's current architecture into a practical reference. It supplements the detailed route, data, authentication, CMS and deployment contracts above; it does not replace them.
+
+### 49.1 Runtime and delivery layers
+
+| Layer | Current responsibility | Source of truth |
+|---|---|---|
+| Browser / frontend | Renders public pages, research workspace, CMS Studio and visitor dashboard; calls same-origin APIs | `public/` |
+| Cloudflare edge | TLS, edge delivery and cache behaviour | Cloudflare zone and Worker configuration |
+| Static Assets | Serves files from `public/` for configured bypass/exclusion paths | `wrangler.jsonc`, static asset routing tests |
+| Cloudflare Worker | Application routing, session enforcement, APIs, public dynamic pages, media and scheduled maintenance | `src/worker.js` and imported Worker modules |
+| D1 | Application sessions, visitor events, CMS records, revisions, audit and publication/migration queues | `VISITOR_DB`, SQL migrations and runtime schema helpers |
+| R2 | Editorial media and generated Blog/Collection HTML | `BLOG_MEDIA`, `src/published-pages.js` |
+| External identity/allowlist dependencies | Initial sign-in identity verification and authorization allowlist checks during session establishment/revalidation | Authentication implementation and configured external services |
+
+The browser-facing application uses same-origin Worker APIs. The Worker is the application boundary; the browser must not directly access D1 or R2. Static Assets and Worker-routed R2 media are distinct origins within the same site and must retain their explicit routing split.
+
+### 49.2 Frontend entry-point map
+
+| Entry point | Purpose | Protection / data path |
+|---|---|---|
+| `/` and `index.html` | Welcome and sign-in gateway | Worker gateway and session flow |
+| `24641.html` | Main research workspace | Protected by the Worker session gate |
+| `blog-studio.html` | Shared Blog and Collection authoring shell | Protected CMS session and role/ownership checks |
+| `admin-visitors.html` | Visitor analytics administration | Protected admin route |
+| `blogs.html` | Public Blog listing | Public API/listing cache |
+| `collections.html` | Public Collection listing | Public API/listing cache |
+| `/blogs/<slug>.html` | Published Blog reader | Worker, D1 publication validation and R2 generated page |
+| `collection-entry.html` / collection route | Published Collection reader | Worker, D1 publication validation and R2 generated page |
+| `about.html`, `contact.html`, `disclaimer.html`, `privacy.html`, `terms.html` | Public information and policy pages | Static public pages |
+| `public/blogs/*.html` | Legacy static Blog content/fallback | Retained migration compatibility; not the current CMS publication source |
+
+### 49.3 Worker module responsibilities
+
+- `src/worker.js`: central request dispatcher, session boundary, protected routes, API dispatch, media handling and scheduled task orchestration.
+- `src/collections.js`: Collection-specific schema, API, revision and public page handling.
+- `src/published-pages.js`: generated-page storage, metadata/version checks, cache and retry queue.
+- `src/published-page-renderer.js`: shared Blog/Collection HTML rendering.
+- `src/rich-content.js`: server-side rich-content validation/sanitisation/rendering.
+- `src/visitor-analytics.js`: visitor analytics operations.
+- `src/legacy-blog-migration.js`: controlled legacy Blog import/migration.
+
+The Worker currently concentrates several domains in one entry module. This is a coupling/maintenance consideration, not by itself evidence of a runtime defect. Do not split or refactor it without route-level regression coverage and a narrowly defined migration plan.
+
+### 49.4 Data ownership and lifecycle
+
+- D1 is authoritative for current CMS record state and `updated_at`.
+- R2 stores media and generated output; an R2 object must not be accepted as current merely because its key exists.
+- Publication output must be version-checked against the authoritative D1 record. Retry jobs must remain bound to the exact record version.
+- Public HTML cache freshness is bounded by the configured cache policy; local cache invalidation is not a global cross-colo purge.
+- Session tokens are stored as hashes in D1; the Cloudflare `ja_session` is the application-session authority.
+- Visitor analytics, CMS and session data currently share the `VISITOR_DB` D1 binding. A future database split would be an architecture migration, not a harmless rename.
+
+### 49.5 Binding and scheduled-task register
+
+The checked-in Worker configuration declares:
+- `ASSETS`: static asset binding for `./public`.
+- `VISITOR_DB`: D1 binding for `jupiter-astro-visitors`.
+- `BLOG_MEDIA`: R2 binding for `jupiterastro-blog-media`.
+- Cron `*/15 * * * *`: publication retry processing.
+- Cron `0 2 * * *`: daily maintenance path.
+
+This is a source-configuration inventory. It does not independently prove that production has matching bindings, bucket/database contents, secrets, routes or deployed Worker version. Verify those in the Cloudflare environment before operational changes.
+
+### 49.6 Architecture change-control
+
+Before changing a frontend entry point, route, binding, data family, generated-page path, cache key, scheduled task or external dependency:
+1. Trace the complete caller-to-handler-to-data path.
+2. Identify the affected public and protected routes.
+3. Check static asset exclusions and Worker route ordering.
+4. Check D1 schema helpers as well as SQL migrations.
+5. Check R2 object keys, metadata, publication retry and cache behaviour.
+6. Add or update route, lifecycle and browser regression tests.
+7. Verify CI, then verify the deployed Worker and live route separately.
+
+---
+
+## 50. Website design system and page presentation reference (19 December 2026)
+
+This section records the design actually represented by the current shared styles and page-level styles. It is a source-derived reference, not a proposal to redesign the site. Where page-specific styles differ from the shared tokens, preserve the existing page contract until a deliberate visual-unification task is approved.
+
+### 50.1 Global appearance
+
+- Default appearance is Light only. Do not add dark mode, automatic OS theme switching or a theme selector.
+- The public-site foundation uses a full-viewport photographic backdrop at `/welcome-background.webp`, with a translucent warm overlay.
+- Public surfaces use warm cream/ivory translucent panels, subtle white borders, restrained shadows and backdrop blur. Avoid replacing these with opaque generic cards without a visual requirement.
+- The research workspace is a separate, scoped interface with its own neutral white/slate surfaces and orange accent tokens. Do not force the public site's warm glass palette onto research components.
+- Shared page styles must remain scoped so a change to public pages does not reset or restyle the research workspace.
+
+### 50.2 Public-site design tokens
+
+Canonical public-site tokens are defined in `public/site-tokens.css`:
+
+| Token | Current value / meaning |
+|---|---|
+| `--ja-ink` | `#34271e`, primary warm text |
+| `--ja-ink-strong` | `#43240f`, stronger heading text |
+| `--ja-muted` | `#78685a`, secondary text |
+| `--ja-accent` | `#bd702e`, primary warm accent |
+| `--ja-accent-dark` | `#8b4a19`, darker accent/hover |
+| `--ja-gold` | `#b77722`, secondary gold |
+| `--ja-paper` | `#fffaf4`, warm paper |
+| `--ja-glass` | `rgba(255,250,243,.76)`, glass surface |
+| `--ja-font-sans` | Inter with system sans-serif fallbacks |
+| `--ja-font-serif` | Georgia / Times New Roman fallback |
+| `--ja-font-brand` | Cormorant Garamond with Georgia fallback |
+| `--ja-radius-sm/md/lg` | 9px / 16px / 22px |
+| `--ja-glass-blur` | 18px blur with 135% saturation |
+| `--ja-shadow-soft/panel` | Low-contrast warm shadows |
+
+Do not silently change token values or introduce duplicate global token definitions. Check whether the component uses the public-site token family or the research token family before editing.
+
+### 50.3 Research workspace design tokens
+
+The research interface uses `public/research/css/design-tokens.css` and scoped foundations:
+
+- Canvas: `#F8FAFC`; surface: `#FFFFFF`; muted surface: `#F1F5F9`.
+- Text: `#0F172A`; muted text: `#64748B`; border: `#E2E8F0`.
+- Accent: `#EA580C`; hover accent: `#C2410C`.
+- Status colours: green success, amber warning, red danger and blue information.
+- UI and reading typography: Inter; data typography: IBM Plex Mono.
+- Spacing scale: 4, 8, 12, 16, 20, 24 and 32px.
+- Radius scale: 6, 9, 12 and 16px, plus pill.
+- Control heights: 30, 36 and 42px.
+- Focus uses a visible orange outline/ring; reduced-motion preferences must be respected.
+
+Legacy aliases in this file are compatibility bridges for existing research components. Do not remove them without tracing all consumers.
+
+### 50.4 Shared public components and CSS ownership
+
+| Concern | Primary stylesheet / source |
+|---|---|
+| Public-site design tokens | `public/site-tokens.css` |
+| Public backdrop, global foundation and base focus behaviour | `public/site-base.css` |
+| Sticky glass header and brand lockup | `public/header.css` |
+| Full-width glass footer | `public/footer.css` |
+| Blog/Collection listing layout and cards | `public/content-listing.css` |
+| Blog reader article typography | `public/blogs/article.css` |
+| Reader engagement actions/comments | `public/reader-engagement.css` |
+| Collection-only content presentation | `public/collection-content.css` |
+| CMS layout and page-level Studio geometry | `public/cms-studio-layout.css` |
+| Shared Blog/Collection Studio layout, form/media primitives and queue drawer | `public/cms-studio-shared.css` |
+| Shared editor toolbar appearance | `public/cms-studio-toolbar.css` |
+| Rich editor content surface and typography | `public/cms-studio-rich-content.css`, `public/rich-content-typography.css`, and `public/rich-content-fonts.css` |
+| Research tokens and reusable workspace components | `public/research/css/design-tokens.css`, `base.css`, `components.css` and feature styles |
+
+Before adding CSS, identify the existing owner. Avoid duplicating a shared component in a page stylesheet or applying broad selectors that cross public, CMS and research scopes. Keep asset query versions and source-check assertions synchronized when shared CSS/JS changes.
+
+### 50.5 Page-level visual and responsive contracts
+
+**Welcome / sign-in gateway**
+- Uses the public-site backdrop and warm translucent surfaces.
+- Brand and entry actions must remain legible against the backdrop.
+- Authentication and session behaviour are not part of visual-only changes.
+
+**Research workspace**
+- Uses the separate light neutral/slate design system.
+- Workspace styles are scoped under `#researchAppRoot` and `.ja-analysis-scope`.
+- Reusable buttons, cards, tabs, data tables, fields and focus states are defined in research component styles.
+- Preserve the `24641.html` entry point and existing window/feature boundaries.
+
+**Blog and Collection listings**
+- Use a centered page shell, translucent intro/content panels and editorial cards.
+- Blog cards use a wide featured-image banner (currently 4.1:1), rounded corners and restrained warm shadows.
+- Listing grids are responsive: three columns on wider screens, two on intermediate/mobile widths, and one at very narrow widths where the current media rules require it.
+- Search and filter controls use compact rounded surfaces; pagination remains at the defined content boundary.
+
+**Blog and Collection readers**
+- Published reader content has its own typography and content styles; do not inherit editor-only typography or controls.
+- Collection script/text content retains its dedicated readable script styling and black body text.
+- Reader engagement is a separate translucent component with distinct primary and like-button treatments. Keep its selectors isolated from unrelated buttons.
+
+**Blog and Collection Studio**
+- Both Studio modes share the same editor and common presentation primitives; Collection Studio is loaded through the shared Studio shell.
+- The editor is the primary workspace; the queue is an on-demand drawer rather than a permanently competing column.
+- Shared controls, media library, crop previews, status feedback and editor toolbar must remain visually and behaviourally consistent across both modes.
+- The rich editor toolbar is one continuous naturally wrapping flex flow. Do not impose fixed row counts or horizontal scrolling.
+- Destructive editor clear action is distinctly red and confirmation-gated; it must not be visually confused with ordinary formatting actions.
+- Do not change editor selection, undo/redo, serialization, sanitization, upload, publication or authorization behaviour for a visual-only change.
+
+**Visitor Analytics**
+- It is a protected admin surface. Preserve readable dense-data tables, pagination, filtering and record exploration.
+- Do not expose private visitor identifiers or weaken the access boundary as part of a presentation change.
+
+**Public information/legal pages**
+- Use the shared public foundation, header/footer and legal-page styling where imported. Preserve accessible reading width and contrast.
+
+### 50.6 Responsive and accessibility rules
+
+- Use the breakpoints actually present in the owning stylesheet; do not introduce a competing global breakpoint system without need.
+- Layouts must not create unintended horizontal overflow. Allow navigation, toolbars and action groups to wrap where their current contracts specify wrapping.
+- Keep inputs and controls usable at narrow widths; stack CMS two-column fields and shared workspace regions at their defined breakpoints.
+- Preserve visible keyboard focus, semantic labels, accessible names, disabled states and pressed/selected states.
+- Respect `prefers-reduced-motion: reduce`; avoid making motion essential to understanding or operating a control.
+- Preserve sufficient text/background contrast over translucent backdrops. If changing backdrop opacity or imagery, test the actual rendered page rather than judging the CSS value alone.
+
+### 50.7 Visual change acceptance checklist
+
+- [ ] Confirm the page and component CSS owner before editing.
+- [ ] Check the change against the shared public or research token family actually used by the component.
+- [ ] Verify desktop, tablet and narrow mobile widths.
+- [ ] Check backdrop contrast, text readability, panel transparency, image crop and page overflow.
+- [ ] Check hover, active, disabled, keyboard-focus and reduced-motion states.
+- [ ] Confirm shared header/footer/editor components remain consistent on all pages that consume them.
+- [ ] Run source and browser smoke checks; perform a real browser review for changes whose correctness is visual or interactive.
+- [ ] Do not treat a source check or commit as proof that the production page has been deployed or visually verified.
+
+### 50.8 Known design-system boundary
+
+The current repository does not use one completely unified palette across every part of the website: public pages use warm cream/brown glass tokens, while the research workspace uses neutral slate surfaces with an orange accent. Some page-specific components also have their own deliberate semantic colours. This is a documented current-state distinction, not a recommendation to merge palettes. Any future unification must be a separately scoped design decision with page-by-page visual review.
