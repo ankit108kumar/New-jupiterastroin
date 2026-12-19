@@ -335,7 +335,17 @@ const JA_TOOL_ICONS={
  merge:"M4 5h16v14H4z|M10 5v14|M10 12h7|M14 9l3 3-3 3",
  split:"M4 5h16v14H4z|M10 5v14|M10 12H6|M8 10l-2 2 2 2",
  header:"M4 5h16v14H4z|M4 10h16|M8 7.5h8",
- whitespace:"M4 12h16|M7 8v8|M12 8v8|M17 8v8"
+ whitespace:"M4 12h16|M7 8v8|M12 8v8|M17 8v8",
+ editLink:"M13 6l5 5|M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20",
+ unlink:"M10 13a5 5 0 0 0 7.1 0l1.2-1.2|M14 11a5 5 0 0 0-7.1 0L5.7 12.2|M3 3l18 18",
+ imageEdit:"M4 5h13v12H4z|M7 14l3-3 3 3|M8 9h.01|M15 19l5-5 2 2-5 5-3 1z",
+ imageReplace:"M4 5h13v12H4z|M7 14l3-3 3 3|M8 9h.01|M19 7V3l3 3-3 3V7h-3|M19 17v4l-3-3 3-3v2h3",
+ imageRemove:"M4 5h13v12H4z|M7 14l3-3 3 3|M8 9h.01|M17 17l6 6|M23 17l-6 6",
+ blockEdit:"M4 4h16v16H4z|M8 9h6|M8 13h4|M14 18l5-5 2 2-5 5-3 1z",
+ unwrap:"M4 4h16v16H4z|M8 9h8|M8 13h8|M8 17h4|M2 12h4|M2 12l2-2|M2 12l2 2|M22 12h-4|M22 12l-2-2|M22 12l-2 2",
+ footnoteRemove:"M5 4v16|M5 8h8a3 3 0 0 1 0 6H5|M16 16h6|M19 13v6|M16.5 13.5l5 5",
+ dividerRemove:"M4 12h16|M7 8v8|M17 8v8|M16 5l5 5|M21 5l-5 5",
+ tableDelete:"M4 5h16v14H4z|M4 10h16|M10 5v14|M15 8l5 5|M20 8l-5 5"
 };
 function jaIconMarkup(name){
  const paths=JA_TOOL_ICONS[name];if(!paths)return "";
@@ -522,17 +532,17 @@ function installContextActions(editor,toolbar,onChange){
  const group=$("div",{class:"ja-rich-context-actions","aria-label":"Edit selected content"});group.hidden=true;
  group.style.cssText="align-items:center;gap:4px;flex-wrap:wrap;padding-left:8px;margin-left:4px;border-left:1px solid var(--line,#d8dce5)";
  const controls=[];
- const add=(label,title,handler)=>{const button=$("button",{type:"button",class:"tool ja-rich-context-action",title,"aria-label":title});button.textContent=label;button.addEventListener("mousedown",event=>event.preventDefault());button.addEventListener("click",handler);group.append(button);controls.push({button,label});};
- add("Edit URL","Edit hyperlink URL",()=>editAnchor(editor));
- add("Unlink","Remove hyperlink but keep its text",()=>unlinkAnchor(editor));
- add("Edit image","Edit inline image ALT text and caption",()=>editInlineImage(editor,onChange));
- add("Replace","Replace selected inline image",()=>replaceInlineImage(editor,onChange));
- add("Remove image","Remove inline image and preserve its caption as text",()=>removeInlineImage(editor,onChange));
- add("Edit block","Edit callout, collapsible heading or structured block",()=>editSelectedStructure(editor,onChange));
- add("Unwrap","Remove selected block formatting but keep its contents",()=>unwrapSelectedStructure(editor,onChange));
- add("Remove footnote","Remove selected footnote and its matching reference",()=>removeSelectedFootnote(editor,onChange));
- add("Remove divider","Remove selected horizontal divider",()=>removeSelectedDivider(editor,onChange));
- add("Delete table","Delete selected table",()=>removeSelectedTable(editor,onChange));
+ const add=(label,title,icon,handler,{destructive=false}={})=>{const button=$("button",{type:"button",class:"tool ja-rich-context-action"+(destructive?" ja-rich-context-destructive":""),title,"aria-label":title});button.innerHTML=jaIconMarkup(icon);button.style.cssText="width:30px;min-width:30px;height:30px;padding:5px;color:#c62845;display:inline-flex;align-items:center;justify-content:center";button.querySelector("svg")?.setAttribute("style","width:19px;height:19px;display:block");button.addEventListener("mousedown",event=>event.preventDefault());button.addEventListener("click",handler);group.append(button);controls.push({button,label});};
+ add("Edit URL","Edit hyperlink URL","editLink",()=>editAnchor(editor));
+ add("Unlink","Remove hyperlink but keep its text","unlink",()=>unlinkAnchor(editor),{destructive:true});
+ add("Edit image","Edit inline image ALT text and caption","imageEdit",()=>editInlineImage(editor,onChange));
+ add("Replace","Replace selected inline image","imageReplace",()=>replaceInlineImage(editor,onChange));
+ add("Remove image","Remove inline image and preserve its caption as text","imageRemove",()=>removeInlineImage(editor,onChange),{destructive:true});
+ add("Edit block","Edit callout, collapsible heading or structured block","blockEdit",()=>editSelectedStructure(editor,onChange));
+ add("Unwrap","Remove selected block formatting but keep its contents","unwrap",()=>unwrapSelectedStructure(editor,onChange),{destructive:true});
+ add("Remove footnote","Remove selected footnote and its matching reference","footnoteRemove",()=>removeSelectedFootnote(editor,onChange),{destructive:true});
+ add("Remove divider","Remove selected horizontal divider","dividerRemove",()=>removeSelectedDivider(editor,onChange),{destructive:true});
+ add("Delete table","Delete selected table","tableDelete",()=>removeSelectedTable(editor,onChange),{destructive:true});
  toolbar.append(group);
  let clickedTarget=null;
  const refresh=()=>{
