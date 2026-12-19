@@ -351,6 +351,33 @@ function jaIconMarkup(name){
  const paths=JA_TOOL_ICONS[name];if(!paths)return "";
  return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">'+paths.split("|").map(d=>'<path d="'+d+'"/>').join("")+'</svg>';
 }
+function toggleRichEditorBlockFormat(editor,tag){
+ const range=selectionRange(editor);if(!range)return false;
+ const blocks=richToolbarBlocks(editor,range,richToolbarTextNodes(editor,range));if(!blocks.length)return false;
+ const target=String(tag||"P").toUpperCase(),next=blocks.every(node=>node.tagName===target)?"P":target;
+ const replacements=[];
+ for(const block of blocks){
+  if(!block.isConnected||!editor.contains(block))continue;
+  const replacement=document.createElement(next);
+  for(const attribute of [...block.attributes])if(attribute.name!=="style")replacement.setAttribute(attribute.name,attribute.value);
+  while(block.firstChild)replacement.append(block.firstChild);
+  if(block.hasAttribute("style")&&next==="P"&&block.style.textAlign)replacement.style.textAlign=block.style.textAlign;
+  block.replaceWith(replacement);replacements.push(replacement);
+ }
+ const selection=window.getSelection();if(selection&&replacements.length){const nextRange=document.createRange();nextRange.selectNodeContents(replacements[0]);nextRange.collapse(true);selection.removeAllRanges();selection.addRange(nextRange);}
+ editor.focus();return replacements.length>0;
+}
+function clearRichEditorFormatting(editor){
+ const range=selectionRange(editor);if(!range)return false;
+ editor.focus();document.execCommand("removeFormat",false,null);
+ const blocks=richToolbarBlocks(editor,range,richToolbarTextNodes(editor,range));
+ for(const block of blocks){
+  if(!editor.contains(block))continue;
+  const p=document.createElement("p");while(block.firstChild)p.append(block.firstChild);
+  block.removeAttribute("style");block.replaceWith(p);
+ }
+ return true;
+}
 function enhanceToolbarIcons(toolbar){
  if(!toolbar)return;
  const commands={formatBlock:"heading",undo:"undo",redo:"redo",bold:"bold",italic:"italic",underline:"underline",superscript:"superscript",subscript:"subscript",justifyLeft:"alignLeft",justifyCenter:"alignCenter",justifyRight:"alignRight",justifyFull:"justify",insertUnorderedList:"list",insertOrderedList:"orderedList",createLink:"link",insertHorizontalRule:"divider",insertTable:"table"};
@@ -751,9 +778,9 @@ export function installRichContentEnhancements(editor,onChange){
  const toolbar=field?.querySelector(".editor-toolbar-row .ribbon-toolbar")||field?.querySelector(".editor-toolbar-row .toolbar")||field?.querySelector(".toolbar")||editor.parentElement?.querySelector(".toolbar");
  if(!toolbar)return;
  editor.dataset.jaRichEnhancements="1";
- addButton(toolbar,"¶","Normal paragraph",()=>{editor.focus();document.execCommand("formatBlock",false,"P");onChange();});
- addButton(toolbar,"H₁","Heading 1",()=>{editor.focus();document.execCommand("formatBlock",false,"H1");onChange();});
- addButton(toolbar,"Tx","Clear formatting",()=>{editor.focus();document.execCommand("removeFormat",false,null);onChange();});
+ addButton(toolbar,"¶","Normal paragraph",()=>{if(toggleRichEditorBlockFormat(editor,"P"))onChange();});
+ addButton(toolbar,"H₁","Heading 1",()=>{if(toggleRichEditorBlockFormat(editor,"H1"))onChange();});
+ addButton(toolbar,"Tx","Clear formatting",()=>{if(clearRichEditorFormatting(editor))onChange();});
  addButton(toolbar,"</>","Code block",()=>{const selected=window.getSelection()?.toString()||"";const source=selected||prompt("Enter or paste code for the code block:");if(source===null||source==="")return;const pre=$("pre"),code=$("code");code.textContent=source;pre.append(code);replaceSelection(editor,pre);onChange();});
  addButton(toolbar,"▤","Callout box",()=>{const kind=(prompt("Callout type: note, important, or warning","note")||"").toLowerCase();if(!["note","important","warning"].includes(kind))return;wrapCallout(editor,kind);onChange();});
  addButton(toolbar,"▣","Collapsible section",()=>{const heading=prompt("Section heading:","Read more");if(!heading?.trim())return;const details=$("details"),summary=$("summary");summary.textContent=heading.trim();details.append(summary);const range=selectionRange(editor);if(range&&!range.collapsed)details.append(range.cloneContents());else{const p=$("p");p.append(document.createElement("br"));details.append(p);}replaceSelection(editor,details);onChange();});
