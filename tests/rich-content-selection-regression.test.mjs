@@ -143,3 +143,12 @@ test("permanent clear action resets editor history and keeps the destructive act
   assert.match(toolbarCss,/\.ja-clear-editor-btn/);
   assert.ok(toolbarCss.includes("color:#e11d48"),"clear action must use vivid red");
 });
+
+
+test("font and colour commands preserve the chosen value across selection restoration",()=>{
+  for(const source of [blog,collection]){
+    assert.match(source,/const selectedFamily=family\\.value;[\\s\\S]*?restoreRichEditorSelection\\(bookmark\\)/);
+    assert.match(source,/const selectedColor=control\\.value;[\\s\\S]*?restoreRichEditorSelection\\(bookmark\\)/);
+    assert.match(source,/applyRichEditorInlineStyle\\(editor,property,selectedColor,/);
+  }
+});
