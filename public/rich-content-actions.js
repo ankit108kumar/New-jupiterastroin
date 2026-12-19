@@ -351,7 +351,7 @@ function jaIconMarkup(name){
  const paths=JA_TOOL_ICONS[name];if(!paths)return "";
  return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">'+paths.split("|").map(d=>'<path d="'+d+'"/>').join("")+'</svg>';
 }
-function toggleRichEditorBlockFormat(editor,tag){
+export function toggleRichEditorBlockFormat(editor,tag){
  const range=selectionRange(editor);if(!range)return false;
  const blocks=richToolbarBlocks(editor,range,richToolbarTextNodes(editor,range));if(!blocks.length)return false;
  const target=String(tag||"P").toUpperCase(),next=blocks.every(node=>node.tagName===target)?"P":target;
