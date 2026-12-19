@@ -136,7 +136,6 @@ if (!workerSource.includes("blog_legacy_migration_items") ||
   errors.push("legacy blog migration must track each slug, retry failures, preserve rich HTML and expose the protected D1/R2 inventory");
 }
 
-const wranglerConfigPlaceholder = fs.readFileSync(path.join(root, "wrangler.jsonc"), "utf8").includes("*/15 * * * *");
 const generatedPagesSource = fs.readFileSync(path.join(srcDir, "published-pages.js"), "utf8");
 
 if (!cmsApiSource.includes("AbortController") ||
