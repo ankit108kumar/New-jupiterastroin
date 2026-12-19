@@ -336,16 +336,16 @@ const JA_TOOL_ICONS={
  split:"M4 5h16v14H4z|M10 5v14|M10 12H6|M8 10l-2 2 2 2",
  header:"M4 5h16v14H4z|M4 10h16|M8 7.5h8",
  whitespace:"M4 12h16|M7 8v8|M12 8v8|M17 8v8",
- editLink:"M13 5l6 6|M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20|M14 7l3 3"
- unlink:"M9.5 14.5a4.5 4.5 0 0 0 6.4 0l1.2-1.2|M14.5 9.5a4.5 4.5 0 0 0-6.4 0l-1.2 1.2|M3 3l18 18|M16 16l5 5|M21 16l-5 5"
- imageEdit:"M3.5 5.5h13v12h-13z|M6.5 14l3-3 3 3|M7.5 9h.01|M14 19l5-5 2 2-5 5-3 1z"
- imageReplace:"M3.5 5.5h13v12h-13z|M6.5 14l3-3 3 3|M7.5 9h.01|M19 5v-3l3 3-3 3V5h-3|M19 19v3l-3-3 3-3v3h3"
- imageRemove:"M3.5 5.5h13v12h-13z|M6.5 14l3-3 3 3|M7.5 9h.01|M16 16l6 6|M22 16l-6 6"
- blockEdit:"M4 4h16v16H4z|M8 8h7|M8 12h5|M13 18l5-5 2 2-5 5-3 1z"
- unwrap:"M4 4h16v16H4z|M8 9h8|M8 13h8|M8 17h4|M2 12h5|M2 12l2-2|M2 12l2 2|M22 12h-5|M22 12l-2-2|M22 12l-2 2"
- footnoteRemove:"M5 3v18|M5 7h7a3 3 0 0 1 0 6H5|M16 16l6 6|M22 16l-6 6"
- dividerRemove:"M3 12h18|M6 8v8|M18 8v8|M16 16l6 6|M22 16l-6 6"
- tableDelete:"M3 4h18v16H3z|M3 9h18|M9 4v16|M15 13l6 6|M21 13l-6 6"
+ editLink:"M13 5l6 6|M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20|M14 7l3 3",
+ unlink:"M9.5 14.5a4.5 4.5 0 0 0 6.4 0l1.2-1.2|M14.5 9.5a4.5 4.5 0 0 0-6.4 0l-1.2 1.2|M3 3l18 18|M16 16l5 5|M21 16l-5 5",
+ imageEdit:"M3.5 5.5h13v12h-13z|M6.5 14l3-3 3 3|M7.5 9h.01|M14 19l5-5 2 2-5 5-3 1z",
+ imageReplace:"M3.5 5.5h13v12h-13z|M6.5 14l3-3 3 3|M7.5 9h.01|M19 5v-3l3 3-3 3V5h-3|M19 19v3l-3-3 3-3v3h3",
+ imageRemove:"M3.5 5.5h13v12h-13z|M6.5 14l3-3 3 3|M7.5 9h.01|M16 16l6 6|M22 16l-6 6",
+ blockEdit:"M4 4h16v16H4z|M8 8h7|M8 12h5|M13 18l5-5 2 2-5 5-3 1z",
+ unwrap:"M4 4h16v16H4z|M8 9h8|M8 13h8|M8 17h4|M2 12h5|M2 12l2-2|M2 12l2 2|M22 12h-5|M22 12l-2-2|M22 12l-2 2",
+ footnoteRemove:"M5 3v18|M5 7h7a3 3 0 0 1 0 6H5|M16 16l6 6|M22 16l-6 6",
+ dividerRemove:"M3 12h18|M6 8v8|M18 8v8|M16 16l6 6|M22 16l-6 6",
+ tableDelete:"M3 4h18v16H3z|M3 9h18|M9 4v16|M15 13l6 6|M21 13l-6 6",
 };
 function jaIconMarkup(name){
  const paths=JA_TOOL_ICONS[name];if(!paths)return "";
