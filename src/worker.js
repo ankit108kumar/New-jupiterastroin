@@ -695,8 +695,15 @@ return new Response("User-agent: *\nAllow: /\nDisallow: /api/\nAllow: /api/blogs
   const collectionRows=await env.VISITOR_DB.prepare("SELECT slug,updated_at,published_at FROM collection_entries WHERE status='published' AND COALESCE(is_draft,0)=0 ORDER BY published_at DESC").all();
   const sitemapEntries=[
    {loc:base+"/",lastmod:null},
+   {loc:base+"/about",lastmod:null},
+   {loc:base+"/contact",lastmod:null},
+   {loc:base+"/blogs",lastmod:null},
    {loc:base+"/blogs.html",lastmod:null},
+   {loc:base+"/collections",lastmod:null},
    {loc:base+"/collections.html",lastmod:null},
+   {loc:base+"/privacy",lastmod:null},
+   {loc:base+"/terms",lastmod:null},
+   {loc:base+"/disclaimer",lastmod:null},
    ...(rows.results||[]).map(a=>({loc:base+"/blogs/"+encodeURIComponent(a.slug)+".html",lastmod:a.updated_at||a.published_at})),
    ...(collectionRows.results||[]).map(a=>({loc:base+"/collections/"+encodeURIComponent(a.slug)+".html",lastmod:a.updated_at||a.published_at}))
   ];
