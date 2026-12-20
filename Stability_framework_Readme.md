@@ -1463,6 +1463,16 @@ On 12 December 2026, the owner supplied Google Search Console results showing:
 
 These are observed Search Console test results, not a guarantee that every discovered URL is indexed. Sitemap discovery, crawlability and indexing are separate states. Continue to monitor Page Indexing and inspect rendered HTML/internal links when debugging discovery; do not require manual URL submission for every newly published article when the sitemap and crawlable internal links are working.
 
+
+### 25.6 Server-rendered initial Blog listing (21 December 2026)
+
+- The Worker serves `/blogs.html` through the existing public HTML cache and inserts the first 10 published, non-draft Blog cards into the initial HTML using the same eligibility and ordering contract as `GET /api/blogs`.
+- The initial HTML contains real article anchor links, so link discovery does not depend on JavaScript. The browser listing script enhances the existing cards after the public API returns the full listing; it does not clear the server-rendered cards while loading. If the API is unavailable, the initial ten links remain visible.
+- The listing HTML uses the existing 30-second public page cache. Blog listing invalidation now clears both the existing `/api/blogs` cache key and the `/blogs.html` HTML cache key. Invalidation is local to the Cloudflare cache location; the existing bounded cache TTL remains the cross-location freshness fallback.
+- Collections, sitemap/robots rules, article reader rendering, D1 schema, CMS authorization and session behaviour are unchanged.
+- `tests/cms-worker-routes.test.mjs` verifies that the Worker response contains ten real published article links and excludes later records. Existing browser smoke coverage continues to protect Blog and Collection search, filters and pagination.
+- Verify the deployed page source and performance separately; source tests do not prove production deployment or global cache propagation.
+
 ### 25.5 Preserved boundaries
 
 This SEO correction does not change authentication, `ja_session`, CMS permissions, D1/R2 publication, generated HTML, canonical page templates, Worker routing exclusions, research workspace, or the sitemap's D1 source. Public listing APIs must remain safe for unauthenticated read-only access and must never expose CMS record-detail or administrative data. Records with `is_draft=1` must not leak into public API responses or the sitemap, even if their status field says `published`.
