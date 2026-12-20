@@ -147,6 +147,7 @@ export async function invalidatePublicListingCache(env, type) {
     const cache = typeof caches !== "undefined" && caches.default;
     if (!cache) return false;
     await cache.delete(publicCacheKeyRequest(new Request("https://jupiterastro.in/api/" + kind), { stripSearch: true }));
+    if (kind === "blogs") await cache.delete(publicCacheKeyRequest(new Request("https://jupiterastro.in/blogs.html"), { stripSearch: true }));
     return true;
   } catch (error) {
     console.warn("Public listing cache invalidation failed", kind, error);
