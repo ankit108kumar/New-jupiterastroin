@@ -512,6 +512,40 @@ async function queueOrphanedBlogMedia(db,env){
  while(more){const page=await env.BLOG_MEDIA.list({prefix:"blogs/",limit:1000,...(cursor?{cursor}:{})});for(const object of page.objects||[]){const match=object.key.match(/^(blogs\/[A-Za-z0-9_-]{8,80}\/)(featured\.(?:webp|jpg)|thumbnail\.webp)$/);if(!match||!object.uploaded||object.uploaded.getTime()>cutoff)continue;const folder=match[1],featuredUrl="/media/"+folder+"featured.webp",thumbnailUrl="/media/"+folder+"thumbnail.webp";const featuredJpgUrl="/media/"+folder+"featured.jpg";const refs=await db.prepare("SELECT (SELECT COUNT(*) FROM blog_articles WHERE featured_image_url IN (?,?,?) OR thumbnail_image_url IN (?,?,?) OR instr(body,?)>0 OR instr(body,?)>0 OR instr(body,?)>0) + (SELECT COUNT(*) FROM collection_entries WHERE featured_image_url IN (?,?,?) OR thumbnail_image_url IN (?,?,?) OR instr(body,?)>0 OR instr(body,?)>0 OR instr(body,?)>0) AS n").bind(featuredUrl,featuredJpgUrl,thumbnailUrl,featuredUrl,featuredJpgUrl,thumbnailUrl,featuredUrl,featuredJpgUrl,thumbnailUrl,featuredUrl,featuredJpgUrl,thumbnailUrl,featuredUrl,featuredJpgUrl,thumbnailUrl,featuredUrl,featuredJpgUrl,thumbnailUrl).first();if(!Number(refs?.n||0))await db.prepare("INSERT OR IGNORE INTO blog_media_deletion_queue(object_key,scheduled_at) VALUES(?,?)").bind(object.key,new Date().toISOString()).run();}more=!!page.truncated;cursor=page.cursor;}
 }
 
+
+function escapeBlogListingHtml(value){
+ return String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+}
+function renderInitialBlogListing(articles){
+ const artClasses=["art-two","art-three","art-four","art-five","art-six",""];
+ return (articles||[]).slice(0,10).map((article,index)=>{
+  const featured=index===0,category=String(article.category||"General"),title=String(article.title||"");
+  const image=(featured?(article.featured_image_url||article.thumbnail_image_url):(article.thumbnail_image_url||article.featured_image_url))||"/images/jupiter-astro-blog-default.svg";
+  const position=(()=>{try{const p=JSON.parse(article.featured_image_position||"{}");const n=(v,d)=>Number.isFinite(Number(v))?Number(v):d;return{x:Math.max(0,Math.min(100,n(p.x,50))),y:Math.max(0,Math.min(100,n(p.y,50))),zoom:Math.max(1,Math.min(3,n(p.zoom,1)))}}catch{return{x:50,y:50,zoom:1}}})();
+  const imageStyle=featured?"width:100%;height:auto;object-fit:contain;object-position:center;display:block":"object-position:"+position.x+"% "+position.y+"%;transform:scale("+position.zoom+");transform-origin:"+position.x+"% "+position.y+"%";
+  const visual='<img style="'+imageStyle+'" src="'+escapeBlogListingHtml(image)+'" alt="'+escapeBlogListingHtml(article.image_alt||"Jupiter Astro article banner")+'"'+(featured?' loading="eager" fetchpriority="high"':' loading="lazy"')+' decoding="async" onerror="this.onerror=null;this.src=\'/images/jupiter-astro-blog-default.svg\'">';
+  const dateValue=String(article.published_at||article.created_at||"");
+  let dateText="";
+  if(dateValue){const parsed=new Date(dateValue);if(!Number.isNaN(parsed.getTime())){const opts={timeZone:"Asia/Kolkata"};dateText=new Intl.DateTimeFormat("en-GB",{...opts,weekday:"short"}).format(parsed)+", "+new Intl.DateTimeFormat("en-GB",{...opts,day:"numeric"}).format(parsed)+" "+new Intl.DateTimeFormat("en-GB",{...opts,month:"short"}).format(parsed)+(parsed.getUTCFullYear()<new Date().getUTCFullYear()?" "+new Intl.DateTimeFormat("en-GB",{...opts,year:"numeric"}).format(parsed):"");}}
+  const author=String(article.author||"").trim(),dateHtml=dateText?'<time datetime="'+escapeBlogListingHtml(dateValue.slice(0,10))+'">'+escapeBlogListingHtml(dateText)+'</time>':"";
+  const byline=[author?escapeBlogListingHtml(author):"",dateHtml].filter(Boolean).join(' <span class="byline-separator" aria-hidden="true">·</span> ');
+  const excerpt=featured?String(article.excerpt||"").trim():"";
+  const searchText=(title+" "+String(article.excerpt||"")+" "+category+" "+String(article.author||"")).toLowerCase();
+  return '<a class="blog-card'+(featured?' featured-card':'')+'" data-category="'+escapeBlogListingHtml(category.toLowerCase())+'" data-search="'+escapeBlogListingHtml(searchText)+'" href="/blogs/'+encodeURIComponent(String(article.slug||""))+'.html" aria-label="Read '+escapeBlogListingHtml(title)+'"><div class="card-art '+artClasses[index%artClasses.length]+' has-image" aria-hidden="true">'+visual+'</div><div class="card-body"><p class="card-category">'+escapeBlogListingHtml(category)+'</p><h3>'+escapeBlogListingHtml(title)+'</h3><p class="card-byline">'+byline+'</p>'+(excerpt?'<p class="featured-excerpt">'+escapeBlogListingHtml(excerpt)+'</p>':"")+'</div></a>';
+ }).join("");
+}
+async function renderBlogListingResponse(request,env){
+ const response=await env.ASSETS.fetch(request);
+ if(!response.ok||!env.VISITOR_DB)return response;
+ const rows=await env.VISITOR_DB.prepare("SELECT id,slug,title,excerpt,category,author,status,pinned,created_at,updated_at,published_at,featured_image_url,thumbnail_image_url,featured_image_position,thumbnail_image_position,image_alt,seo_title,seo_description,seo_keywords FROM blog_articles WHERE status='published' AND COALESCE(is_draft,0)=0 ORDER BY pinned DESC,COALESCE(published_at,created_at) DESC LIMIT 10").all();
+ const html=await response.text();
+ const grid='<div class="blog-grid" id="blogGrid" aria-busy="false">'+renderInitialBlogListing(rows.results||[])+'</div>';
+ const updated=html.replace('<div class="blog-grid" id="blogGrid" aria-busy="true"></div>',grid).replace('<div class="listing-status" id="listingStatus" role="status" aria-live="polite" style="padding:28px 12px;text-align:center">Loading articles…</div>','<div class="listing-status" id="listingStatus" role="status" aria-live="polite" style="padding:28px 12px;text-align:center" hidden></div>');
+ if(updated===html)return response;
+ const headers=new Headers(response.headers);headers.delete("Content-Length");
+ return new Response(updated,{status:response.status,statusText:response.statusText,headers});
+}
+
 async function blogApi(request,env,url){
  const db=env.VISITOR_DB;if(!db)return json({ok:false,error:"Blog database is unavailable."},503);
  const p=url.pathname,m=request.method;
@@ -830,7 +864,9 @@ export default {
   // Let the Assets binding resolve clean URLs (for example /24641 -> /24641.html).
   // Rewriting /24641 to /24641.html here makes the static asset layer redirect
   // back to /24641, producing an endless 307 self-redirect.
-  let response=await env.ASSETS.fetch(request);
+  let response=request.method==="GET"&&url.pathname==="/blogs.html"
+   ?await cachedPublicPage(request,()=>renderBlogListingResponse(request,env),30)
+   :await env.ASSETS.fetch(request);
   if(url.pathname.startsWith("/assets/fonts/")&&response.ok){
    const headers=new Headers(response.headers);
    headers.set("Cache-Control","public, max-age=31536000, immutable");
