@@ -40,8 +40,8 @@
         </div>
         <input class="search" id="blogSearch" type="search" placeholder="Search articles…" aria-label="Search articles">
       </div>
-      <div class="blog-grid" id="blogGrid" aria-busy="true"></div>
-      <div class="listing-status" id="listingStatus" role="status" aria-live="polite" style="padding:28px 12px;text-align:center">Loading articles…</div>
+      <div class="blog-grid" id="blogGrid" aria-busy="false"></div>
+      <div class="listing-status" id="listingStatus" role="status" aria-live="polite" style="padding:28px 12px;text-align:center" hidden></div>
       <div class="empty-state" id="emptyState">No articles match your search. Try another keyword or category.</div>
     </section>
     <nav class="listing-pagination listing-pagination-bottom" id="listingPaginationBottom" aria-label="Blog pagination, bottom" hidden></nav>
@@ -132,7 +132,8 @@
  }
  readUrlState();
  async function loadArticles(){
-  listingStatus.hidden=false;listingStatus.textContent="Loading articles…";grid.setAttribute("aria-busy","true");grid.innerHTML="";empty.style.display="none";pagination.hidden=true;bottomPagination.hidden=true;
+  const hasServerRenderedCards=grid.querySelectorAll(".blog-card").length>0;
+  if(!hasServerRenderedCards){listingStatus.hidden=false;listingStatus.textContent="Loading articles…";grid.setAttribute("aria-busy","true");empty.style.display="none";pagination.hidden=true;bottomPagination.hidden=true;}
   try{
    const response=await fetch("/api/blogs",{signal:AbortSignal.timeout(10000),cache:"default"});
    if(!response.ok)throw new Error("Blog listing request failed (HTTP "+response.status+").");
@@ -140,8 +141,10 @@
    if(!data||!Array.isArray(data.articles))throw new Error("The blog listing service returned an invalid response.");
    articles=data.articles;grid.removeAttribute("aria-busy");listingStatus.hidden=true;draw();
   }catch(error){
-   articles=[];grid.removeAttribute("aria-busy");grid.innerHTML="";empty.style.display="none";pagination.hidden=true;bottomPagination.hidden=true;
-   listingStatus.replaceChildren(document.createTextNode("Articles could not be loaded. "+(error&&error.message?error.message:"Please check your connection.")+" "));
+   articles=[];grid.removeAttribute("aria-busy");
+   if(hasServerRenderedCards){listingStatus.hidden=true;return;}
+   grid.innerHTML="";empty.style.display="none";pagination.hidden=true;bottomPagination.hidden=true;
+   listingStatus.hidden=false;listingStatus.replaceChildren(document.createTextNode("Articles could not be loaded. "+(error&&error.message?error.message:"Please check your connection.")+" "));
    const retry=document.createElement("button");retry.type="button";retry.className="pagination-button";retry.textContent="Retry loading articles";retry.addEventListener("click",loadArticles);listingStatus.append(retry);
   }
  }

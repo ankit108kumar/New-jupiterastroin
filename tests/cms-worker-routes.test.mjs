@@ -263,3 +263,25 @@ test("public Blog and Collection detail APIs exclude draft-flagged records", asy
   assert.ok(db.calls.some(x=>x.sql.includes("FROM blog_articles WHERE slug=?")&&x.sql.includes("COALESCE(is_draft,0)=0")));
   assert.ok(db.calls.some(x=>x.sql.includes("FROM collection_entries WHERE slug=?")&&x.sql.includes("COALESCE(is_draft,0)=0")));
 });
+
+test("server-rendered Blog listing includes only the latest ten published non-draft article links", async () => {
+  const rows=Array.from({length:12},(_,index)=>({
+    id:index+1,slug:"server-blog-"+(index+1),title:"Server Blog "+(index+1),
+    excerpt:"Server-rendered excerpt",category:"Research",author:"Jupiter Astro",
+    status:"published",pinned:0,created_at:"2026-12-01T00:00:00.000Z",
+    published_at:"2026-12-"+String(12-index).padStart(2,"0")+"T00:00:00.000Z",
+    featured_image_url:"/images/jupiter-astro-blog-default.svg",thumbnail_image_url:""
+  }));
+  const db=makeDb({blogRows:rows});
+  const template='<!doctype html><html><body><div class="blog-grid" id="blogGrid" aria-busy="true"></div><div class="listing-status" id="listingStatus" role="status" aria-live="polite" style="padding:28px 12px;text-align:center">Loading articles…</div></body></html>';
+  const env={...envFor(db),ASSETS:{async fetch(){return new Response(template,{headers:{"Content-Type":"text/html; charset=utf-8"}});}}};
+  const response=await worker.fetch(new Request("https://jupiterastro.in/blogs.html"),env,{waitUntil(){}});
+  const html=await response.text();
+  assert.equal(response.status,200);
+  assert.equal((html.match(/class="blog-card/g)||[]).length,10);
+  assert.match(html,/href="\/blogs\/server-blog-1\.html"/);
+  assert.match(html,/href="\/blogs\/server-blog-10\.html"/);
+  assert.doesNotMatch(html,/server-blog-11|server-blog-12/);
+  assert.doesNotMatch(html,/Loading articles…/);
+  assert.ok(db.calls.some(call=>call.sql.includes("LIMIT 10")&&call.sql.includes("COALESCE(is_draft,0)=0")));
+});

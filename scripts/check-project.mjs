@@ -306,7 +306,7 @@ if (studioSource.includes("applyEditorFontSize()") ||
     !studioHtmlSource.includes('href="/cms-studio-rich-content.css?v=6"') ||
     !studioHtmlSource.includes('href="/cms-studio-toolbar.css?v=13"') ||
     !studioControllerSource.includes('import("./collections-studio.js?v=25")') ||
-    !collectionsStudioSource.includes('rich-content-actions.js?v=25') ||
+    !collectionsStudioSource.includes('rich-content-actions.js?v=26') ||
     !collectionsStudioSource.includes("function invalidateCollectionImageUpload()") ||
     !collectionsStudioSource.includes('cms-studio-api.js?v=2') ||
     !collectionsStudioSource.includes('invalidateCollectionImageUpload();$("collectionImageFile").value="";') ||
