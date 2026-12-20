@@ -537,7 +537,13 @@ function renderInitialBlogListing(articles){
 async function renderBlogListingResponse(request,env){
  const response=await env.ASSETS.fetch(request);
  if(!response.ok||!env.VISITOR_DB)return response;
- const rows=await env.VISITOR_DB.prepare("SELECT id,slug,title,excerpt,category,author,status,pinned,created_at,updated_at,published_at,featured_image_url,thumbnail_image_url,featured_image_position,thumbnail_image_position,image_alt,seo_title,seo_description,seo_keywords FROM blog_articles WHERE status='published' AND COALESCE(is_draft,0)=0 ORDER BY pinned DESC,COALESCE(published_at,created_at) DESC LIMIT 10").all();
+ let rows;
+ try{
+  rows=await env.VISITOR_DB.prepare("SELECT id,slug,title,excerpt,category,author,status,pinned,created_at,updated_at,published_at,featured_image_url,thumbnail_image_url,featured_image_position,thumbnail_image_position,image_alt,seo_title,seo_description,seo_keywords FROM blog_articles WHERE status='published' AND COALESCE(is_draft,0)=0 ORDER BY pinned DESC,COALESCE(published_at,created_at) DESC LIMIT 10").all();
+ }catch(error){
+  console.error("Server-rendered Blog listing query failed; serving the static listing shell",error);
+  return response;
+ }
  const html=await response.text();
  const grid='<div class="blog-grid" id="blogGrid" aria-busy="false">'+renderInitialBlogListing(rows.results||[])+'</div>';
  const updated=html.replace('<div class="blog-grid" id="blogGrid" aria-busy="true"></div>',grid).replace('<div class="listing-status" id="listingStatus" role="status" aria-live="polite" style="padding:28px 12px;text-align:center">Loading articles…</div>','<div class="listing-status" id="listingStatus" role="status" aria-live="polite" style="padding:28px 12px;text-align:center" hidden></div>');
