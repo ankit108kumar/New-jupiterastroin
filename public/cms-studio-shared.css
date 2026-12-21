@@ -149,3 +149,8 @@
 .collection-social-domain{font-size:10px;color:#887461;text-transform:uppercase}
 .collection-social-title{font-weight:750;margin:5px 0}
 .collection-social-description{font-size:12px;color:#78695d}
+
+.collection-summary-field{min-height:72px}
+.collection-sanskrit-field{min-height:100px}
+.collection-transliteration-field{min-height:76px}
+.collection-translation-field,.collection-word-meaning-field{min-height:90px}
