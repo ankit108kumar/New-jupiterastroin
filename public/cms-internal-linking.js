@@ -4,9 +4,32 @@ const ENTITIES = [
 ["Aries","Aries","Mesha","मेष"],["Taurus","Taurus","Vrishabha","वृषभ"],["Gemini","Gemini","Mithuna","मिथुन"],["Cancer","Cancer","Karka","कर्क"],["Leo","Leo","Simha","सिंह"],["Virgo","Virgo","Kanya","कन्या"],["Libra","Libra","Tula","तुला"],["Scorpio","Scorpio","Vrishchika","वृश्चिक"],["Sagittarius","Sagittarius","Dhanu","धनु"],["Capricorn","Capricorn","Makara","मकर"],["Aquarius","Aquarius","Kumbha","कुंभ"],["Pisces","Pisces","Meena","मीन"]
 ].map(([label,...aliases])=>({label,aliases}));
 
-const normal = value => String(value || "").normalize("NFC").toLocaleLowerCase().trim();
-const escapeRegExp = value => value.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+const normal = value => String(value || "").normalize("NFC").toLocaleLowerCase().trim().replace(/[-_]+/g," ").replace(/\s+/g," ");
+const escapeRegExp = value => value.replace(/[.*+?^\${}()|[\]\\]/g,"\\$&");
 const boundary = value => new RegExp("(^|[^\\p{L}\\p{N}])("+escapeRegExp(value)+")(?=$|[^\\p{L}\\p{N}])","giu");
+
+/** Match complete words/phrases and collapse overlapping aliases to one occurrence. */
+export function findAliasMatches(text, aliases=[]) {
+ const candidates=[];
+ for(const alias of [...new Set(aliases.map(normal).filter(Boolean))].sort((a,b)=>b.length-a.length)) {
+  const re=boundary(alias);let match;
+  while((match=re.exec(String(text||"")))) candidates.push({start:match.index+match[1].length,length:match[2].length,phrase:match[2]});
+ }
+ candidates.sort((a,b)=>a.start-b.start||b.length-a.length);
+ const accepted=[];
+ for(const candidate of candidates) {
+  const previous=accepted[accepted.length-1];
+  if(previous&&candidate.start<previous.start+previous.length)continue;
+  accepted.push(candidate);
+ }
+ return accepted;
+}
+
+/** A destination must contain a complete alias in its title or slug, never a substring. */
+export function matchesEntityDestination(item, aliases=[]) {
+ const fields=[normal(item?.title),normal(item?.slug)];
+ return aliases.some(alias=>fields.some(field=>findAliasMatches(field,[alias]).length>0));
+}
 
 export function buildInternalLinkSuggestions({editor,records=[],currentId=null,type="blog"}) {
  if(!editor)return [];
@@ -14,10 +37,7 @@ export function buildInternalLinkSuggestions({editor,records=[],currentId=null,t
  const destinations=[];
  for(const entity of ENTITIES){
   const aliases=[...new Set(entity.aliases.map(normal).filter(Boolean))].sort((a,b)=>b.length-a.length);
-  const matching=published.filter(item=>{
-   const title=normal(item.title),slug=normal(item.slug).replace(/[-_]+/g," ");
-   return aliases.some(alias=>title===alias||title.includes(alias)||slug===alias||slug.includes(alias));
-  });
+  const matching=published.filter(item=>matchesEntityDestination(item,aliases));
   if(matching.length!==1)continue;
   const item=matching[0],url=type==="collection"?"/collections/"+encodeURIComponent(item.slug)+".html":"/blogs/"+encodeURIComponent(item.slug)+".html";
   destinations.push({entity,item,url,aliases});
@@ -33,10 +53,9 @@ export function buildInternalLinkSuggestions({editor,records=[],currentId=null,t
   }});
   const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
   for(const node of nodes){
-   for(const alias of dest.aliases){
-    const re=boundary(alias);let match;
-    while((match=re.exec(node.nodeValue))){occurrences++;if(!first)first={node,start:match.index+match[1].length,length:match[2].length,phrase:match[2]};}
-   }
+   const matches=findAliasMatches(node.nodeValue,dest.aliases);
+   occurrences+=matches.length;
+   if(matches.length&&!first)first={node,...matches[0]};
   }
   if(first)results.push({...dest,occurrences,first});
  }
@@ -63,8 +82,9 @@ export function initInternalLinkingAssistant({rootId,editor,getRecords,getCurren
    button.addEventListener("click",()=>{
     const {first,url}=suggestion;
     if(!editor.isConnected||!first.node.isConnected||first.node.parentElement?.closest("a")){scan();return;}
+    editor.focus();
     const range=document.createRange();range.setStart(first.node,first.start);range.setEnd(first.node,first.start+first.length);
-    const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);editor.focus();
+    const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);
     if(!document.execCommand("createLink",false,url)){scan();return;}
     const anchor=selection.anchorNode?.parentElement?.closest("a")||first.node.parentElement?.closest("a");
     if(anchor){anchor.setAttribute("href",url);anchor.setAttribute("rel","noopener");}
