@@ -1,6 +1,7 @@
 import { processCmsImage, createCmsThumbnail, showCmsToast } from "./cms-image-processing.js";
 import { renderCmsSeoChecklistItems, updateCmsSeoCharacterCounts, updateCmsSocialPreview } from "./cms-studio-seo.js?v=1";
-import { initInternalLinkingAssistant } from "./cms-internal-linking.js?v=1";
+import { initInternalLinkingAssistant, fetchPublishedInternalLinkRecords } from "./cms-internal-linking.js?v=2";
+import { installCmsRichEditorTools } from "./cms-studio-editor-tools.js?v=1";
 
 
 import { renderMarkdownSource } from "./rich-content.js";
@@ -53,45 +54,6 @@ window.jaToggleWhitespaceMarks=function(editor,button){
  button.setAttribute("aria-label",button.title);
 };
 
-function jaApplyEditorTools(prefix,editor){
- observeRichEditorFonts(editor);
- const family=$(prefix+"FontFamily"),textColor=$(prefix+"TextColor"),highlight=$(prefix+"HighlightColor");
- let familyBookmark=null,colorBookmark=null;
- family?.addEventListener("pointerdown",()=>{familyBookmark=saveRichEditorSelection(editor);});
- [textColor,highlight].forEach(control=>control?.addEventListener("pointerdown",()=>{colorBookmark=saveRichEditorSelection(editor);}));
- family?.addEventListener("change",()=>{
-  const selectedFamily=family.value;
-  const bookmark=familyBookmark;familyBookmark=null;
-  const restored=bookmark?restoreRichEditorSelection(bookmark):false;
-  if(restored){loadGoogleFont(selectedFamily);applyRichEditorInlineStyle(editor,"fontFamily",selectedFamily,syncEditor);}
- });
- const applyColor=(property,control)=>{
-  const selectedColor=control.value;
-  const bookmark=colorBookmark;colorBookmark=null;
-  const restored=bookmark?restoreRichEditorSelection(bookmark):false;
-  if(!restored)return;
-  applyRichEditorInlineStyle(editor,property,selectedColor,syncEditor);
- };
- const bindPalette=(control,property)=>{
-  const palette=control?.closest(".editor-color-palette");
-  control?.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();palette?.classList.toggle("is-open");});
-  palette?.querySelectorAll("[data-color-value]").forEach(swatch=>{
-   swatch.addEventListener("pointerdown",event=>event.preventDefault());
-   swatch.addEventListener("click",event=>{
-    event.preventDefault();event.stopPropagation();
-    control.value=swatch.dataset.colorValue;
-    palette.querySelectorAll("[data-color-value]").forEach(item=>item.classList.toggle("is-selected",item===swatch));
-    const current=control.querySelector(".editor-color-current");
-    if(current)current.style.backgroundColor=control.value;
-    palette.classList.remove("is-open");
-    applyColor(property,control);
-   });
-  });
- };
- bindPalette(textColor,"color");
- bindPalette(highlight,"backgroundColor");
-}
-
 function previewMarkdown(source){return renderMarkdownSource(source);}
 
 function editorInline(node){
@@ -121,7 +83,7 @@ function editorToMarkdown(root){
  return blocks.filter(Boolean).join("\n\n").replace(/\n{3,}/g,"\n\n").trim();
 }
 function syncEditor(){ $("body").value=jaRichBody($("bodyEditor"));updateCounts();updateSocialPreview();recordRichEditorChange($("bodyEditor")); }
-const blogInternalLinking=initInternalLinkingAssistant({rootId:"blogInternalLinking",editor:$("bodyEditor"),getRecords:()=>articles,getCurrentId:()=>editingId,getType:()=>"blog",onChange:syncEditor});
+const blogInternalLinking=initInternalLinkingAssistant({rootId:"blogInternalLinking",editor:$("bodyEditor"),getRecords:fetchPublishedInternalLinkRecords,getCurrentId:()=>editingId,getCurrentType:()=>"blog",onChange:syncEditor});
 function resetBlogTypography(){const editor=$("bodyEditor");editor.removeAttribute("style");editor.removeAttribute("lang");$("blogFontFamily").value="Inter";}
 function syncBlogTypographyControls(){const editor=$("bodyEditor"),family=(editor.style.fontFamily||"").replace(/[\u0022\u0027]/g,"").split(",")[0].trim(),familySelect=$("blogFontFamily");familySelect.value=[...familySelect.options].some(option=>option.value===family)?family:"Inter";}
 ["fontSmaller","fontLarger"].forEach(id=>$(id).addEventListener("mousedown",event=>event.preventDefault()));
@@ -170,7 +132,7 @@ $("previewBtn").addEventListener("click",()=>{
 });
 $("newBtn").addEventListener("click",clearForm);$("saveDraftBtn").addEventListener("click",()=>{saveDraftRequested=true;$("articleForm").requestSubmit();});$("bodyEditor").addEventListener("input",()=>{syncEditor();updateSocialPreview();scheduleBlogRecovery();});$("bodyEditor").addEventListener("paste",event=>{event.preventDefault();const clipboard=event.clipboardData,html=clipboard?.getData("text/html")||"",plain=clipboard?.getData("text/plain")||"";if(html){const holder=document.createElement("div");holder.innerHTML=normalizeRichPasteHtml(html);const safe=[...holder.childNodes].map(jaRichNode).join("");document.execCommand("insertHTML",false,safe);}else document.execCommand("insertText",false,plain);syncEditor();});document.execCommand("defaultParagraphSeparator",false,"p");$("bodyEditor").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();document.execCommand(event.shiftKey?"insertLineBreak":"insertParagraph",false);syncEditor();return;}if(!(event.ctrlKey||event.metaKey))return;const key=event.key.toLowerCase();if(["b","i","u"].includes(key)){event.preventDefault();document.execCommand(({b:"bold",i:"italic",u:"underline"})[key],false);syncEditor();}else if(key==="k"){event.preventDefault();const selection=window.getSelection(),selected=selection?.toString()||"",url=prompt("Enter the link URL (https://…)");if(!url)return;if(!/^https?:\/\//i.test(url)){msg("Please enter a valid URL beginning with http:// or https://.",true);return;}if(selected){document.execCommand("createLink",false,url);}else{const label=prompt("Enter the text to display for this link:",url);if(label){document.execCommand("insertHTML",false,'<a href="'+escapeHtml(url)+'" rel="noopener noreferrer">'+escapeHtml(label)+'</a>');}}syncEditor();}});$("deleteBtn").addEventListener("click",async()=>{if(role!=="editor"||!editingId)return;const article=articles.find(a=>a.id===editingId);if(!article)return;if(!confirm("Delete this article permanently?\n\n"+article.title+"\n\nThis cannot be undone."))return;const btn=$("deleteBtn");btn.disabled=true;try{await api("/api/cms/blogs/"+editingId,{method:"DELETE"});clearForm();await loadArticles();msg("Article deleted.");}catch(err){msg(err.message,true);}finally{btn.disabled=false;}});$("refresh").addEventListener("click",()=>loadArticles().catch(e=>msg(e.message,true)));
 const blogWhitespaceButton=$("toggleBlogWhitespace");blogWhitespaceButton?.addEventListener("mousedown",event=>event.preventDefault());blogWhitespaceButton?.addEventListener("click",()=>{window.jaToggleWhitespaceMarks($("bodyEditor"),blogWhitespaceButton);syncEditor();});
-jaApplyEditorTools("blog",$("bodyEditor"));
+installCmsRichEditorTools({editor:$("bodyEditor"),family:$("blogFontFamily"),textColor:$("blogTextColor"),highlight:$("blogHighlightColor"),onChange:syncEditor});
 installRichContentEnhancements($("bodyEditor"),syncEditor);
 installRichEditorHistory($("bodyEditor"),()=>{syncEditor();syncBlogTypographyControls();});
 function jaInsertTable(editor){const rows=Math.max(1,Math.min(12,Number(prompt("Number of rows (1–12):","3"))||0));if(!rows)return;const cols=Math.max(1,Math.min(8,Number(prompt("Number of columns (1–8):","3"))||0));if(!cols)return;const table=document.createElement("table"),body=document.createElement("tbody");for(let r=0;r<rows;r++){const tr=document.createElement("tr");for(let col=0;col<cols;col++){const cell=document.createElement(r===0?"th":"td");cell.append(document.createElement("br"));tr.append(cell);}body.append(tr);}table.append(body);if(!replaceRichEditorSelection(editor,table))msg("Select an insertion point inside the article before inserting a table.",true);}
@@ -444,7 +406,7 @@ $("collectionModeTab").addEventListener("click",event=>{
  if(collectionStudioLoad)return;
  event.stopImmediatePropagation();
  const button=event.currentTarget;button.disabled=true;
- collectionStudioLoad=import("./collections-studio.js?v=25").catch(error=>{collectionStudioLoad=null;msg("Collections workspace could not be loaded: "+(error?.message||error),true);throw error;}).finally(()=>{button.disabled=false;});
+ collectionStudioLoad=import("./collections-studio.js?v=26").catch(error=>{collectionStudioLoad=null;msg("Collections workspace could not be loaded: "+(error?.message||error),true);throw error;}).finally(()=>{button.disabled=false;});
  collectionStudioLoad.then(()=>button.click()).catch(()=>{});
 },{capture:true});
 $("studioConnectionRetry").addEventListener("click",initialiseStudio);

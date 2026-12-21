@@ -214,7 +214,7 @@ if (!studioHtmlSource.includes('id="seoSearchChecklist"') ||
     !studioHtmlSource.includes('id="generateKeywordsBtn"') ||
     !studioControllerSource.includes("function generateBlogKeywordSuggestions") ||
     !studioControllerSource.includes("function updateSocialPreview") ||
-    !studioHtmlSource.includes('blog-studio.js?v=9')) {
+    !studioHtmlSource.includes('blog-studio.js?v=10')) {
   errors.push("Blog Studio must provide the three-group advisory SEO checklist and content-derived keyword suggestions");
 }
 const studioSource = studioHtmlSource + "\n" + studioControllerSource;
@@ -246,8 +246,8 @@ const cmsStudioSharedCss = fs.readFileSync(path.join(publicDir, "cms-studio-shar
 if (!cmsStudioSharedCss.includes("#excerpt") || !cmsStudioSharedCss.includes("#seoDescription") || !cmsStudioSharedCss.includes("#imagePrompt") || !cmsStudioSharedCss.includes("#collectionSummary") || !cmsStudioSharedCss.includes("#collectionSeoDescription") || !cmsStudioSharedCss.includes("#collectionImagePrompt") || !cmsStudioSharedCss.includes("resize: none !important")) {
   errors.push("public/cms-studio-shared.css: the six short Blog/Collection metadata textareas must remain fixed-size without native resize handles");
 }
-if (!studioHtmlSource.includes('cms-studio-shared.css?v=6') ||
-    !studioHtmlSource.includes('blog-studio.js?v=9') ||
+if (!studioHtmlSource.includes('cms-studio-shared.css?v=7') ||
+    !studioHtmlSource.includes('blog-studio.js?v=10') ||
     !studioHtmlSource.includes('class="two cms-title-slug-grid"') ||
     !studioHtmlSource.includes('id="category" list="blogCategoryOptions"') ||
     studioHtmlSource.includes('id="roleTag"') ||
@@ -305,7 +305,7 @@ if (studioSource.includes("applyEditorFontSize()") ||
     !studioHtmlSource.includes('href="/cms-studio-layout.css?v=3"') ||
     !studioHtmlSource.includes('href="/cms-studio-rich-content.css?v=6"') ||
     !studioHtmlSource.includes('href="/cms-studio-toolbar.css?v=13"') ||
-    !studioControllerSource.includes('import("./collections-studio.js?v=25")') ||
+    !studioControllerSource.includes('import("./collections-studio.js?v=26")') ||
     !collectionsStudioSource.includes('rich-content-actions.js?v=26') ||
     !collectionsStudioSource.includes("function invalidateCollectionImageUpload()") ||
     !collectionsStudioSource.includes('cms-studio-api.js?v=2') ||
@@ -314,6 +314,9 @@ if (studioSource.includes("applyEditorFontSize()") ||
     !studioSource.includes("activeBlogImageFile===file") ||
     !studioSource.includes("await startBlogImageUpload(pendingImageFile)") ||
     !collectionsStudioSource.includes('installRichEditorHistory($("collectionBodyEditor"),()=>{syncCollectionEditor();syncCollectionTypographyControls();});') ||
+    !collectionsStudioSource.includes("installCmsRichEditorTools(") ||
+    !studioControllerSource.includes("installCmsRichEditorTools(") ||
+    !fs.readFileSync(path.join(publicDir, "cms-studio-editor-tools.js"), "utf8").includes("applyRichEditorInlineStyle(editor,property,selectedColor,onChange)") ||
     (collectionsStudioSource.match(/resetRichEditorHistory\(\$\("collectionBodyEditor"\)\);/g)||[]).length < 3) {
   errors.push("Blog and Collection Studios must install shared undo/redo without duplicate input recording, reset typography/history between content records, describe optimized image limits, and refresh shared editor assets");
 }
@@ -611,7 +614,7 @@ if (researchShellSource.includes('fetch("/api/session"') ||
   errors.push("Research startup must avoid duplicate browser session requests and persist integrity-verified correction data with bounded waits");
 }
 if (blogStudioHtmlSource.includes('src="/collections-studio.js') ||
-    !blogStudioControllerSource.includes('import("./collections-studio.js?v=25")')) {
+    !blogStudioControllerSource.includes('import("./collections-studio.js?v=26")')) {
   errors.push("Collection Studio controller must load only when its tab is first opened");
 }
 if (!collectionsPageSource.includes("Loading collections…") ||
