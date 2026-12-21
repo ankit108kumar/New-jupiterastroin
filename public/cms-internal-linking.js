@@ -5,7 +5,7 @@ const ENTITIES = [
 ].map(([label,...aliases])=>({label,aliases}));
 
 const normal = value => String(value || "").normalize("NFC").toLocaleLowerCase().trim().replace(/[-_]+/g," ").replace(/\s+/g," ");
-const escapeRegExp = value => value.replace(/[.*+?^\${}()|[\]\\]/g,"\\$&");
+const escapeRegExp = value => value.replace(/[.*+?^${}()|[\]\\]/g,"\\const escapeRegExp = value => value.replace(/[.*+?^\${}()|[\]\\]/g,"\\$&");");
 const boundary = value => new RegExp("(^|[^\\p{L}\\p{N}])("+escapeRegExp(value)+")(?=$|[^\\p{L}\\p{N}])","giu");
 
 /** Match complete words/phrases and collapse overlapping aliases to one occurrence. */
