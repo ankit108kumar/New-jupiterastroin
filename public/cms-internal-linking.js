@@ -1,0 +1,80 @@
+const ENTITIES = [
+["Ashwini Nakshatra","Ashwini","Ashwini Nakshatra","अश्विनी"],["Bharani Nakshatra","Bharani","Bharani Nakshatra","भरणी"],["Krittika Nakshatra","Krittika","Krittika Nakshatra","कृत्तिका"],["Rohini Nakshatra","Rohini","Rohini Nakshatra","रोहिणी"],["Mrigashira Nakshatra","Mrigashira","Mrigashirsha","मृगशिरा"],["Ardra Nakshatra","Ardra","Ardra Nakshatra","आर्द्रा"],["Punarvasu Nakshatra","Punarvasu","Punarvasu Nakshatra","पुनर्वसु"],["Pushya Nakshatra","Pushya","Pushya Nakshatra","पुष्य"],["Ashlesha Nakshatra","Ashlesha","Ashlesha Nakshatra","आश्लेषा"],["Magha Nakshatra","Magha","Magha Nakshatra","मघा"],["Purva Phalguni Nakshatra","Purva Phalguni","Purva Phalguni","पूर्वा फाल्गुनी"],["Uttara Phalguni Nakshatra","Uttara Phalguni","Uttara Phalguni","उत्तरा फाल्गुनी"],["Hasta Nakshatra","Hasta","Hasta Nakshatra","हस्त"],["Chitra Nakshatra","Chitra","Chitra Nakshatra","चित्रा"],["Swati Nakshatra","Swati","Swati Nakshatra","स्वाति"],["Vishakha Nakshatra","Vishakha","Vishakha Nakshatra","विशाखा"],["Anuradha Nakshatra","Anuradha","Anuradha Nakshatra","अनुराधा"],["Jyeshtha Nakshatra","Jyeshtha","Jyeshtha Nakshatra","ज्येष्ठा"],["Mula Nakshatra","Mula","Moola","मूल"],["Purva Ashadha Nakshatra","Purva Ashadha","Purva Ashadha","पूर्वाषाढ़ा"],["Uttara Ashadha Nakshatra","Uttara Ashadha","Uttara Ashadha","उत्तराषाढ़ा"],["Shravana Nakshatra","Shravana","Shravana Nakshatra","श्रवण"],["Dhanishtha Nakshatra","Dhanishtha","Dhanishta","धनिष्ठा"],["Shatabhisha Nakshatra","Shatabhisha","Shatabhisha Nakshatra","शतभिषा"],["Purva Bhadrapada Nakshatra","Purva Bhadrapada","Purva Bhadrapada","पूर्वाभाद्रपदा"],["Uttara Bhadrapada Nakshatra","Uttara Bhadrapada","Uttara Bhadrapada","उत्तराभाद्रपदा"],["Revati Nakshatra","Revati","Revati Nakshatra","रेवती"],
+["Sun","Sun","Surya","सूर्य"],["Moon","Moon","Chandra","चंद्र","चन्द्र"],["Mars","Mars","Mangal","मंगल"],["Mercury","Mercury","Budh","बुध"],["Jupiter","Jupiter","Guru","Brihaspati","बृहस्पति"],["Venus","Venus","Shukra","शुक्र"],["Saturn","Saturn","Shani","शनि"],["Rahu","Rahu","राहु"],["Ketu","Ketu","केतु"],
+["Aries","Aries","Mesha","मेष"],["Taurus","Taurus","Vrishabha","वृषभ"],["Gemini","Gemini","Mithuna","मिथुन"],["Cancer","Cancer","Karka","कर्क"],["Leo","Leo","Simha","सिंह"],["Virgo","Virgo","Kanya","कन्या"],["Libra","Libra","Tula","तुला"],["Scorpio","Scorpio","Vrishchika","वृश्चिक"],["Sagittarius","Sagittarius","Dhanu","धनु"],["Capricorn","Capricorn","Makara","मकर"],["Aquarius","Aquarius","Kumbha","कुंभ"],["Pisces","Pisces","Meena","मीन"]
+].map(([label,...aliases])=>({label,aliases}));
+
+const normal = value => String(value || "").normalize("NFC").toLocaleLowerCase().trim();
+const escapeRegExp = value => value.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+const boundary = value => new RegExp("(^|[^\\p{L}\\p{N}])("+escapeRegExp(value)+")(?=$|[^\\p{L}\\p{N}])","giu");
+
+export function buildInternalLinkSuggestions({editor,records=[],currentId=null,type="blog"}) {
+ if(!editor)return [];
+ const published=records.filter(item=>String(item.status||"").toLowerCase()==="published"&&item.slug&&String(item.id)!==String(currentId));
+ const destinations=[];
+ for(const entity of ENTITIES){
+  const aliases=[...new Set(entity.aliases.map(normal).filter(Boolean))].sort((a,b)=>b.length-a.length);
+  const matching=published.filter(item=>{
+   const title=normal(item.title),slug=normal(item.slug).replace(/[-_]+/g," ");
+   return aliases.some(alias=>title===alias||title.includes(alias)||slug===alias||slug.includes(alias));
+  });
+  if(matching.length!==1)continue;
+  const item=matching[0],url=type==="collection"?"/collections/"+encodeURIComponent(item.slug)+".html":"/blogs/"+encodeURIComponent(item.slug)+".html";
+  destinations.push({entity,item,url,aliases});
+ }
+ const alreadyLinked=new Set([...editor.querySelectorAll("a[href]")].map(a=>{try{return new URL(a.getAttribute("href"),location.origin).pathname.replace(/\/$/,"");}catch{return a.getAttribute("href");}}));
+ const results=[];
+ for(const dest of destinations){
+  if(alreadyLinked.has(dest.url.replace(/\/$/,"")))continue;
+  let occurrences=0,first=null;
+  const walker=document.createTreeWalker(editor,NodeFilter.SHOW_TEXT,{acceptNode(node){
+   const parent=node.parentElement;
+   return parent&&!parent.closest("a,h1,h2,h3,h4,h5,h6,script,style,[contenteditable='false']")&&node.nodeValue.trim()?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT;
+  }});
+  const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+  for(const node of nodes){
+   for(const alias of dest.aliases){
+    const re=boundary(alias);let match;
+    while((match=re.exec(node.nodeValue))){occurrences++;if(!first)first={node,start:match.index+match[1].length,length:match[2].length,phrase:match[2]};}
+   }
+  }
+  if(first)results.push({...dest,occurrences,first});
+ }
+ return results.sort((a,b)=>b.occurrences-a.occurrences||a.entity.label.localeCompare(b.entity.label)).slice(0,25);
+}
+
+export function initInternalLinkingAssistant({rootId,editor,getRecords,getCurrentId,getType,onChange}) {
+ const root=document.getElementById(rootId);if(!root||!editor)return {scan(){}};
+ const list=root.querySelector("[data-il-list]"),summary=root.querySelector("[data-il-summary]"),rescan=root.querySelector("[data-il-rescan]");
+ let suggestions=[];
+ const scan=()=>{
+  suggestions=buildInternalLinkSuggestions({editor,records:getRecords?.()||[],currentId:getCurrentId?.(),type:getType?.()||"blog"});
+  root.hidden=false;
+  summary.textContent=suggestions.length+" actionable suggestion"+(suggestions.length===1?"":"s")+" · maximum 25";
+  list.replaceChildren();
+  if(!suggestions.length){const empty=document.createElement("p");empty.className="cms-il-empty";empty.textContent="No eligible internal links found. Published destination pages with matching astrology terms are required.";list.append(empty);return;}
+  suggestions.forEach((suggestion,index)=>{
+   const card=document.createElement("article");card.className="cms-il-item";
+   const details=document.createElement("div");details.className="cms-il-details";
+   const name=document.createElement("strong");name.textContent=suggestion.entity.label;
+   const meta=document.createElement("span");meta.textContent=suggestion.occurrences+" occurrence"+(suggestion.occurrences===1?"":"s")+" · "+suggestion.item.title;
+   details.append(name,meta);
+   const button=document.createElement("button");button.type="button";button.className="btn secondary cms-il-insert";button.textContent="Insert link";
+   button.addEventListener("click",()=>{
+    const {first,url}=suggestion;
+    if(!editor.isConnected||!first.node.isConnected||first.node.parentElement?.closest("a")){scan();return;}
+    const range=document.createRange();range.setStart(first.node,first.start);range.setEnd(first.node,first.start+first.length);
+    const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);editor.focus();
+    if(!document.execCommand("createLink",false,url)){scan();return;}
+    const anchor=selection.anchorNode?.parentElement?.closest("a")||first.node.parentElement?.closest("a");
+    if(anchor){anchor.setAttribute("href",url);anchor.setAttribute("rel","noopener");}
+    onChange?.();scan();
+   });
+   card.append(details,button);list.append(card);
+  });
+ };
+ rescan?.addEventListener("click",scan);
+ editor.addEventListener("input",()=>{if(!root.hidden)scan();});
+ scan();
+ return {scan};
+}
