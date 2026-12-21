@@ -5,6 +5,7 @@ import fs from "node:fs";
 const actions=fs.readFileSync("public/rich-content-actions.js","utf8");
 const blog=fs.readFileSync("public/blog-studio.js","utf8");
 const collection=fs.readFileSync("public/collections-studio.js","utf8");
+const cmsEditorTools=fs.readFileSync("public/cms-studio-editor-tools.js","utf8");
 
 test("selected and custom font sizing share one reversible live-range implementation",()=>{
   assert.match(actions,/function setRichEditorSelectionFontSize\(editor,range,getNextSize,onChange\)/);
@@ -145,11 +146,12 @@ test("permanent clear action resets editor history and keeps the destructive act
 });
 
 
-test("font and colour commands preserve the chosen value across selection restoration",()=>{
+test("shared font and colour commands preserve the chosen value across selection restoration",()=>{
+  assert.match(cmsEditorTools,/const selectedFamily=family\.value,[\s\S]*?restoreRichEditorSelection\(bookmark\)/);
+  assert.match(cmsEditorTools,/const selectedColor=control\.value,[\s\S]*?restoreRichEditorSelection\(bookmark\)/);
+  assert.match(cmsEditorTools,/applyRichEditorInlineStyle\(editor,property,selectedColor,/);
   for(const source of [blog,collection]){
-    assert.match(source,/const selectedFamily=family\.value;[\s\S]*?restoreRichEditorSelection\(bookmark\)/);
-    assert.match(source,/const selectedColor=control\.value;[\s\S]*?restoreRichEditorSelection\(bookmark\)/);
-    assert.match(source,/applyRichEditorInlineStyle\(editor,property,selectedColor,/);
+    assert.match(source,/installCmsRichEditorTools\(/);
   }
 });
 
