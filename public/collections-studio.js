@@ -1,6 +1,7 @@
 import { processCmsImage, createCmsThumbnail, showCmsToast } from "./cms-image-processing.js";
 import { renderCmsSeoChecklistItems, updateCmsSeoCharacterCounts, updateCmsSocialPreview } from "./cms-studio-seo.js?v=1";
-import { initInternalLinkingAssistant } from "./cms-internal-linking.js?v=1";
+import { initInternalLinkingAssistant, fetchPublishedInternalLinkRecords } from "./cms-internal-linking.js?v=2";
+import { installCmsRichEditorTools } from "./cms-studio-editor-tools.js?v=1";
 import { renderMarkdownSource } from "./rich-content.js";
 import { loadGoogleFont, observeRichEditorFonts, preloadAllLocalFonts } from "./rich-content-fonts.js";
 import { serializeRichBody, deserializeRichBody, serializeRichNode, readableRichTextMetrics } from "./rich-content-core.js?v=6";
@@ -30,45 +31,6 @@ let collectionNoticeTimer=null;function notice(text,error=false){const el=$("col
 function collectionRichNode(node){return serializeRichNode(node);}
 function collectionRichBody(root){return serializeRichBody(root);}
 function collectionEditorHtml(source,editor){return deserializeRichBody(source,editor);}
-
-function collectionApplyEditorTools(){
- const editor=$("collectionBodyEditor"),family=$("collectionFontFamily"),color=$("collectionTextColor"),highlight=$("collectionHighlightColor");
- observeRichEditorFonts(editor);
- let familyBookmark=null,colorBookmark=null;
- family?.addEventListener("pointerdown",()=>{familyBookmark=saveRichEditorSelection(editor);});
- [color,highlight].forEach(control=>control?.addEventListener("pointerdown",()=>{colorBookmark=saveRichEditorSelection(editor);}));
- family?.addEventListener("change",()=>{
-  const selectedFamily=family.value;
-  const bookmark=familyBookmark;familyBookmark=null;
-  const restored=bookmark?restoreRichEditorSelection(bookmark):false;
-  if(restored){loadGoogleFont(selectedFamily);applyRichEditorInlineStyle(editor,"fontFamily",selectedFamily,syncCollectionEditor);}
- });
- const applyColor=(property,control)=>{
-  const selectedColor=control.value;
-  const bookmark=colorBookmark;colorBookmark=null;
-  const restored=bookmark?restoreRichEditorSelection(bookmark):false;
-  if(!restored)return;
-  applyRichEditorInlineStyle(editor,property,selectedColor,syncCollectionEditor);
- };
- const bindPalette=(control,property)=>{
-  const palette=control?.closest(".editor-color-palette");
-  control?.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();palette?.classList.toggle("is-open");});
-  palette?.querySelectorAll("[data-color-value]").forEach(swatch=>{
-   swatch.addEventListener("pointerdown",event=>event.preventDefault());
-   swatch.addEventListener("click",event=>{
-    event.preventDefault();event.stopPropagation();
-    control.value=swatch.dataset.colorValue;
-    palette.querySelectorAll("[data-color-value]").forEach(item=>item.classList.toggle("is-selected",item===swatch));
-    const current=control.querySelector(".editor-color-current");
-    if(current)current.style.backgroundColor=control.value;
-    palette.classList.remove("is-open");
-    applyColor(property,control);
-   });
-  });
- };
- bindPalette(color,"color");
- bindPalette(highlight,"backgroundColor");
-}
 
 function collectionEscapeHtml(value){return String(value||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function collectionInlineHtml(value){return value.replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>").replace(/&lt;u&gt;(.*?)&lt;\/u&gt;/g,"<u>$1</u>").replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" rel="noopener noreferrer">$1</a>');}
@@ -101,7 +63,7 @@ function collectionEditorToMarkdown(root){
 }
 function updateCollectionEditorCounts(){const {words,characters}=readableRichTextMetrics($("collectionBodyEditor"));$("collectionWordCount").textContent=words+" "+(words===1?"word":"words");$("collectionCharCount").textContent=characters.toLocaleString("en-IN")+" "+(characters===1?"character":"characters");}
 function syncCollectionEditor(){$("collectionBody").value=collectionRichBody($("collectionBodyEditor"));updateCollectionEditorCounts();recordRichEditorChange($("collectionBodyEditor"));updateCollectionSeo();}
-const collectionInternalLinking=initInternalLinkingAssistant({rootId:"collectionInternalLinking",editor:$("collectionBodyEditor"),getRecords:()=>entries,getCurrentId:()=>editingId,getType:()=>"collection",onChange:syncCollectionEditor});
+const collectionInternalLinking=initInternalLinkingAssistant({rootId:"collectionInternalLinking",editor:$("collectionBodyEditor"),getRecords:fetchPublishedInternalLinkRecords,getCurrentId:()=>editingId,getCurrentType:()=>"collection",onChange:syncCollectionEditor});
 function resetCollectionTypography(){const editor=$("collectionBodyEditor");editor.removeAttribute("style");editor.removeAttribute("lang");$("collectionFontFamily").value="Inter";}
 function syncCollectionTypographyControls(){const editor=$("collectionBodyEditor"),family=(editor.style.fontFamily||"").replace(/[\u0022\u0027]/g,"").split(",")[0].trim(),select=$("collectionFontFamily");select.value=[...select.options].some(option=>option.value===family)?family:"Inter";}
 resetCollectionTypography();
@@ -120,7 +82,7 @@ document.execCommand("defaultParagraphSeparator",false,"p");$("collectionBodyEdi
  if(["b","i","u"].includes(key)){event.preventDefault();document.execCommand(({b:"bold",i:"italic",u:"underline"})[key],false);syncCollectionEditor();}
  else if(key==="k"){event.preventDefault();const selected=window.getSelection()?.toString()||"",url=prompt("Enter the link URL (https://…)");if(!url)return;if(!/^https?:\/\//i.test(url)){notice("Please enter a valid URL beginning with http:// or https://.",true);return;}if(selected)document.execCommand("createLink",false,url);else{const label=prompt("Enter the text to display for this link:",url);if(label)document.execCommand("insertHTML",false,'<a href="'+collectionEscapeHtml(url)+'" rel="noopener noreferrer">'+collectionEscapeHtml(label)+'</a>');}syncCollectionEditor();}
 });
-collectionApplyEditorTools();
+installCmsRichEditorTools({editor:$("collectionBodyEditor"),family:$("collectionFontFamily"),textColor:$("collectionTextColor"),highlight:$("collectionHighlightColor"),onChange:syncCollectionEditor});
 document.querySelectorAll("[data-collection-command]").forEach(button=>{button.addEventListener("mousedown",event=>event.preventDefault());button.addEventListener("click",()=>{
  const editor=$("collectionBodyEditor");editor.focus();const command=button.dataset.collectionCommand;
  if(command==="formatBlock")toggleRichEditorBlockFormat(editor,button.dataset.value||"P");
