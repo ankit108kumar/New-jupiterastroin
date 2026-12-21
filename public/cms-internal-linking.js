@@ -31,17 +31,26 @@ export function matchesEntityDestination(item, aliases=[]) {
  return aliases.some(alias=>fields.some(field=>findAliasMatches(field,[alias]).length>0));
 }
 
-export function buildInternalLinkSuggestions({editor,records=[],currentId=null,type="blog"}) {
- if(!editor)return [];
- const published=records.filter(item=>String(item.status||"").toLowerCase()==="published"&&item.slug&&String(item.id)!==String(currentId));
+export function getPublishedInternalLinkDestinations(records=[],currentId=null,currentType=null) {
+ const published=records.filter(item=>String(item.status||"").toLowerCase()==="published"&&item.slug&&!(String(item.id)===String(currentId)&&item.contentType===currentType));
  const destinations=[];
  for(const entity of ENTITIES){
   const aliases=[...new Set(entity.aliases.map(normal).filter(Boolean))].sort((a,b)=>b.length-a.length);
   const matching=published.filter(item=>matchesEntityDestination(item,aliases));
-  if(matching.length!==1)continue;
-  const item=matching[0],url=type==="collection"?"/collections/"+encodeURIComponent(item.slug)+".html":"/blogs/"+encodeURIComponent(item.slug)+".html";
-  destinations.push({entity,item,url,aliases});
+  const counts=new Map();
+  for(const item of matching)counts.set(item.contentType,(counts.get(item.contentType)||0)+1);
+  for(const item of matching){
+   if(counts.get(item.contentType)!==1)continue;
+   const url=item.contentType==="collection"?"/collections/"+encodeURIComponent(item.slug)+".html":"/blogs/"+encodeURIComponent(item.slug)+".html";
+   destinations.push({entity,item,url,aliases});
+  }
  }
+ return destinations;
+}
+
+export function buildInternalLinkSuggestions({editor,records=[],currentId=null,currentType=null}) {
+ if(!editor)return [];
+ const destinations=getPublishedInternalLinkDestinations(records,currentId,currentType);
  const alreadyLinked=new Set([...editor.querySelectorAll("a[href]")].map(a=>{try{return new URL(a.getAttribute("href"),location.origin).pathname.replace(/\/$/,"");}catch{return a.getAttribute("href");}}));
  const results=[];
  for(const dest of destinations){
@@ -62,12 +71,27 @@ export function buildInternalLinkSuggestions({editor,records=[],currentId=null,t
  return results.sort((a,b)=>b.occurrences-a.occurrences||a.entity.label.localeCompare(b.entity.label)).slice(0,25);
 }
 
-export function initInternalLinkingAssistant({rootId,editor,getRecords,getCurrentId,getType,onChange}) {
+export async function fetchPublishedInternalLinkRecords(fetcher=fetch) {
+ const endpoints=[["blog","/api/blogs","articles"],["collection","/api/collections","entries"]];
+ const results=await Promise.allSettled(endpoints.map(async([contentType,path,key])=>{
+  const response=await fetcher(path,{credentials:"same-origin",cache:"no-store"});
+  if(!response.ok)throw new Error("Could not load published "+contentType+" destinations.");
+  const data=await response.json();
+  return (Array.isArray(data[key])?data[key]:[]).map(item=>({...item,contentType}));
+ }));
+ return results.flatMap((result,index)=>result.status==="fulfilled"?result.value:[]);
+}
+
+export function initInternalLinkingAssistant({rootId,editor,getRecords,getCurrentId,getCurrentType,onChange}) {
  const root=document.getElementById(rootId);if(!root||!editor)return {scan(){}};
  const list=root.querySelector("[data-il-list]"),summary=root.querySelector("[data-il-summary]"),rescan=root.querySelector("[data-il-rescan]");
  let suggestions=[];
- const scan=()=>{
-  suggestions=buildInternalLinkSuggestions({editor,records:getRecords?.()||[],currentId:getCurrentId?.(),type:getType?.()||"blog"});
+ let scanVersion=0;
+ const scan=async()=>{
+  const version=++scanVersion;
+  const records=await Promise.resolve(getRecords?.()||[]);
+  if(version!==scanVersion||!editor.isConnected)return;
+  suggestions=buildInternalLinkSuggestions({editor,records,currentId:getCurrentId?.(),currentType:getCurrentType?.()});
   root.hidden=false;
   summary.textContent=suggestions.length+" actionable suggestion"+(suggestions.length===1?"":"s")+" · maximum 25";
   list.replaceChildren();
@@ -76,7 +100,7 @@ export function initInternalLinkingAssistant({rootId,editor,getRecords,getCurren
    const card=document.createElement("article");card.className="cms-il-item";
    const details=document.createElement("div");details.className="cms-il-details";
    const name=document.createElement("strong");name.textContent=suggestion.entity.label;
-   const meta=document.createElement("span");meta.textContent=suggestion.occurrences+" occurrence"+(suggestion.occurrences===1?"":"s")+" · "+suggestion.item.title;
+   const meta=document.createElement("span");meta.textContent=suggestion.occurrences+" occurrence"+(suggestion.occurrences===1?"":"s")+" · "+(suggestion.item.contentType==="collection"?"Collection":"Blog")+" · "+suggestion.item.title;
    details.append(name,meta);
    const button=document.createElement("button");button.type="button";button.className="btn secondary cms-il-insert";button.textContent="Insert link";
    button.addEventListener("click",()=>{
