@@ -1,5 +1,6 @@
 import { processCmsImage, createCmsThumbnail, showCmsToast } from "./cms-image-processing.js";
 import { renderCmsSeoChecklistItems, updateCmsSeoCharacterCounts, updateCmsSocialPreview } from "./cms-studio-seo.js?v=1";
+import { initInternalLinkingAssistant } from "./cms-internal-linking.js?v=1";
 
 
 import { renderMarkdownSource } from "./rich-content.js";
@@ -120,6 +121,7 @@ function editorToMarkdown(root){
  return blocks.filter(Boolean).join("\n\n").replace(/\n{3,}/g,"\n\n").trim();
 }
 function syncEditor(){ $("body").value=jaRichBody($("bodyEditor"));updateCounts();updateSocialPreview();recordRichEditorChange($("bodyEditor")); }
+const blogInternalLinking=initInternalLinkingAssistant({rootId:"blogInternalLinking",editor:$("bodyEditor"),getRecords:()=>articles,getCurrentId:()=>editingId,getType:()=>"blog",onChange:syncEditor});
 function resetBlogTypography(){const editor=$("bodyEditor");editor.removeAttribute("style");editor.removeAttribute("lang");$("blogFontFamily").value="Inter";}
 function syncBlogTypographyControls(){const editor=$("bodyEditor"),family=(editor.style.fontFamily||"").replace(/[\u0022\u0027]/g,"").split(",")[0].trim(),familySelect=$("blogFontFamily");familySelect.value=[...familySelect.options].some(option=>option.value===family)?family:"Inter";}
 ["fontSmaller","fontLarger"].forEach(id=>$(id).addEventListener("mousedown",event=>event.preventDefault()));
