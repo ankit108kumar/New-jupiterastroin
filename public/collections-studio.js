@@ -1,5 +1,6 @@
 import { processCmsImage, createCmsThumbnail, showCmsToast } from "./cms-image-processing.js";
 import { renderCmsSeoChecklistItems, updateCmsSeoCharacterCounts, updateCmsSocialPreview } from "./cms-studio-seo.js?v=1";
+import { initInternalLinkingAssistant } from "./cms-internal-linking.js?v=1";
 import { renderMarkdownSource } from "./rich-content.js";
 import { loadGoogleFont, observeRichEditorFonts, preloadAllLocalFonts } from "./rich-content-fonts.js";
 import { serializeRichBody, deserializeRichBody, serializeRichNode, readableRichTextMetrics } from "./rich-content-core.js?v=6";
@@ -100,6 +101,7 @@ function collectionEditorToMarkdown(root){
 }
 function updateCollectionEditorCounts(){const {words,characters}=readableRichTextMetrics($("collectionBodyEditor"));$("collectionWordCount").textContent=words+" "+(words===1?"word":"words");$("collectionCharCount").textContent=characters.toLocaleString("en-IN")+" "+(characters===1?"character":"characters");}
 function syncCollectionEditor(){$("collectionBody").value=collectionRichBody($("collectionBodyEditor"));updateCollectionEditorCounts();recordRichEditorChange($("collectionBodyEditor"));updateCollectionSeo();}
+const collectionInternalLinking=initInternalLinkingAssistant({rootId:"collectionInternalLinking",editor:$("collectionBodyEditor"),getRecords:()=>entries,getCurrentId:()=>editingId,getType:()=>"collection",onChange:syncCollectionEditor});
 function resetCollectionTypography(){const editor=$("collectionBodyEditor");editor.removeAttribute("style");editor.removeAttribute("lang");$("collectionFontFamily").value="Inter";}
 function syncCollectionTypographyControls(){const editor=$("collectionBodyEditor"),family=(editor.style.fontFamily||"").replace(/[\u0022\u0027]/g,"").split(",")[0].trim(),select=$("collectionFontFamily");select.value=[...select.options].some(option=>option.value===family)?family:"Inter";}
 resetCollectionTypography();
