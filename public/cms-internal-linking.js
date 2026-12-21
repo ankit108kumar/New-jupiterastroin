@@ -71,15 +71,21 @@ export function buildInternalLinkSuggestions({editor,records=[],currentId=null,c
  return results.sort((a,b)=>b.occurrences-a.occurrences||a.entity.label.localeCompare(b.entity.label)).slice(0,25);
 }
 
+let publishedRecordsCache=null,publishedRecordsFetchedAt=0;
 export async function fetchPublishedInternalLinkRecords(fetcher=fetch) {
+ if(publishedRecordsCache&&Date.now()-publishedRecordsFetchedAt<30000)return publishedRecordsCache;
  const endpoints=[["blog","/api/blogs","articles"],["collection","/api/collections","entries"]];
- const results=await Promise.allSettled(endpoints.map(async([contentType,path,key])=>{
+ const pending=Promise.allSettled(endpoints.map(async([contentType,path,key])=>{
   const response=await fetcher(path,{credentials:"same-origin",cache:"no-store"});
   if(!response.ok)throw new Error("Could not load published "+contentType+" destinations.");
   const data=await response.json();
   return (Array.isArray(data[key])?data[key]:[]).map(item=>({...item,contentType}));
- }));
- return results.flatMap((result,index)=>result.status==="fulfilled"?result.value:[]);
+ })).then(results=>{
+  if(results.every(result=>result.status==="rejected"))throw new Error("Published Blog and Collection destinations are unavailable.");
+  return results.flatMap(result=>result.status==="fulfilled"?result.value:[]);
+ });
+ publishedRecordsCache=pending;publishedRecordsFetchedAt=Date.now();
+ try{return await pending;}catch(error){publishedRecordsCache=null;publishedRecordsFetchedAt=0;throw error;}
 }
 
 export function initInternalLinkingAssistant({rootId,editor,getRecords,getCurrentId,getCurrentType,onChange}) {
@@ -89,7 +95,13 @@ export function initInternalLinkingAssistant({rootId,editor,getRecords,getCurren
  let scanVersion=0;
  const scan=async()=>{
   const version=++scanVersion;
-  const records=await Promise.resolve(getRecords?.()||[]);
+  let records=[];
+  try{records=await Promise.resolve(getRecords?.()||[]);}
+  catch(error){
+   if(version!==scanVersion)return;
+   root.hidden=false;summary.textContent="Published destinations could not be loaded.";
+   list.replaceChildren();const empty=document.createElement("p");empty.className="cms-il-empty";empty.textContent="Check the connection and select Rescan to retry.";list.append(empty);return;
+  }
   if(version!==scanVersion||!editor.isConnected)return;
   suggestions=buildInternalLinkSuggestions({editor,records,currentId:getCurrentId?.(),currentType:getCurrentType?.()});
   root.hidden=false;
