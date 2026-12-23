@@ -2389,6 +2389,8 @@ Revert the shared-toast integration in `cms-internal-linking.js`, restore the pr
 
 ## 18. Change record — 23 December 2026: Editorial Workspace palette selector
 
+**Application baseline verified:** `6b3c321935a7ef57f95320fc86a4571ecbac7ea9` (`main`).
+
 ### Scope
 
 - Added a compact theme dropdown at the bottom-right immediately above the shared site footer, visible only after Editorial Workspace authentication.
@@ -2404,6 +2406,14 @@ Revert the shared-toast integration in `cms-internal-linking.js`, restore the pr
 - Verify all six selections in Blog and Collection modes, including persistence after reload.
 - Check desktop and mobile placement above the footer, focus/keyboard use, contrast and reduced-motion handling.
 - Run source checks and browser smoke tests. Production visual acceptance remains distinct from CI success.
+
+### Verification
+
+- GitHub Actions source-check workflow for `6b3c321935a7ef57f95320fc86a4571ecbac7ea9`: passed.
+- JavaScript/inline-script and Node regression suite: passed (181 tests).
+- Public listing browser smoke suite: passed (6 tests).
+- Automated checks confirm all six options, persisted selection, workspace-root scoping, and the absence of global body-level theme application.
+- Manual authenticated browser review of picker placement, all palette appearances, and switching between Blog/Collection modes remains required; CI does not prove visual acceptance.
 
 ### Rollback
 
