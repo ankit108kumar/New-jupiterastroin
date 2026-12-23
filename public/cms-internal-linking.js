@@ -186,7 +186,7 @@ export function initInternalLinkingAssistant({rootId,editor,getRecords,getCurren
    if(refresh)allStatus.textContent=records.length?"List refreshed successfully.":"No published blogs found.";
   }catch(error){
    if(refresh){
-    const offline=typeof navigator!=="undefined"&&navigator.onLine===false;
+    const offline=(typeof navigator!=="undefined"&&navigator.onLine===false)||error instanceof TypeError;
     allStatus.textContent=offline?"No internet connection. Please reconnect and try again.":"Failed to refresh the list. Please try again.";
    }else{
     allSummary.textContent="Published blogs could not be loaded.";const retry=document.createElement("p");retry.className="cms-il-empty";retry.textContent="Check your connection and try again.";allList.append(retry);
