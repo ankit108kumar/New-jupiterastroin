@@ -15,6 +15,13 @@ import { installCmsQueueDrawer } from "./cms-studio-queue-drawer.js?v=2";
 const COLLECTION_RICH_PREFIX=JA_RICH_PREFIX;
 preloadAllLocalFonts();
 const $=id=>document.getElementById(id);
+// Keep Studio feedback notifications attached to the document viewport, outside
+// transformed/backdrop-filter workspace ancestors that can capture fixed positioning.
+for(const noticeId of ["notice","collectionNotice"]){
+ const noticeNode=document.getElementById(noticeId);
+ if(noticeNode&&noticeNode.parentElement!==document.body)document.body.appendChild(noticeNode);
+}
+
 installNonBreakingSpaceShortcut($("collectionForm"));
 const collectionQueue=$("collectionSubmissions");
 const collectionWorkspaceLayout=$("collectionsWorkspace")?.querySelector(".cms-workspace-layout");
