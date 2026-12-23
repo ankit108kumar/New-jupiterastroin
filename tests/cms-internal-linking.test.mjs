@@ -108,5 +108,5 @@ test("strict refresh fails when either published listing endpoint fails", async 
 test("internal link destinations are inserted as fully-qualified same-site URLs", () => {
   assert.equal(getAbsoluteInternalLinkUrl("/blogs/ashlesha-nakshatra-story.html", "https://jupiterastro.in"), "https://jupiterastro.in/blogs/ashlesha-nakshatra-story.html");
   assert.equal(getAbsoluteInternalLinkUrl("/collections/sun-collection.html", "https://jupiterastro.in"), "https://jupiterastro.in/collections/sun-collection.html");
-  assert.throws(() => getAbsoluteInternalLinkUrl("https://example.com/elsewhere", "https://jupiterastro.in"), /same-site/);
+  assert.throws(() => getAbsoluteInternalLinkUrl("https://example.com/elsewhere", "https://jupiterastro.in"), /current site/);
 });
