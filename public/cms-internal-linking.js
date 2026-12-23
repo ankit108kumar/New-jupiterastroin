@@ -72,7 +72,10 @@ export function buildInternalLinkSuggestions({editor,records=[],currentId=null,c
 }
 
 let publishedRecordsCache=null,publishedRecordsFetchedAt=0;
-export async function fetchPublishedInternalLinkRecords(fetcher=fetch) {
+export async function fetchPublishedInternalLinkRecords(fetcher=fetch,options={}) {
+ if(fetcher&&typeof fetcher==="object"){options=fetcher;fetcher=fetch;}
+ const forceRefresh=options?.forceRefresh===true,strict=options?.strict===true;
+ if(forceRefresh){publishedRecordsCache=null;publishedRecordsFetchedAt=0;}
  if(publishedRecordsCache&&Date.now()-publishedRecordsFetchedAt<30000)return publishedRecordsCache;
  const endpoints=[["blog","/api/blogs","articles"],["collection","/api/collections","entries"]];
  const pending=Promise.allSettled(endpoints.map(async([contentType,path,key])=>{
@@ -81,7 +84,10 @@ export async function fetchPublishedInternalLinkRecords(fetcher=fetch) {
   const data=await response.json();
   return (Array.isArray(data[key])?data[key]:[]).map(item=>({...item,contentType}));
  })).then(results=>{
-  if(results.every(result=>result.status==="rejected"))throw new Error("Published Blog and Collection destinations are unavailable.");
+  if(results.every(result=>result.status==="rejected")||(strict&&results.some(result=>result.status==="rejected"))){
+   const failures=results.filter(result=>result.status==="rejected").map(result=>result.reason?.message||"Request failed");
+   throw new Error(failures.join(" "));
+  }
   return results.flatMap(result=>result.status==="fulfilled"?result.value:[]);
  });
  publishedRecordsCache=pending;publishedRecordsFetchedAt=Date.now();
