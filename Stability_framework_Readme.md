@@ -33,7 +33,7 @@ These are project-level constraints and must be treated as architectural invaria
 - Do not introduce Firebase-managed application sessions or restore Firebase as the authorization/session authority.
 - Do not change the existing sign-in/session contract as an incidental part of another task. The current code still verifies a Firebase ID token during session establishment; see [Authentication](#7-authentication-and-authorization).
 - Keep `public/24641.html` as the research workspace entry point.
-- Default Light appearance only. Do not reintroduce dark mode, theme switching, palette switching, or OS-theme detection.
+- Default Light appearance only. Do not introduce dark mode or OS-theme detection. An explicitly approved palette selector is permitted only inside the authenticated Editorial Workspace (Blog Studio and Collection Studio); Classic remains the default, and no public-site/global theme switching is permitted.
 - Do not add Swiss Ephemeris binaries.
 - Do not change CMS authorization/session rules while working on unrelated CMS presentation or performance.
 - Do not reintroduce Vercel hosting or Vercel-specific runtime assumptions.
@@ -2189,7 +2189,7 @@ This section records the design actually represented by the current shared style
 
 ### 50.1 Global appearance
 
-- Default appearance is Light only. Do not add dark mode, automatic OS theme switching or a theme selector.
+- Default appearance is Light only. Do not add dark mode or automatic OS theme switching. The authenticated Editorial Workspace alone may expose the six-option light palette selector; it must not theme public pages, the shared site header/footer, or the page backdrop.
 - The public-site foundation uses a full-viewport photographic backdrop at `/welcome-background.webp`, with a translucent warm overlay.
 - Public surfaces use warm cream/ivory translucent panels, subtle white borders, restrained shadows and backdrop blur. Avoid replacing these with opaque generic cards without a visual requirement.
 - The research workspace is a separate, scoped interface with its own neutral white/slate surfaces and orange accent tokens. Do not force the public site's warm glass palette onto research components.
@@ -2384,3 +2384,27 @@ Revert the scoped catalogue changes in `cms-internal-linking.js`, the refresh st
 ### Rollback
 
 Revert the shared-toast integration in `cms-internal-linking.js`, restore the prior stylesheet only if required, and revert the matching stylesheet token/source assertion. No data or schema rollback is required.
+
+---
+
+## 18. Change record — 23 December 2026: Editorial Workspace palette selector
+
+### Scope
+
+- Added a compact theme dropdown at the bottom-right immediately above the shared site footer, visible only after Editorial Workspace authentication.
+- Six light palettes: Classic (current default), Lavender Peach, Cosmic Indigo, Pastel Mint, Saffron Heritage and Celestial Pastel.
+- Selection is persisted locally for the current browser and restored on the next visit. Classic remains the fallback when no valid preference is stored.
+- Palette application is scoped to the authenticated `#studio` root. It changes CMS workspace surfaces, controls, queue and assistant accents only.
+- The existing cosmic page backdrop, public-site header/footer, published pages, dashboard and other website surfaces remain unchanged.
+- No backend, Worker, D1/R2, auth/session, publication, editor-content or rich-text behaviour changes.
+
+### Verification requirements
+
+- Confirm the picker remains hidden while signed out and appears after successful studio authentication.
+- Verify all six selections in Blog and Collection modes, including persistence after reload.
+- Check desktop and mobile placement above the footer, focus/keyboard use, contrast and reduced-motion handling.
+- Run source checks and browser smoke tests. Production visual acceptance remains distinct from CI success.
+
+### Rollback
+
+Remove the theme picker markup, `cms-editorial-theme.js`, `cms-editorial-themes.css` and their script/style references; restore the two README constraints. No data migration is required.
