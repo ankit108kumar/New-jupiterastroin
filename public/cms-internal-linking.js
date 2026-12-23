@@ -172,7 +172,10 @@ export function initInternalLinkingAssistant({rootId,editor,getRecords,getCurren
     const row=document.createElement("article");row.className="cms-il-item cms-il-all-item";
     const details=document.createElement("div");details.className="cms-il-details";
     const title=document.createElement("strong");title.textContent=blog.title;title.title=blog.title;details.append(title);
-    row.append(details,createCopyUrlButton("/blogs/"+encodeURIComponent(blog.slug)+".html"));allList.append(row);
+    const url="/blogs/"+encodeURIComponent(blog.slug)+".html";
+    const copyButton=createCopyUrlButton(url,"Copy URL");
+    const openButton=document.createElement("a");openButton.className="btn secondary cms-il-open";openButton.href=url;openButton.target="_blank";openButton.rel="noopener noreferrer";openButton.setAttribute("aria-label","Open "+blog.title+" in a new tab");openButton.innerHTML='<span aria-hidden="true">↗</span><span>Open</span>';
+    row.append(details,copyButton,openButton);allList.append(row);
    });
    allBlogsLoaded=true;allToggle.textContent="Hide published blogs";
   }catch(error){
