@@ -82,3 +82,25 @@ test("all published blogs list excludes collections, drafts and incomplete recor
  ];
  assert.deepEqual(getAllPublishedBlogs(records).map(item=>item.slug),["newer-blog","older-blog"]);
 });
+
+
+test("forced refresh bypasses the 30-second published-record cache", async () => {
+ let calls=0;
+ const fetcher=async path=>{
+  calls++;
+  return {ok:true,json:async()=>path==="/api/blogs"?{articles:[{id:calls,slug:"fresh-blog",title:"Fresh",status:"published"}]}:{entries:[]}};
+ };
+ await fetchPublishedInternalLinkRecords(fetcher);
+ assert.equal(calls,2);
+ await fetchPublishedInternalLinkRecords(fetcher);
+ assert.equal(calls,2);
+ await fetchPublishedInternalLinkRecords(fetcher,{forceRefresh:true,strict:true});
+ assert.equal(calls,4);
+});
+
+test("strict refresh fails when either published listing endpoint fails", async () => {
+ const fetcher=async path=>path==="/api/blogs"
+  ? {ok:true,json:async()=>({articles:[]})}
+  : {ok:false,json:async()=>({})};
+ await assert.rejects(fetchPublishedInternalLinkRecords(fetcher,{forceRefresh:true,strict:true}),/Could not load published collection destinations/);
+});
