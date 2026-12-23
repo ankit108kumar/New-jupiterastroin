@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { findAliasMatches, matchesEntityDestination, getPublishedInternalLinkDestinations, fetchPublishedInternalLinkRecords } from "../public/cms-internal-linking.js";
+import { findAliasMatches, matchesEntityDestination, getPublishedInternalLinkDestinations, fetchPublishedInternalLinkRecords, getAllPublishedBlogs } from "../public/cms-internal-linking.js";
 
 test("destination matching requires complete words rather than substrings", () => {
   assert.equal(matchesEntityDestination({ title: "Sunrise meditation", slug: "sunrise-meditation" }, ["Sun"]), false);
@@ -70,4 +70,15 @@ test("published destination loader combines public Blog and Collection listings"
   });
   assert.deepEqual(calls.sort(), ["/api/blogs", "/api/collections"]);
   assert.deepEqual(records.map(item => item.contentType).sort(), ["blog", "collection"]);
+});
+
+test("all published blogs list excludes collections, drafts and incomplete records", () => {
+ const records=[
+  {id:1,contentType:"blog",status:"published",slug:"older-blog",title:"Older Blog",publishedAt:"2026-01-01"},
+  {id:2,contentType:"blog",status:"published",slug:"newer-blog",title:"Newer Blog",publishedAt:"2026-12-01"},
+  {id:3,contentType:"collection",status:"published",slug:"collection",title:"Collection"},
+  {id:4,contentType:"blog",status:"draft",slug:"draft",title:"Draft"},
+  {id:5,contentType:"blog",status:"published",title:"Missing slug"}
+ ];
+ assert.deepEqual(getAllPublishedBlogs(records).map(item=>item.slug),["newer-blog","older-blog"]);
 });
