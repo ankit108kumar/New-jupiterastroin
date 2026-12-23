@@ -269,7 +269,7 @@ if (!studioHtmlSource.includes('cms-editorial-themes.css?v=1') ||
   throw new Error("Editorial themes must remain six-option, persisted and scoped to the authenticated CMS workspace only.");
 }
 if (!studioHtmlSource.includes('cms-studio-shared.css?v=12') ||
-    !studioHtmlSource.includes('blog-studio.js?v=10') ||
+    !studioHtmlSource.includes('blog-studio.js?v=11') ||
     !studioHtmlSource.includes('class="two cms-title-slug-grid"') ||
     !studioHtmlSource.includes('id="category" list="blogCategoryOptions"') ||
     studioHtmlSource.includes('id="roleTag"') ||
