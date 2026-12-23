@@ -15,7 +15,14 @@ import { isCmsPublicationComplete, finalizeCmsPublication } from "./cms-studio-p
 import { createUploadGuard } from "./cms-upload-guard.js";
 import { installCmsQueueDrawer } from "./cms-studio-queue-drawer.js?v=2";
 preloadAllLocalFonts();
-const $=id=>document.getElementById(id);let accountEmail="",role="contributor",articles=[],editingId=null,expectedUpdatedAt=null,saveDraftRequested=false,seoIssues=[];
+const $=id=>document.getElementById(id);
+// Keep Studio feedback notifications attached to the document viewport, outside
+// transformed/backdrop-filter workspace ancestors that can capture fixed positioning.
+for(const noticeId of ["notice","collectionNotice"]){
+ const noticeNode=document.getElementById(noticeId);
+ if(noticeNode&&noticeNode.parentElement!==document.body)document.body.appendChild(noticeNode);
+}
+let accountEmail="",role="contributor",articles=[],editingId=null,expectedUpdatedAt=null,saveDraftRequested=false,seoIssues=[];
 const fields=["title","slug","category","author","excerpt","body"];let featuredImageUrl="",thumbnailImageUrl="",pendingImageFile=null,imageUploadPromise=null,activeBlogImageFile=null,blogImageUploadGuard=createUploadGuard(),featuredPosition={x:50,y:50,zoom:1};
 let noticeTimer=null;function msg(text,error=false){const notice=$("notice");clearTimeout(noticeTimer);notice.textContent=text;notice.className="status show"+(error?" error":"");noticeTimer=setTimeout(()=>{notice.classList.remove("show");},error?5000:2800);}
 const api=createCmsStudioApi({onUnauthorized:showSignedOut});
