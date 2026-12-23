@@ -90,7 +90,7 @@ test("forced refresh bypasses the 30-second published-record cache", async () =>
   calls++;
   return {ok:true,json:async()=>path==="/api/blogs"?{articles:[{id:calls,slug:"fresh-blog",title:"Fresh",status:"published"}]}:{entries:[]}};
  };
- await fetchPublishedInternalLinkRecords(fetcher);
+ await fetchPublishedInternalLinkRecords(fetcher,{forceRefresh:true,strict:true});
  assert.equal(calls,2);
  await fetchPublishedInternalLinkRecords(fetcher);
  assert.equal(calls,2);
