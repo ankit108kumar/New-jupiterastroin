@@ -1,6 +1,6 @@
 import { processCmsImage, createCmsThumbnail, showCmsToast } from "./cms-image-processing.js";
 import { renderCmsSeoChecklistItems, updateCmsSeoCharacterCounts, updateCmsSocialPreview } from "./cms-studio-seo.js?v=1";
-import { initInternalLinkingAssistant, fetchPublishedInternalLinkRecords } from "./cms-internal-linking.js?v=3";
+import { initInternalLinkingAssistant, fetchPublishedInternalLinkRecords } from "./cms-internal-linking.js?v=4";
 import { installCmsRichEditorTools } from "./cms-studio-editor-tools.js?v=1";
 import { renderMarkdownSource } from "./rich-content.js";
 import { loadGoogleFont, observeRichEditorFonts, preloadAllLocalFonts } from "./rich-content-fonts.js";
