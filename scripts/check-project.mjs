@@ -214,7 +214,7 @@ if (!studioHtmlSource.includes('id="seoSearchChecklist"') ||
     !studioHtmlSource.includes('id="generateKeywordsBtn"') ||
     !studioControllerSource.includes("function generateBlogKeywordSuggestions") ||
     !studioControllerSource.includes("function updateSocialPreview") ||
-    !studioHtmlSource.includes('blog-studio.js?v=10')) {
+    !studioHtmlSource.includes('blog-studio.js?v=11')) {
   errors.push("Blog Studio must provide the three-group advisory SEO checklist and content-derived keyword suggestions");
 }
 const studioSource = studioHtmlSource + "\n" + studioControllerSource;
@@ -252,6 +252,21 @@ if (!cmsInternalLinkingSource.includes('import { showCmsToast } from "./cms-imag
 }
 if (!cmsStudioSharedCss.includes("#excerpt") || !cmsStudioSharedCss.includes("#seoDescription") || !cmsStudioSharedCss.includes("#imagePrompt") || !cmsStudioSharedCss.includes("#collectionSummary") || !cmsStudioSharedCss.includes("#collectionSeoDescription") || !cmsStudioSharedCss.includes("#collectionImagePrompt") || !cmsStudioSharedCss.includes("resize: none !important")) {
   errors.push("public/cms-studio-shared.css: the six short Blog/Collection metadata textareas must remain fixed-size without native resize handles");
+}
+const cmsEditorialThemeSource = fs.readFileSync(path.join(publicDir, "cms-editorial-theme.js"), "utf8");
+const cmsEditorialThemesCss = fs.readFileSync(path.join(publicDir, "cms-editorial-themes.css"), "utf8");
+if (!studioHtmlSource.includes('cms-editorial-themes.css?v=1') ||
+    !studioHtmlSource.includes('id="cmsEditorialThemePicker"') ||
+    !studioHtmlSource.includes('id="cmsEditorialThemeSelect"') ||
+    !["classic","lavender-peach","cosmic-indigo","pastel-mint","saffron-heritage","celestial-pastel"].every(theme => studioHtmlSource.includes(`value="${theme}"`)) ||
+    !cmsEditorialThemeSource.includes('ja.cms.editorial-theme.v1') ||
+    !cmsEditorialThemeSource.includes('root.dataset.cmsTheme=safeTheme') ||
+    !cmsEditorialThemesCss.includes('#studio[data-cms-theme=') ||
+    cmsEditorialThemesCss.includes('body[data-cms-theme=') ||
+    !studioControllerSource.includes('initCmsEditorialTheme()') ||
+    !studioControllerSource.includes('cmsEditorialThemePicker') ||
+    !studioHtmlSource.includes('blog-studio.js?v=11')) {
+  throw new Error("Editorial themes must remain six-option, persisted and scoped to the authenticated CMS workspace only.");
 }
 if (!studioHtmlSource.includes('cms-studio-shared.css?v=12') ||
     !studioHtmlSource.includes('blog-studio.js?v=10') ||
