@@ -1,3 +1,5 @@
+import { showCmsToast } from "./cms-image-processing.js";
+
 const ENTITIES = [
 ["Ashwini Nakshatra","Ashwini","Ashwini Nakshatra","अश्विनी"],["Bharani Nakshatra","Bharani","Bharani Nakshatra","भरणी"],["Krittika Nakshatra","Krittika","Krittika Nakshatra","कृत्तिका"],["Rohini Nakshatra","Rohini","Rohini Nakshatra","रोहिणी"],["Mrigashira Nakshatra","Mrigashira","Mrigashirsha","मृगशिरा"],["Ardra Nakshatra","Ardra","Ardra Nakshatra","आर्द्रा"],["Punarvasu Nakshatra","Punarvasu","Punarvasu Nakshatra","पुनर्वसु"],["Pushya Nakshatra","Pushya","Pushya Nakshatra","पुष्य"],["Ashlesha Nakshatra","Ashlesha","Ashlesha Nakshatra","आश्लेषा"],["Magha Nakshatra","Magha","Magha Nakshatra","मघा"],["Purva Phalguni Nakshatra","Purva Phalguni","Purva Phalguni","पूर्वा फाल्गुनी"],["Uttara Phalguni Nakshatra","Uttara Phalguni","Uttara Phalguni","उत्तरा फाल्गुनी"],["Hasta Nakshatra","Hasta","Hasta Nakshatra","हस्त"],["Chitra Nakshatra","Chitra","Chitra Nakshatra","चित्रा"],["Swati Nakshatra","Swati","Swati Nakshatra","स्वाति"],["Vishakha Nakshatra","Vishakha","Vishakha Nakshatra","विशाखा"],["Anuradha Nakshatra","Anuradha","Anuradha Nakshatra","अनुराधा"],["Jyeshtha Nakshatra","Jyeshtha","Jyeshtha Nakshatra","ज्येष्ठा"],["Mula Nakshatra","Mula","Moola","मूल"],["Purva Ashadha Nakshatra","Purva Ashadha","Purva Ashadha","पूर्वाषाढ़ा"],["Uttara Ashadha Nakshatra","Uttara Ashadha","Uttara Ashadha","उत्तराषाढ़ा"],["Shravana Nakshatra","Shravana","Shravana Nakshatra","श्रवण"],["Dhanishtha Nakshatra","Dhanishtha","Dhanishta","धनिष्ठा"],["Shatabhisha Nakshatra","Shatabhisha","Shatabhisha Nakshatra","शतभिषा"],["Purva Bhadrapada Nakshatra","Purva Bhadrapada","Purva Bhadrapada","पूर्वाभाद्रपदा"],["Uttara Bhadrapada Nakshatra","Uttara Bhadrapada","Uttara Bhadrapada","उत्तराभाद्रपदा"],["Revati Nakshatra","Revati","Revati Nakshatra","रेवती"],
 ["Sun","Sun","Surya","सूर्य"],["Moon","Moon","Chandra","चंद्र","चन्द्र"],["Mars","Mars","Mangal","मंगल"],["Mercury","Mercury","Budh","बुध"],["Jupiter","Jupiter","Guru","Brihaspati","बृहस्पति"],["Venus","Venus","Shukra","शुक्र"],["Saturn","Saturn","Shani","शनि"],["Rahu","Rahu","राहु"],["Ketu","Ketu","केतु"],
@@ -122,8 +124,7 @@ export function initInternalLinkingAssistant({rootId,editor,getRecords,getCurren
  const allSummary=document.createElement("p");allSummary.className="cms-il-all-summary";
  const allList=document.createElement("div");allList.className="cms-il-all-list";
  const allRefresh=document.createElement("button");allRefresh.type="button";allRefresh.className="btn secondary cms-il-all-refresh";allRefresh.textContent="↻ Refresh list";
- const allStatus=document.createElement("p");allStatus.className="cms-il-all-status";allStatus.setAttribute("role","status");allStatus.setAttribute("aria-live","polite");
- allPanel.append(allSummary,allList,allRefresh,allStatus);list.insertAdjacentElement("afterend",allToggle);allToggle.insertAdjacentElement("afterend",allPanel);
+ allPanel.append(allSummary,allList,allRefresh);list.insertAdjacentElement("afterend",allToggle);allToggle.insertAdjacentElement("afterend",allPanel);
  let allBlogsLoaded=false,allBlogsLoading=false,allBlogsRefreshing=false;
  let suggestions=[];
  let scanVersion=0;
@@ -185,15 +186,15 @@ export function initInternalLinkingAssistant({rootId,editor,getRecords,getCurren
   if(allBlogsLoading||allBlogsRefreshing)return;
   if(refresh)allBlogsRefreshing=true;else allBlogsLoading=true;
   allToggle.disabled=true;allRefresh.disabled=true;
-  if(refresh){allRefresh.textContent="Refreshing…";allStatus.textContent="";}else{allToggle.textContent="Loading published blogs…";allSummary.textContent="Loading…";allList.replaceChildren();}
+  if(refresh){allRefresh.textContent="Refreshing…";}else{allToggle.textContent="Loading published blogs…";allSummary.textContent="Loading…";allList.replaceChildren();}
   try{
    const records=await Promise.resolve(getRecords?.(refresh?{forceRefresh:true,strict:true}:undefined)||[]);
    renderAllBlogs(records);
-   if(refresh)allStatus.textContent=records.length?"List refreshed successfully.":"No published blogs found.";
+   if(refresh)showCmsToast(records.length?"List refreshed successfully.":"No published blogs found.",{duration:2000});
   }catch(error){
    if(refresh){
     const offline=(typeof navigator!=="undefined"&&navigator.onLine===false)||error instanceof TypeError;
-    allStatus.textContent=offline?"No internet connection. Please reconnect and try again.":"Failed to refresh the list. Please try again.";
+    showCmsToast(offline?"No internet connection. Please reconnect and try again.":"Failed to refresh the list. Please try again.",{kind:"error",duration:2000});
    }else{
     allSummary.textContent="Published blogs could not be loaded.";const retry=document.createElement("p");retry.className="cms-il-empty";retry.textContent="Check your connection and try again.";allList.append(retry);
    }
