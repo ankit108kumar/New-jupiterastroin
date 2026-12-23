@@ -114,19 +114,34 @@ export function initInternalLinkingAssistant({rootId,editor,getRecords,getCurren
    const name=document.createElement("strong");name.textContent=suggestion.entity.label;
    const meta=document.createElement("span");meta.textContent=suggestion.occurrences+" occurrence"+(suggestion.occurrences===1?"":"s")+" · "+(suggestion.item.contentType==="collection"?"Collection":"Blog")+" · "+suggestion.item.title;
    details.append(name,meta);
+   const actions=document.createElement("div");actions.className="cms-il-actions";
+   const copyButton=document.createElement("button");copyButton.type="button";copyButton.className="btn secondary cms-il-copy";copyButton.textContent="Copy URL";copyButton.setAttribute("aria-label","Copy destination URL for "+suggestion.entity.label);
+   copyButton.addEventListener("click",async()=>{
+    const absoluteUrl=new URL(suggestion.url,window.location.origin).href;
+    try{
+     if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(absoluteUrl);
+     else{
+      const field=document.createElement("textarea");field.value=absoluteUrl;field.setAttribute("readonly","");field.style.position="fixed";field.style.opacity="0";document.body.append(field);field.select();
+      const copied=document.execCommand("copy");field.remove();if(!copied)throw new Error("Clipboard unavailable");
+     }
+     copyButton.textContent="Copied";copyButton.classList.add("is-copied");
+     window.setTimeout(()=>{copyButton.textContent="Copy URL";copyButton.classList.remove("is-copied");},1600);
+    }catch{copyButton.textContent="Copy failed";window.setTimeout(()=>{copyButton.textContent="Copy URL";},1800);}
+   });
    const button=document.createElement("button");button.type="button";button.className="btn secondary cms-il-insert";button.textContent="Insert link";
    button.addEventListener("click",()=>{
     const {first,url}=suggestion;
     if(!editor.isConnected||!first.node.isConnected||first.node.parentElement?.closest("a")){scan();return;}
+    const textNode=first.node, start=first.start, end=start+first.length;
+    if(start<0||end>textNode.nodeValue.length||!textNode.nodeValue.slice(start,end)){scan();return;}
     editor.focus();
-    const range=document.createRange();range.setStart(first.node,first.start);range.setEnd(first.node,first.start+first.length);
-    const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);
-    if(!document.execCommand("createLink",false,url)){scan();return;}
-    const anchor=selection.anchorNode?.parentElement?.closest("a")||first.node.parentElement?.closest("a");
-    if(anchor){anchor.setAttribute("href",url);anchor.setAttribute("rel","noopener");}
+    const after=textNode.splitText(end);
+    const linkedText=textNode.splitText(start);
+    const anchor=document.createElement("a");anchor.href=url;anchor.rel="noopener";anchor.append(document.createTextNode(linkedText.nodeValue));
+    linkedText.replaceWith(anchor);
     onChange?.();scan();
    });
-   card.append(details,button);list.append(card);
+   actions.append(copyButton,button);card.append(details,actions);list.append(card);
   });
  };
  rescan?.addEventListener("click",scan);
