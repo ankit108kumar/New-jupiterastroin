@@ -103,10 +103,17 @@ export function getAllPublishedBlogs(records=[]) {
   return dateB-dateA||String(a.title).localeCompare(String(b.title));
  });
 }
+/** Resolve an internal destination to a fully-qualified URL for editor links and external reuse. */
+export function getAbsoluteInternalLinkUrl(url, origin=globalThis.location?.origin||"https://jupiterastro.in") {
+ const resolved=new URL(String(url||""),origin);
+ if(resolved.origin!==new URL(origin).origin)throw new Error("Internal link destination must stay on the current site.");
+ return resolved.href;
+}
+
 function createCopyUrlButton(url,label="Copy URL") {
  const button=document.createElement("button");button.type="button";button.className="btn secondary cms-il-copy";button.textContent=label;button.setAttribute("aria-label","Copy destination URL");
  button.addEventListener("click",async()=>{
-  const absoluteUrl=new URL(url,window.location.origin).href;
+  const absoluteUrl=getAbsoluteInternalLinkUrl(url,window.location.origin);
   try{
    if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(absoluteUrl);
    else{const field=document.createElement("textarea");field.value=absoluteUrl;field.setAttribute("readonly","");field.style.position="fixed";field.style.opacity="0";document.body.append(field);field.select();const copied=document.execCommand("copy");field.remove();if(!copied)throw new Error("Clipboard unavailable");}
@@ -160,7 +167,7 @@ export function initInternalLinkingAssistant({rootId,editor,getRecords,getCurren
     editor.focus();
     const after=textNode.splitText(end);
     const linkedText=textNode.splitText(start);
-    const anchor=document.createElement("a");anchor.href=url;anchor.rel="noopener";anchor.append(document.createTextNode(linkedText.nodeValue));
+    const anchor=document.createElement("a");anchor.href=getAbsoluteInternalLinkUrl(url,window.location.origin);anchor.rel="noopener noreferrer";anchor.append(document.createTextNode(linkedText.nodeValue));
     linkedText.replaceWith(anchor);
     onChange?.();scan();
    });
@@ -177,7 +184,7 @@ export function initInternalLinkingAssistant({rootId,editor,getRecords,getCurren
    const title=document.createElement("strong");title.textContent=blog.title;title.title=blog.title;details.append(title);
    const url="/blogs/"+encodeURIComponent(blog.slug)+".html";
    const copyButton=createCopyUrlButton(url,"Copy URL");
-   const openButton=document.createElement("a");openButton.className="btn secondary cms-il-open";openButton.href=url;openButton.target="_blank";openButton.rel="noopener noreferrer";openButton.setAttribute("aria-label","Open "+blog.title+" in a new tab");openButton.innerHTML='<span aria-hidden="true">↗</span><span>Open</span>';
+   const openButton=document.createElement("a");openButton.className="btn secondary cms-il-open";openButton.href=getAbsoluteInternalLinkUrl(url,window.location.origin);openButton.target="_blank";openButton.rel="noopener noreferrer";openButton.setAttribute("aria-label","Open "+blog.title+" in a new tab");openButton.innerHTML='<span aria-hidden="true">↗</span><span>Open</span>';
    row.append(details,copyButton,openButton);allList.append(row);
   });
   allBlogsLoaded=true;
