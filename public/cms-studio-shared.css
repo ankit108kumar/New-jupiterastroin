@@ -169,3 +169,15 @@
  .cms-il-copy,.cms-il-insert{padding:7px 8px;font-size:10px}
  .cms-il-list{overflow-x:auto}
 }
+
+/* Lazy-loaded catalogue of every published blog destination. */
+.cms-il-all-toggle{display:block;margin:10px 0 0;width:100%;text-align:center}
+.cms-il-all-panel{margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.58)}
+.cms-il-all-panel[hidden]{display:none}
+.cms-il-all-summary{margin:0 0 8px;color:var(--muted,#78695d);font-size:12px}
+.cms-il-all-list{display:flex;flex-direction:column;gap:6px;max-height:320px;overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
+.cms-il-all-item{flex-wrap:nowrap;align-items:center;min-width:0}
+.cms-il-all-item .cms-il-details{flex:1 1 auto;min-width:0}
+.cms-il-all-item .cms-il-details strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cms-il-all-item .cms-il-copy{flex:0 0 auto;white-space:nowrap}
+@media(max-width:560px){.cms-il-all-panel{padding:8px}.cms-il-all-list{max-height:300px}.cms-il-all-item .cms-il-copy{padding:7px 8px;font-size:10px}}
