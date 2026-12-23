@@ -3,7 +3,7 @@
 **File:** `Stability_framework_Readme.md`  
 **Repository:** `ankit108kumar/New-jupiterastroin`  
 **Branch audited:** `main`  
-**Audited baseline:** `2a89017041eff2b46e14eba4b2b6b57c2205efa1`  
+**Audited baseline:** `b1b8ca3a25baf155881247c971fe08afa53a81f0`  
 **Audit date:** 23 December 2026  
 **Purpose:** Prevent regressions, protect shared architecture, and make every future change verifiable before it reaches production.
 
@@ -965,7 +965,7 @@ Do not update the architecture documentation merely to rationalize an accidental
 
 ## 15. Current audit status and open verification work
 
-This audit snapshot was reconciled against `main` at commit `2a89017041eff2b46e14eba4b2b6b57c2205efa1` on 23 December 2026 for the scoped CMS published-blog catalogue refresh enhancement. This is not a full re-audit of every subsystem. The following items require ongoing verification; they are not represented as completed by this README:
+This audit snapshot was reconciled against `main` at commit `b1b8ca3a25baf155881247c971fe08afa53a81f0` on 23 December 2026 for the scoped CMS published-blog catalogue refresh enhancement. This is not a full re-audit of every subsystem. The following items require ongoing verification; they are not represented as completed by this README:
 
 - [x] Add behavioural Worker route tests for static bypass versus R2-backed media (`tests/static-assets-routing.test.mjs`); deployed Cloudflare edge behaviour still requires live verification.
 - [x] Add a generic check for missing local CSS/JS/image references (`scripts/check-asset-references.mjs`); dynamic references and all cache-busting/version mismatches are not exhaustively detectable by static scanning.
@@ -2322,7 +2322,7 @@ The current repository does not use one completely unified palette across every 
 
 ## 16. Change record — 23 December 2026: published-blog catalogue refresh
 
-**Application baseline reviewed:** `2a89017041eff2b46e14eba4b2b6b57c2205efa1` (`main`).
+**Application baseline reviewed:** `b1b8ca3a25baf155881247c971fe08afa53a81f0` (`main`).
 
 ### Scope
 
@@ -2341,7 +2341,7 @@ The current repository does not use one completely unified palette across every 
 ### Verification
 
 - Regression tests added for forced refresh and strict failure handling.
-- GitHub Actions source-check workflow for the final application commit: pending at the time this documentation entry was drafted; record its final result before merging this documentation update.
+- GitHub Actions source-check workflow for the final application commit `b1b8ca3a25baf155881247c971fe08afa53a81f0`: passed. Node regression suite: 181/181 passed; public listing browser smoke suite: 6/6 passed; static asset reference check and project source invariants: passed.
 - Authenticated browser journeys in Blog Studio and Collection Studio remain outside the current automated browser-smoke coverage.
 - Live production deployment and browser verification remain separate requirements.
 
