@@ -246,7 +246,7 @@ const cmsStudioSharedCss = fs.readFileSync(path.join(publicDir, "cms-studio-shar
 if (!cmsStudioSharedCss.includes("#excerpt") || !cmsStudioSharedCss.includes("#seoDescription") || !cmsStudioSharedCss.includes("#imagePrompt") || !cmsStudioSharedCss.includes("#collectionSummary") || !cmsStudioSharedCss.includes("#collectionSeoDescription") || !cmsStudioSharedCss.includes("#collectionImagePrompt") || !cmsStudioSharedCss.includes("resize: none !important")) {
   errors.push("public/cms-studio-shared.css: the six short Blog/Collection metadata textareas must remain fixed-size without native resize handles");
 }
-if (!studioHtmlSource.includes('cms-studio-shared.css?v=10') ||
+if (!studioHtmlSource.includes('cms-studio-shared.css?v=11') ||
     !studioHtmlSource.includes('blog-studio.js?v=10') ||
     !studioHtmlSource.includes('class="two cms-title-slug-grid"') ||
     !studioHtmlSource.includes('id="category" list="blogCategoryOptions"') ||
