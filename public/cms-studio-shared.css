@@ -154,3 +154,18 @@
 .collection-sanskrit-field{min-height:100px}
 .collection-transliteration-field{min-height:76px}
 .collection-translation-field,.collection-word-meaning-field{min-height:90px}
+
+/* Internal-linking rows: keep each recommendation and its actions on one line. */
+.cms-il-item{flex-wrap:nowrap;align-items:center;min-width:0}
+.cms-il-details{flex:1 1 auto;min-width:0}
+.cms-il-details strong,.cms-il-details span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cms-il-actions{display:flex;flex:0 0 auto;flex-wrap:nowrap;align-items:center;gap:6px}
+.cms-il-copy,.cms-il-insert{flex:0 0 auto;white-space:nowrap}
+.cms-il-copy.is-copied{border-color:#9bcdb0;color:#23784a}
+@media(max-width:560px){
+ .cms-il-item{align-items:center}
+ .cms-il-details{min-width:0}
+ .cms-il-actions{gap:4px}
+ .cms-il-copy,.cms-il-insert{padding:7px 8px;font-size:10px}
+ .cms-il-list{overflow-x:auto}
+}
