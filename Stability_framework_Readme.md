@@ -3,8 +3,8 @@
 **File:** `Stability_framework_Readme.md`  
 **Repository:** `ankit108kumar/New-jupiterastroin`  
 **Branch audited:** `main`  
-**Audited baseline:** `88cb9cae0d74aea50d6fe1eece7ba149fdb0ced3`  
-**Audit date:** 19 December 2026  
+**Audited baseline:** `2a89017041eff2b46e14eba4b2b6b57c2205efa1`  
+**Audit date:** 23 December 2026  
 **Purpose:** Prevent regressions, protect shared architecture, and make every future change verifiable before it reaches production.
 
 > This document describes the repository as inspected at the audited baseline commit above. The README update itself is a documentation-only change on a separate branch; update the baseline after any subsequent application-code merge. It is an operating contract and risk map, not a claim that every feature is production-verified. Re-audit whenever architecture, bindings, entry points, or deployment model changes.
@@ -965,7 +965,7 @@ Do not update the architecture documentation merely to rationalize an accidental
 
 ## 15. Current audit status and open verification work
 
-This audit snapshot was reconciled against `main` at commit `70b4897d396c3eee51a5ee843a37f4469eab49e5` on 15 December 2026. The following items require ongoing verification; they are not represented as completed by this README:
+This audit snapshot was reconciled against `main` at commit `2a89017041eff2b46e14eba4b2b6b57c2205efa1` on 23 December 2026 for the scoped CMS published-blog catalogue refresh enhancement. This is not a full re-audit of every subsystem. The following items require ongoing verification; they are not represented as completed by this README:
 
 - [x] Add behavioural Worker route tests for static bypass versus R2-backed media (`tests/static-assets-routing.test.mjs`); deployed Cloudflare edge behaviour still requires live verification.
 - [x] Add a generic check for missing local CSS/JS/image references (`scripts/check-asset-references.mjs`); dynamic references and all cache-busting/version mismatches are not exhaustively detectable by static scanning.
@@ -2316,3 +2316,35 @@ Before adding CSS, identify the existing owner. Avoid duplicating a shared compo
 ### 50.8 Known design-system boundary
 
 The current repository does not use one completely unified palette across every part of the website: public pages use warm cream/brown glass tokens, while the research workspace uses neutral slate surfaces with an orange accent. Some page-specific components also have their own deliberate semantic colours. This is a documented current-state distinction, not a recommendation to merge palettes. Any future unification must be a separately scoped design decision with page-by-page visual review.
+
+
+---
+
+## 16. Change record — 23 December 2026: published-blog catalogue refresh
+
+**Application baseline reviewed:** `2a89017041eff2b46e14eba4b2b6b57c2205efa1` (`main`).
+
+### Scope
+
+- `public/cms-internal-linking.js`: added an explicit forced-refresh option to the published-record loader while retaining the existing fetcher-first call contract; strict refresh mode treats either Blog or Collection endpoint failure as a refresh failure. Added catalogue refresh control, loading/disabled state, show/hide label synchronisation, and status feedback. A failed refresh retains the last successfully rendered catalogue.
+- `public/cms-studio-shared.css`: added compact refresh-button, disabled, focus-visible and status-message styles.
+- `tests/cms-internal-linking.test.mjs`: added regression coverage for bypassing the 30-second cache and strict endpoint failure.
+- `public/blog-studio.html` and `scripts/check-project.mjs`: advanced the shared stylesheet cache token and corresponding source assertion to `v=11`.
+
+### Invariants preserved
+
+- No Worker routes, authentication/session behaviour, D1 schema, R2 storage, publication lifecycle, or generated-page logic changed.
+- Existing scanner fetch behaviour remains non-strict and retains its partial-endpoint tolerance.
+- Existing URL generation, Copy URL and Open-in-new-tab actions remain unchanged.
+- Refresh is initiated only by the explicit user action and does not reload the editor or page.
+
+### Verification
+
+- Regression tests added for forced refresh and strict failure handling.
+- GitHub Actions source-check workflow for the final application commit: pending at the time this documentation entry was drafted; record its final result before merging this documentation update.
+- Authenticated browser journeys in Blog Studio and Collection Studio remain outside the current automated browser-smoke coverage.
+- Live production deployment and browser verification remain separate requirements.
+
+### Rollback
+
+Revert the scoped catalogue changes in `cms-internal-linking.js`, the refresh styles in `cms-studio-shared.css`, and the associated test/cache-token updates. No data or schema rollback is required.
