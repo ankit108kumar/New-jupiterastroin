@@ -3,7 +3,7 @@
 **File:** `Stability_framework_Readme.md`  
 **Repository:** `ankit108kumar/New-jupiterastroin`  
 **Branch audited:** `main`  
-**Audited baseline:** `b1b8ca3a25baf155881247c971fe08afa53a81f0`  
+**Audited baseline:** `de44cd5fb56b6704ba3d9a00f6aacd2d4ac1019e`  
 **Audit date:** 23 December 2026  
 **Purpose:** Prevent regressions, protect shared architecture, and make every future change verifiable before it reaches production.
 
@@ -2348,3 +2348,39 @@ The current repository does not use one completely unified palette across every 
 ### Rollback
 
 Revert the scoped catalogue changes in `cms-internal-linking.js`, the refresh styles in `cms-studio-shared.css`, and the associated test/cache-token updates. No data or schema rollback is required.
+
+
+---
+
+## 17. Change record — 23 December 2026: shared CMS toast for catalogue refresh
+
+**Application baseline reviewed:** `de44cd5fb56b6704ba3d9a00f6aacd2d4ac1019e` (`main`).
+
+### Scope
+
+- `public/cms-internal-linking.js`: uses the existing `showCmsToast` export from `cms-image-processing.js` for refresh success, empty-catalogue and failure feedback. Notifications use a 2,000 ms duration; failures use the existing error variant.
+- `public/cms-studio-shared.css`: removed the now-unused `.cms-il-all-status` inline-message rules. Existing shared `.cms-toast` styles remain the sole presentation owner.
+- `public/blog-studio.html`: incremented the shared stylesheet cache token to `v=12`.
+- `scripts/check-project.mjs`: updated the stylesheet source invariant and added a source invariant requiring the shared toast import, two-second duration, and absence of stale inline status UI.
+
+### Invariants preserved
+
+- Existing shared toast implementation, appearance, animation, accessibility role and timer-reset behaviour are reused; no duplicate toast implementation was added.
+- The catalogue refresh logic, forced-cache bypass, strict endpoint handling, show/hide state, Copy URL and Open actions are unchanged.
+- No Worker, authentication/session, D1/R2, publication lifecycle, routing, or research calculation changes.
+
+### Verification
+
+- GitHub Actions source-check workflow for `de44cd5fb56b6704ba3d9a00f6aacd2d4ac1019e`: passed.
+- The workflow completed the JavaScript/inline-script and Node regression suite, and public listing browser smoke tests successfully.
+- Visual browser acceptance of the transient toast in both Blog Studio and Collection Studio remains a manual check; source/CI success does not prove live visual deployment.
+
+### Stale code removed
+
+- Removed the dynamically-created `.cms-il-all-status` element and its success/error text assignments.
+- Removed the corresponding unused `.cms-il-all-status` CSS rules.
+- No unrelated notification elements or collection/editor notices were removed.
+
+### Rollback
+
+Revert the shared-toast integration in `cms-internal-linking.js`, restore the prior stylesheet only if required, and revert the matching stylesheet token/source assertion. No data or schema rollback is required.
