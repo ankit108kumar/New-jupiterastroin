@@ -2352,6 +2352,25 @@ Revert the scoped catalogue changes in `cms-internal-linking.js`, the refresh st
 
 ---
 
+## 18. Change record — 23 December 2026: viewport-pinned Studio notifications
+
+### Scope
+- Blog Studio and Collection Studio feedback notices are moved to `document.body` during controller initialization.
+- This removes them from the workspace panel's `backdrop-filter` containing block, which could otherwise capture `position: fixed` descendants and make notifications scroll with the panel/document.
+- Existing notification IDs, shared CSS, message text, error styling, display durations, dismissal timers and transitions are unchanged.
+- The portal operation is idempotent and affects only the two existing Studio notification nodes.
+
+### Verification
+- Confirmed both notification nodes originate inside the workspace markup and the workspace ancestor uses `backdrop-filter`.
+- Confirmed both controller paths move the nodes to `document.body` before normal notification calls.
+- No Worker, API, database, authentication, publishing or editor behaviour changed.
+- Browser verification should confirm notifications remain pinned to the viewport while scrolling in both Studio modes.
+
+### Rollback
+- Remove the small notification portal block from `public/blog-studio.js` and `public/collections-studio.js`. No other rollback is required.
+
+---
+
 ## 17. Change record — 23 December 2026: shared CMS toast for catalogue refresh
 
 **Application baseline reviewed:** `de44cd5fb56b6704ba3d9a00f6aacd2d4ac1019e` (`main`).
