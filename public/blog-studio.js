@@ -1,5 +1,4 @@
 import { processCmsImage, createCmsThumbnail, showCmsToast } from "./cms-image-processing.js";
-import { initCmsEditorialTheme } from "./cms-editorial-theme.js?v=1";
 import { renderCmsSeoChecklistItems, updateCmsSeoCharacterCounts, updateCmsSocialPreview } from "./cms-studio-seo.js?v=1";
 import { initInternalLinkingAssistant, fetchPublishedInternalLinkRecords } from "./cms-internal-linking.js?v=4";
 import { installCmsRichEditorTools } from "./cms-studio-editor-tools.js?v=1";
@@ -16,7 +15,6 @@ import { isCmsPublicationComplete, finalizeCmsPublication } from "./cms-studio-p
 import { createUploadGuard } from "./cms-upload-guard.js";
 import { installCmsQueueDrawer } from "./cms-studio-queue-drawer.js?v=2";
 preloadAllLocalFonts();
-initCmsEditorialTheme();
 const $=id=>document.getElementById(id);let accountEmail="",role="contributor",articles=[],editingId=null,expectedUpdatedAt=null,saveDraftRequested=false,seoIssues=[];
 const fields=["title","slug","category","author","excerpt","body"];let featuredImageUrl="",thumbnailImageUrl="",pendingImageFile=null,imageUploadPromise=null,activeBlogImageFile=null,blogImageUploadGuard=createUploadGuard(),featuredPosition={x:50,y:50,zoom:1};
 let noticeTimer=null;function msg(text,error=false){const notice=$("notice");clearTimeout(noticeTimer);notice.textContent=text;notice.className="status show"+(error?" error":"");noticeTimer=setTimeout(()=>{notice.classList.remove("show");},error?5000:2800);}
@@ -399,7 +397,7 @@ async function loadMediaLibrary(){
 }
 $("openMediaLibrary").addEventListener("click",loadMediaLibrary);$("closeMediaLibrary").addEventListener("click",()=>$("mediaLibrary").classList.add("hidden"));
 
-function showSignedOut(){document.getElementById("cmsEditorialThemePicker")?.classList.add("hidden");$("welcome").classList.add("hidden");$("signedout").classList.remove("hidden");$("studio").classList.add("hidden");$("signout").classList.add("hidden");$("authorPill").classList.add("hidden");$("studioConnectionError").classList.add("hidden");$("studioConnectionRetry").classList.add("hidden");$("signedout").querySelector(".auth-login").classList.remove("hidden");$("signedout").querySelector(".auth-note:not(#studioConnectionError)").classList.remove("hidden");}
+function showSignedOut(){$("welcome").classList.add("hidden");$("signedout").classList.remove("hidden");$("studio").classList.add("hidden");$("signout").classList.add("hidden");$("authorPill").classList.add("hidden");$("studioConnectionError").classList.add("hidden");$("studioConnectionRetry").classList.add("hidden");$("signedout").querySelector(".auth-login").classList.remove("hidden");$("signedout").querySelector(".auth-note:not(#studioConnectionError)").classList.remove("hidden");}
 function showStudioConnectionError(message){$("welcome").classList.add("hidden");$("signedout").classList.remove("hidden");$("studio").classList.add("hidden");$("signedout").querySelector(".auth-login").classList.add("hidden");$("signedout").querySelector(".auth-note:not(#studioConnectionError)").classList.add("hidden");$("studioConnectionError").textContent=message||"The sign-in service is temporarily unavailable.";const retry=$("studioConnectionRetry");retry.classList.remove("hidden");retry.disabled=false;}
 window.jaHandleStudioSessionExpired=showSignedOut;
 let collectionStudioLoad=null;
@@ -413,5 +411,5 @@ $("collectionModeTab").addEventListener("click",event=>{
 },{capture:true});
 $("studioConnectionRetry").addEventListener("click",initialiseStudio);
 $("signout").addEventListener("click",async()=>{const button=$("signout");button.disabled=true;try{await fetch("/api/session",{method:"DELETE",credentials:"same-origin",cache:"no-store",signal:AbortSignal.timeout(8000)});}finally{location.replace("/");}});
-async function initialiseStudio(){const retry=$("studioConnectionRetry");retry.disabled=true;try{await loadArticles();$("welcome").classList.add("hidden");$("authorEmail").textContent=accountEmail;$("authorPill").classList.toggle("hidden",!accountEmail);$("signedout").classList.add("hidden");$("studio").classList.remove("hidden");$("cmsEditorialThemePicker")?.classList.remove("hidden");$("signout").classList.remove("hidden");clearForm();requestAnimationFrame(()=>setTimeout(async()=>{if(document.visibilityState==="visible")await restoreBlogRecovery();},250));}catch(error){if(error?.status===401||error?.status===403){showSignedOut();return;}showStudioConnectionError(error.message||"Unable to connect to the Jupiter Astro editorial service.");}finally{retry.disabled=false;}}
+async function initialiseStudio(){const retry=$("studioConnectionRetry");retry.disabled=true;try{await loadArticles();$("welcome").classList.add("hidden");$("authorEmail").textContent=accountEmail;$("authorPill").classList.toggle("hidden",!accountEmail);$("signedout").classList.add("hidden");$("studio").classList.remove("hidden");$("signout").classList.remove("hidden");clearForm();requestAnimationFrame(()=>setTimeout(async()=>{if(document.visibilityState==="visible")await restoreBlogRecovery();},250));}catch(error){if(error?.status===401||error?.status===403){showSignedOut();return;}showStudioConnectionError(error.message||"Unable to connect to the Jupiter Astro editorial service.");}finally{retry.disabled=false;}}
 initialiseStudio();
