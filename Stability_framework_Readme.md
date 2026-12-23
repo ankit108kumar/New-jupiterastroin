@@ -2352,6 +2352,23 @@ Revert the scoped catalogue changes in `cms-internal-linking.js`, the refresh st
 
 ---
 
+## 19. Change record — 23 December 2026: fully-qualified internal-link insertion
+
+### Scope
+- Internal Linking Assistant resolves generated Blog and Collection paths to absolute same-origin URLs before inserting editor anchors.
+- The published Blog catalogue Open action uses the same resolver; Copy URL already resolves destinations to the current site origin.
+- The resolver rejects cross-origin destinations.
+- Blog Studio and Collection Studio import the updated module with cache version v=5.
+
+### Verification
+- Regression tests cover absolute Blog and Collection URL construction and reject cross-origin destinations.
+- No API, Worker, database, authentication, publishing or unrelated editor behaviour changed.
+
+### Rollback
+- Restore the previous `cms-internal-linking.js` URL assignment and import cache version `v=4`.
+
+---
+
 ## 18. Change record — 23 December 2026: viewport-pinned Studio notifications
 
 ### Scope
