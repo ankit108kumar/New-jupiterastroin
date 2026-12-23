@@ -88,9 +88,35 @@ export async function fetchPublishedInternalLinkRecords(fetcher=fetch) {
  try{return await pending;}catch(error){publishedRecordsCache=null;publishedRecordsFetchedAt=0;throw error;}
 }
 
+export function getAllPublishedBlogs(records=[]) {
+ return records.filter(item=>item.contentType==="blog"&&String(item.status||"").toLowerCase()==="published"&&item.slug&&item.title).slice().sort((a,b)=>{
+  const dateA=Date.parse(a.publishedAt||a.published_at||a.createdAt||a.created_at||"")||0;
+  const dateB=Date.parse(b.publishedAt||b.published_at||b.createdAt||b.created_at||"")||0;
+  return dateB-dateA||String(a.title).localeCompare(String(b.title));
+ });
+}
+function createCopyUrlButton(url,label="Copy URL") {
+ const button=document.createElement("button");button.type="button";button.className="btn secondary cms-il-copy";button.textContent=label;button.setAttribute("aria-label","Copy destination URL");
+ button.addEventListener("click",async()=>{
+  const absoluteUrl=new URL(url,window.location.origin).href;
+  try{
+   if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(absoluteUrl);
+   else{const field=document.createElement("textarea");field.value=absoluteUrl;field.setAttribute("readonly","");field.style.position="fixed";field.style.opacity="0";document.body.append(field);field.select();const copied=document.execCommand("copy");field.remove();if(!copied)throw new Error("Clipboard unavailable");}
+   button.textContent="Copied";button.classList.add("is-copied");window.setTimeout(()=>{button.textContent=label;button.classList.remove("is-copied");},1600);
+  }catch{button.textContent="Copy failed";window.setTimeout(()=>{button.textContent=label;},1800);}
+ });
+ return button;
+}
+
 export function initInternalLinkingAssistant({rootId,editor,getRecords,getCurrentId,getCurrentType,onChange}) {
  const root=document.getElementById(rootId);if(!root||!editor)return {scan(){}};
  const list=root.querySelector("[data-il-list]"),summary=root.querySelector("[data-il-summary]"),rescan=root.querySelector("[data-il-rescan]");
+ const allToggle=document.createElement("button");allToggle.type="button";allToggle.className="btn secondary cms-il-all-toggle";allToggle.textContent="Show all published blogs";allToggle.setAttribute("aria-expanded","false");
+ const allPanel=document.createElement("section");allPanel.className="cms-il-all-panel";allPanel.hidden=true;
+ const allSummary=document.createElement("p");allSummary.className="cms-il-all-summary";
+ const allList=document.createElement("div");allList.className="cms-il-all-list";
+ allPanel.append(allSummary,allList);list.insertAdjacentElement("afterend",allToggle);allToggle.insertAdjacentElement("afterend",allPanel);
+ let allBlogsLoaded=false,allBlogsLoading=false;
  let suggestions=[];
  let scanVersion=0;
  const scan=async()=>{
@@ -115,19 +141,7 @@ export function initInternalLinkingAssistant({rootId,editor,getRecords,getCurren
    const meta=document.createElement("span");meta.textContent=suggestion.occurrences+" occurrence"+(suggestion.occurrences===1?"":"s")+" · "+(suggestion.item.contentType==="collection"?"Collection":"Blog")+" · "+suggestion.item.title;
    details.append(name,meta);
    const actions=document.createElement("div");actions.className="cms-il-actions";
-   const copyButton=document.createElement("button");copyButton.type="button";copyButton.className="btn secondary cms-il-copy";copyButton.textContent="Copy URL";copyButton.setAttribute("aria-label","Copy destination URL for "+suggestion.entity.label);
-   copyButton.addEventListener("click",async()=>{
-    const absoluteUrl=new URL(suggestion.url,window.location.origin).href;
-    try{
-     if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(absoluteUrl);
-     else{
-      const field=document.createElement("textarea");field.value=absoluteUrl;field.setAttribute("readonly","");field.style.position="fixed";field.style.opacity="0";document.body.append(field);field.select();
-      const copied=document.execCommand("copy");field.remove();if(!copied)throw new Error("Clipboard unavailable");
-     }
-     copyButton.textContent="Copied";copyButton.classList.add("is-copied");
-     window.setTimeout(()=>{copyButton.textContent="Copy URL";copyButton.classList.remove("is-copied");},1600);
-    }catch{copyButton.textContent="Copy failed";window.setTimeout(()=>{copyButton.textContent="Copy URL";},1800);}
-   });
+   const copyButton=createCopyUrlButton(suggestion.url,"Copy URL");
    const button=document.createElement("button");button.type="button";button.className="btn secondary cms-il-insert";button.textContent="Insert link";
    button.addEventListener("click",()=>{
     const {first,url}=suggestion;
@@ -144,6 +158,27 @@ export function initInternalLinkingAssistant({rootId,editor,getRecords,getCurren
    actions.append(copyButton,button);card.append(details,actions);list.append(card);
   });
  };
+ allToggle.addEventListener("click",async()=>{
+  if(!allPanel.hidden){allPanel.hidden=true;allToggle.textContent="Show all published blogs";allToggle.setAttribute("aria-expanded","false");return;}
+  allPanel.hidden=false;allToggle.setAttribute("aria-expanded","true");
+  if(allBlogsLoaded||allBlogsLoading)return;
+  allBlogsLoading=true;allToggle.disabled=true;allToggle.textContent="Loading published blogs…";allSummary.textContent="Loading…";allList.replaceChildren();
+  try{
+   const records=await Promise.resolve(getRecords?.()||[]);
+   const blogs=getAllPublishedBlogs(records);
+   allList.replaceChildren();allSummary.textContent=blogs.length+" published blog"+(blogs.length===1?"":"s");
+   if(!blogs.length){const empty=document.createElement("p");empty.className="cms-il-empty";empty.textContent="No published blogs are available.";allList.append(empty);}
+   blogs.forEach(blog=>{
+    const row=document.createElement("article");row.className="cms-il-item cms-il-all-item";
+    const details=document.createElement("div");details.className="cms-il-details";
+    const title=document.createElement("strong");title.textContent=blog.title;title.title=blog.title;details.append(title);
+    row.append(details,createCopyUrlButton("/blogs/"+encodeURIComponent(blog.slug)+".html"));allList.append(row);
+   });
+   allBlogsLoaded=true;allToggle.textContent="Hide published blogs";
+  }catch(error){
+   allSummary.textContent="Published blogs could not be loaded.";const retry=document.createElement("p");retry.className="cms-il-empty";retry.textContent="Check the connection and try again.";allList.append(retry);allToggle.textContent="Retry loading published blogs";
+  }finally{allBlogsLoading=false;allToggle.disabled=false;}
+ });
  rescan?.addEventListener("click",scan);
  editor.addEventListener("input",()=>{if(!root.hidden)scan();});
  scan();
