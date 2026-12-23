@@ -243,10 +243,17 @@ if (!tableActionsSource.includes("toggleRichEditorQuote") ||
 
 const cmsQueueDrawerSource = fs.readFileSync(path.join(publicDir, "cms-studio-queue-drawer.js"), "utf8");
 const cmsStudioSharedCss = fs.readFileSync(path.join(publicDir, "cms-studio-shared.css"), "utf8");
+const cmsInternalLinkingSource = fs.readFileSync(path.join(publicDir, "cms-internal-linking.js"), "utf8");
+if (!cmsInternalLinkingSource.includes('import { showCmsToast } from "./cms-image-processing.js"') ||
+    !cmsInternalLinkingSource.includes('duration:2000') ||
+    cmsInternalLinkingSource.includes('cms-il-all-status') ||
+    cmsStudioSharedCss.includes('.cms-il-all-status')) {
+  throw new Error("Published-blog catalogue must use the shared two-second CMS toast and must not retain inline status UI.");
+}
 if (!cmsStudioSharedCss.includes("#excerpt") || !cmsStudioSharedCss.includes("#seoDescription") || !cmsStudioSharedCss.includes("#imagePrompt") || !cmsStudioSharedCss.includes("#collectionSummary") || !cmsStudioSharedCss.includes("#collectionSeoDescription") || !cmsStudioSharedCss.includes("#collectionImagePrompt") || !cmsStudioSharedCss.includes("resize: none !important")) {
   errors.push("public/cms-studio-shared.css: the six short Blog/Collection metadata textareas must remain fixed-size without native resize handles");
 }
-if (!studioHtmlSource.includes('cms-studio-shared.css?v=11') ||
+if (!studioHtmlSource.includes('cms-studio-shared.css?v=12') ||
     !studioHtmlSource.includes('blog-studio.js?v=10') ||
     !studioHtmlSource.includes('class="two cms-title-slug-grid"') ||
     !studioHtmlSource.includes('id="category" list="blogCategoryOptions"') ||
