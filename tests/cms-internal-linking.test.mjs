@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { findAliasMatches, matchesEntityDestination, getPublishedInternalLinkDestinations, fetchPublishedInternalLinkRecords, getAllPublishedBlogs } from "../public/cms-internal-linking.js";
+import { findAliasMatches, matchesEntityDestination, getPublishedInternalLinkDestinations, fetchPublishedInternalLinkRecords, getAllPublishedBlogs, getAbsoluteInternalLinkUrl } from "../public/cms-internal-linking.js";
 
 test("destination matching requires complete words rather than substrings", () => {
   assert.equal(matchesEntityDestination({ title: "Sunrise meditation", slug: "sunrise-meditation" }, ["Sun"]), false);
@@ -103,4 +103,10 @@ test("strict refresh fails when either published listing endpoint fails", async 
   ? {ok:true,json:async()=>({articles:[]})}
   : {ok:false,json:async()=>({})};
  await assert.rejects(fetchPublishedInternalLinkRecords(fetcher,{forceRefresh:true,strict:true}),/Could not load published collection destinations/);
+});
+
+test("internal link destinations are inserted as fully-qualified same-site URLs", () => {
+  assert.equal(getAbsoluteInternalLinkUrl("/blogs/ashlesha-nakshatra-story.html", "https://jupiterastro.in"), "https://jupiterastro.in/blogs/ashlesha-nakshatra-story.html");
+  assert.equal(getAbsoluteInternalLinkUrl("/collections/sun-collection.html", "https://jupiterastro.in"), "https://jupiterastro.in/collections/sun-collection.html");
+  assert.throws(() => getAbsoluteInternalLinkUrl("https://example.com/elsewhere", "https://jupiterastro.in"), /same-site/);
 });
