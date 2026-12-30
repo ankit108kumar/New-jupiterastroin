@@ -1880,8 +1880,8 @@ Do not change the Enter/Shift+Enter distinction, Quote toggle semantics, NBSP co
 
 ### 39.1 Record table and pagination
 
-- `public/admin-visitors.html` renders 100 visitor records per page. The table viewport is capped at `75vh` and scrolls internally, with a sticky header and horizontal overflow for the complete event schema.
-- Previous/Next controls remain outside the scroll container and operate on the same 100-row page size. Filters and view changes reset the offset to zero.
+- `public/admin-visitors.html` renders 250 visitor records per page. The table viewport is capped at `75vh` and scrolls internally, with a sticky header and horizontal overflow for the complete event schema.
+- Previous/Next controls remain outside the scroll container and operate on the same 250-row page size. Filters and view changes reset the offset to zero.
 - The existing dashboard cards, traffic classification, public-page charts, landing/exit analysis, date-period controls, CSV export, and visual theme remain intact.
 
 ### 39.2 Geography filters
@@ -1902,6 +1902,7 @@ Do not change the Enter/Shift+Enter distinction, Quote toggle semantics, NBSP co
 - `src/visitor-analytics.js` classifies page events into the existing `public`, `internal`, `automated` and `excluded` categories. Preserve this four-value schema so existing D1 records, filters, charts and CSV consumers remain compatible.
 - Classification order is intentional: workspace/analytics paths and authenticated `ja_session` cookies are internal; static assets/API paths are excluded; recognised search-crawler User-Agents, known automation services, generic bot User-Agents and scanner probes are automated; remaining browser-like requests are `public` with reason `browser_navigation_unverified`.
 - Known automation patterns include favicon hash services, social/link-preview fetchers, common uptime/monitoring clients, headless browser frameworks, scraping libraries and common search crawlers. Keep this list bounded and test each newly added family to avoid false positives.
+- Explicit Cloudflare AI Search crawler identifiers (`Cloudflare-AI-Search` and the legacy `Cloudflare-AutoRAG`) are classified as automated by User-Agent. The named `business-page-check` and `JobPostReader` clients are also recognised as automated services. This is a bounded User-Agent rule, not IP verification; do not generalise it to all Cloudflare, Google Cloud, Tencent or other provider traffic. Historical reporting applies the same patterns through the query-time override and legacy fallback without rewriting raw `visitor_events` rows. Cloudflare AI Search records display the reason `cloudflare_ai_search_crawler`.
 - Search crawler classification based on User-Agent is **not IP verification**. Do not describe it as verified Googlebot/Bingbot. User-Agent strings can be spoofed. ASN 15169 or another cloud/provider ASN alone must never cause a request to be classified as automated; ordinary people can browse through those networks. Authoritative crawler verification requires a separate, maintained IP-range or reverse/forward DNS verification design and must not add an unbounded network lookup to the request path.
 - `public` means browser-like and unverified, not a confirmed human. `ja_vid` is a persistent browser cookie, not a person or device identity. Cookie deletion/blocking, shared devices and spoofed User-Agents limit unique-human claims.
 - The legacy SQL fallback (`LEGACY_TYPE`) must mirror current category precedence and broad User-Agent/path families for rows without a classification record. It cannot recreate detailed historical reason codes; retain the explicit legacy reason label in the record API.
@@ -1909,7 +1910,7 @@ Do not change the Enter/Shift+Enter distinction, Quote toggle semantics, NBSP co
 
 ### 39.5 Regression coverage and operational boundaries
 
-- `tests/visitor-analytics.test.mjs` covers classification precedence (internal, authenticated, excluded, search-crawler candidate, known automated service, generic browser-like and scanner paths), plus date-aware geography filters, combined record filters, 100-row defaults, deterministic oldest ordering, and unique/most-active visitor aggregation.
+- `tests/visitor-analytics.test.mjs` covers classification precedence (internal, authenticated, excluded, search-crawler candidate, known automated service, generic browser-like and scanner paths), plus date-aware geography filters, combined record filters, 250-row defaults, deterministic oldest ordering, and unique/most-active visitor aggregation.
 - `scripts/check-project.mjs` enforces the UI/API source invariants and includes the analytics regression suite in the standard project check.
 - Existing Cloudflare session authorization, authorised-editor checks, cookie lifetime, D1 retention, data collection schema, event capture, and CSV export remain unchanged.
 - Run `node scripts/check-project.mjs` and the repository CI workflow before deployment. A successful source commit does not itself confirm production deployment.
