@@ -47,6 +47,24 @@ const blogStudioSource = blogStudioHtmlSource + "\n" + blogStudioControllerSourc
 const publicBlogsSource = fs.readFileSync(path.join(publicDir, "blogs.html"), "utf8");
 const publicCollectionsSource = fs.readFileSync(path.join(publicDir, "collections.html"), "utf8");
 const workerSource = fs.readFileSync(worker, "utf8");
+const homepageSource = fs.readFileSync(path.join(publicDir, "index.html"), "utf8");
+const homepageH1Count = (homepageSource.match(/<h1(?:\\s|>)/gi) || []).length;
+if (homepageH1Count !== 1 ||
+    !homepageSource.includes("<h1>Ancient wisdom. Deeper insight. A clearer perspective.</h1>") ||
+    !homepageSource.includes('<h2 id="latestBlogsHeading">Latest from Jupiter Astro</h2>') ||
+    !homepageSource.includes('.brand-positioning h1{') ||
+    homepageSource.includes('.brand-positioning h2{')) {
+  errors.push("Homepage must retain one visible primary H1, the latest-articles H2, and matching page-local heading styles");
+}
+if (!homepageSource.includes('property="og:image" content="https://jupiterastro.in/welcome-background.webp"') ||
+    !homepageSource.includes('name="twitter:card" content="summary_large_image"') ||
+    !homepageSource.includes('name="twitter:image" content="https://jupiterastro.in/welcome-background.webp"') ||
+    !homepageSource.includes('"@type": "Organization"') ||
+    !homepageSource.includes('"@type": "WebSite"') ||
+    !homepageSource.includes('"@type": "WebPage"') ||
+    !homepageSource.includes('"@id": "https://jupiterastro.in/#website"')) {
+  errors.push("Homepage SEO must retain its verified canonical social image, large-image Twitter card, and Organization/WebSite/WebPage JSON-LD");
+}
 const collectionSource = fs.readFileSync(path.join(srcDir, "collections.js"), "utf8");
 if (/Sitemap: .*\\\\n/.test(workerSource)) errors.push("src/worker.js: robots.txt sitemap directive contains a literal escaped newline");
 if (!workerSource.includes("Allow: /api/blogs$\\nAllow: /api/collections$") || !workerSource.includes("Disallow: /api/")) errors.push("src/worker.js: robots.txt must allow only the exact public Blog/Collection listing APIs while keeping other API paths disallowed");
