@@ -606,14 +606,14 @@ body.ja-page-loading {
    Scoped to the welcome page; the existing palette and authentication styles remain authoritative. */
 .astrologer-space-toggle{
  position:absolute;top:clamp(18px,2.8vw,34px);left:clamp(20px,3.2vw,48px);z-index:20;
- min-height:44px;padding:0 22px;border:2px solid #d95f1d;border-radius:8px;
+ min-height:44px;padding:0 22px;border:0;border-radius:8px;
  background:rgba(255,250,244,.78);color:#a94c13;
  font:600 14px/1.2 Inter,ui-sans-serif,system-ui,sans-serif;cursor:pointer;
- box-shadow:0 4px 16px rgba(93,54,27,.08);
- transition:background .2s ease,color .2s ease,border-color .2s ease,box-shadow .2s ease;
+ box-shadow:none;
+ transition:background .2s ease,color .2s ease,box-shadow .2s ease;
 }
 .astrologer-space-toggle:hover,.astrologer-space-toggle[aria-expanded="true"]{
- background:#d95f1d;color:#fff;border-color:#d95f1d;box-shadow:0 7px 20px rgba(176,73,8,.18);
+ background:#d95f1d;color:#fff;box-shadow:0 7px 20px rgba(176,73,8,.18);
 }
 .astrologer-space-toggle:focus-visible,.explore-all-blogs:focus-visible,.latest-blog-card:focus-visible{
  outline:3px solid rgba(217,95,29,.35);outline-offset:3px;
@@ -623,6 +623,12 @@ body.ja-page-loading {
  overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;
  padding:clamp(92px,10vh,112px) clamp(22px,3.2vw,48px) 88px;
  display:flex;flex-direction:column;gap:0;
+}
+.right-content::before{
+ content:"";position:sticky;top:calc(-1 * clamp(92px,10vh,112px));
+ z-index:10;display:block;flex:0 0 92px;height:92px;margin-top:-92px;margin-bottom:0;
+ background:linear-gradient(to bottom,#f5f1ed 0%,#f5f1ed 76%,rgba(245,241,237,.96) 88%,rgba(245,241,237,0) 100%);
+ pointer-events:none;
 }
 .auth-region{display:block;max-height:0;overflow:hidden;visibility:hidden;opacity:0;transform:translateY(-10px);transition:max-height .38s ease,opacity .24s ease,transform .32s ease,visibility 0s linear .38s;margin:0}
 .auth-region.is-open{max-height:900px;visibility:visible;opacity:1;transform:translateY(0);transition:max-height .42s ease,opacity .24s ease,transform .32s ease,visibility 0s;margin:0 0 36px}
