@@ -2259,7 +2259,8 @@ Before adding CSS, identify the existing owner. Avoid duplicating a shared compo
 
 **Welcome / sign-in gateway**
 - Uses the existing public-site backdrop, light appearance and warm translucent surfaces; do not replace its theme as part of homepage layout work.
-- The desktop welcome page keeps the brand introduction on the left and a content-first editorial column on the right. The right column shows one featured latest Blog and three smaller latest Blog cards from the public `/api/blogs` endpoint, followed by the `/blogs` listing link.
+- The desktop welcome page keeps the brand introduction on the left and a content-first editorial column on the right. The right column uses the available column width for one featured latest Blog and three smaller latest Blog cards from the public `/api/blogs` endpoint, followed by the `/blogs` listing link. Persistent top-right `Blogs` and `Collections` links navigate to `/blogs` and `/collections` respectively; retain the saffron-accented warm translucent treatment and do not introduce a new theme.
+- When the authentication region is expanded, retain a clear 36px visual gap below the existing authentication card before the latest-article section.
 - `Astrologer's Space` is a page-local expandable authentication region. It reveals the existing authentication card in normal flow, pushes the editorial cards down, and closes through the same toggle or Escape. The right content column scrolls independently on desktop; narrow layouts return to normal document flow.
 - Keep the existing authentication form IDs, `firebase-auth.js` integration, account modes, session establishment and authorization behaviour unchanged. Authentication and session behaviour are not part of visual-only changes.
 
