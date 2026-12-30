@@ -601,6 +601,78 @@ body.ja-page-loading {
   .brand-panel{padding-top:65px}
 }
 
+
+/* Homepage editorial column and expandable Astrologer's Space.
+   Scoped to the welcome page; the existing palette and authentication styles remain authoritative. */
+.astrologer-space-toggle{
+ position:absolute;top:clamp(18px,2.8vw,34px);left:clamp(20px,3.2vw,48px);z-index:20;
+ min-height:44px;padding:0 22px;border:2px solid #d95f1d;border-radius:8px;
+ background:rgba(255,250,244,.78);color:#a94c13;
+ font:600 14px/1.2 Inter,ui-sans-serif,system-ui,sans-serif;cursor:pointer;
+ box-shadow:0 4px 16px rgba(93,54,27,.08);
+ transition:background .2s ease,color .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+.astrologer-space-toggle:hover,.astrologer-space-toggle[aria-expanded="true"]{
+ background:#d95f1d;color:#fff;border-color:#d95f1d;box-shadow:0 7px 20px rgba(176,73,8,.18);
+}
+.astrologer-space-toggle:focus-visible,.explore-all-blogs:focus-visible,.latest-blog-card:focus-visible{
+ outline:3px solid rgba(217,95,29,.35);outline-offset:3px;
+}
+.right-content{
+ position:relative;z-index:2;min-width:0;height:100svh;max-height:100svh;
+ overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;
+ padding:clamp(92px,10vh,112px) clamp(22px,3.2vw,48px) 88px;
+ display:flex;flex-direction:column;gap:0;
+}
+.auth-region{display:grid;grid-template-rows:0fr;opacity:0;transform:translateY(-10px);transition:grid-template-rows .32s ease,opacity .24s ease,transform .32s ease;margin:0}
+.auth-region.is-open{grid-template-rows:1fr;opacity:1;transform:translateY(0);margin:0 0 22px}
+.auth-region>.auth-side{min-height:0;overflow:hidden;padding:0;display:flex;align-items:flex-start;justify-content:center;background:transparent}
+.auth-region .auth-card{width:min(100%,450px);margin:0}
+.latest-blogs{width:100%;max-width:760px;margin:0 auto}
+.latest-blogs-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 0 17px}
+.latest-eyebrow{margin:0 0 5px;color:#a45a25;font:600 10px/1.2 Inter,sans-serif;letter-spacing:1.6px}
+.latest-blogs-heading h2{margin:0;color:#20283c;font:700 clamp(23px,2.1vw,30px)/1.12 "Bricolage Grotesque",Inter,sans-serif;letter-spacing:-.6px}
+.latest-count{color:#6d7890;font:500 11px/1.3 Inter,sans-serif;white-space:nowrap}
+.latest-blog-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;align-items:stretch}
+.latest-blog-card{min-width:0;display:flex;flex-direction:column;overflow:hidden;text-decoration:none;color:#20283c;border:1px solid rgba(255,255,255,.88);border-radius:15px;background:rgba(248,249,251,.76);box-shadow:0 9px 26px rgba(44,52,67,.08);transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.latest-blog-card:hover{transform:translateY(-3px);border-color:rgba(217,95,29,.35);box-shadow:0 14px 30px rgba(44,52,67,.13)}
+.latest-blog-card.featured{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);min-height:205px}
+.latest-blog-image{width:100%;aspect-ratio:5/3;object-fit:cover;display:block;background:#eee5dc}
+.latest-blog-card.featured .latest-blog-image{height:100%;min-height:205px;aspect-ratio:auto;object-fit:cover}
+.latest-blog-copy{padding:12px 13px 14px;min-width:0}
+.latest-blog-card.featured .latest-blog-copy{padding:20px;display:flex;flex-direction:column;justify-content:center}
+.latest-blog-category{margin:0 0 6px;color:#bd641e;font:600 10px/1.3 Inter,sans-serif;letter-spacing:.8px;text-transform:uppercase}
+.latest-blog-title{margin:0;color:#20283c;font:700 15px/1.32 "Bricolage Grotesque",Inter,sans-serif;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.latest-blog-card.featured .latest-blog-title{font-size:clamp(19px,1.8vw,25px);line-height:1.2;-webkit-line-clamp:3}
+.latest-blog-meta{margin:8px 0 0;color:#788196;font:400 11px/1.4 Inter,sans-serif}
+.latest-blog-excerpt{margin:10px 0 0;color:#657188;font:400 13px/1.55 Inter,sans-serif;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.latest-loading,.latest-empty{grid-column:1/-1;padding:24px;border:1px solid rgba(255,255,255,.8);border-radius:14px;background:rgba(248,249,251,.7);color:#6d7890;font:400 13px/1.5 Inter,sans-serif;text-align:center}
+.explore-all-blogs{display:flex;width:max-content;max-width:100%;align-items:center;justify-content:center;gap:10px;margin:17px auto 0;padding:11px 22px;border:1px solid #d95f1d;border-radius:999px;background:rgba(255,250,244,.78);color:#a94c13;text-decoration:none;font:600 13px/1.2 Inter,sans-serif;transition:background .18s ease,color .18s ease,transform .18s ease}
+.explore-all-blogs:hover{background:#d95f1d;color:#fff;transform:translateY(-1px)}
+@media(max-width:900px){
+ .right-content{padding:82px 20px 105px;height:auto;max-height:none;overflow:visible}
+ .latest-blogs{max-width:680px}
+ .latest-blog-card.featured{min-height:180px}
+ .latest-blog-card.featured .latest-blog-image{min-height:180px}
+}
+@media(max-width:560px){
+ .astrologer-space-toggle{top:11px;left:12px;min-height:37px;padding:0 14px;font-size:12px}
+ .right-content{padding:24px 14px 115px}
+ .latest-blogs-heading{align-items:flex-start;flex-direction:column;gap:5px}
+ .latest-blog-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .latest-blog-card.featured{grid-column:1/-1;grid-template-columns:1fr;min-height:0}
+ .latest-blog-card.featured .latest-blog-image{height:auto;min-height:0;aspect-ratio:16/9}
+ .latest-blog-card.featured .latest-blog-copy{padding:14px}
+ .latest-blog-card.featured .latest-blog-title{font-size:20px}
+ .latest-blog-copy{padding:10px}
+ .latest-blog-title{font-size:13px}
+ .latest-blog-meta{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){
+ .astrologer-space-toggle,.auth-region,.latest-blog-card,.explore-all-blogs{transition:none}
+ .latest-blog-card:hover,.explore-all-blogs:hover{transform:none}
+}
+
 </style>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
 <link rel="stylesheet" href="/footer.css?v=1">
@@ -615,7 +687,7 @@ body.ja-page-loading {
 </div>
 <main class="page">
 <div class="ambient" aria-hidden="true"><div class="stars"></div><div class="jupiter"></div><div class="zodiac"></div><div class="sun"></div><div class="horizon"></div></div>
-<a class="blogs-cta" href="/blogs.html">Explore our blogs</a>
+<button class="astrologer-space-toggle" id="astrologerSpaceToggle" type="button" aria-expanded="false" aria-controls="astrologerAuthRegion">Astrologer&#39;s Space</button>
 <section class="brand-panel" aria-label="Jupiter Astro introduction">
   <div class="brand-lockup">
     <svg class="lotus" viewBox="0 0 120 82" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"><path d="M60 69C34 69 23 49 24 22c17 7 29 20 36 39C67 42 79 29 96 22c1 27-10 47-36 47Z"/><path d="M60 69C43 53 44 30 60 5c16 25 17 48 0 64Z"/><path d="M60 69C35 78 15 68 4 49c21-3 41 3 56 20Zm0 0c25 9 45-1 56-20-21-3-41 3-56 20Z"/><path d="M60 69v9"/></g></svg>
@@ -629,6 +701,8 @@ body.ja-page-loading {
   </div>
   <div class="brand-foot">A dedicated space for astrological analysis</div>
 </section>
+<section class="right-content" aria-label="Latest Jupiter Astro content">
+<div class="auth-region" id="astrologerAuthRegion" aria-hidden="true" inert>
 <section class="auth-side" aria-label="Account access">
   <div class="auth-card" id="authCard">
     <header class="account-dialog-header">
@@ -653,10 +727,57 @@ body.ja-page-loading {
     </form>
   </div>
 </section>
+</div>
+<section class="latest-blogs" aria-labelledby="latestBlogsHeading">
+  <div class="latest-blogs-heading"><div><p class="latest-eyebrow">JUPITER ASTRO JOURNAL</p><h2 id="latestBlogsHeading">Latest from Jupiter Astro</h2></div><span class="latest-count">Fresh perspectives</span></div>
+  <div class="latest-blog-grid" id="latestBlogGrid" aria-live="polite"><div class="latest-loading">Loading latest articles…</div></div>
+  <a class="explore-all-blogs" href="/blogs">Explore All Blogs <span aria-hidden="true">→</span></a>
+</section>
+</section>
 
 <footer class="ja-site-footer ja-site-footer--welcome" aria-label="Jupiter Astro footer"><span class="ja-footer-copy">© 2026 Jupiter Astro. All rights reserved.</span><nav class="ja-footer-links" aria-label="Footer navigation"><a href="/about">About</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/disclaimer">Disclaimer</a><a href="/contact">Contact</a></nav></footer>
 
 </main>
+
+<script>
+(() => {
+ const toggle=document.getElementById("astrologerSpaceToggle");
+ const region=document.getElementById("astrologerAuthRegion");
+ const grid=document.getElementById("latestBlogGrid");
+ if(!toggle||!region||!grid)return;
+ const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const dateText=value=>{if(!value)return "";const d=new Date(value);return Number.isNaN(d.getTime())?"":d.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});};
+ function setAuthOpen(open){
+  toggle.setAttribute("aria-expanded",String(open));
+  region.setAttribute("aria-hidden",String(!open));
+  region.inert=!open;
+  region.classList.toggle("is-open",open);
+  if(open){const first=region.querySelector("#email");if(first)window.setTimeout(()=>first.focus({preventScroll:true}),180);}
+  else toggle.focus({preventScroll:true});
+ }
+ toggle.addEventListener("click",()=>setAuthOpen(toggle.getAttribute("aria-expanded")!=="true"));
+ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&toggle.getAttribute("aria-expanded")==="true"){event.preventDefault();setAuthOpen(false);}});
+ async function loadLatestBlogs(){
+  try{
+   const response=await fetch("/api/blogs",{signal:AbortSignal.timeout(10000),cache:"default"});
+   if(!response.ok)throw new Error("Unable to load articles.");
+   const data=await response.json();
+   if(!data||!Array.isArray(data.articles))throw new Error("Invalid article response.");
+   const articles=data.articles.filter(a=>a&&a.slug&&a.title).sort((a,b)=>new Date(b.published_at||b.created_at||0)-new Date(a.published_at||a.created_at||0)).slice(0,4);
+   if(!articles.length){grid.innerHTML='<div class="latest-empty">New articles will appear here soon.</div>';return;}
+   grid.innerHTML=articles.map((a,index)=>{
+    const featured=index===0;
+    const image=a.featured_image_url||a.thumbnail_image_url||"/images/jupiter-astro-blog-default.svg";
+    const href=a.href||("/blogs/"+encodeURIComponent(a.slug)+".html");
+    const date=dateText(a.published_at||a.created_at);
+    return '<a class="latest-blog-card'+(featured?' featured':'')+'" href="'+esc(href)+'" aria-label="Read '+esc(a.title)+'"><img class="latest-blog-image" src="'+esc(image)+'" alt="'+esc(a.image_alt||a.title)+'" loading="'+(featured?'eager':'lazy')+'" decoding="async" onerror="this.onerror=null;this.src=\'/images/jupiter-astro-blog-default.svg\'"><div class="latest-blog-copy"><p class="latest-blog-category">'+esc(a.category||"General")+'</p><h3 class="latest-blog-title">'+esc(a.title)+'</h3>'+(date?'<p class="latest-blog-meta">'+esc(date)+'</p>':'')+(featured&&a.excerpt?'<p class="latest-blog-excerpt">'+esc(a.excerpt)+'</p>':'')+'</div></a>';
+   }).join("");
+  }catch(error){grid.innerHTML='<div class="latest-empty">Latest articles are temporarily unavailable. <a href="/blogs">Explore all blogs</a>.</div>';}
+ }
+ loadLatestBlogs();
+})();
+</script>
+
 <script type="module" src="/firebase-auth.js"></script>
 </body>
 </html>
