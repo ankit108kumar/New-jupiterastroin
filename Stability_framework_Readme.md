@@ -2424,3 +2424,25 @@ Revert the scoped catalogue changes in `cms-internal-linking.js`, the refresh st
 
 Revert the shared-toast integration in `cms-internal-linking.js`, restore the prior stylesheet only if required, and revert the matching stylesheet token/source assertion. No data or schema rollback is required.
 
+
+
+---
+
+## Change record — 30 December 2026: welcome-page loading recovery and ten-article showcase
+
+### Scope
+- `public/index.html`: the full-page loading cover is now dismissed independently of authentication and blog initialisation, with a short fail-safe timeout. A missing authentication control or article grid can no longer prevent the other feature from initialising.
+- `public/index.html`: the latest-article selection now renders up to ten published blogs: one featured article followed by the next nine articles.
+- `public/index.html`: desktop layout uses three columns for the nine standard cards (three rows); narrow mobile layout retains two columns and natural vertical flow. Removed the fixed second-row placement that could not accommodate nine standard cards.
+
+### Invariants preserved
+- The pinned article remains preferred as the featured article; if none is pinned, the newest published article is featured.
+- Blog data continues to come from the existing `/api/blogs` endpoint. Article links, image fallbacks, date display, top navigation, footer, theme, authentication flow and backend contracts are unchanged.
+- No Worker, D1, R2, CMS publication or authentication/session authority changes.
+
+### Verification status
+- Source-level checks confirmed the overlay dismissal is independent, auth and blog initialisation are decoupled, and the selection limit is ten.
+- Browser visual verification, automated CI results and live deployment have not been confirmed by this change record. Confirm desktop, tablet and mobile rendering and the deployed page separately.
+
+### Rollback
+- Revert the scoped `public/index.html` changes in the corresponding commit. No data or schema rollback is required.
