@@ -1895,7 +1895,7 @@ Do not change the Enter/Shift+Enter distinction, Quote toggle semantics, NBSP co
 - Newest first is the default event order; Oldest first sorts by timestamp and event ID for deterministic ties.
 - Unique visitors returns one representative row per browser visitor cookie, using the latest event for that visitor. It additionally exposes total event count, first seen, and last seen.
 - Most active visitors uses the same unique visitor grouping and orders by event count, then last-seen time. This is browser-cookie identity, not verified human identity.
-- View and sort inputs are allowlisted server-side. The API bounds page size at 100 and continues to use SQL pagination; it does not fetch the full event table into the browser.
+- View and sort inputs are allowlisted server-side. The API bounds page size at 250 and continues to use SQL pagination; it does not fetch the full event table into the browser.
 
 ### 39.4 Traffic classification and identity boundaries
 
@@ -1910,7 +1910,7 @@ Do not change the Enter/Shift+Enter distinction, Quote toggle semantics, NBSP co
 
 ### 39.5 Regression coverage and operational boundaries
 
-- `tests/visitor-analytics.test.mjs` covers classification precedence (internal, authenticated, excluded, search-crawler candidate, known automated service, generic browser-like and scanner paths), plus date-aware geography filters, combined record filters, 250-row defaults, deterministic oldest ordering, and unique/most-active visitor aggregation.
+- `tests/visitor-analytics.test.mjs` covers classification precedence (internal, authenticated, excluded, search-crawler candidate, Cloudflare AI Search and named page-check User-Agents, known automated service, generic browser-like and scanner paths), plus historical query-time overrides, date-aware geography filters, combined record filters, 250-row defaults, deterministic oldest ordering, and unique/most-active visitor aggregation.
 - `scripts/check-project.mjs` enforces the UI/API source invariants and includes the analytics regression suite in the standard project check.
 - Existing Cloudflare session authorization, authorised-editor checks, cookie lifetime, D1 retention, data collection schema, event capture, and CSV export remain unchanged.
 - Run `node scripts/check-project.mjs` and the repository CI workflow before deployment. A successful source commit does not itself confirm production deployment.
