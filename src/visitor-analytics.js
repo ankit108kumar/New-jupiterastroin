@@ -87,7 +87,7 @@ export async function visitorAnalyticsApi(request,env,url){
   return json({ok:true,rows:result.results||[]});
  }
  if(url.pathname==="/api/admin/visitors"){
-  const limit=Math.min(100,Math.max(1,Number(url.searchParams.get("limit"))||100)),offset=Math.max(0,Number(url.searchParams.get("offset"))||0);
+  const limit=Math.min(250,Math.max(1,Number(url.searchParams.get("limit"))||250)),offset=Math.max(0,Number(url.searchParams.get("offset"))||0);
   const ip=(url.searchParams.get("ip")||"").slice(0,64),category=url.searchParams.get("traffic")||"public";
   const view=url.searchParams.get("view")==="unique"?"unique":"events";
   const sort=["oldest","active"].includes(url.searchParams.get("sort"))?url.searchParams.get("sort"):"newest";
