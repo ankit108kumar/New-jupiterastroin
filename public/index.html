@@ -18,7 +18,11 @@
 <meta property="og:title" content="Jupiter Astro | Vedic Astrology Research &amp; Knowledge">
 <meta property="og:description" content="Explore Vedic astrology research, planetary analysis, Kundali insights, Nakshatra knowledge, educational articles and traditional spiritual collections.">
 <meta property="og:url" content="https://jupiterastro.in/">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://jupiterastro.in/welcome-background.webp">
+<meta property="og:image:alt" content="Jupiter Astro welcome page background">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://jupiterastro.in/welcome-background.webp">
+<meta name="twitter:image:alt" content="Jupiter Astro welcome page background">
 <meta name="twitter:title" content="Jupiter Astro | Vedic Astrology Research &amp; Knowledge">
 <meta name="twitter:description" content="Explore Vedic astrology research, planetary analysis, Kundali insights, educational articles and traditional spiritual knowledge.">
 <style>
@@ -314,7 +318,7 @@ body{font-family:var(--sans);background:#f8f4ed}
   padding-top:20px;
   border-top:1px solid rgba(166,112,65,.20);
 }
-.brand-positioning h2{
+.brand-positioning h1{
   margin:0 0 9px;
   max-width:560px;
   font:700 clamp(25px,2.55vw,34px)/1.2 "Cormorant Garamond",serif;
@@ -330,12 +334,12 @@ body{font-family:var(--sans);background:#f8f4ed}
 }
 @media(max-width:900px){
   .brand-positioning{margin-top:20px;padding-top:17px;width:min(100%,520px)}
-  .brand-positioning h2{font-size:clamp(25px,4vw,31px)}
+  .brand-positioning h1{font-size:clamp(25px,4vw,31px)}
   .brand-positioning p{font-size:14px}
 }
 @media(max-width:560px){
   .brand-positioning{margin-top:17px;padding-top:15px}
-  .brand-positioning h2{font-size:25px;line-height:1.18}
+  .brand-positioning h1{font-size:25px;line-height:1.18}
   .brand-positioning p{font-size:13px;line-height:1.55}
 }
 
@@ -399,7 +403,7 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-ser
 .brand-panel{display:flex;z-index:1;min-height:100svh;justify-content:center;align-items:flex-start;text-align:left;padding:42px clamp(34px,6vw,90px) 100px;background:linear-gradient(90deg,rgba(255,255,255,.16),rgba(255,255,255,.04))}
 .brand-lockup{margin:0;max-width:650px}.lotus{color:var(--ja-dialog-accent);filter:none}
 .brand-name{color:#171d30;text-shadow:none}.brand-rule{background:var(--ja-dialog-accent)}
-.tagline{color:#657188}.brand-positioning h2{color:#30394c}.brand-positioning p{color:#6d7890}
+.tagline{color:#657188}.brand-positioning h1{color:#30394c}.brand-positioning p{color:#6d7890}
 .brand-foot{color:#778196}
 .auth-side{display:flex;z-index:2;min-height:100svh;width:auto;padding:42px clamp(24px,4vw,64px) 42px 12px;align-items:center;justify-content:center;background:transparent}
 .auth-card{
@@ -766,6 +770,34 @@ body.ja-page-loading {
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
 <link rel="stylesheet" href="/footer.css?v=1">
 
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://jupiterastro.in/#organization",
+      "name": "Jupiter Astro",
+      "url": "https://jupiterastro.in/"
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://jupiterastro.in/#website",
+      "url": "https://jupiterastro.in/",
+      "name": "Jupiter Astro",
+      "publisher": { "@id": "https://jupiterastro.in/#organization" }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://jupiterastro.in/#webpage",
+      "url": "https://jupiterastro.in/",
+      "name": "Jupiter Astro | Vedic Astrology Research, Analysis & Knowledge",
+      "isPartOf": { "@id": "https://jupiterastro.in/#website" },
+      "about": { "@id": "https://jupiterastro.in/#organization" }
+    }
+  ]
+}
+</script>
 </head>
 <body>
 <div id="jaPageLoadingOverlay" role="status" aria-live="polite" aria-label="Loading page">
@@ -785,7 +817,7 @@ body.ja-page-loading {
     <div class="brand-rule"></div>
     <div class="tagline">Welcome to an integrated space for astrological analysis</div>
     <div class="brand-positioning">
-      <h2>Ancient wisdom. Deeper insight. A clearer perspective.</h2>
+      <h1>Ancient wisdom. Deeper insight. A clearer perspective.</h1>
       <p>For those who approach Jyotish as a discipline of observation, interpretation and understanding.</p>
     </div>
   </div>
