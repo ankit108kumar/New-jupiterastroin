@@ -689,11 +689,29 @@ body.ja-page-loading {
 .welcome-top-navigation a:hover{background:#d95f1d;color:#fff;transform:translateY(-1px)}
 .welcome-top-navigation a:focus-visible{outline:3px solid rgba(217,95,29,.35);outline-offset:3px}
 .auth-region.is-open{max-height:900px;visibility:visible;opacity:1;transform:translateY(0);margin:0 0 36px}
-.latest-blogs{width:100%;max-width:none;margin:0 auto}
+.right-content{align-items:stretch}
+.latest-blogs{display:flex;flex:1 0 auto;flex-direction:column;align-self:stretch;width:100%;max-width:none;min-width:0;margin:0}
+.latest-blogs-heading{width:100%;flex:0 0 auto}
+.latest-blog-grid{width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-content:start}
+.latest-blog-card{width:100%;min-width:0}
+.latest-blog-card.featured{grid-column:1/-1;grid-row:1;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);min-height:clamp(250px,30vh,340px)}
+.latest-blog-card.featured .latest-blog-image{height:100%;min-height:clamp(250px,30vh,340px);aspect-ratio:auto}
+.latest-blog-card.featured .latest-blog-copy{padding:clamp(22px,2.3vw,36px)}
+.latest-blog-card.featured .latest-blog-title{font-size:clamp(24px,2vw,34px);line-height:1.18;-webkit-line-clamp:3}
+.latest-blog-card.featured .latest-blog-excerpt{font-size:clamp(13px,1vw,15px);line-height:1.6;-webkit-line-clamp:4}
+.latest-blog-card:not(.featured){grid-row:2;min-height:clamp(210px,24vh,270px)}
+.latest-blog-card:not(.featured) .latest-blog-image{aspect-ratio:16/9;max-height:180px;object-fit:cover}
+.latest-blog-card:not(.featured) .latest-blog-copy{padding:15px 16px 17px}
+.latest-blog-card:not(.featured) .latest-blog-title{font-size:clamp(15px,1.1vw,18px);-webkit-line-clamp:3}
+.explore-all-blogs{flex:0 0 auto;margin-top:20px}
 @media(max-width:900px){
  .welcome-top-navigation{top:15px;right:20px}
  .welcome-top-navigation a{min-height:38px;padding:0 17px;font-size:12px}
  .right-content{padding-top:78px}
+ .latest-blogs{flex:0 0 auto}
+ .latest-blog-card.featured{min-height:220px}
+ .latest-blog-card.featured .latest-blog-image{min-height:220px}
+ .latest-blog-card:not(.featured){min-height:190px}
 }
 @media(max-width:560px){
  .welcome-top-navigation{top:10px;right:12px;gap:6px}
@@ -796,8 +814,10 @@ body.ja-page-loading {
    if(!response.ok)throw new Error("Unable to load articles.");
    const data=await response.json();
    if(!data||!Array.isArray(data.articles))throw new Error("Invalid article response.");
-   const articles=data.articles.filter(a=>a&&a.slug&&a.title).sort((a,b)=>new Date(b.published_at||b.created_at||0)-new Date(a.published_at||a.created_at||0)).slice(0,4);
-   if(!articles.length){grid.innerHTML='<div class="latest-empty">New articles will appear here soon.</div>';return;}
+   const published=data.articles.filter(a=>a&&a.slug&&a.title).sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)||new Date(b.published_at||b.created_at||0)-new Date(a.published_at||a.created_at||0));
+   if(!published.length){grid.innerHTML='<div class="latest-empty">New articles will appear here soon.</div>';return;}
+   const featuredArticle=published.find(a=>Number(a.pinned)===1||a.pinned===true)||published[0];
+   const articles=[featuredArticle,...published.filter(a=>a!==featuredArticle).slice(0,3)];
    grid.innerHTML=articles.map((a,index)=>{
     const featured=index===0;
     const image=a.featured_image_url||a.thumbnail_image_url||"/images/jupiter-astro-blog-default.svg";
