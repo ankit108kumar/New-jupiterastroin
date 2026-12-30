@@ -37,21 +37,21 @@ test("geography filter options are distinct, period-aware, and city options depe
   assert.deepEqual(cityQuery.values,["2026-12-01T00:00:00.000Z","2026-12-16T23:59:59.999Z","India"]);
 });
 
-test("event records default to 100 and combine geography, date, IP, and classification filters",async()=>{
+test("event records default to 250 and combine geography, date, IP, and classification filters",async()=>{
   const db=new FakeDb(),url=new URL("https://jupiterastro.in/api/admin/visitors?from=2026-12-01&to=2026-12-16&country=India&city=Delhi&ip=203.0.113&traffic=public");
   const response=await visitorAnalyticsApi(request("/api/admin/visitors",url.search.slice(1)),env(db),url);
   assert.equal(response.status,200);
-  const body=await response.json();assert.equal(body.limit,100);assert.equal(body.view,"events");
+  const body=await response.json();assert.equal(body.limit,250);assert.equal(body.view,"events");
   const query=db.statements.find(x=>x.sql.includes("SELECT e.id,e.visitor_id"));
   assert.ok(query.sql.includes("e.country = ?")||query.sql.includes("COALESCE(NULLIF(e.country,''),'Unknown') = ?"));
   assert.ok(query.sql.includes("COALESCE(NULLIF(e.city,''),'Unknown') = ?"));
   assert.ok(query.sql.includes("e.ip_address LIKE ?"));
   assert.match(query.sql,/ORDER BY e\.created_at DESC,e\.id DESC LIMIT \? OFFSET \?/);
-  assert.deepEqual(query.values,["2026-12-01","2026-12-16","India","Delhi","%203.0.113%",101,0]);
+  assert.deepEqual(query.values,["2026-12-01","2026-12-16","India","Delhi","%203.0.113%",251,0]);
 });
 
 test("unique visitor mode returns one latest representative row with activity and first/last-seen metadata",async()=>{
-  const db=new FakeDb(),url=new URL("https://jupiterastro.in/api/admin/visitors?view=unique&sort=active&limit=100&offset=100");
+  const db=new FakeDb(),url=new URL("https://jupiterastro.in/api/admin/visitors?view=unique&sort=active&limit=250&offset=250");
   const response=await visitorAnalyticsApi(request("/api/admin/visitors",url.search.slice(1)),env(db),url);
   assert.equal(response.status,200);
   const body=await response.json();assert.equal(body.view,"unique");assert.equal(body.sort,"active");
@@ -61,7 +61,7 @@ test("unique visitor mode returns one latest representative row with activity an
   assert.ok(query.sql.includes("MAX(created_at) OVER(PARTITION BY visitor_id) last_seen"));
   assert.ok(query.sql.includes("ROW_NUMBER() OVER(PARTITION BY visitor_id"));
   assert.match(query.sql,/ORDER BY event_count DESC,last_seen DESC,visitor_id ASC LIMIT \? OFFSET \?/);
-  assert.deepEqual(query.values,[101,100]);
+  assert.deepEqual(query.values,[251,250]);
 });
 
 test("classification separates known automation from unverified browser-like requests",()=>{
@@ -81,5 +81,5 @@ test("oldest event ordering is explicit and pagination remains bounded",async()=
   assert.equal(response.status,200);
   const query=db.statements.find(x=>x.sql.includes("SELECT e.id,e.visitor_id"));
   assert.match(query.sql,/ORDER BY e\.created_at ASC,e\.id ASC LIMIT \? OFFSET \?/);
-  assert.deepEqual(query.values,[101,0]);
+  assert.deepEqual(query.values,[251,0]);
 });
