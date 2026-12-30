@@ -584,6 +584,9 @@ if (!Object.prototype.hasOwnProperty.call(wranglerConfig, "previews")) {
 
 const visitorAnalyticsSource = fs.readFileSync(path.join(srcDir, "visitor-analytics.js"), "utf8");
 const visitorAnalyticsPageSource = fs.readFileSync(path.join(publicDir, "admin-visitors.html"), "utf8");
+if (!visitorAnalyticsSource.includes("Cloudflare-AI-Search") || !visitorAnalyticsSource.includes("Cloudflare-AutoRAG") || !visitorAnalyticsSource.includes("business-page-check") || !visitorAnalyticsSource.includes("JobPostReader") || !visitorAnalyticsSource.includes("cloudflare_ai_search_crawler")) {
+  errors.push("Visitor Analytics must classify explicit Cloudflare AI Search and named page-check User-Agents in current and historical reporting");
+}
 if (!visitorAnalyticsPageSource.includes("const PAGE_SIZE=250") || !visitorAnalyticsPageSource.includes("max-height:75vh") || !visitorAnalyticsPageSource.includes("position:sticky") || !visitorAnalyticsPageSource.includes('id="countryFilter"') || !visitorAnalyticsPageSource.includes('id="cityFilter"') || !visitorAnalyticsPageSource.includes('id="viewSort"') || !visitorAnalyticsSource.includes("/api/admin/visitor-filter-options") || !visitorAnalyticsSource.includes("ROW_NUMBER() OVER(PARTITION BY visitor_id") || !visitorAnalyticsSource.includes("first_seen") || !visitorAnalyticsSource.includes("event_count DESC")) {
   errors.push("Visitor Analytics must retain 250-row pagination, a 75vh internally scrolling table, country/city filters and event/unique/active visitor views");
 }
