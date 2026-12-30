@@ -692,14 +692,14 @@ body.ja-page-loading {
 .right-content{align-items:stretch}
 .latest-blogs{display:flex;flex:1 0 auto;flex-direction:column;align-self:stretch;width:100%;max-width:none;min-width:0;margin:0}
 .latest-blogs-heading{width:100%;flex:0 0 auto}
-.latest-blog-grid{display:grid;flex:1 1 auto;width:100%;min-height:0;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:minmax(250px,1.15fr) minmax(210px,1fr);gap:16px;align-content:stretch}
+.latest-blog-grid{display:grid;flex:1 0 auto;width:100%;min-height:0;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(210px,auto);gap:16px;align-content:start}
 .latest-blog-card{width:100%;min-width:0}
 .latest-blog-card.featured{grid-column:1/-1;grid-row:1;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);min-height:clamp(250px,30vh,340px)}
 .latest-blog-card.featured .latest-blog-image{height:100%;min-height:clamp(250px,30vh,340px);aspect-ratio:auto}
 .latest-blog-card.featured .latest-blog-copy{padding:clamp(22px,2.3vw,36px)}
 .latest-blog-card.featured .latest-blog-title{font-size:clamp(24px,2vw,34px);line-height:1.18;-webkit-line-clamp:3}
 .latest-blog-card.featured .latest-blog-excerpt{font-size:clamp(13px,1vw,15px);line-height:1.6;-webkit-line-clamp:4}
-.latest-blog-card:not(.featured){grid-row:2;min-height:clamp(210px,24vh,270px)}
+.latest-blog-card:not(.featured){grid-row:auto;min-height:clamp(210px,24vh,270px)}
 .latest-blog-card:not(.featured) .latest-blog-image{aspect-ratio:16/9;max-height:180px;object-fit:cover}
 .latest-blog-card:not(.featured) .latest-blog-copy{padding:15px 16px 17px}
 .latest-blog-card:not(.featured) .latest-blog-title{font-size:clamp(15px,1.1vw,18px);-webkit-line-clamp:3}
@@ -717,6 +717,7 @@ body.ja-page-loading {
  .welcome-top-navigation{top:10px;right:12px;gap:6px}
  .welcome-top-navigation a{min-height:35px;padding:0 12px;font-size:11px}
  .right-content{padding-top:62px}
+ .latest-blog-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(180px,auto)}
 }
 @media(prefers-reduced-motion:reduce){
  .welcome-top-navigation a{transition:none}
@@ -792,22 +793,32 @@ body.ja-page-loading {
 
 <script>
 (() => {
+ // The welcome-page cover is presentation-only; dismiss it independently of API/auth initialisation.
+ const loadingOverlay=document.getElementById("jaPageLoadingOverlay");
+ const dismissLoadingOverlay=()=>{if(loadingOverlay)loadingOverlay.classList.add("is-hidden");document.body.classList.remove("ja-page-loading");};
+ window.addEventListener("load",dismissLoadingOverlay,{once:true});
+ window.setTimeout(dismissLoadingOverlay,1200);
+ dismissLoadingOverlay();
+
  const toggle=document.getElementById("astrologerSpaceToggle");
  const region=document.getElementById("astrologerAuthRegion");
+ if(toggle&&region){
+  function setAuthOpen(open){
+   toggle.setAttribute("aria-expanded",String(open));
+   region.setAttribute("aria-hidden",String(!open));
+   region.inert=!open;
+   region.classList.toggle("is-open",open);
+   if(open){const first=region.querySelector("#email");if(first)window.setTimeout(()=>first.focus({preventScroll:true}),180);}
+   else toggle.focus({preventScroll:true});
+  }
+  toggle.addEventListener("click",()=>setAuthOpen(toggle.getAttribute("aria-expanded")!=="true"));
+  document.addEventListener("keydown",event=>{if(event.key==="Escape"&&toggle.getAttribute("aria-expanded")==="true"){event.preventDefault();setAuthOpen(false);}});
+ }
+
  const grid=document.getElementById("latestBlogGrid");
- if(!toggle||!region||!grid)return;
+ if(!grid)return;
  const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const dateText=value=>{if(!value)return "";const d=new Date(value);return Number.isNaN(d.getTime())?"":d.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});};
- function setAuthOpen(open){
-  toggle.setAttribute("aria-expanded",String(open));
-  region.setAttribute("aria-hidden",String(!open));
-  region.inert=!open;
-  region.classList.toggle("is-open",open);
-  if(open){const first=region.querySelector("#email");if(first)window.setTimeout(()=>first.focus({preventScroll:true}),180);}
-  else toggle.focus({preventScroll:true});
- }
- toggle.addEventListener("click",()=>setAuthOpen(toggle.getAttribute("aria-expanded")!=="true"));
- document.addEventListener("keydown",event=>{if(event.key==="Escape"&&toggle.getAttribute("aria-expanded")==="true"){event.preventDefault();setAuthOpen(false);}});
  async function loadLatestBlogs(){
   try{
    const response=await fetch("/api/blogs",{signal:AbortSignal.timeout(10000),cache:"default"});
@@ -817,7 +828,7 @@ body.ja-page-loading {
    const published=data.articles.filter(a=>a&&a.slug&&a.title).sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)||new Date(b.published_at||b.created_at||0)-new Date(a.published_at||a.created_at||0));
    if(!published.length){grid.innerHTML='<div class="latest-empty">New articles will appear here soon.</div>';return;}
    const featuredArticle=published.find(a=>Number(a.pinned)===1||a.pinned===true)||published[0];
-   const articles=[featuredArticle,...published.filter(a=>a!==featuredArticle).slice(0,3)];
+   const articles=[featuredArticle,...published.filter(a=>a!==featuredArticle).slice(0,9)];
    grid.innerHTML=articles.map((a,index)=>{
     const featured=index===0;
     const image=a.featured_image_url||a.thumbnail_image_url||"/images/jupiter-astro-blog-default.svg";
