@@ -730,6 +730,38 @@ body.ja-page-loading {
  .welcome-top-navigation a:hover{transform:none}
 }
 
+
+/* Homepage editorial refinements: card hover, featured readability and metadata hierarchy. */
+.latest-blogs-heading{align-items:center;margin-bottom:18px}
+.latest-blogs-heading h2{line-height:1.16}
+.latest-blog-card{transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.latest-blog-card:hover{transform:translateY(-3px);border-color:rgba(217,95,29,.42);box-shadow:0 16px 34px rgba(44,52,67,.15)}
+.latest-blog-card:not(.featured) .latest-blog-image{transition:transform .28s ease}
+.latest-blog-card:not(.featured):hover .latest-blog-image{transform:scale(1.025)}
+.latest-blog-card:not(.featured){isolation:isolate}
+.latest-blog-card:not(.featured) .latest-blog-copy{position:relative;background:rgba(255,253,249,.92)}
+.latest-blog-card:not(.featured) .latest-blog-category{font-size:10px;letter-spacing:.9px;color:#a95318;margin-bottom:7px}
+.latest-blog-card:not(.featured) .latest-blog-title{font-size:clamp(15px,1.12vw,18px);line-height:1.36;-webkit-line-clamp:3}
+.latest-blog-card:not(.featured) .latest-blog-meta{font-size:11px;color:#68748a;margin-top:9px}
+.latest-blog-card.featured .latest-blog-copy{padding:clamp(24px,2.5vw,38px)}
+.latest-blog-card.featured .latest-blog-category{font-size:11px;letter-spacing:1px;margin-bottom:8px}
+.latest-blog-card.featured .latest-blog-title{font-size:clamp(25px,2.05vw,35px);line-height:1.2;-webkit-line-clamp:4}
+.latest-blog-card.featured .latest-blog-meta{font-size:12px;margin-top:10px;color:#68748a}
+.latest-blog-card.featured .latest-blog-excerpt{font-size:clamp(13px,1vw,15px);line-height:1.62;-webkit-line-clamp:5;margin-top:12px}
+.welcome-top-navigation a:focus-visible{outline:none;box-shadow:0 0 0 2px rgba(217,95,29,.32)}
+@media(max-width:900px){
+ .latest-blog-card.featured .latest-blog-title{font-size:clamp(23px,3.2vw,30px)}
+}
+@media(max-width:560px){
+ .latest-blog-card.featured .latest-blog-copy{padding:15px}
+ .latest-blog-card.featured .latest-blog-title{font-size:20px;-webkit-line-clamp:4}
+ .latest-blog-card.featured .latest-blog-excerpt{-webkit-line-clamp:4}
+}
+@media(prefers-reduced-motion:reduce){
+ .latest-blog-card,.latest-blog-card:not(.featured) .latest-blog-image{transition:none}
+ .latest-blog-card:hover,.latest-blog-card:not(.featured):hover .latest-blog-image{transform:none}
+}
+
 </style>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
 <link rel="stylesheet" href="/footer.css?v=1">
@@ -787,7 +819,7 @@ body.ja-page-loading {
 </section>
 </div>
 <section class="latest-blogs" aria-labelledby="latestBlogsHeading">
-  <div class="latest-blogs-heading"><div><p class="latest-eyebrow">JUPITER ASTRO JOURNAL</p><h2 id="latestBlogsHeading">Latest from Jupiter Astro</h2></div><span class="latest-count">Fresh perspectives</span></div>
+  <div class="latest-blogs-heading"><h2 id="latestBlogsHeading">Latest from Jupiter Astro</h2></div>
   <div class="latest-blog-grid" id="latestBlogGrid" aria-live="polite"><div class="latest-loading">Loading latest articles…</div></div>
   <a class="explore-all-blogs" href="/blogs">Explore All Blogs <span aria-hidden="true">→</span></a>
 </section>
