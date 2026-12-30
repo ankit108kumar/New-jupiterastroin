@@ -2464,3 +2464,16 @@ Revert the shared-toast integration in `cms-internal-linking.js`, restore the pr
 ### Verification status
 - Source diff limited to the two requested visual changes.
 - Browser visual verification, CI completion and live deployment are not confirmed by this record.
+
+
+---
+
+## Change record — 30 December 2026: welcome-page mask dimensions
+
+### Scope
+- `public/index.html`: reduced the navigation masking layer from 92px to 72px high.
+- Changed the mask from a right-panel sticky element to a viewport-fixed layer spanning the full viewport width, so the top masking treatment is horizontally uniform.
+- Kept the mask non-interactive and below the existing navigation and Astrologer's Space controls in the established stacking order.
+
+### Invariants
+- No changes to navigation position, column proportions, content, cards, authentication, API, footer, or responsive breakpoints.
