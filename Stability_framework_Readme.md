@@ -2446,3 +2446,21 @@ Revert the shared-toast integration in `cms-internal-linking.js`, restore the pr
 
 ### Rollback
 - Revert the scoped `public/index.html` changes in the corresponding commit. No data or schema rollback is required.
+
+
+---
+
+## Change record — 30 December 2026: welcome-page navigation masking and button border
+
+### Scope
+- `public/index.html`: added a sticky, non-interactive background mask at the top of the independently scrolling editorial panel. Article content scrolling beneath the Blogs / Collections navigation is visually concealed by the mask and fades naturally below it.
+- `public/index.html`: removed the border and shadow from the Astrologer's Space control while retaining its placement, text colour, hover/expanded treatment and interaction.
+
+### Invariants preserved
+- No change to the 40:60 page-column allocation, article selection/rendering, card layout, images, content, links, footer, authentication handlers, API calls or backend contracts.
+- The navigation remains in its existing top-right position; the mask is scoped to the scrolling right-hand content panel.
+- No changes to mobile breakpoints or responsive column rules.
+
+### Verification status
+- Source diff limited to the two requested visual changes.
+- Browser visual verification, CI completion and live deployment are not confirmed by this record.
