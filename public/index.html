@@ -673,6 +673,38 @@ body.ja-page-loading {
  .latest-blog-card:hover,.explore-all-blogs:hover{transform:none}
 }
 
+
+/* Use the available editorial width; retain the existing card composition and palette. */
+.welcome-top-navigation{
+ position:absolute;top:clamp(18px,2.8vw,34px);right:clamp(22px,3.2vw,48px);
+ z-index:20;display:flex;align-items:center;gap:10px;
+}
+.welcome-top-navigation a{
+ display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 22px;
+ border:1.5px solid #d95f1d;border-radius:999px;background:rgba(255,250,244,.82);
+ color:#a94c13;text-decoration:none;font:600 13px/1.2 Inter,ui-sans-serif,system-ui,sans-serif;
+ box-shadow:0 4px 14px rgba(93,54,27,.06);
+ transition:background .18s ease,color .18s ease,transform .18s ease;
+}
+.welcome-top-navigation a:hover{background:#d95f1d;color:#fff;transform:translateY(-1px)}
+.welcome-top-navigation a:focus-visible{outline:3px solid rgba(217,95,29,.35);outline-offset:3px}
+.auth-region.is-open{grid-template-rows:1fr;opacity:1;transform:translateY(0);margin:0 0 36px}
+.latest-blogs{width:100%;max-width:none;margin:0 auto}
+@media(max-width:900px){
+ .welcome-top-navigation{top:15px;right:20px}
+ .welcome-top-navigation a{min-height:38px;padding:0 17px;font-size:12px}
+ .right-content{padding-top:78px}
+}
+@media(max-width:560px){
+ .welcome-top-navigation{top:10px;right:12px;gap:6px}
+ .welcome-top-navigation a{min-height:35px;padding:0 12px;font-size:11px}
+ .right-content{padding-top:62px}
+}
+@media(prefers-reduced-motion:reduce){
+ .welcome-top-navigation a{transition:none}
+ .welcome-top-navigation a:hover{transform:none}
+}
+
 </style>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
 <link rel="stylesheet" href="/footer.css?v=1">
@@ -687,6 +719,7 @@ body.ja-page-loading {
 </div>
 <main class="page">
 <div class="ambient" aria-hidden="true"><div class="stars"></div><div class="jupiter"></div><div class="zodiac"></div><div class="sun"></div><div class="horizon"></div></div>
+<nav class="welcome-top-navigation" id="welcomeTopNavigation" aria-label="Explore Jupiter Astro"><a href="/blogs">Blogs</a><a href="/collections">Collections</a></nav>
 <button class="astrologer-space-toggle" id="astrologerSpaceToggle" type="button" aria-expanded="false" aria-controls="astrologerAuthRegion">Astrologer&#39;s Space</button>
 <section class="brand-panel" aria-label="Jupiter Astro introduction">
   <div class="brand-lockup">
