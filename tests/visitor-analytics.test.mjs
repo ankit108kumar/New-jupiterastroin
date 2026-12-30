@@ -75,6 +75,26 @@ test("classification separates known automation from unverified browser-like req
   assert.deepEqual(classify("Chrome/159.0","/24641.html"),{type:"internal",reason:"workspace_or_analytics"});
   assert.deepEqual(classify("Chrome/159.0","/","ja_session=active"),{type:"internal",reason:"authenticated_session"});
 });
+
+test("Cloudflare AI Search and explicitly named page-check services are classified as automated",()=>{
+  const classify=(ua,path="/")=>classifyVisitorRequest(new Request("https://jupiterastro.in"+path,{headers:{"User-Agent":ua}}),new URL("https://jupiterastro.in"+path));
+  for(const ua of ["Cloudflare-AI-Search-External (https://developers.cloudflare.com/ai-search; ai-search@cloudflare.com)","Cloudflare-AI-Search","Cloudflare-AutoRAG"]) {
+    assert.deepEqual(classify(ua),{type:"automated",reason:"known_automated_service"});
+  }
+  for(const ua of ["Mozilla/5.0 (compatible; business-page-check/1.0)","JobPostReader/1.0"]) {
+    assert.deepEqual(classify(ua),{type:"automated",reason:"known_automated_service"});
+  }
+  assert.deepEqual(classify("Mozilla/5.0 Chrome/159.0 Safari/537.36"),{type:"public",reason:"browser_navigation_unverified"});
+});
+
+test("historical reporting overrides stored public classification for known crawler User-Agents",async()=>{
+  const db=new FakeDb(),url=new URL("https://jupiterastro.in/api/admin/visitors?traffic=automated");
+  const response=await visitorAnalyticsApi(request("/api/admin/visitors","traffic=automated"),env(db),url);
+  assert.equal(response.status,200);
+  const query=db.statements.find(x=>x.sql.includes("SELECT e.id,e.visitor_id"));
+  for(const token of ["%cloudflare-ai-search%","%cloudflare-autorag%","%business-page-check%","%jobpostreader%","cloudflare_ai_search_crawler"]) assert.ok(query.sql.includes(token));
+});
+
 test("oldest event ordering is explicit and pagination remains bounded",async()=>{
   const db=new FakeDb(),url=new URL("https://jupiterastro.in/api/admin/visitors?sort=oldest&limit=999&offset=0");
   const response=await visitorAnalyticsApi(request("/api/admin/visitors",url.search.slice(1)),env(db),url);
