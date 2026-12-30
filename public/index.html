@@ -625,9 +625,9 @@ body.ja-page-loading {
  display:flex;flex-direction:column;gap:0;
 }
 .right-content::before{
- content:"";position:sticky;top:calc(-1 * clamp(92px,10vh,112px));
- z-index:10;display:block;flex:0 0 92px;height:92px;margin-top:-92px;margin-bottom:0;
- background:linear-gradient(to bottom,#f5f1ed 0%,#f5f1ed 76%,rgba(245,241,237,.96) 88%,rgba(245,241,237,0) 100%);
+ content:"";position:fixed;top:0;left:0;right:0;
+ z-index:10;height:72px;
+ background:linear-gradient(to bottom,#f5f1ed 0%,#f5f1ed 78%,rgba(245,241,237,.96) 90%,rgba(245,241,237,0) 100%);
  pointer-events:none;
 }
 .auth-region{display:block;max-height:0;overflow:hidden;visibility:hidden;opacity:0;transform:translateY(-10px);transition:max-height .38s ease,opacity .24s ease,transform .32s ease,visibility 0s linear .38s;margin:0}
