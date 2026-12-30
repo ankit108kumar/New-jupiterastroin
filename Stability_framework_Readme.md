@@ -2477,3 +2477,40 @@ Revert the shared-toast integration in `cms-internal-linking.js`, restore the pr
 
 ### Invariants
 - No changes to navigation position, column proportions, content, cards, authentication, API, footer, or responsive breakpoints.
+---
+
+## Change record — 30 December 2026: homepage SEO Phase 0 audit and Phase 1 corrections
+
+**Scope:** Read-only architecture audit followed by low-risk homepage metadata and semantic-heading corrections.
+
+### Phase 0 — Read-only audit findings
+
+- Confirmed `public/index.html` is the welcome/sign-in gateway and contains the latest-article showcase. The homepage requests public article metadata from the existing same-origin `GET /api/blogs` endpoint; no alternate content source was introduced.
+- Confirmed `src/worker.js` owns the homepage/session gateway, public Blog API dispatch, and dynamic `/robots.txt` and `/sitemap.xml` endpoints.
+- Confirmed the sitemap is generated from published, non-draft D1 Blog and Collection records. Its GET path does not provision schemas or seed/import content.
+- Confirmed public listing eligibility and sitemap eligibility use the existing non-draft publication rule. No Worker route, D1 query, schema, R2 object, cache key, publication lifecycle or authentication code was changed.
+- Confirmed the welcome page uses a page-local heading style in `public/index.html`; no shared stylesheet or global design token change was required.
+- The homepage's latest article cards remain client-rendered from `/api/blogs`. Server-rendering those cards is explicitly outside this low-risk phase and requires a separate architecture decision and regression plan.
+
+### Phase 1 — Implemented
+
+- Changed the visible positioning statement to the homepage's single H1. Preserved the existing page-local heading styling by updating only its matching selectors in `public/index.html`.
+- Kept “Latest from Jupiter Astro” as H2 and individual article titles as H3.
+- Added Open Graph image and alt metadata using the existing public `/welcome-background.webp` asset.
+- Changed the Twitter card to `summary_large_image` and added its image and alt metadata using the same existing asset.
+- Added JSON-LD `Organization`, `WebSite` and `WebPage` entities with the canonical `https://jupiterastro.in/` identity. No unverified ratings, reviews, address, contact details or business claims were added.
+- Added homepage SEO source invariants to `scripts/check-project.mjs`, covering the single H1, retained latest-articles H2, matching page-local heading selector, social image metadata and JSON-LD types.
+
+### Explicitly unchanged
+
+- Cloudflare Worker routes, `ja_session`, authentication and authorization.
+- Blog/Collection APIs, D1/R2 data, schema, publication and retry queues.
+- Sitemap/robots generation and cache policy.
+- Homepage article-fetch logic, ordering, pinning, card markup, images and links.
+- Shared CSS, public design tokens, responsive layout, research workspace and CMS.
+
+### Verification boundary
+
+- The change is source-level only until the branch CI run and browser checks complete.
+- CI success does not prove production deployment. Verify the exact deployed commit and inspect the live homepage source and social preview separately.
+- No claim of server-rendered homepage article links or improved indexing is made by this phase.
