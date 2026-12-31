@@ -780,7 +780,30 @@ body.ja-page-loading {
 </div>
 <main class="page">
 <div class="ambient" aria-hidden="true"><div class="stars"></div><div class="jupiter"></div><div class="zodiac"></div><div class="sun"></div><div class="horizon"></div></div>
-<nav class="welcome-top-navigation" id="welcomeTopNavigation" aria-label="Explore Jupiter Astro"><a href="/blogs">Blogs</a><a href="/collections">Collections</a></nav>
+<nav class="welcome-top-navigation" id="welcomeTopNavigation" aria-label="Explore Jupiter Astro">
+  <a href="/blogs">Blogs</a>
+  <a href="/collections">Collections</a>
+  <div class="ja-location-control">
+    <button class="ja-location-trigger" id="jaLocationTrigger" type="button" aria-expanded="false" aria-controls="jaLocationMenu">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+      <span>Location</span>
+      <svg class="ja-location-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+    </button>
+    <div class="ja-location-menu" id="jaLocationMenu" hidden>
+      <p class="ja-location-menu-title">Panchang location</p>
+      <button type="button" class="ja-location-option" id="jaUseMyLocation">
+        <span class="ja-location-option-icon" aria-hidden="true">◎</span>
+        <span><strong>Use my location</strong><small>Use your device's location</small></span>
+      </button>
+      <button type="button" class="ja-location-option is-selected" id="jaUseDefaultLocation">
+        <span class="ja-location-option-icon" aria-hidden="true">⌖</span>
+        <span><strong>New Delhi</strong><small>Default location · India</small></span>
+        <span class="ja-location-check" aria-hidden="true">✓</span>
+      </button>
+      <p class="ja-location-feedback" id="jaLocationFeedback" role="status" aria-live="polite">Choose a location for the Panchang.</p>
+    </div>
+  </div>
+</nav>
 <button class="astrologer-space-toggle" id="astrologerSpaceToggle" type="button" data-ja-auth-state="checking" aria-busy="true" disabled aria-expanded="false" aria-controls="astrologerAuthRegion">Astrologer&#39;s Space</button>
 <section class="brand-panel" aria-label="Jupiter Astro introduction">
   <div class="brand-lockup">
