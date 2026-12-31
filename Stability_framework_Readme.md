@@ -2688,3 +2688,25 @@ Revert the corresponding changes in `public/index.html`, `public/panchang-home.c
 
 ### Rollback
 Revert changes to `public/index.html`, `public/panchang-home.css`, `public/panchang-home.js` and this change record. No backend or data rollback is required.
+
+
+---
+
+## Change record — 31 December 2026: Panchang header metadata alignment and readability
+
+### Scope
+- Moved the location, weekday and date metadata from beneath the heading to the upper-right of the Panchang card header.
+- Set the display order to "New Delhi, Thursday, 31 Dec 2026".
+- Increased the metadata font size, weight and contrast; slightly increased summary labels/values and expanded-detail typography for readability.
+- Kept responsive wrapping for narrow viewports.
+
+### Invariants
+- No calculation logic or location-selection payload changed.
+- No authentication, Worker, API, D1/R2, blog loading or publishing logic changed.
+- Panchang values remain placeholders pending verified calculation integration.
+
+### Verification status
+- Source-level markup confirms the metadata is a sibling of the heading copy and aligned to the right by the card header flex layout. Browser visual verification, CI completion and production deployment are not confirmed.
+
+### Rollback
+Revert the corresponding changes in `public/index.html`, `public/panchang-home.css` and this change record.
