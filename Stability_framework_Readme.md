@@ -2517,3 +2517,26 @@ Revert the shared-toast integration in `cms-internal-linking.js`, restore the pr
 
 ### Rollback
 Revert the scoped `public/index.html` changes in PR #118. No data, schema, Worker, authentication or publication rollback is required.
+
+
+---
+
+## Change record — 31 December 2026: homepage social preview image
+
+### Scope
+- `public/og-image-optimized.png`: added the supplied 1200 × 630 PNG artwork for social link previews.
+- `public/index.html`: added the absolute HTTPS Open Graph image URL, dimensions and descriptive ALT text.
+- `public/index.html`: changed the Twitter card type to `summary_large_image` and added the same image URL and ALT text.
+- Existing title, description, canonical URL, favicon and page content remain unchanged.
+
+### Invariants preserved
+- No Worker routes, authentication/session behaviour, CMS, research calculations, D1/R2 data or publication lifecycle changed.
+- The existing favicon remains the browser/site icon; the new PNG is used for social preview metadata only.
+
+### Verification status
+- Confirmed the PNG asset exists in the repository at `public/og-image-optimized.png` and is 1200 × 630.
+- Source metadata checks confirm the Open Graph and Twitter image tags reference the same absolute URL and Twitter uses `summary_large_image`.
+- Public URL fetch, social-platform cache refresh, CI and production deployment are not yet verified.
+
+### Rollback
+- Remove the added Open Graph and Twitter image metadata from `public/index.html` and delete `public/og-image-optimized.png`. No data or schema rollback is required.
