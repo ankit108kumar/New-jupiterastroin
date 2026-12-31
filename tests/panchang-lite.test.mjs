@@ -48,17 +48,22 @@ test("daytime kaal periods are each one eighth of the daylight interval", () => 
   }
 });
 
-test("Gandanta uses the six traditional 3°20′ boundary zones", () => {
+test("Gandanta covers exactly the six traditional 3°20′ junction zones", () => {
   const zones = [
     [0, "Ashwini"], [116 + 2 / 3, "Ashlesha"], [120, "Magha"],
     [236 + 2 / 3, "Jyeshtha"], [240, "Mula"], [356 + 2 / 3, "Revati"]
   ];
   for (const [start, nakshatra] of zones) {
-    assert.equal(core.constants.NAKSHATRAS.includes(nakshatra), true);
-    assert.ok(start >= 0 && start < 360);
+    const midpoint = start + (10 / 3) / 2;
+    const result = core.gandantaForLongitude(midpoint);
+    assert.equal(result.active, true);
+    assert.equal(result.nakshatra, nakshatra);
+    assert.ok(Math.abs((result.end - result.start) - (10 / 3)) < 1e-10);
   }
+  assert.equal(core.gandantaForLongitude(20).active, false);
+  assert.equal(core.gandantaForLongitude(119.999).nakshatra, "Ashlesha");
+  assert.equal(core.gandantaForLongitude(120).nakshatra, "Magha");
   assert.equal(core.constants.NAKSHATRAS.length, 27);
-  assert.equal(core.gandantaAt, core.gandantaAt);
 });
 
 test("invalid geographic input and unavailable sunrise fail explicitly", () => {
