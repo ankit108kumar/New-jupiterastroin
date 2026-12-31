@@ -2570,3 +2570,28 @@ node --test tests/panchang-lite.test.mjs
 ```
 
 **Activation gate:** before homepage integration, add independent comparison fixtures for New Delhi and at least two other latitudes, including date-boundary and daylight-saving timezone cases where applicable. Keep this module independent of authentication and do not load the research workspace or correction-v4 dataset on public homepage requests.
+---
+
+## Change record — 31 December 2026: homepage Panchang card, Phase 1 (UI-only)
+
+### Scope
+- `public/index.html`: added a compact Panchang section immediately before the existing Latest from Jupiter Astro article section.
+- Added a centred top stripe containing the visitor-local calendar date, Vaar (weekday), and the current Phase 1 default location label (New Delhi).
+- Added the four Panchang summary fields (Tithi, Nakshatra, Yoga and Karana) and four timing slots (Sunrise, Sunset, Rahu Kaal and Gulika Kaal) as presentation placeholders.
+- `public/panchang-home.css`: added isolated `ja-panchang-` styles for the card, centred metadata stripe, responsive layout, focus-safe static content and reduced-motion preference.
+- `public/panchang-home.js`: formats the browser's current local date and weekday only. It does not calculate Panchang values or request location.
+- Loads the existing `public/panchang-lite.js` as a deferred script for the planned Phase 2 integration; this phase does not invoke its calculation API.
+
+### Invariants preserved
+- No changes to authentication, session handling, auth markup/IDs, Worker routes, APIs, D1/R2, blog loading, publication lifecycle, footer, or shared site stylesheets.
+- No geolocation prompt, coordinate collection, network request, storage, or backend dependency was added.
+- Panchang values and timings remain placeholders; the UI does not imply live or verified Panchang data.
+- Existing Panchang-lite calculation core is retained without modification. Its documented low-precision analytical ephemeris and NOAA sunrise/sunset limitations remain applicable.
+
+### Verification status
+- Source-level checks: confirm the card is inserted before Latest from Jupiter Astro; scripts are deferred and ordered with the core before the homepage controller; CSS selectors are scoped; the auth and blog initialisation code is unchanged.
+- Browser visual verification, mobile interaction review, CI, and production deployment are not confirmed by this change record.
+- Phase 2 must connect the calculation API, implement the agreed visitor-location flow with a safe New Delhi fallback, and validate date/Vedic-day semantics before replacing placeholders.
+
+### Rollback
+Remove the Panchang section and the two deferred script tags from `public/index.html`; remove `public/panchang-home.css` and `public/panchang-home.js`. No data, schema, Worker, authentication or publication rollback is required.
