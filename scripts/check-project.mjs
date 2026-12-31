@@ -45,9 +45,17 @@ const blogStudioHtmlSource = fs.readFileSync(path.join(publicDir, "blog-studio.h
 const blogStudioControllerSource = fs.readFileSync(path.join(publicDir, "blog-studio.js"), "utf8");
 const blogStudioSource = blogStudioHtmlSource + "\n" + blogStudioControllerSource;
 const publicBlogsSource = fs.readFileSync(path.join(publicDir, "blogs.html"), "utf8");
+const welcomePageSource = fs.readFileSync(path.join(publicDir, "index.html"), "utf8");
 const publicCollectionsSource = fs.readFileSync(path.join(publicDir, "collections.html"), "utf8");
 const workerSource = fs.readFileSync(worker, "utf8");
 const collectionSource = fs.readFileSync(path.join(srcDir, "collections.js"), "utf8");
+const authExpandedRuleCount = (welcomePageSource.match(/\\.auth-region\\.is-open\\s*\\{/g) || []).length;
+if (!welcomePageSource.includes("flex:0 0 auto;") ||
+    !welcomePageSource.includes("region.classList.toggle(\"is-open\",open)") ||
+    authExpandedRuleCount !== 1) {
+  errors.push("welcome-page authentication panel must remain a non-shrinking flex item with one canonical expanded-state rule");
+}
+
 if (/Sitemap: .*\\\\n/.test(workerSource)) errors.push("src/worker.js: robots.txt sitemap directive contains a literal escaped newline");
 if (!workerSource.includes("Allow: /api/blogs$\\nAllow: /api/collections$") || !workerSource.includes("Disallow: /api/")) errors.push("src/worker.js: robots.txt must allow only the exact public Blog/Collection listing APIs while keeping other API paths disallowed");
 if (!workerSource.includes("COALESCE(is_draft,0)=0 ORDER BY pinned DESC") || !workerSource.includes("WHERE slug=? AND status='published' AND COALESCE(is_draft,0)=0") || !workerSource.includes("FROM blog_articles WHERE status='published' AND COALESCE(is_draft,0)=0") || !workerSource.includes("FROM collection_entries WHERE status='published' AND COALESCE(is_draft,0)=0") || !collectionSource.includes("FROM collection_entries WHERE status='published' AND COALESCE(is_draft,0)=0 ORDER BY published_at DESC") || !collectionSource.includes("WHERE slug=? AND status='published' AND COALESCE(is_draft,0)=0")) errors.push("Public Blog/Collection listing, detail APIs and sitemap must exclude records flagged is_draft");
