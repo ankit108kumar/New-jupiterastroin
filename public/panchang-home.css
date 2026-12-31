@@ -93,3 +93,12 @@
 .ja-panchang-info-grid strong{font-size:13px}
 @media(max-width:700px){.ja-panchang-heading{flex-wrap:wrap;gap:8px}.ja-panchang-date-line{margin:0 0 0 auto;font-size:12px;white-space:normal;text-align:right;flex-wrap:wrap}}
 @media(max-width:560px){.ja-panchang-heading{align-items:flex-start;gap:7px}.ja-panchang-heading-copy{flex:1 1 100%}.ja-panchang-date-line{justify-content:flex-start;margin:0;font-size:12px;text-align:left}.ja-panchang-heading h2{font-size:22px}.ja-panchang-eyebrow{font-size:10px}.ja-panchang-detail span{font-size:9px}.ja-panchang-detail strong{font-size:12px}.ja-panchang-info-grid span{font-size:9px}.ja-panchang-info-grid strong{font-size:12px}}
+
+
+/* Live Panchang calculation schedules. */
+.ja-panchang-schedule{width:100%;overflow-x:auto;margin-top:8px}
+.ja-panchang-schedule-table{width:100%;border-collapse:collapse;color:#20283c;font:500 12px/1.4 Inter,sans-serif}
+.ja-panchang-schedule-table th,.ja-panchang-schedule-table td{padding:7px 9px;border-bottom:1px solid #e6e9ef;text-align:left;white-space:nowrap}
+.ja-panchang-schedule-table th{color:#59667b;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;background:#f7f8fa}
+.ja-panchang-schedule-table tr:last-child td{border-bottom:0}
+.ja-panchang-schedule-table tr:hover td{background:#f8f9fb}
