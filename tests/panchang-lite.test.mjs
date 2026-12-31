@@ -105,3 +105,33 @@ test("invalid geographic input and unavailable sunrise fail explicitly", () => {
   assert.throws(() => core.calculate({ timestampMs: Date.UTC(2026, 0, 1), latitude: 91, longitude: 0 }), RangeError);
   assert.throws(() => core.calculate({ timestampMs: Date.UTC(2026, 0, 1), latitude: 91, longitude: 0, timezoneOffsetHours: 0 }), RangeError);
 });
+
+
+test("multi-location calculation returns finite ordered solar and period data", () => {
+  const fixtures = [
+    { latitude: 28.6139, longitude: 77.2090, timezoneOffsetHours: 5.5, timestampMs: Date.UTC(2026, 5, 21, 6, 0) },
+    { latitude: 19.0760, longitude: 72.8777, timezoneOffsetHours: 5.5, timestampMs: Date.UTC(2026, 5, 21, 6, 0) },
+    { latitude: 51.5072, longitude: -0.1276, timezoneOffsetHours: 1, timestampMs: Date.UTC(2026, 5, 21, 10, 0) }
+  ];
+  for (const fixture of fixtures) {
+    const result = core.calculate(fixture);
+    assert.ok(Number.isFinite(result.sunrise));
+    assert.ok(Number.isFinite(result.sunset));
+    assert.ok(Number.isFinite(result.nextSunrise));
+    assert.ok(result.sunrise < result.sunset && result.sunset < result.nextSunrise);
+    assert.equal(result.hora.length, 24);
+    assert.equal(result.chaughadiya.length, 16);
+    assert.ok(result.daytimePeriods.rahuKaal.start >= result.sunrise);
+    assert.ok(result.daytimePeriods.rahuKaal.end <= result.sunset);
+  }
+});
+
+test("daily limb reference can be evaluated at the assigned sunrise for pre-sunrise requests", () => {
+  const beforeDawn = Date.UTC(2026, 11, 31, 0, 0);
+  const day = core.calculate({ ...NEW_DELHI, timestampMs: beforeDawn });
+  const atSunrise = core.calculate({ ...NEW_DELHI, timestampMs: day.sunrise });
+  assert.equal(atSunrise.sunrise, day.sunrise);
+  for (const key of ["tithi", "nakshatra", "yoga", "karana"]) {
+    assert.deepEqual(atSunrise[key], core.limbIndices(day.sunrise)[key]);
+  }
+});
