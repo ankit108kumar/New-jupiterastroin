@@ -2553,6 +2553,8 @@ Revert the scoped `public/index.html` changes in PR #118. No data, schema, Worke
 - Sunrise/sunset: the legacy NOAA-style solar-event approximation (zenith 90.833°).
 - Panchang limbs: angular separation/sum methods for Tithi, Nakshatra, Yoga and Karana.
 - Daytime periods: the legacy weekday-indexed Rahu Kaal, Gulika Kaal, Yamaganta and Abhijit Muhurta slot formulas.
+- Hora: the legacy weekday-lord sequence across 12 unequal day-Hora periods and 12 unequal night-Hora periods, using the weekday lord and continuous Chaldean planetary order.
+- Chaughadiya: the legacy weekday-dependent seven-name cycle split into eight equal daylight and eight equal nighttime periods, preserving the legacy night-cycle step order.
 - Gandanta: the six traditional 3°20′ boundary zones, using sidereal Moon longitude: Ashlesha–Magha, Jyeshtha–Mula and Revati–Ashwini junctions.
 
 **Intentionally excluded:** the legacy Kundali/chart bootstrap, other planetary longitude calculations, PCHIP/correction-v4 reconciliation, UI/popup modules, Firebase, session/auth code, reference-library loading and unrelated datasets. The existing research Panchang popup is not imported because it depends on host globals and workspace DOM state.
@@ -2561,7 +2563,7 @@ Revert the scoped `public/index.html` changes in PR #118. No data, schema, Worke
 
 **Default location:** New Delhi, India (28.6139° N, 77.2090° E; fixed UTC offset +05:30). This is a UI/default configuration decision; the core accepts explicit coordinates and timezone offset and does not request browser geolocation.
 
-**Regression coverage:** `tests/panchang-lite.test.mjs` covers finite sidereal longitudes, valid limb indices, New Delhi sunrise/sunset ordering, pre-sunrise Vedic-day assignment, daytime slot durations, Gandanta boundary zones and invalid input. Run with:
+**Regression coverage:** `tests/panchang-lite.test.mjs` covers finite sidereal longitudes, valid limb indices, New Delhi sunrise/sunset ordering, pre-sunrise Vedic-day assignment, daytime kaal durations, all 24 Hora and 16 Chaughadiya period boundaries, weekday-specific legacy sequences, Gandanta boundary zones and invalid input. Run with:
 
 ```sh
 node --test tests/panchang-lite.test.mjs
