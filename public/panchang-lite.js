@@ -121,8 +121,7 @@
     };
   }
 
-  function gandantaAt(timestampMs) {
-    const moon = longitudesAt(timestampMs).moon;
+  function gandantaForLongitude(moon) {
     const span = 10 / 3;
     const zones = [
       { start: 0, end: span, junction: "Pisces–Aries", nakshatra: "Ashwini", edge: "beginning" },
@@ -134,6 +133,10 @@
     ];
     const zone = zones.find(z => moon >= z.start && moon < z.end);
     return zone ? { active: true, ...zone, longitude: moon } : { active: false, longitude: moon };
+  }
+
+  function gandantaAt(timestampMs) {
+    return gandantaForLongitude(longitudesAt(timestampMs).moon);
   }
 
   function daytimePeriods(sunrise, sunset, weekday) {
@@ -185,5 +188,5 @@
     };
   }
 
-  return Object.freeze({ calculate, longitudesAt, limbIndices, gandantaAt, calculateSunEventUTC, daytimePeriods, constants: Object.freeze({ NAKSHATRAS, TITHI_NAMES, YOGA_NAMES, KARANA_NAMES }) });
+  return Object.freeze({ calculate, longitudesAt, limbIndices, gandantaAt, gandantaForLongitude, calculateSunEventUTC, daytimePeriods, constants: Object.freeze({ NAKSHATRAS, TITHI_NAMES, YOGA_NAMES, KARANA_NAMES }) });
 });
