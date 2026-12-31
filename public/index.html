@@ -45,22 +45,16 @@
 .brand-foot{position:absolute;bottom:22px;left:20px;right:20px;color:#795b45;font-size:11px;letter-spacing:1.4px;text-transform:uppercase}
 .auth-side{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;padding:42px clamp(34px,5vw,82px) 42px 18px;background:linear-gradient(90deg,rgba(255,245,229,.08),rgba(255,247,235,.26))}
 .auth-card{width:min(100%,520px);padding:40px 44px 34px;border:1px solid rgba(255,255,255,.94);border-radius:24px;background:linear-gradient(145deg,rgba(255,253,249,.94),rgba(255,247,237,.88));box-shadow:0 24px 72px #71451e2c,inset 0 1px 0 #fff,0 0 0 1px #c18a4a12;backdrop-filter:blur(22px)}
-.card-heading{text-align:center;margin-bottom:30px}.card-heading h1{font:600 36px/1.1 var(--serif);letter-spacing:-.8px;margin:0 0 10px;color:#43240f}.card-heading p{margin:0;color:#6f6258;font-size:16px}
-.field{height:56px;border:1px solid #d9cabc;border-radius:11px;background:rgba(255,255,255,.82);display:flex;align-items:center;gap:13px;padding:0 16px;margin-bottom:14px;box-shadow:0 1px 2px #45270d08,inset 0 1px 0 #fff}
-.field:focus-within{border-color:#bd812e;box-shadow:0 0 0 3px #bd812e1c}.field svg{width:21px;height:21px;stroke:#75431d;fill:none;stroke-width:1.8;flex:none}
-.field input{border:0;outline:0;background:transparent;width:100%;min-width:0;font:16px var(--sans);color:#402614}.field input::placeholder{color:#93877d}
+.card-heading p{margin:0;color:#6f6258;font-size:16px}
+
 .eye{border:0;background:transparent;color:#75431d;padding:5px;cursor:pointer;display:grid;place-items:center}.eye svg{width:21px;height:21px}
-.meta-row{display:flex;justify-content:flex-end;align-items:center;margin:5px 0 26px}
+
 .text-link{border:0;background:none;padding:4px 0;color:#91490d;font:600 14px var(--sans);cursor:pointer}.text-link:hover{text-decoration:underline}
-.primary{width:100%;height:56px;border:0;border-radius:11px;background:linear-gradient(110deg,#c58a32,#98520b 70%,#794006);color:#fff;font:600 18px var(--serif);box-shadow:0 7px 17px #a05c142e,inset 0 1px 0 #ffffff55;cursor:pointer;transition:transform .18s,box-shadow .18s}
-.primary:hover{transform:translateY(-1px);box-shadow:0 10px 22px #a05c143d}.primary:active{transform:translateY(0)}
-.separator{display:flex;align-items:center;gap:16px;color:#8c7b6b;margin:23px 0}.separator:before,.separator:after{content:"";height:1px;background:#d9c9b9;flex:1}
-.secondary{width:100%;height:52px;border:1.5px solid #b87320;border-radius:11px;background:rgba(255,250,244,.88);color:#783d0e;font:600 16px var(--serif);cursor:pointer;transition:background .18s}.secondary:hover{background:#fff1dc}
-.notice{display:flex;align-items:flex-start;gap:12px;margin:25px auto 0;max-width:360px;color:#6b5b4d;font-size:13px;line-height:1.5}.notice svg{width:24px;height:24px;stroke:#b47725;fill:none;stroke-width:1.7;flex:none}
+
 .status{display:none;margin:16px 0 0;padding:11px 13px;border-radius:10px;background:#f8ead6;color:#70420f;font-size:13px;line-height:1.45}.status.show{display:block}
 .auth-card.signup .login-only,.auth-card.forgot .login-only{display:none}.signup-only{display:none}.auth-card.signup .signup-only,.auth-card.forgot .signup-only{display:block}.auth-card.forgot #passwordField,.auth-card.forgot #confirmField{display:none}.auth-card.forgot .separator,.auth-card.forgot .notice{display:none}.remember-row{display:flex;align-items:center;gap:8px;margin:0 0 22px;color:#75665b;font-size:13px}.remember-row input{accent-color:#a86416;width:15px;height:15px}.auth-card.forgot .remember-row{display:none}.primary:disabled{opacity:.48;cursor:not-allowed;transform:none;box-shadow:none}.field input:disabled{cursor:not-allowed;opacity:.62}.eye:disabled{cursor:not-allowed;opacity:.45}
 .back-link{display:block;text-align:center;margin-top:18px}
-.small-print{text-align:center;color:#98887a;font-size:11px;margin-top:24px}
+
 @media(max-width:900px){.ambient{background-position:center top;background-size:auto 100%}.page{grid-template-columns:1fr}.brand-panel{min-height:auto;padding:52px 24px 25px}.brand-lockup{margin-top:0}.lotus{width:78px;height:58px}.brand-name{font-size:54px}.tagline{font-size:20px}.features{margin-top:30px;max-width:620px}.brand-foot{display:none}.auth-side{padding:24px 20px 48px}.auth-card{max-width:510px}.jupiter{left:-7%;top:-8%;width:230px}.zodiac{right:-25%;top:-8%;width:520px}}
 @media(max-width:520px){.ambient{background-position:42% center;background-size:auto 100%}.brand-panel{padding:36px 15px 18px}.brand-name{font-size:46px}.tagline{font-size:17px}.features{margin-top:25px;padding-top:18px}.feature{font-size:12px;padding:0 4px;white-space:normal;gap:7px}.feature svg{width:29px;height:29px}.auth-side{padding:15px 13px 34px}.auth-card{padding:32px 23px 28px;border-radius:20px}.card-heading h1{font-size:31px}.card-heading p{font-size:14px}.field{height:54px}.primary{height:54px}.secondary{height:51px}.notice{font-size:12px}.sun{left:68%;bottom:41%;width:45px;height:45px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
@@ -99,9 +93,7 @@ body{background:#ead2bd}
   -webkit-backdrop-filter:blur(24px);
   backdrop-filter:blur(24px);
 }
-.field{background:rgba(255,255,255,.76);border-color:rgba(151,116,85,.32)}
-.primary{background:linear-gradient(110deg,#c58a32 0%,#98520b 72%,#794006 100%)}
-.secondary{background:rgba(255,250,244,.78)}
+
 @media(max-width:900px){
   .ambient{background-position:center center;background-size:cover}
   .brand-panel{background:linear-gradient(180deg,rgba(255,247,234,.12),rgba(255,247,234,.04));}
@@ -112,9 +104,7 @@ body{background:#ead2bd}
   .auth-card{padding:32px 23px 28px}
 }
 
-
 /* Footer presentation is provided by the shared footer.css stylesheet. */
-
 
 /* Saffron Minimal — CSS-only welcome page refresh.
    Existing image assets are intentionally retained in the repository.
@@ -200,42 +190,13 @@ body{font-family:var(--sans);background:#f8f4ed}
   box-shadow:0 22px 70px rgba(81,56,32,.10),0 2px 8px rgba(81,56,32,.035);
   -webkit-backdrop-filter:none;backdrop-filter:none;
 }
-.card-heading{text-align:left;margin-bottom:30px}
-.card-heading h1{
-  font:650 30px/1.2 var(--sans);letter-spacing:-1.1px;color:#30271f;margin:0 0 8px
-}
-.card-heading p{font-size:14px;color:#776b60;line-height:1.5}
-.field{
-  height:54px;margin-bottom:13px;padding:0 14px;gap:11px;
-  border:1px solid #e3d8ca;border-radius:10px;background:#fff;
-  box-shadow:none;
-}
-.field:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(217,107,27,.12)}
-.field svg{stroke:#9a7657;width:19px;height:19px}
-.field input{font:15px var(--sans);color:#30271f}
-.field input::placeholder{color:#a3988c}
+
 .eye{color:#8a6445}
-.meta-row{margin:2px 0 20px}
+
 .text-link{color:var(--accent-dark);font-size:13px}
-.remember-row{margin:0 0 20px;color:#74695f}
-.remember-row input{accent-color:var(--accent)}
-.primary{
-  height:52px;border-radius:10px;background:var(--accent);color:#fff;
-  font:600 15px var(--sans);box-shadow:0 5px 13px rgba(217,107,27,.18);
-  transition:background .15s ease,transform .15s ease,box-shadow .15s ease;
-}
-.primary:hover{background:#c75d14;box-shadow:0 7px 17px rgba(217,107,27,.22)}
-.secondary{
-  height:50px;border:1px solid #e2cbb5;border-radius:10px;
-  background:#fffaf4;color:#9d4b12;font:600 14px var(--sans);
-}
-.secondary:hover{background:#fff1e2}
-.separator{margin:21px 0;color:#9b8d80;font-size:12px}
-.separator:before,.separator:after{background:#eee4d9}
-.notice{margin:22px 0 0;color:#817568;font-size:12px;line-height:1.55}
-.notice svg{width:21px;height:21px;stroke:var(--accent)}
+
 .status{background:#fff0e1;color:#8b430e;border:1px solid #f1d6bd}
-.small-print{margin-top:22px;color:#a09284;font-size:11px}
+
 @media(max-width:900px){
   .page{grid-template-columns:1fr}
   .ambient:after{width:90vw;left:-25%;top:0}
@@ -260,13 +221,11 @@ body{font-family:var(--sans);background:#f8f4ed}
   .feature svg{width:23px;height:23px}
   .auth-side{padding:15px 13px 120px}
   .auth-card{padding:29px 22px 25px;border-radius:18px}
-  .card-heading h1{font-size:27px}
+
 }
 @media(prefers-reduced-motion:reduce){
   .primary,.secondary,.text-link{transition:none}
 }
-
-
 
 /* Wordmark and welcome statement refinement */
 .brand-panel{align-items:flex-start;text-align:left}
@@ -305,8 +264,6 @@ body{font-family:var(--sans);background:#f8f4ed}
   .tagline{font-size:19px;max-width:340px}
 }
 
-
-
 /* Brand positioning copy — secondary to the welcome line, beneath it */
 .brand-positioning{
   width:min(100%,560px);
@@ -339,8 +296,6 @@ body{font-family:var(--sans);background:#f8f4ed}
   .brand-positioning p{font-size:13px;line-height:1.55}
 }
 
-
-
 /* Focused welcome-page authentication card */
 .card-heading,.notice,.separator,#signoutButton{display:none!important}
 .auth-card{padding-top:42px}
@@ -363,7 +318,6 @@ body{font-family:var(--sans);background:#f8f4ed}
 .status{margin-top:18px}
 @media(max-width:560px){.auth-card{padding-top:32px}}
 
-
 /* Focused welcome-page authentication card */
 .card-heading,.notice,.separator,#signoutButton{display:none!important}
 .auth-card{padding-top:42px}
@@ -385,8 +339,6 @@ body{font-family:var(--sans);background:#f8f4ed}
 .auth-card.forgot .signup-only{display:none}
 .status{margin-top:18px}
 @media(max-width:560px){.auth-card{padding-top:32px}}
-
-
 
 /* Account gateway theme — preserve the original two-column welcome-page layout
    and original compact authentication-card footprint. */
@@ -570,7 +522,6 @@ body.ja-page-loading {
   .brand-panel,.auth-side{padding-bottom:92px}
 }
 
-
 /* Welcome footer is page-wide, not a third item in the two-column content grid. */
 .page > .ja-site-footer--welcome{
   position:absolute;
@@ -600,7 +551,6 @@ body.ja-page-loading {
   .blogs-cta{top:11px;right:12px;min-height:36px;padding:0 14px;font-size:11px}
   .brand-panel{padding-top:65px}
 }
-
 
 /* Homepage editorial column and expandable Astrologer's Space.
    Scoped to the welcome page; the existing palette and authentication styles remain authoritative. */
@@ -710,7 +660,6 @@ body.ja-page-loading {
  .latest-blog-card:hover,.explore-all-blogs:hover{transform:none}
 }
 
-
 /* Use the available editorial width; retain the existing card composition and palette. */
 .welcome-top-navigation{
  position:absolute;top:clamp(18px,2.8vw,34px);right:clamp(22px,3.2vw,48px);
@@ -761,7 +710,6 @@ body.ja-page-loading {
  .welcome-top-navigation a:hover{transform:none}
 }
 
-
 /* Homepage editorial refinements: card hover, featured readability and metadata hierarchy. */
 .latest-blogs-heading{align-items:center;margin-bottom:18px}
 .latest-blogs-heading h2{line-height:1.16}
@@ -792,6 +740,24 @@ body.ja-page-loading {
  .latest-blog-card,.latest-blog-card:not(.featured) .latest-blog-image{transition:none}
  .latest-blog-card:hover,.latest-blog-card:not(.featured):hover .latest-blog-image{transform:none}
 }
+
+/* Latest-article skeletons reserve the final card geometry while the API responds. */
+.latest-blog-grid[aria-busy="true"]{min-height:clamp(980px,112vh,1320px)}
+.latest-skeleton{overflow:hidden;min-width:0;border:1px solid rgba(255,255,255,.88);border-radius:15px;background:rgba(248,249,251,.76);box-shadow:0 9px 26px rgba(44,52,67,.06)}
+.latest-skeleton.featured{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);min-height:clamp(250px,30vh,340px)}
+.latest-skeleton-image,.latest-skeleton-line{position:relative;overflow:hidden;background:#e9e5df}
+.latest-skeleton-image:after,.latest-skeleton-line:after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.68),transparent);animation:latest-skeleton-shimmer 1.35s ease-in-out infinite}
+.latest-skeleton.featured .latest-skeleton-image{min-height:clamp(250px,30vh,340px)}
+.latest-skeleton-copy{display:flex;flex-direction:column;justify-content:center;gap:13px;padding:clamp(22px,2.5vw,38px)}
+.latest-skeleton-line{height:12px;border-radius:99px}
+.latest-skeleton-line.short{width:28%}.latest-skeleton-line.medium{width:64%}.latest-skeleton-line.long{width:88%}
+.latest-skeleton:not(.featured){min-height:clamp(210px,24vh,270px)}
+.latest-skeleton:not(.featured) .latest-skeleton-image{width:100%;aspect-ratio:16/9;max-height:180px}
+.latest-skeleton:not(.featured) .latest-skeleton-copy{gap:9px;padding:15px 16px 17px}
+@keyframes latest-skeleton-shimmer{to{transform:translateX(100%)}}
+@media(max-width:900px){.latest-blog-grid[aria-busy="true"]{min-height:0}.latest-skeleton.featured{min-height:220px}.latest-skeleton.featured .latest-skeleton-image{min-height:220px}.latest-skeleton:not(.featured){min-height:190px}}
+@media(max-width:560px){.latest-blog-grid[aria-busy="true"]{min-height:0}.latest-skeleton.featured{grid-template-columns:1fr;min-height:0}.latest-skeleton.featured .latest-skeleton-image{min-height:0;aspect-ratio:16/9}.latest-skeleton:not(.featured){min-height:180px}.latest-skeleton-copy{padding:14px}}
+@media(prefers-reduced-motion:reduce){.latest-skeleton-image:after,.latest-skeleton-line:after{animation:none;transform:none;opacity:.18}}
 
 </style>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
@@ -851,7 +817,7 @@ body.ja-page-loading {
 </div>
 <section class="latest-blogs" aria-labelledby="latestBlogsHeading">
   <div class="latest-blogs-heading"><h2 id="latestBlogsHeading">Latest from Jupiter Astro</h2></div>
-  <div class="latest-blog-grid" id="latestBlogGrid" aria-live="polite"><div class="latest-loading">Loading latest articles…</div></div>
+  <div class="latest-blog-grid" id="latestBlogGrid" aria-live="polite" aria-busy="true"></div>
   <a class="explore-all-blogs" href="/blogs">Explore All Blogs <span aria-hidden="true">→</span></a>
 </section>
 </section>
@@ -886,6 +852,9 @@ body.ja-page-loading {
 
  const grid=document.getElementById("latestBlogGrid");
  if(!grid)return;
+ const skeletonCard=featured=>'<div class="latest-skeleton'+(featured?' featured':'')+'" aria-hidden="true"><div class="latest-skeleton-image"></div><div class="latest-skeleton-copy"><span class="latest-skeleton-line short"></span><span class="latest-skeleton-line long"></span><span class="latest-skeleton-line medium"></span></div></div>';
+ grid.innerHTML=skeletonCard(true)+Array.from({length:9},()=>skeletonCard(false)).join("");
+ grid.setAttribute("aria-busy","true");
  const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const dateText=value=>{if(!value)return "";const d=new Date(value);return Number.isNaN(d.getTime())?"":d.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});};
  async function loadLatestBlogs(){
@@ -895,7 +864,7 @@ body.ja-page-loading {
    const data=await response.json();
    if(!data||!Array.isArray(data.articles))throw new Error("Invalid article response.");
    const published=data.articles.filter(a=>a&&a.slug&&a.title).sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)||new Date(b.published_at||b.created_at||0)-new Date(a.published_at||a.created_at||0));
-   if(!published.length){grid.innerHTML='<div class="latest-empty">New articles will appear here soon.</div>';return;}
+   if(!published.length){grid.innerHTML='<div class="latest-empty">New articles will appear here soon.</div>';grid.setAttribute("aria-busy","false");return;}
    const featuredArticle=published.find(a=>Number(a.pinned)===1||a.pinned===true)||published[0];
    const articles=[featuredArticle,...published.filter(a=>a!==featuredArticle).slice(0,9)];
    grid.innerHTML=articles.map((a,index)=>{
@@ -903,9 +872,10 @@ body.ja-page-loading {
     const image=a.featured_image_url||a.thumbnail_image_url||"/images/jupiter-astro-blog-default.svg";
     const href=a.href||("/blogs/"+encodeURIComponent(a.slug)+".html");
     const date=dateText(a.published_at||a.created_at);
-    return '<a class="latest-blog-card'+(featured?' featured':'')+'" href="'+esc(href)+'" aria-label="Read '+esc(a.title)+'"><img class="latest-blog-image" src="'+esc(image)+'" alt="'+esc(a.image_alt||a.title)+'" loading="'+(featured?'eager':'lazy')+'" decoding="async" onerror="this.onerror=null;this.src=\'/images/jupiter-astro-blog-default.svg\'"><div class="latest-blog-copy"><p class="latest-blog-category">'+esc(a.category||"General")+'</p><h3 class="latest-blog-title">'+esc(a.title)+'</h3>'+(date?'<p class="latest-blog-meta">'+esc(date)+'</p>':'')+(featured&&a.excerpt?'<p class="latest-blog-excerpt">'+esc(a.excerpt)+'</p>':'')+'</div></a>';
+    return '<a class="latest-blog-card'+(featured?' featured':'')+'" href="'+esc(href)+'" aria-label="Read '+esc(a.title)+'"><img class="latest-blog-image" src="'+esc(image)+'" alt="'+esc(a.image_alt||a.title)+'" loading="'+(featured?'eager':'lazy')+'" fetchpriority="'+(featured?'high':'auto')+'" decoding="async" onerror="this.onerror=null;this.src=\'/images/jupiter-astro-blog-default.svg\'"><div class="latest-blog-copy"><p class="latest-blog-category">'+esc(a.category||"General")+'</p><h3 class="latest-blog-title">'+esc(a.title)+'</h3>'+(date?'<p class="latest-blog-meta">'+esc(date)+'</p>':'')+(featured&&a.excerpt?'<p class="latest-blog-excerpt">'+esc(a.excerpt)+'</p>':'')+'</div></a>';
    }).join("");
-  }catch(error){grid.innerHTML='<div class="latest-empty">Latest articles are temporarily unavailable. <a href="/blogs">Explore all blogs</a>.</div>';}
+   grid.setAttribute("aria-busy","false");
+  }catch(error){grid.innerHTML='<div class="latest-empty">Latest articles are temporarily unavailable. <a href="/blogs">Explore all blogs</a>.</div>';grid.setAttribute("aria-busy","false");}
  }
  loadLatestBlogs();
 })();
