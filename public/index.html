@@ -848,22 +848,64 @@ body.ja-page-loading {
       <div>
         <p class="ja-panchang-eyebrow">Daily almanac</p>
         <h2 id="jaPanchangHeading">Today's Panchang</h2>
+        <p class="ja-panchang-date-line"><strong id="jaPanchangDate">—</strong><span aria-hidden="true"> · </span><span id="jaPanchangVaar">—</span><span aria-hidden="true"> · </span><span id="jaPanchangLocation">New Delhi</span></p>
       </div>
-      <span class="ja-panchang-status">Panchang overview</span>
     </div>
-    <div class="ja-panchang-grid" aria-label="Panchang details">
+    <div class="ja-panchang-grid" aria-label="Panchang summary">
       <div class="ja-panchang-detail"><span>Tithi</span><strong>—</strong></div>
       <div class="ja-panchang-detail"><span>Nakshatra</span><strong>—</strong></div>
       <div class="ja-panchang-detail"><span>Yoga</span><strong>—</strong></div>
       <div class="ja-panchang-detail"><span>Karana</span><strong>—</strong></div>
     </div>
-    <div class="ja-panchang-timings">
-      <div><span>Sunrise</span><strong>—</strong></div>
-      <div><span>Sunset</span><strong>—</strong></div>
-      <div><span>Rahu Kaal</span><strong>—</strong></div>
-      <div><span>Gulika Kaal</span><strong>—</strong></div>
+    <div class="ja-panchang-expandable" id="jaPanchangMore" hidden>
+      <section class="ja-panchang-section" aria-labelledby="jaPanchangSunHeading">
+        <h3 id="jaPanchangSunHeading">Sun timings</h3>
+        <div class="ja-panchang-info-grid">
+          <div><span>Sunrise</span><strong>—</strong></div>
+          <div><span>Sunset</span><strong>—</strong></div>
+          <div><span>Day duration</span><strong>—</strong></div>
+          <div><span>Next sunrise</span><strong>—</strong></div>
+        </div>
+      </section>
+      <section class="ja-panchang-section" aria-labelledby="jaPanchangMuhuratHeading">
+        <h3 id="jaPanchangMuhuratHeading">Muhurta & inauspicious periods</h3>
+        <div class="ja-panchang-info-grid">
+          <div><span>Rahu Kaal</span><strong>—</strong></div>
+          <div><span>Gulika Kaal</span><strong>—</strong></div>
+          <div><span>Yamaghanta</span><strong>—</strong></div>
+          <div><span>Abhijit Muhurta</span><strong>—</strong></div>
+        </div>
+      </section>
+      <section class="ja-panchang-section" aria-labelledby="jaPanchangHoraHeading">
+        <h3 id="jaPanchangHoraHeading">Hora</h3>
+        <div class="ja-panchang-info-grid">
+          <div><span>Current Hora</span><strong>—</strong></div>
+          <div><span>Next Hora</span><strong>—</strong></div>
+          <div class="ja-panchang-info-wide"><span>Day & night Hora schedule</span><strong>—</strong></div>
+        </div>
+      </section>
+      <section class="ja-panchang-section" aria-labelledby="jaPanchangChaughadiyaHeading">
+        <h3 id="jaPanchangChaughadiyaHeading">Chaughadiya</h3>
+        <div class="ja-panchang-info-grid">
+          <div><span>Current Chaughadiya</span><strong>—</strong></div>
+          <div><span>Next Chaughadiya</span><strong>—</strong></div>
+          <div class="ja-panchang-info-wide"><span>Day & night Chaughadiya schedule</span><strong>—</strong></div>
+        </div>
+      </section>
+      <section class="ja-panchang-section" aria-labelledby="jaPanchangAdditionalHeading">
+        <h3 id="jaPanchangAdditionalHeading">Additional details</h3>
+        <div class="ja-panchang-info-grid">
+          <div><span>Moonrise</span><strong>—</strong></div>
+          <div><span>Moonset</span><strong>—</strong></div>
+          <div><span>Day duration</span><strong>—</strong></div>
+          <div><span>Night duration</span><strong>—</strong></div>
+        </div>
+      </section>
+      <p class="ja-panchang-phase-note">Detailed Panchang values will populate here after calculation integration. Unavailable values are intentionally left blank.</p>
     </div>
-    <p class="ja-panchang-phase-note">Panchang details will appear here when the calculation view is activated.</p>
+    <div class="ja-panchang-expand-row">
+      <button class="ja-panchang-expand" id="jaPanchangExpand" type="button" aria-expanded="false" aria-controls="jaPanchangMore">See more <span aria-hidden="true">↓</span></button>
+    </div>
   </div>
 </section>
 <section class="latest-blogs" aria-labelledby="latestBlogsHeading">
