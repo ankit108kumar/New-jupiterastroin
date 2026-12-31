@@ -2758,3 +2758,23 @@ Revert the Phase 2 changes to `public/index.html`, `public/panchang-home.js`, `p
 
 ### Rollback
 Revert changes to `public/index.html`, `public/panchang-home.css`, `public/panchang-home.js` and this record.
+
+
+---
+
+## Change record — 31 December 2026: remove full Hora and Chaughadiya schedules
+
+### Scope
+- Removed the complete Day & Night Hora Schedule and Day & Night Chaughadiya Schedule blocks from the expanded homepage Panchang card, including their headings, daytime/night-time groups and all period chips.
+- Removed the now-unused schedule-rendering function and its invocation from `public/panchang-home.js`.
+- Retained the concise Current Hora, Next Hora, Current Chaughadiya and Next Chaughadiya fields. Other expanded Panchang sections are unchanged.
+
+### Invariants
+- Panchang core calculations and current/next period selection are unchanged.
+- No authentication, Worker, API, D1/R2, blog loading or publishing behaviour changed.
+
+### Verification status
+- Source-level checks confirm both schedule containers and all schedule-rendering references are removed. Browser visual verification, CI completion and production deployment are not confirmed.
+
+### Rollback
+Revert the corresponding changes to `public/index.html`, `public/panchang-home.js` and this change record.
