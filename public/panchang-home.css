@@ -50,3 +50,28 @@
 .ja-location-option>span:nth-child(2){display:block}
 .ja-location-option strong{font-size:12px}
 @media(max-width:560px){.ja-location-trigger{width:35px;min-width:35px;padding:0}.ja-location-trigger>svg:first-child{width:16px;height:16px}}
+
+
+/* Panchang compact summary and in-card progressive disclosure. */
+.ja-panchang-heading{margin-bottom:16px}
+.ja-panchang-date-line{display:flex;flex-wrap:wrap;align-items:center;gap:0;margin:8px 0 0;color:#68748a;font:500 12px/1.45 Inter,sans-serif}
+.ja-panchang-date-line strong{color:#20283c;font-weight:700}
+.ja-panchang-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ja-panchang-detail{padding:12px 13px}
+.ja-panchang-expand-row{display:flex;justify-content:flex-end;margin-top:12px}
+.ja-panchang-expand{display:inline-flex;align-items:center;gap:7px;padding:6px 2px;border:0;background:transparent;color:#a95318;font:700 12px/1.4 Inter,sans-serif;cursor:pointer}
+.ja-panchang-expand:hover{text-decoration:underline;text-underline-offset:3px}
+.ja-panchang-expand:focus-visible{outline:2px solid rgba(169,83,24,.5);outline-offset:4px;border-radius:4px}
+.ja-panchang-expandable[hidden]{display:none}
+.ja-panchang-expandable{padding-top:5px}
+.ja-panchang-section{margin-top:17px;padding-top:15px;border-top:1px solid #dfe4eb}
+.ja-panchang-section h3{margin:0 0 11px;color:#20283c;font:700 14px/1.35 Inter,sans-serif}
+.ja-panchang-info-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ja-panchang-info-grid>div{min-width:0;padding:10px 11px;border:1px solid #e1e5eb;border-radius:10px;background:#fff}
+.ja-panchang-info-grid span{display:block;margin-bottom:5px;color:#68748a;font:600 9px/1.3 Inter,sans-serif;letter-spacing:.055em;text-transform:uppercase}
+.ja-panchang-info-grid strong{display:block;color:#20283c;font:600 12px/1.45 Inter,sans-serif;overflow-wrap:anywhere}
+.ja-panchang-info-grid .ja-panchang-info-wide{grid-column:span 2}
+.ja-panchang-phase-note{margin:14px 0 0}
+@media(max-width:900px){.ja-panchang-info-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.ja-panchang-heading{margin-bottom:13px}.ja-panchang-date-line{font-size:11px;row-gap:2px}.ja-panchang-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.ja-panchang-detail{padding:10px 7px}.ja-panchang-detail span{font-size:8px;letter-spacing:.02em}.ja-panchang-detail strong{font-size:11px;overflow-wrap:anywhere}.ja-panchang-info-grid{gap:7px}.ja-panchang-info-grid>div{padding:9px 8px}.ja-panchang-info-grid span{font-size:8px}.ja-panchang-info-grid strong{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.ja-panchang-expand{transition:none}}
