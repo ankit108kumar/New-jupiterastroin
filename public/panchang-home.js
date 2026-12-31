@@ -5,14 +5,13 @@
   const menu = document.getElementById("jaLocationMenu");
   const useDevice = document.getElementById("jaUseMyLocation");
   const useDefault = document.getElementById("jaUseDefaultLocation");
-  const feedback = document.getElementById("jaLocationFeedback");
   if (!trigger || !menu || !useDevice || !useDefault) return;
 
   const setMenuOpen = open => {
     trigger.setAttribute("aria-expanded", String(open));
     menu.hidden = !open;
   };
-  const setSelection = (label, location, selectedButton) => {
+  const setSelection = (location, selectedButton) => {
     [useDevice, useDefault].forEach(button => {
       const selected = button === selectedButton;
       button.classList.toggle("is-selected", selected);
@@ -33,17 +32,15 @@
 
   trigger.addEventListener("click", () => setMenuOpen(trigger.getAttribute("aria-expanded") !== "true"));
   useDefault.addEventListener("click", () => {
-    setSelection("New Delhi", {latitude: 28.6139, longitude: 77.2090, timezoneOffsetHours: 5.5, label: "New Delhi"}, useDefault);
+    setSelection({latitude: 28.6139, longitude: 77.2090, timezoneOffsetHours: 5.5, label: "New Delhi"}, useDefault);
     feedback.textContent = "New Delhi selected as the default location.";
     setMenuOpen(false);
   });
   useDevice.addEventListener("click", () => {
     if (!navigator.geolocation) {
-      feedback.textContent = "Location access is not supported by this browser.";
       return;
     }
     useDevice.disabled = true;
-    feedback.textContent = "Waiting for location permission…";
     navigator.geolocation.getCurrentPosition(position => {
       const location = {
         latitude: position.coords.latitude,
@@ -51,15 +48,10 @@
         timezoneOffsetHours: -new Date().getTimezoneOffset() / 60,
         label: "Your location"
       };
-      setSelection("Your location", location, useDevice);
-      feedback.textContent = "Your device location is selected for Panchang.";
+      setSelection(location, useDevice);
       useDevice.disabled = false;
       setMenuOpen(false);
     }, error => {
-      const message = error && error.code === 1
-        ? "Location permission was denied. New Delhi remains selected."
-        : "Unable to get your location. New Delhi remains selected.";
-      feedback.textContent = message;
       useDevice.disabled = false;
     }, {enableHighAccuracy: false, timeout: 10000, maximumAge: 300000});
   });
