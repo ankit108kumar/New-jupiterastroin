@@ -774,7 +774,7 @@ body.ja-page-loading {
 <main class="page">
 <div class="ambient" aria-hidden="true"><div class="stars"></div><div class="jupiter"></div><div class="zodiac"></div><div class="sun"></div><div class="horizon"></div></div>
 <nav class="welcome-top-navigation" id="welcomeTopNavigation" aria-label="Explore Jupiter Astro"><a href="/blogs">Blogs</a><a href="/collections">Collections</a></nav>
-<button class="astrologer-space-toggle" id="astrologerSpaceToggle" type="button" aria-expanded="false" aria-controls="astrologerAuthRegion">Astrologer&#39;s Space</button>
+<button class="astrologer-space-toggle" id="astrologerSpaceToggle" type="button" data-ja-auth-state="checking" aria-busy="true" disabled aria-expanded="false" aria-controls="astrologerAuthRegion">Astrologer&#39;s Space</button>
 <section class="brand-panel" aria-label="Jupiter Astro introduction">
   <div class="brand-lockup">
     <svg class="lotus" viewBox="0 0 120 82" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"><path d="M60 69C34 69 23 49 24 22c17 7 29 20 36 39C67 42 79 29 96 22c1 27-10 47-36 47Z"/><path d="M60 69C43 53 44 30 60 5c16 25 17 48 0 64Z"/><path d="M60 69C35 78 15 68 4 49c21-3 41 3 56 20Zm0 0c25 9 45-1 56-20-21-3-41 3-56 20Z"/><path d="M60 69v9"/></g></svg>
@@ -837,6 +837,15 @@ body.ja-page-loading {
 
  const toggle=document.getElementById("astrologerSpaceToggle");
  const region=document.getElementById("astrologerAuthRegion");
+ if(toggle){
+  window.setTimeout(()=>{
+   if(toggle.dataset.jaAuthState==="checking"){
+    toggle.dataset.jaAuthState="logged-out";
+    toggle.disabled=false;
+    toggle.removeAttribute("aria-busy");
+   }
+  },5000);
+ }
  if(toggle&&region){
   function setAuthOpen(open){
    toggle.setAttribute("aria-expanded",String(open));
@@ -846,7 +855,11 @@ body.ja-page-loading {
    if(open){const first=region.querySelector("#email");if(first)window.setTimeout(()=>first.focus({preventScroll:true}),180);}
    else toggle.focus({preventScroll:true});
   }
-  toggle.addEventListener("click",()=>setAuthOpen(toggle.getAttribute("aria-expanded")!=="true"));
+  toggle.addEventListener("click",()=>{
+   if(toggle.dataset.jaAuthState==="authenticated"){window.location.assign("/24641");return;}
+   setAuthOpen(toggle.getAttribute("aria-expanded")!=="true");
+  });
+  window.addEventListener("ja-authenticated",()=>setAuthOpen(false));
   document.addEventListener("keydown",event=>{if(event.key==="Escape"&&toggle.getAttribute("aria-expanded")==="true"){event.preventDefault();setAuthOpen(false);}});
  }
 

@@ -69,6 +69,35 @@ async function request(path, {method="GET", cookie=true, env, headers={}}={}) {
   return json(response);
 }
 
+test("authenticated visitors receive the public homepage without an automatic workspace redirect", async () => {
+  for (const path of ["/", "/index.html"]) {
+    const db=makeDb({email:EDITOR});
+    const env={...envFor(db),ASSETS:{async fetch(){return new Response("<!doctype html><title>Public homepage</title>",{headers:{"Content-Type":"text/html; charset=utf-8"}});}}};
+    const response=await worker.fetch(new Request("https://jupiterastro.in"+path,{headers:{Cookie:"ja_session="+TOKEN}}),env,{waitUntil(){}});
+    const html=await response.text();
+    assert.equal(response.status,200);
+    assert.equal(response.headers.get("Location"),null);
+    assert.match(html,/Public homepage/);
+    assert.equal(db.calls.some(call=>call.sql.includes("FROM auth_sessions WHERE session_hash")),false);
+  }
+});
+
+test("research workspace remains protected after homepage redirect removal", async t => {
+  await t.test("missing session redirects to the public homepage and preserves the workspace return target", async () => {
+    const response=await worker.fetch(new Request("https://jupiterastro.in/24641"),envFor(makeDb()),{waitUntil(){}});
+    assert.equal(response.status,302);
+    assert.equal(response.headers.get("Location"),"/");
+    assert.match(response.headers.get("Set-Cookie")||"",/ja_return_to=%2F24641/);
+    assert.ok((response.headers.get("Cache-Control")||"").includes("no-store"));
+  });
+  await t.test("valid session passes the server-side workspace gate", async () => {
+    const env={...envFor(makeDb({email:EDITOR})),ASSETS:{async fetch(){return new Response("<title>Protected workspace</title>",{headers:{"Content-Type":"text/html; charset=utf-8"}});}}};
+    const response=await worker.fetch(new Request("https://jupiterastro.in/24641",{headers:{Cookie:"ja_session="+TOKEN}}),env,{waitUntil(){}});
+    assert.equal(response.status,200);
+    assert.match(await response.text(),/Protected workspace/);
+  });
+});
+
 
 test("Worker rejects missing and invalid sessions without granting CMS access", async () => {
   const missingDb = makeDb();
