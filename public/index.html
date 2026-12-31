@@ -767,6 +767,7 @@ body.ja-page-loading {
 
 </style>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
+<link rel="stylesheet" href="/panchang-home.css?v=1">
 <link rel="stylesheet" href="/footer.css?v=1">
 
 </head>
@@ -821,6 +822,37 @@ body.ja-page-loading {
   </div>
 </section>
 </div>
+<section class="ja-panchang" aria-labelledby="jaPanchangHeading">
+  <div class="ja-panchang-topline" aria-label="Today's date, weekday and location">
+    <span class="ja-panchang-top-item"><span class="ja-panchang-top-label">Date</span><strong id="jaPanchangDate">Loading date…</strong></span>
+    <span class="ja-panchang-top-divider" aria-hidden="true"></span>
+    <span class="ja-panchang-top-item"><span class="ja-panchang-top-label">Vaar</span><strong id="jaPanchangVaar">—</strong></span>
+    <span class="ja-panchang-top-divider" aria-hidden="true"></span>
+    <span class="ja-panchang-top-item ja-panchang-location"><span class="ja-panchang-top-label">Location</span><strong id="jaPanchangLocation">New Delhi</strong></span>
+  </div>
+  <div class="ja-panchang-card">
+    <div class="ja-panchang-heading">
+      <div>
+        <p class="ja-panchang-eyebrow">Daily almanac</p>
+        <h2 id="jaPanchangHeading">Today's Panchang</h2>
+      </div>
+      <span class="ja-panchang-status">Panchang overview</span>
+    </div>
+    <div class="ja-panchang-grid" aria-label="Panchang details">
+      <div class="ja-panchang-detail"><span>Tithi</span><strong>—</strong></div>
+      <div class="ja-panchang-detail"><span>Nakshatra</span><strong>—</strong></div>
+      <div class="ja-panchang-detail"><span>Yoga</span><strong>—</strong></div>
+      <div class="ja-panchang-detail"><span>Karana</span><strong>—</strong></div>
+    </div>
+    <div class="ja-panchang-timings">
+      <div><span>Sunrise</span><strong>—</strong></div>
+      <div><span>Sunset</span><strong>—</strong></div>
+      <div><span>Rahu Kaal</span><strong>—</strong></div>
+      <div><span>Gulika Kaal</span><strong>—</strong></div>
+    </div>
+    <p class="ja-panchang-phase-note">Panchang details will appear here when the calculation view is activated.</p>
+  </div>
+</section>
 <section class="latest-blogs" aria-labelledby="latestBlogsHeading">
   <div class="latest-blogs-heading"><h2 id="latestBlogsHeading">Latest from Jupiter Astro</h2></div>
   <div class="latest-blog-grid" id="latestBlogGrid" aria-live="polite" aria-busy="true"></div>
@@ -900,6 +932,8 @@ body.ja-page-loading {
 })();
 </script>
 
+<script defer src="/panchang-lite.js"></script>
+<script defer src="/panchang-home.js?v=1"></script>
 <script type="module" src="/firebase-auth.js"></script>
 </body>
 </html>
