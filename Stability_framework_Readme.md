@@ -2778,3 +2778,26 @@ Revert changes to `public/index.html`, `public/panchang-home.css`, `public/panch
 
 ### Rollback
 Revert the corresponding changes to `public/index.html`, `public/panchang-home.js` and this change record.
+
+
+---
+
+## Change record — 31 December 2026: pastel celestial Panchang colour theme
+
+### Scope
+- Applied a soft lavender, peach and pink gradient to the Panchang card, with a light glass-like surface and restrained shadow.
+- Colour-coded the four summary tiles using lavender, rose, sky-blue and peach.
+- Applied peach, rose, sky-blue and mint pastel surfaces to the expanded Sun timings, Muhurta, Hora, Chaughadiya and Additional Details groups.
+- Updated heading, metadata-pill, labels and expand-control colours to a coordinated dark plum/navy palette.
+- Added subtle hover elevation on pointer devices while respecting reduced-motion preferences.
+
+### Invariants
+- Presentation-only CSS changes. Panchang calculation logic, current/next period selection, location handling and expanded/collapsed behaviour are unchanged.
+- No schedule sections were reintroduced.
+- No authentication, Worker, API, D1/R2, blog loading or publishing behaviour changed.
+
+### Verification status
+- CSS source was appended as a scoped Panchang-only theme override. Browser visual verification, CI completion and production deployment are not confirmed.
+
+### Rollback
+- Remove the final “Pastel celestial colour treatment” block from `public/panchang-home.css` and this change record.
