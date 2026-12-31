@@ -49,7 +49,7 @@ const welcomePageSource = fs.readFileSync(path.join(publicDir, "index.html"), "u
 const publicCollectionsSource = fs.readFileSync(path.join(publicDir, "collections.html"), "utf8");
 const workerSource = fs.readFileSync(worker, "utf8");
 const collectionSource = fs.readFileSync(path.join(srcDir, "collections.js"), "utf8");
-const authExpandedRuleCount = (welcomePageSource.match(/\\.auth-region\\.is-open\\s*\\{/g) || []).length;
+const authExpandedRuleCount = (welcomePageSource.match(/\.auth-region\.is-open\s*\{/g) || []).length;
 if (!welcomePageSource.includes("flex:0 0 auto;") ||
     !welcomePageSource.includes("region.classList.toggle(\"is-open\",open)") ||
     authExpandedRuleCount !== 1) {
@@ -479,7 +479,7 @@ const contentListingCssSource = fs.readFileSync(path.join(publicDir, "content-li
 const collectionsSource = fs.readFileSync(path.join(srcDir, "collections.js"), "utf8");
 const collectionsListingSource = fs.readFileSync(path.join(publicDir, "collections.html"), "utf8");
 if (!blogsSource.includes('content-listing.css?v=12') || !collectionsListingSource.includes('content-listing.css?v=12')) errors.push("public blog and collection listings must reference the current shared content-listing stylesheet version");
-if (!contentListingCssSource.includes(".blog-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:20px}") || !contentListingCssSource.includes(".blog-card .card-art{position:relative;width:100%;aspect-ratio:4.1/1")) errors.push("public listing CSS must retain the canonical responsive card grid and 4.1:1 banner geometry");
+if (!contentListingCssSource.includes(".blog-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:20px}") || !contentListingCssSource.includes(".blog-card .card-art{position:relative;width:100%;aspect-ratio:16/9")) errors.push("public listing CSS must retain the canonical responsive three-column grid and 16:9 card-art geometry");
 if (!collectionsSource.includes("thumbnail_image_url TEXT NOT NULL DEFAULT") ||
     !collectionsSource.includes("thumbnail_image_url,featured_image_position") ||
     !collectionsListingSource.includes("a.thumbnail_image_url||a.featured_image_url")) {
