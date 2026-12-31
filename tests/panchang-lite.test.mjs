@@ -70,7 +70,7 @@ test("Hora and Chaughadiya return 12 and 8 periods for both day and night", () =
 
 test("Hora weekday lords and Chaughadiya weekday sequences match the legacy tables", () => {
   const expectedHoraLords = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"];
-  const expectedChaughadiyaStarts = ["Udveg", "Amrit", "Rog", "Labh", "Kaal", "Chal", "Shubh"];
+  const expectedChaughadiyaStarts = ["Udveg", "Amrit", "Rog", "Labh", "Shubh", "Chal", "Kaal"];
   const sunrise = Date.UTC(2026, 0, 1, 1, 0);
   const sunset = Date.UTC(2026, 0, 1, 12, 0);
   const nextSunrise = Date.UTC(2026, 0, 1, 23, 0);
