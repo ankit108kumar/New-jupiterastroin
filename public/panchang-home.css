@@ -75,3 +75,21 @@
 @media(max-width:900px){.ja-panchang-info-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.ja-panchang-heading{margin-bottom:13px}.ja-panchang-date-line{font-size:11px;row-gap:2px}.ja-panchang-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.ja-panchang-detail{padding:10px 7px}.ja-panchang-detail span{font-size:8px;letter-spacing:.02em}.ja-panchang-detail strong{font-size:11px;overflow-wrap:anywhere}.ja-panchang-info-grid{gap:7px}.ja-panchang-info-grid>div{padding:9px 8px}.ja-panchang-info-grid span{font-size:8px}.ja-panchang-info-grid strong{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.ja-panchang-expand{transition:none}}
+
+
+/* Header metadata sits at the card's upper-right with stronger legibility. */
+.ja-panchang-heading{align-items:flex-start;margin-bottom:19px}
+.ja-panchang-heading-copy{min-width:0}
+.ja-panchang-date-line{flex:0 0 auto;display:flex;align-items:center;justify-content:flex-end;gap:0;margin:5px 0 0 18px;color:#303b50;font:600 14px/1.45 Inter,sans-serif;white-space:nowrap}
+.ja-panchang-date-line strong{color:#20283c;font-weight:700}
+.ja-panchang-heading h2{font-size:clamp(23px,2.15vw,29px);line-height:1.25}
+.ja-panchang-eyebrow{font-size:11px}
+.ja-panchang-detail{padding:14px 14px}
+.ja-panchang-detail span{font-size:11px;margin-bottom:8px}
+.ja-panchang-detail strong{font-size:16px;line-height:1.45}
+.ja-panchang-expand{font-size:13px}
+.ja-panchang-section h3{font-size:15px}
+.ja-panchang-info-grid span{font-size:10px}
+.ja-panchang-info-grid strong{font-size:13px}
+@media(max-width:700px){.ja-panchang-heading{flex-wrap:wrap;gap:8px}.ja-panchang-date-line{margin:0 0 0 auto;font-size:12px;white-space:normal;text-align:right;flex-wrap:wrap}}
+@media(max-width:560px){.ja-panchang-heading{align-items:flex-start;gap:7px}.ja-panchang-heading-copy{flex:1 1 100%}.ja-panchang-date-line{justify-content:flex-start;margin:0;font-size:12px;text-align:left}.ja-panchang-heading h2{font-size:22px}.ja-panchang-eyebrow{font-size:10px}.ja-panchang-detail span{font-size:9px}.ja-panchang-detail strong{font-size:12px}.ja-panchang-info-grid span{font-size:9px}.ja-panchang-info-grid strong{font-size:12px}}
