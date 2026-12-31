@@ -163,9 +163,7 @@ async function syncWorkerSession(user, options = {}) {
 
   const established = await syncOperation;
   const requestedTarget = protectedReturnTarget();
-  const isWelcomeRoute = window.location.pathname === "/" ||
-    window.location.pathname === "/index.html";
-  const target = requestedTarget || (isWelcomeRoute ? "/24641" : "");
+  const target = requestedTarget || "";
   if (established && target && window.location.pathname !== target) {
     clearProtectedReturnTarget();
     window.location.replace(target);
@@ -461,7 +459,6 @@ form.addEventListener("submit", async event => {
     }
   }
   submit.disabled = true;
-  let loginRedirecting = false;
   try {
     if (!email.checkValidity()) throw new Error("Please enter a valid email address.");
     if (verifiedEmails[mode] !== value && !(await verifyEmail(mode))) return;
@@ -517,17 +514,25 @@ form.addEventListener("submit", async event => {
       // The login overlay was displayed immediately when the user submitted
       // the form. Keep it visible through Firebase and Worker authorization.
       const credential = await signInWithEmailAndPassword(auth, value, passwordValue);
-      await syncWorkerSession(credential.user, { allowCreate: true });
-      loginRedirecting = true;
+      const established = await syncWorkerSession(credential.user, { allowCreate: true });
+      if (!established) throw new Error("The protected session could not be confirmed.");
       logAuthEvent("LOGIN", "SUCCESS", credential.user.email,
         "Firebase sign-in succeeded");
       password.value = "";
-      // Remove the earlier email-authorization notice before navigating.
-      // Keep the loading overlay visible; syncWorkerSession redirects directly
-      // to /24641 once the Worker confirms the application session.
       clearMessage();
-      // Navigation is initiated by syncWorkerSession after the Worker confirms
-      // the session. Do not let background auth callbacks hide this overlay.
+      const spaceToggle = $("astrologerSpaceToggle");
+      if (spaceToggle) {
+        spaceToggle.dataset.jaAuthState = "authenticated";
+        spaceToggle.disabled = false;
+        spaceToggle.removeAttribute("aria-busy");
+      }
+      loginInProgress = false;
+      const loadingOverlay = $("jaPageLoadingOverlay");
+      if (loadingOverlay) {
+        loadingOverlay.classList.add("is-hidden");
+        loadingOverlay.setAttribute("aria-hidden", "true");
+      }
+      window.dispatchEvent(new CustomEvent("ja-authenticated"));
     }
   } catch (err) {
     const reason = err && err.code ? err.code : "validation_failed";
@@ -553,7 +558,7 @@ form.addEventListener("submit", async event => {
   } finally {
     // If validation returned early or an action completed without navigation,
     // release the overlay and let the user interact with the welcome page.
-    if (isLoginAttempt && !loginRedirecting && loginInProgress) {
+    if (isLoginAttempt && loginInProgress) {
       loginInProgress = false;
       const loadingOverlay = $("jaPageLoadingOverlay");
       if (loadingOverlay) {
@@ -574,27 +579,45 @@ onIdTokenChanged(auth, user => {
   // A simultaneous token callback must not run a competing GET-only check.
   if (loginInProgress) return;
   const loadingOverlay = $("jaPageLoadingOverlay");
+  const spaceToggle = $("astrologerSpaceToggle");
   if (user) {
-    const isWelcomeRoute = window.location.pathname === "/" ||
-      window.location.pathname === "/index.html";
-    const hasPendingWorkspaceRedirect = !!protectedReturnTarget() || isWelcomeRoute;
+    if (spaceToggle) {
+      spaceToggle.dataset.jaAuthState = "checking";
+      spaceToggle.disabled = true;
+      spaceToggle.setAttribute("aria-busy", "true");
+    }
+    const hasPendingWorkspaceRedirect = !!protectedReturnTarget();
     if (loadingOverlay) {
       loadingOverlay.classList.toggle("is-hidden", !hasPendingWorkspaceRedirect);
       loadingOverlay.setAttribute("aria-hidden", String(!hasPendingWorkspaceRedirect));
     }
-    syncWorkerSession(user).then(() => {
-      if (loadingOverlay && !protectedReturnTarget() &&
-          window.location.pathname !== "/" && window.location.pathname !== "/index.html") {
+    syncWorkerSession(user).then(established => {
+      if (spaceToggle) {
+        spaceToggle.dataset.jaAuthState = established ? "authenticated" : "logged-out";
+        spaceToggle.disabled = false;
+        spaceToggle.removeAttribute("aria-busy");
+      }
+      if (loadingOverlay && !protectedReturnTarget()) {
         loadingOverlay.classList.add("is-hidden");
         loadingOverlay.setAttribute("aria-hidden", "true");
       }
     }).catch(() => {
+      if (spaceToggle) {
+        spaceToggle.dataset.jaAuthState = "logged-out";
+        spaceToggle.disabled = false;
+        spaceToggle.removeAttribute("aria-busy");
+      }
       if (loadingOverlay) {
         loadingOverlay.classList.add("is-hidden");
         loadingOverlay.setAttribute("aria-hidden", "true");
       }
     });
   } else {
+    if (spaceToggle) {
+      spaceToggle.dataset.jaAuthState = "logged-out";
+      spaceToggle.disabled = false;
+      spaceToggle.removeAttribute("aria-busy");
+    }
     if (loadingOverlay) {
       loadingOverlay.classList.add("is-hidden");
       loadingOverlay.setAttribute("aria-hidden", "true");
