@@ -1,0 +1,24 @@
+/* Homepage Panchang — Phase 1 presentation layer only. */
+.ja-panchang{width:100%;max-width:980px;margin:0 auto 30px;color:#30271f}
+.ja-panchang-topline{display:flex;align-items:center;justify-content:center;gap:clamp(14px,2.2vw,30px);width:100%;min-height:62px;margin:0 auto 13px;padding:10px 18px;border:1px solid rgba(168,111,66,.17);border-radius:15px;background:rgba(255,252,247,.78);box-shadow:0 7px 22px rgba(83,56,35,.045)}
+.ja-panchang-top-item{display:flex;align-items:baseline;justify-content:center;gap:8px;min-width:0}
+.ja-panchang-top-label{color:#8b7968;font:600 10px/1.2 Inter, sans-serif;letter-spacing:.11em;text-transform:uppercase}
+.ja-panchang-top-item strong{color:#3b3027;font:600 13px/1.35 Inter,sans-serif;white-space:nowrap}
+.ja-panchang-top-divider{width:1px;height:23px;background:rgba(157,111,70,.22);flex:none}
+.ja-panchang-card{padding:clamp(19px,2.3vw,27px);border:1px solid rgba(168,111,66,.19);border-radius:20px;background:linear-gradient(145deg,rgba(255,253,249,.96),rgba(255,248,239,.92));box-shadow:0 13px 34px rgba(83,56,35,.07)}
+.ja-panchang-heading{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:19px}
+.ja-panchang-eyebrow{margin:0 0 5px;color:#b45c20;font:700 10px/1.2 Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase}
+.ja-panchang-heading h2{margin:0;color:#30271f;font:600 clamp(21px,2vw,27px)/1.2 Inter,sans-serif;letter-spacing:-.7px}
+.ja-panchang-status{padding:7px 11px;border:1px solid rgba(180,92,32,.16);border-radius:999px;background:#fff5e9;color:#96501c;font:600 10px/1.2 Inter,sans-serif;white-space:nowrap}
+.ja-panchang-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ja-panchang-detail{min-width:0;padding:14px 13px;border:1px solid #eee4d8;border-radius:12px;background:rgba(255,255,255,.74)}
+.ja-panchang-detail span,.ja-panchang-timings span{display:block;margin-bottom:7px;color:#847466;font:600 10px/1.25 Inter,sans-serif;letter-spacing:.07em;text-transform:uppercase}
+.ja-panchang-detail strong{display:block;color:#403329;font:600 15px/1.35 Inter,sans-serif}
+.ja-panchang-timings{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px;padding-top:15px;border-top:1px solid #eee4d8}
+.ja-panchang-timings>div{min-width:0;padding:0 4px}
+.ja-panchang-timings span{margin-bottom:5px}
+.ja-panchang-timings strong{color:#49382b;font:600 13px/1.4 Inter,sans-serif}
+.ja-panchang-phase-note{margin:15px 0 0;color:#968779;font:400 11px/1.5 Inter,sans-serif}
+@media(max-width:900px){.ja-panchang{max-width:680px;margin-bottom:26px}.ja-panchang-topline{gap:15px;min-height:56px}.ja-panchang-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ja-panchang-timings{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:14px}}
+@media(max-width:560px){.ja-panchang{margin-bottom:22px}.ja-panchang-topline{justify-content:space-around;gap:8px;padding:10px 8px;min-height:54px}.ja-panchang-top-item{align-items:center;flex-direction:column;gap:4px}.ja-panchang-top-label{font-size:9px}.ja-panchang-top-item strong{font-size:11px}.ja-panchang-top-divider{height:26px}.ja-panchang-card{padding:17px 14px;border-radius:16px}.ja-panchang-heading{align-items:flex-start;margin-bottom:15px}.ja-panchang-heading h2{font-size:21px}.ja-panchang-status{font-size:9px;padding:6px 8px}.ja-panchang-grid{gap:8px}.ja-panchang-detail{padding:12px 10px}.ja-panchang-detail strong{font-size:14px}.ja-panchang-timings{gap:12px 8px}.ja-panchang-timings strong{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.ja-panchang *{scroll-behavior:auto}}
