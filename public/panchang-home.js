@@ -28,33 +28,6 @@
     const index=periods.findIndex(p=>now>=p.start&&now<p.end);
     return {current:index>=0?periods[index]:null,next:index>=0?periods[index+1]||null:periods.find(p=>p.start>now)||null};
   };
-  const buildSchedule = (id,periods,offset,kind) => {
-    const host=byId(id); if(!host)return;
-    host.replaceChildren();
-    ["day","night"].forEach(segment=>{
-      const items=periods.filter(p=>p.segment===segment);
-      if(!items.length)return;
-      const group=document.createElement("div");
-      group.className="ja-panchang-period-group";
-      const heading=document.createElement("h4");
-      heading.textContent=segment==="day"?"Daytime":"Night-time";
-      group.appendChild(heading);
-      const list=document.createElement("div");
-      list.className="ja-panchang-period-list";
-      items.forEach(p=>{
-        const chip=document.createElement("div");
-        chip.className="ja-panchang-period-chip";
-        const name=document.createElement("strong");
-        name.textContent=kind==="hora"?p.planet:p.name;
-        const time=document.createElement("span");
-        time.textContent=formatTime(p.start,offset)+" – "+formatTime(p.end,offset);
-        chip.append(name,time);
-        list.appendChild(chip);
-      });
-      group.appendChild(list);
-      host.appendChild(group);
-    });
-  };
   const render = () => {
     if(!core||typeof core.calculate!=="function") { ["jaPanchangTithi","jaPanchangNakshatra","jaPanchangYoga","jaPanchangKarana"].forEach(id=>setText(id,"Unavailable"));return; }
     try {
@@ -85,8 +58,6 @@
       setText("jaPanchangNextHora",hora.next?hora.next.planet+" ("+formatRange(hora.next,offset)+")":"—");
       setText("jaPanchangCurrentChaughadiya",chaughadiya.current?chaughadiya.current.name+" ("+formatRange(chaughadiya.current,offset)+")":"Outside calculated Chaughadiya day");
       setText("jaPanchangNextChaughadiya",chaughadiya.next?chaughadiya.next.name+" ("+formatRange(chaughadiya.next,offset)+")":"—");
-      buildSchedule("jaPanchangHoraSchedule",base.hora,offset,"hora");
-      buildSchedule("jaPanchangChaughadiyaSchedule",base.chaughadiya,offset,"chaughadiya");
       setText("jaPanchangSunLongitude",daily.sunLongitude.toFixed(4)+"°");
       setText("jaPanchangMoonLongitude",daily.moonLongitude.toFixed(4)+"°");
       setText("jaPanchangAyanamsa",daily.ayanamsa.toFixed(4)+"°");
