@@ -3,7 +3,7 @@
 **File:** `Stability_framework_Readme.md`  
 **Repository:** `ankit108kumar/New-jupiterastroin`  
 **Branch audited:** `main`  
-**Audited baseline:** `main` pre-change snapshot (31 December 2026)  
+**Audited baseline:** `e890a4e57a59acf1d928dcc0bccd8c5b703b4caf` (main, 31 December 2026)  
 **Audit date:** 31 December 2026  
 **Purpose:** Prevent regressions, protect shared architecture, and make every future change verifiable before it reaches production.
 
@@ -537,7 +537,7 @@ The application then validates the Cloudflare session against D1. The cookie is 
 
 - `/` and `/index.html` are public homepage routes for both authenticated and unauthenticated visitors. A valid `ja_session` must not trigger an automatic redirect from either route.
 - The homepage's **Astrologer's Space** control uses the existing session synchronisation result: an established Cloudflare application session navigates to `/24641`; otherwise it opens the existing sign-in interface.
-- The control remains unavailable while an existing Firebase identity is being reconciled with the Worker session. A failed or unavailable session check must never be treated as authenticated.
+- The control is held disabled while an existing Firebase identity is being reconciled with the Worker session. If initialization or validation fails, it falls back to the sign-in interface; a failed or unavailable session check must never be treated as authenticated.
 - Explicit, allowlisted `returnTo` navigation remains supported. Removing the homepage's implicit `/24641` fallback must not remove or broaden the return-target allowlist.
 - The Worker remains the authority for workspace access. Client-side button state is navigation UX only; direct requests to `/24641` and `/24641.html` must continue to pass the existing `protectedResearchIdentity()` guard.
 - Authentication regression coverage must include authenticated homepage GETs for both aliases, authenticated Astrologer's Space navigation, logged-out sign-in access, explicit return targets, and direct protected-workspace access with missing/invalid sessions.
