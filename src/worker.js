@@ -823,28 +823,8 @@ export default {
    if(!identity)return new Response(null,{status:302,headers:{"Location":"/?returnTo=/admin-visitors.html","Cache-Control":"no-store"}});
    if(!BLOG_EDITORS.has(String(identity.email||"").trim().toLowerCase()))return new Response("Visitor Analytics is restricted to authorised editors.",{status:403,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
   }
-  // The welcome route is only the authentication gateway. A valid server
-  // session always lands on the protected workspace, in this same tab.
-  if(request.method==="GET"&&(url.pathname==="/"||url.pathname==="/index.html")){
-   try{
-    const identity=await protectedResearchIdentity(request,env);
-    if(identity){
-     const requested=url.searchParams.get("returnTo")||"";
-     const returnTarget=["/24641","/blog-studio.html","/blog-studio","/admin-visitors.html","/admin-visitors"].includes(requested)
-      ?(requested==="/blog-studio"?"/blog-studio.html":requested==="/admin-visitors"?"/admin-visitors.html":requested)
-      :"/24641";
-     return new Response(null,{status:302,headers:{
-      Location:"https://jupiterastro.in"+returnTarget,
-      "Cache-Control":"no-store, private, max-age=0",
-      "Pragma":"no-cache"
-     }});
-    }
-   }catch(error){
-    // Keep the public login gateway available if authorization services
-    // are temporarily unavailable; never grant workspace access on error.
-    console.error("Welcome-route session check failed",error);
-   }
-  }
+  // The homepage is public for authenticated and unauthenticated visitors.
+  // Protected destinations enforce their own server-side session checks.
   if(isProtectedWorkspace){
    try{
     const identity=await protectedResearchIdentity(request,env);
