@@ -2641,3 +2641,25 @@ Remove the Location control markup from `public/index.html`, its scoped selector
 
 ### Rollback
 Revert the corresponding changes in `public/index.html`, `public/panchang-home.css`, `public/panchang-home.js` and this change record. No data or backend rollback is required.
+
+
+---
+
+## Change record — 31 December 2026: compact homepage location selector
+
+### Scope
+- Changed the top-navigation location control to a location-pin icon only; removed the visible "Location" label and chevron.
+- Removed the dropdown heading, explanatory subtitles and feedback paragraph.
+- Kept the two actionable choices: "Use my location" and "New Delhi (default)".
+- Reduced option-row height and retained the selected check mark and accessible button name.
+
+### Invariants
+- Geolocation remains explicitly user-triggered. New Delhi remains the default and fallback.
+- Location selection event payload and coordinates/timezone handling are unchanged.
+- No Panchang calculation, authentication, Worker, API, D1/R2, blog or publishing behaviour changed.
+
+### Verification status
+- Source-level markup and JavaScript checks confirm the description elements and feedback dependencies are removed. Browser visual verification, CI completion and production deployment are not confirmed.
+
+### Rollback
+Revert the corresponding changes in `public/index.html`, `public/panchang-home.css`, `public/panchang-home.js` and this record. No data or backend rollback is required.
