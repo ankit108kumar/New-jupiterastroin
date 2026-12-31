@@ -5,6 +5,25 @@
   const menu = document.getElementById("jaLocationMenu");
   const useDevice = document.getElementById("jaUseMyLocation");
   const useDefault = document.getElementById("jaUseDefaultLocation");
+  const dateNode = document.getElementById("jaPanchangDate");
+  const vaarNode = document.getElementById("jaPanchangVaar");
+  const locationNode = document.getElementById("jaPanchangLocation");
+  const expandButton = document.getElementById("jaPanchangExpand");
+  const morePanel = document.getElementById("jaPanchangMore");
+
+  if (dateNode && vaarNode) {
+    const now = new Date();
+    dateNode.textContent = new Intl.DateTimeFormat("en-IN", {day:"2-digit",month:"short",year:"numeric"}).format(now);
+    vaarNode.textContent = new Intl.DateTimeFormat("en-IN", {weekday:"long"}).format(now);
+  }
+  if (expandButton && morePanel) {
+    expandButton.addEventListener("click", () => {
+      const expanded = expandButton.getAttribute("aria-expanded") !== "true";
+      expandButton.setAttribute("aria-expanded", String(expanded));
+      morePanel.hidden = !expanded;
+      expandButton.innerHTML = expanded ? 'See less <span aria-hidden="true">↑</span>' : 'See more <span aria-hidden="true">↓</span>';
+    });
+  }
   if (!trigger || !menu || !useDevice || !useDefault) return;
 
   const setMenuOpen = open => {
@@ -12,6 +31,7 @@
     menu.hidden = !open;
   };
   const setSelection = (location, selectedButton) => {
+    if (locationNode) locationNode.textContent = location.label || "Selected location";
     [useDevice, useDefault].forEach(button => {
       const selected = button === selectedButton;
       button.classList.toggle("is-selected", selected);
