@@ -48,6 +48,41 @@ test("daytime kaal periods are each one eighth of the daylight interval", () => 
   }
 });
 
+test("Hora and Chaughadiya return 12 and 8 periods for both day and night", () => {
+  const result = core.calculate({ ...NEW_DELHI, timestampMs: Date.UTC(2026, 11, 31, 6, 0) });
+  assert.equal(result.hora.length, 24);
+  assert.equal(result.chaughadiya.length, 16);
+  assert.equal(result.hora.filter(x => x.segment === "day").length, 12);
+  assert.equal(result.hora.filter(x => x.segment === "night").length, 12);
+  assert.equal(result.chaughadiya.filter(x => x.segment === "day").length, 8);
+  assert.equal(result.chaughadiya.filter(x => x.segment === "night").length, 8);
+  assert.equal(result.hora[0].start, result.sunrise);
+  assert.equal(result.hora[11].end, result.sunset);
+  assert.equal(result.hora[12].start, result.sunset);
+  assert.equal(result.hora[23].end, result.nextSunrise);
+  assert.equal(result.chaughadiya[0].start, result.sunrise);
+  assert.equal(result.chaughadiya[7].end, result.sunset);
+  assert.equal(result.chaughadiya[8].start, result.sunset);
+  assert.equal(result.chaughadiya[15].end, result.nextSunrise);
+  for (let i = 1; i < result.hora.length; i++) assert.equal(result.hora[i - 1].end, result.hora[i].start);
+  for (let i = 1; i < result.chaughadiya.length; i++) assert.equal(result.chaughadiya[i - 1].end, result.chaughadiya[i].start);
+});
+
+test("Hora weekday lords and Chaughadiya weekday sequences match the legacy tables", () => {
+  const expectedHoraLords = ["Sun", "Mercury", "Mars", "Jupiter", "Venus", "Saturn", "Moon"];
+  const expectedChaughadiyaStarts = ["Udveg", "Chal", "Labh", "Kaal", "Shubh", "Amrit", "Rog"];
+  const sunrise = Date.UTC(2026, 0, 1, 1, 0);
+  const sunset = Date.UTC(2026, 0, 1, 12, 0);
+  const nextSunrise = Date.UTC(2026, 0, 1, 23, 0);
+  for (let weekday = 0; weekday < 7; weekday++) {
+    const periods = core.horaAndChaughadiyaPeriods(sunrise, sunset, nextSunrise, weekday);
+    assert.equal(periods.hora[0].planet, expectedHoraLords[weekday]);
+    assert.equal(periods.chaughadiya[0].name, expectedChaughadiyaStarts[weekday]);
+    assert.ok(periods.hora.every(x => Number.isFinite(x.start) && x.end > x.start && x.trait));
+    assert.ok(periods.chaughadiya.every(x => Number.isFinite(x.start) && x.end > x.start));
+  }
+});
+
 test("Gandanta covers exactly the six traditional 3°20′ junction zones", () => {
   const zones = [
     [0, "Ashwini"], [116 + 2 / 3, "Ashlesha"], [120, "Magha"],
