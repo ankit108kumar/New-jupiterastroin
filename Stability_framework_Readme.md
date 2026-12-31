@@ -2259,7 +2259,7 @@ Before adding CSS, identify the existing owner. Avoid duplicating a shared compo
 
 **Welcome / sign-in gateway**
 - Uses the existing public-site backdrop, light appearance and warm translucent surfaces; do not replace its theme as part of homepage layout work.
-- The desktop welcome page keeps the brand introduction on the left and a content-first editorial column on the right. The editorial region must stretch across the full available right-column width and use the available desktop height, rather than remain visually narrow or leave large unused horizontal or vertical gaps. On wide desktop layouts, allocate approximately 60% of the content grid to the editorial column (about 30% wider than the previous 46% allocation), while retaining at least 420px for the brand column; preserve the existing responsive breakpoints. Its article grid expands to occupy the space between the section heading and the listing link. It displays one featured Blog first (prefer the explicitly pinned published article; if none is pinned, use the newest published article), followed by the three next-most-recent published Blogs in a separate three-column row. The featured card has a larger image and typography; the three secondary cards remain compact. All four are sourced from the public `/api/blogs` endpoint, followed by the `/blogs` listing link. Preserve responsive stacking on narrow viewports. Persistent top-right `Blogs` and `Collections` links navigate to `/blogs` and `/collections` respectively; retain the saffron-accented warm translucent treatment and do not introduce a new theme.
+- The desktop welcome page keeps the brand introduction on the left and a content-first editorial column on the right. The editorial region must stretch across the full available right-column width and use the available desktop height, rather than remain visually narrow or leave large unused horizontal or vertical gaps. On wide desktop layouts, allocate approximately 60% of the content grid to the editorial column (about 30% wider than the previous 46% allocation), while retaining at least 420px for the brand column; preserve the existing responsive breakpoints. Its article grid expands to occupy the space between the section heading and the listing link. It displays up to ten published Blogs: one featured Blog first (prefer the explicitly pinned published article; if none is pinned, use the newest published article), followed by up to nine next-most-recent published Blogs. The featured card has a larger image and typography; the nine secondary cards use the established compact card treatment in a three-column desktop grid (three rows). All articles are sourced from the public `/api/blogs` endpoint, followed by the `/blogs` listing link. On narrow mobile layouts, retain the existing two-column card flow. Preserve responsive stacking on narrow viewports. Persistent top-right `Blogs` and `Collections` links navigate to `/blogs` and `/collections` respectively; retain the saffron-accented warm translucent treatment and do not introduce a new theme.
 - When the authentication region is expanded, retain a clear 36px visual gap below the existing authentication card before the latest-article section.
 - `Astrologer's Space` is a page-local expandable authentication region. It reveals the existing authentication card in normal flow using a max-height transition, pushes the editorial cards down with a 36px separation, and closes through the same toggle or Escape. The right content column scrolls independently on desktop; narrow layouts return to normal document flow.
 - Keep the existing authentication form IDs, `firebase-auth.js` integration, account modes, session establishment and authorization behaviour unchanged. Authentication and session behaviour are not part of visual-only changes.
@@ -2477,3 +2477,34 @@ Revert the shared-toast integration in `cms-internal-linking.js`, restore the pr
 
 ### Invariants
 - No changes to navigation position, column proportions, content, cards, authentication, API, footer, or responsive breakpoints.
+
+
+---
+
+## Change record — 31 December 2026: welcome-page loading smoothness (PR #118)
+
+**Change branch:** `perf/homepage-smoothness`  
+**Pull request:** https://github.com/ankit108kumar/New-jupiterastroin/pull/118  
+**Scope:** `public/index.html` only for application code; this record documents the proposed change and does not imply that PR #118 has been merged or released to production.
+
+### Scope
+- Replaced the single latest-article loading message with a skeleton layout representing one featured card and nine standard cards, matching the ten-article homepage contract above.
+- Added `aria-busy="true"` while the article request is pending and clears it after a successful response, an empty response, or a handled request/response failure.
+- Set `fetchpriority="high"` on the featured article image. The featured image remains eager-loaded; subsequent article images remain lazy-loaded.
+- Removed legacy homepage CSS declarations for account-card selectors that are no longer represented by the current authentication markup. This is deliberately scoped to `public/index.html`; shared stylesheets and authentication/session code were not changed.
+- Preserved the existing Google Fonts stylesheet configuration. It already includes `display=swap` and preconnects to both Google Fonts origins; no duplicate preload or alternate font-loading mechanism was introduced. This is a verified existing configuration, not a newly implemented font optimisation.
+
+### Invariants preserved
+- Existing `/api/blogs` endpoint, published-article filtering, pinned-first/newest fallback selection, ten-article cap, article URLs, image fallback, date formatting, navigation and footer remain unchanged.
+- Existing authentication form IDs, `firebase-auth.js` integration, account modes, Cloudflare session establishment and authorization behaviour remain unchanged.
+- Existing public-site palette, typography, responsive page structure and reduced-motion handling remain in place.
+- No Worker routes, D1/R2 schema or storage, CMS publication lifecycle, research workspace, or backend contracts changed.
+
+### Verification status
+- GitHub Actions **Project source checks** for the PR head completed successfully (workflow run `52921275288`; job `source-checks`).
+- Cloudflare reported a successful **preview** deployment for commit `ca463c7`. Preview URLs: https://c1cc1e00.jupiterastro.in and https://c1cc1e00-new-jupiterastroin.consult-9cb.workers.dev. This is not a production deployment.
+- Desktop/tablet/mobile visual review, real browser interaction checks (including Astrologer's Space authentication expand/collapse), and measured font/image network performance remain manual acceptance items. CI success does not substitute for these checks.
+- PR #118 remains open and unmerged at the time of this record.
+
+### Rollback
+Revert the scoped `public/index.html` changes in PR #118. No data, schema, Worker, authentication or publication rollback is required.
