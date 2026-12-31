@@ -2619,3 +2619,25 @@ Remove the Panchang section and the two deferred script tags from `public/index.
 
 ### Rollback
 Remove the Location control markup from `public/index.html`, its scoped selector rules from `public/panchang-home.css`, and the selector event handlers from `public/panchang-home.js`. No data or backend rollback is required.
+
+
+---
+
+## Change record — 31 December 2026: homepage Panchang card width and visual alignment
+
+### Scope
+- Removed the separate Date / Vaar / Location stripe above the Panchang card.
+- Expanded the Panchang section to the full available editorial-panel width, matching the featured Blog card width.
+- Restyled the Panchang card to match the featured Blog card surface: cool light-grey background, white border, 15px radius and restrained shadow.
+- Increased text contrast and aligned heading, field labels, values and supporting note with the homepage editorial typography palette.
+- Kept the Location selector in the top navigation; removed only the redundant location label inside the Panchang card/stripe.
+
+### Invariants
+- No Panchang calculation, location-selection, geolocation, authentication, Worker, API, D1/R2, blog-loading or publishing behaviour changed.
+- The location selector continues to dispatch the selected location event for the later calculation phase.
+
+### Verification status
+- Source-level markup and style changes are scoped to the Panchang section. Browser visual verification, CI completion and production deployment are not confirmed by this change record.
+
+### Rollback
+Revert the corresponding changes in `public/index.html`, `public/panchang-home.css`, `public/panchang-home.js` and this change record. No data or backend rollback is required.
