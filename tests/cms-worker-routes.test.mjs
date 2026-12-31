@@ -69,6 +69,18 @@ async function request(path, {method="GET", cookie=true, env, headers={}}={}) {
   return json(response);
 }
 
+test("authenticated visitors receive the public homepage without an automatic workspace redirect", async () => {
+  for (const path of ["/", "/index.html"]) {
+    const db=makeDb({email:EDITOR});
+    const env={...envFor(db),ASSETS:{async fetch(){return new Response("<!doctype html><title>Public homepage</title>",{headers:{"Content-Type":"text/html; charset=utf-8"}});}}};
+    const result=await request(path,{env});
+    assert.equal(result.status,200);
+    assert.equal(result.headers.get("Location"),null);
+    assert.match(await (async()=>result.body)(),/Public homepage/);
+    assert.equal(db.calls.some(call=>call.sql.includes("FROM auth_sessions WHERE session_hash")),false);
+  }
+});
+
 
 test("Worker rejects missing and invalid sessions without granting CMS access", async () => {
   const missingDb = makeDb();
