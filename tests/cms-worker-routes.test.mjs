@@ -73,10 +73,11 @@ test("authenticated visitors receive the public homepage without an automatic wo
   for (const path of ["/", "/index.html"]) {
     const db=makeDb({email:EDITOR});
     const env={...envFor(db),ASSETS:{async fetch(){return new Response("<!doctype html><title>Public homepage</title>",{headers:{"Content-Type":"text/html; charset=utf-8"}});}}};
-    const result=await request(path,{env});
-    assert.equal(result.status,200);
-    assert.equal(result.headers.get("Location"),null);
-    assert.match(await (async()=>result.body)(),/Public homepage/);
+    const response=await worker.fetch(new Request("https://jupiterastro.in"+path,{headers:{Cookie:"ja_session="+TOKEN}}),env,{waitUntil(){}});
+    const html=await response.text();
+    assert.equal(response.status,200);
+    assert.equal(response.headers.get("Location"),null);
+    assert.match(html,/Public homepage/);
     assert.equal(db.calls.some(call=>call.sql.includes("FROM auth_sessions WHERE session_hash")),false);
   }
 });
