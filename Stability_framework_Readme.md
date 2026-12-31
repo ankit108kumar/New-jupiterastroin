@@ -2710,3 +2710,29 @@ Revert changes to `public/index.html`, `public/panchang-home.css`, `public/panch
 
 ### Rollback
 Revert the corresponding changes in `public/index.html`, `public/panchang-home.css` and this change record.
+
+
+---
+
+## Change record — 31 December 2026: Phase 2 homepage Panchang calculation integration
+
+### Scope
+- Connected `public/panchang-home.js` to the existing `JupiterAstroPanchangCore.calculate()` API. Initial render uses the New Delhi default without requesting geolocation.
+- A user-selected device location recalculates the card locally; coordinates are not transmitted or persisted.
+- Daily Tithi, Nakshatra, Yoga and Karana are evaluated at the calculated sunrise (the sunrise-based Vedic-day reference). Current Hora and Chaughadiya are selected using the current instant.
+- Populated sunrise, sunset, next sunrise, day/night duration, Rahu Kaal, Gulika Kaal, Yamaghanta and Abhijit Muhurta.
+- Populated all 24 Hora and 16 Chaughadiya periods in expandable timetable tables, including current and next period labels.
+- Exposed supported core metadata (sidereal Sun/Moon longitude, Lahiri ayanamsa and Gandanta status) as additional details.
+- Removed unsupported Moonrise/Moonset placeholders. No Tithi/Nakshatra transition time is claimed because the current core does not expose transition searches.
+- Added an explicit approximation note for the analytical Sun/Moon model and NOAA-style solar-event calculation.
+
+### Invariants
+- No change to `public/panchang-lite.js`, authentication, Worker, API, D1/R2, blog loading or publication logic.
+- All calculations run in the browser. Location coordinates are not sent to a server or persisted.
+- The core's known low-precision limitations remain; this is not Swiss Ephemeris precision.
+
+### Verification status
+- Source-level integration and DOM bindings are recorded. Existing core tests cover basic calculations, weekday sequences, all Hora/Chaughadiya period counts and pre-sunrise day assignment. Cross-location astronomical comparison fixtures, browser interaction tests, CI completion and production deployment remain outstanding. Do not describe these values as independently validated.
+
+### Rollback
+Revert the Phase 2 changes to `public/index.html`, `public/panchang-home.js`, `public/panchang-home.css` and this change record. No backend or data rollback is required.
