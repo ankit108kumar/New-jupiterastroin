@@ -2595,3 +2595,27 @@ node --test tests/panchang-lite.test.mjs
 
 ### Rollback
 Remove the Panchang section and the two deferred script tags from `public/index.html`; remove `public/panchang-home.css` and `public/panchang-home.js`. No data, schema, Worker, authentication or publication rollback is required.
+
+
+---
+
+## Change record — 31 December 2026: homepage location selector control
+
+### Scope
+- `public/index.html`: added a Location selector button immediately to the right of the existing Blogs and Collections navigation controls.
+- `public/panchang-home.css`: added scoped selector, dropdown, selected-state, focus and responsive styles.
+- `public/panchang-home.js`: added a working selector menu with New Delhi as the default and an explicit user-triggered browser geolocation option. A successful selection updates the Panchang location label and dispatches `ja-panchang-location-change` with coordinates and timezone offset for the subsequent calculation integration.
+- Browser geolocation is requested only after the visitor selects Use my location. Permission denial or unsupported geolocation leaves New Delhi selected.
+
+### Invariants
+- No location coordinates are sent to a server or persisted.
+- No authentication, Worker, API, D1/R2, blog loading or publication logic changed.
+- Panchang calculations remain Phase 2; this selector only supplies a location selection event and updates the location label.
+- The existing Panchang-lite engine remains unchanged.
+
+### Verification status
+- Source-level checks confirm the control follows Blogs and Collections, has accessible expanded/controls state, closes on outside click and Escape, and has responsive styles.
+- CI and browser visual/permission-flow verification are pending; production deployment is not implied.
+
+### Rollback
+Remove the Location control markup from `public/index.html`, its scoped selector rules from `public/panchang-home.css`, and the selector event handlers from `public/panchang-home.js`. No data or backend rollback is required.
