@@ -154,6 +154,55 @@
     };
   }
 
+  function horaAndChaughadiyaPeriods(sunrise, sunset, nextSunrise, weekday) {
+    if (![sunrise, sunset, nextSunrise, weekday].every(Number.isFinite) ||
+        !(sunrise < sunset && sunset < nextSunrise) || !Number.isInteger(weekday) || weekday < 0 || weekday > 6) {
+      throw new RangeError("Valid sunrise, sunset, next sunrise and weekday are required");
+    }
+    const cycle = ["Udveg", "Chal", "Labh", "Amrit", "Kaal", "Shubh", "Rog"];
+    const chaughadiyaDayStart = [0, 3, 6, 2, 5, 1, 4];
+    const weekdayHoraStart = [0, 3, 6, 2, 5, 1, 4];
+    const planets = ["Sun", "Venus", "Mercury", "Moon", "Saturn", "Jupiter", "Mars"];
+    const horaTraits = {
+      Sun: "Vigorous", Moon: "Gentle", Mars: "Aggressive", Mercury: "Quick",
+      Jupiter: "Fruitful", Venus: "Beneficial", Saturn: "Sluggish"
+    };
+    const chaughadiya = [];
+    const hora = [];
+    function appendSegment(start, end, isDay) {
+      const duration = end - start;
+      const base = chaughadiyaDayStart[weekday];
+      const chStart = isDay ? base : (base + 5) % 7;
+      for (let i = 0; i < 8; i++) {
+        const index = (chStart + i * (isDay ? 1 : 5)) % 7;
+        chaughadiya.push({
+          start: start + i * duration / 8,
+          end: start + (i + 1) * duration / 8,
+          name: cycle[index],
+          segment: isDay ? "day" : "night",
+          period: i + 1
+        });
+      }
+      const horaStart = weekdayHoraStart[weekday];
+      const horaDuration = duration / 12;
+      const firstPlanet = isDay ? horaStart : (horaStart + 12) % 7;
+      for (let i = 0; i < 12; i++) {
+        const planet = planets[(firstPlanet + i) % 7];
+        hora.push({
+          start: start + i * horaDuration,
+          end: start + (i + 1) * horaDuration,
+          planet,
+          trait: horaTraits[planet],
+          segment: isDay ? "day" : "night",
+          period: i + 1
+        });
+      }
+    }
+    appendSegment(sunrise, sunset, true);
+    appendSegment(sunset, nextSunrise, false);
+    return { chaughadiya, hora };
+  }
+
   function calculate(input) {
     const timestampMs = input && input.timestampMs;
     const latitude = input && input.latitude;
@@ -184,9 +233,10 @@
       ...limbs,
       gandanta: gandantaAt(timestampMs),
       daytimePeriods: daytimePeriods(sunrise, sunset, weekday),
+      ...horaAndChaughadiyaPeriods(sunrise, sunset, nextSunrise, weekday),
       calculation: { ephemeris: "legacy-jupiter-astro-analytical-sun-moon", ayanamsa: "Lahiri", sunriseSunset: "NOAA-approximation", timeScale: "UTC epoch milliseconds; display in supplied fixed UTC offset" }
     };
   }
 
-  return Object.freeze({ calculate, longitudesAt, limbIndices, gandantaAt, gandantaForLongitude, calculateSunEventUTC, daytimePeriods, constants: Object.freeze({ NAKSHATRAS, TITHI_NAMES, YOGA_NAMES, KARANA_NAMES }) });
+  return Object.freeze({ calculate, longitudesAt, limbIndices, gandantaAt, gandantaForLongitude, calculateSunEventUTC, daytimePeriods, horaAndChaughadiyaPeriods, constants: Object.freeze({ NAKSHATRAS, TITHI_NAMES, YOGA_NAMES, KARANA_NAMES }) });
 });
