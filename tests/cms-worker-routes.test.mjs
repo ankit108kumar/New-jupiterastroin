@@ -82,6 +82,22 @@ test("authenticated visitors receive the public homepage without an automatic wo
   }
 });
 
+test("research workspace remains protected after homepage redirect removal", async t => {
+  await t.test("missing session redirects to the public homepage and preserves the workspace return target", async () => {
+    const response=await worker.fetch(new Request("https://jupiterastro.in/24641"),envFor(makeDb()),{waitUntil(){}});
+    assert.equal(response.status,302);
+    assert.equal(response.headers.get("Location"),"/");
+    assert.match(response.headers.get("Set-Cookie")||"",/ja_return_to=%2F24641/);
+    assert.match(response.headers.get("Cache-Control")||"","no-store");
+  });
+  await t.test("valid session passes the server-side workspace gate", async () => {
+    const env={...envFor(makeDb({email:EDITOR})),ASSETS:{async fetch(){return new Response("<title>Protected workspace</title>",{headers:{"Content-Type":"text/html; charset=utf-8"}});}}};
+    const response=await worker.fetch(new Request("https://jupiterastro.in/24641",{headers:{Cookie:"ja_session="+TOKEN}}),env,{waitUntil(){}});
+    assert.equal(response.status,200);
+    assert.match(await response.text(),/Protected workspace/);
+  });
+});
+
 
 test("Worker rejects missing and invalid sessions without granting CMS access", async () => {
   const missingDb = makeDb();
