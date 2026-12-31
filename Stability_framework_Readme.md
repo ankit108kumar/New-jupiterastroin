@@ -3,8 +3,8 @@
 **File:** `Stability_framework_Readme.md`  
 **Repository:** `ankit108kumar/New-jupiterastroin`  
 **Branch audited:** `main`  
-**Audited baseline:** `de44cd5fb56b6704ba3d9a00f6aacd2d4ac1019e`  
-**Audit date:** 23 December 2026  
+**Audited baseline:** `main` pre-change snapshot (31 December 2026)  
+**Audit date:** 31 December 2026  
 **Purpose:** Prevent regressions, protect shared architecture, and make every future change verifiable before it reaches production.
 
 > This document describes the repository as inspected at the audited baseline commit above. The README update itself is a documentation-only change on a separate branch; update the baseline after any subsequent application-code merge. It is an operating contract and risk map, not a claim that every feature is production-verified. Re-audit whenever architecture, bindings, entry points, or deployment model changes.
@@ -215,7 +215,7 @@ The Worker currently performs important checks before serving protected content,
 
 - session endpoint dispatch;
 - protected visitor-dashboard handling;
-- welcome/login gateway redirect for valid sessions;
+- public homepage delivery for both authenticated and unauthenticated visitors;
 - protected `/24641.html` workspace gate;
 - API dispatch;
 - public dynamic Blog and Collection page handling;
@@ -532,6 +532,15 @@ The current implementation has two distinct steps:
 2. The Worker verifies the token and, after allowlist approval, issues a Cloudflare-managed `ja_session` cookie.
 
 The application then validates the Cloudflare session against D1. The cookie is Secure, HttpOnly and SameSite=Lax. The session lifetime in source is seven days; the allowlist is rechecked after 72 hours. The Google Apps Script allowlist request has an eight-second timeout and a five-minute in-memory authorization cache.
+
+### 7.1.1 Public homepage and workspace navigation
+
+- `/` and `/index.html` are public homepage routes for both authenticated and unauthenticated visitors. A valid `ja_session` must not trigger an automatic redirect from either route.
+- The homepage's **Astrologer's Space** control uses the existing session synchronisation result: an established Cloudflare application session navigates to `/24641`; otherwise it opens the existing sign-in interface.
+- The control remains unavailable while an existing Firebase identity is being reconciled with the Worker session. A failed or unavailable session check must never be treated as authenticated.
+- Explicit, allowlisted `returnTo` navigation remains supported. Removing the homepage's implicit `/24641` fallback must not remove or broaden the return-target allowlist.
+- The Worker remains the authority for workspace access. Client-side button state is navigation UX only; direct requests to `/24641` and `/24641.html` must continue to pass the existing `protectedResearchIdentity()` guard.
+- Authentication regression coverage must include authenticated homepage GETs for both aliases, authenticated Astrologer's Space navigation, logged-out sign-in access, explicit return targets, and direct protected-workspace access with missing/invalid sessions.
 
 **Important:** This is the current repository implementation, not an instruction to expand Firebase usage. Do not introduce Firebase session persistence, Firebase bearer-token checks across feature APIs, or a second application-session authority. Do not remove the current ID-token exchange without an explicit sign-in migration that is tested end to end.
 
