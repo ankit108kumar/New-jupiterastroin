@@ -2736,3 +2736,25 @@ Revert the corresponding changes in `public/index.html`, `public/panchang-home.c
 
 ### Rollback
 Revert the Phase 2 changes to `public/index.html`, `public/panchang-home.js`, `public/panchang-home.css` and this change record. No backend or data rollback is required.
+
+
+---
+
+## Change record — 31 December 2026: Panchang expanded-detail and metadata refinement
+
+### Scope
+- Removed the long Hora and Chaughadiya HTML tables. Their complete calculated periods are now rendered as compact, wrapping period chips grouped into Daytime and Night-time; no table is displayed.
+- Removed the visible analytical-model / NOAA approximation note from the card as requested. This is a presentation change only; the engine's precision limitations remain documented in the architecture and audit notes.
+- Replaced the cramped inline date/location text with a thin rounded metadata pill at the upper-right, with breathing room and clearer contrast. Display order remains location, Vaar, date.
+- Increased spacing around the header metadata and expanded-detail cards.
+
+### Invariants
+- Calculation inputs, outputs, sunrise-based Vaar, location selection and Hora/Chaughadiya period data are unchanged.
+- No data is hidden from the expanded Hora/Chaughadiya schedules; only the presentation changes from table rows to compact chips.
+- No authentication, Worker, API, D1/R2, blog loading or publishing behaviour changed.
+
+### Verification status
+- Source-level checks confirm no table creation remains in the schedule renderer, no visible approximation-note element remains, and the metadata pill is present. Browser visual verification, CI completion and deployment are not confirmed.
+
+### Rollback
+Revert changes to `public/index.html`, `public/panchang-home.css`, `public/panchang-home.js` and this record.
