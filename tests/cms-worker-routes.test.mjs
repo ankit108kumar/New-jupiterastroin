@@ -88,7 +88,7 @@ test("research workspace remains protected after homepage redirect removal", asy
     assert.equal(response.status,302);
     assert.equal(response.headers.get("Location"),"/");
     assert.match(response.headers.get("Set-Cookie")||"",/ja_return_to=%2F24641/);
-    assert.match(response.headers.get("Cache-Control")||"","no-store");
+    assert.ok((response.headers.get("Cache-Control")||"").includes("no-store"));
   });
   await t.test("valid session passes the server-side workspace gate", async () => {
     const env={...envFor(makeDb({email:EDITOR})),ASSETS:{async fetch(){return new Response("<title>Protected workspace</title>",{headers:{"Content-Type":"text/html; charset=utf-8"}});}}};
