@@ -1,31 +1,18 @@
-/* Phase 1: populate only the local calendar labels. Panchang calculation is Phase 2. */
+/* Homepage location selector. Panchang calculation remains a separate phase. */
 (() => {
   "use strict";
-  const dateNode = document.getElementById("jaPanchangDate");
-  const vaarNode = document.getElementById("jaPanchangVaar");
-  if (!dateNode || !vaarNode) return;
-  const now = new Date();
-  dateNode.textContent = new Intl.DateTimeFormat("en-IN", {
-    day: "2-digit", month: "short", year: "numeric"
-  }).format(now);
-  vaarNode.textContent = new Intl.DateTimeFormat("en-IN", {
-    weekday: "long"
-  }).format(now);
-
   const trigger = document.getElementById("jaLocationTrigger");
   const menu = document.getElementById("jaLocationMenu");
   const useDevice = document.getElementById("jaUseMyLocation");
   const useDefault = document.getElementById("jaUseDefaultLocation");
-  const locationLabel = document.getElementById("jaPanchangLocation");
   const feedback = document.getElementById("jaLocationFeedback");
-  if (!trigger || !menu || !useDevice || !useDefault || !locationLabel) return;
+  if (!trigger || !menu || !useDevice || !useDefault) return;
 
   const setMenuOpen = open => {
     trigger.setAttribute("aria-expanded", String(open));
     menu.hidden = !open;
   };
   const setSelection = (label, location, selectedButton) => {
-    locationLabel.textContent = label;
     [useDevice, useDefault].forEach(button => {
       const selected = button === selectedButton;
       button.classList.toggle("is-selected", selected);
