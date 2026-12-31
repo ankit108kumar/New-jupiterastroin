@@ -40,3 +40,13 @@
 @media(max-width:900px){.welcome-top-navigation{gap:7px}.welcome-top-navigation a{padding-inline:16px}.ja-location-trigger{padding-inline:13px}}
 @media(max-width:560px){.welcome-top-navigation{gap:5px}.welcome-top-navigation a{padding-inline:10px}.ja-location-trigger{min-height:35px;padding:0 10px;gap:5px;font-size:11px}.ja-location-trigger>svg{width:14px;height:14px}.ja-location-menu{top:calc(100% + 8px)}}
 @media(prefers-reduced-motion:reduce){.ja-location-trigger,.ja-location-trigger .ja-location-chevron{transition:none}}
+
+
+/* Compact icon-only location control and text-only location choices. */
+.ja-location-trigger{width:42px;min-width:42px;padding:0;gap:0}
+.ja-location-trigger>svg:first-child{width:18px;height:18px}
+.ja-location-trigger .ja-location-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.ja-location-option{min-height:46px;padding:10px 12px}
+.ja-location-option>span:nth-child(2){display:block}
+.ja-location-option strong{font-size:12px}
+@media(max-width:560px){.ja-location-trigger{width:35px;min-width:35px;padding:0}.ja-location-trigger>svg:first-child{width:16px;height:16px}}
