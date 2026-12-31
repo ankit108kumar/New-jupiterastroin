@@ -45,18 +45,12 @@
 .brand-foot{position:absolute;bottom:22px;left:20px;right:20px;color:#795b45;font-size:11px;letter-spacing:1.4px;text-transform:uppercase}
 .auth-side{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;padding:42px clamp(34px,5vw,82px) 42px 18px;background:linear-gradient(90deg,rgba(255,245,229,.08),rgba(255,247,235,.26))}
 .auth-card{width:min(100%,520px);padding:40px 44px 34px;border:1px solid rgba(255,255,255,.94);border-radius:24px;background:linear-gradient(145deg,rgba(255,253,249,.94),rgba(255,247,237,.88));box-shadow:0 24px 72px #71451e2c,inset 0 1px 0 #fff,0 0 0 1px #c18a4a12;backdrop-filter:blur(22px)}
-.card-heading h1{font:600 36px/1.1 var(--serif);letter-spacing:-.8px;margin:0 0 10px;color:#43240f}.card-heading p{margin:0;color:#6f6258;font-size:16px}
+.card-heading p{margin:0;color:#6f6258;font-size:16px}
 
-.field svg{width:21px;height:21px;stroke:#75431d;fill:none;stroke-width:1.8;flex:none}
-.field input::placeholder{color:#93877d}
 .eye{border:0;background:transparent;color:#75431d;padding:5px;cursor:pointer;display:grid;place-items:center}.eye svg{width:21px;height:21px}
 
 .text-link{border:0;background:none;padding:4px 0;color:#91490d;font:600 14px var(--sans);cursor:pointer}.text-link:hover{text-decoration:underline}
 
-.primary:active{transform:translateY(0)}
-.separator:before,.separator:after{content:"";height:1px;background:#d9c9b9;flex:1}
-.secondary:hover{background:#fff1dc}
-.notice svg{width:24px;height:24px;stroke:#b47725;fill:none;stroke-width:1.7;flex:none}
 .status{display:none;margin:16px 0 0;padding:11px 13px;border-radius:10px;background:#f8ead6;color:#70420f;font-size:13px;line-height:1.45}.status.show{display:block}
 .auth-card.signup .login-only,.auth-card.forgot .login-only{display:none}.signup-only{display:none}.auth-card.signup .signup-only,.auth-card.forgot .signup-only{display:block}.auth-card.forgot #passwordField,.auth-card.forgot #confirmField{display:none}.auth-card.forgot .separator,.auth-card.forgot .notice{display:none}.remember-row{display:flex;align-items:center;gap:8px;margin:0 0 22px;color:#75665b;font-size:13px}.remember-row input{accent-color:#a86416;width:15px;height:15px}.auth-card.forgot .remember-row{display:none}.primary:disabled{opacity:.48;cursor:not-allowed;transform:none;box-shadow:none}.field input:disabled{cursor:not-allowed;opacity:.62}.eye:disabled{cursor:not-allowed;opacity:.45}
 .back-link{display:block;text-align:center;margin-top:18px}
@@ -100,8 +94,6 @@ body{background:#ead2bd}
   backdrop-filter:blur(24px);
 }
 
-
-
 @media(max-width:900px){
   .ambient{background-position:center center;background-size:cover}
   .brand-panel{background:linear-gradient(180deg,rgba(255,247,234,.12),rgba(255,247,234,.04));}
@@ -112,9 +104,7 @@ body{background:#ead2bd}
   .auth-card{padding:32px 23px 28px}
 }
 
-
 /* Footer presentation is provided by the shared footer.css stylesheet. */
-
 
 /* Saffron Minimal — CSS-only welcome page refresh.
    Existing image assets are intentionally retained in the repository.
@@ -201,25 +191,9 @@ body{font-family:var(--sans);background:#f8f4ed}
   -webkit-backdrop-filter:none;backdrop-filter:none;
 }
 
-
-
-
-
-
-
-
 .eye{color:#8a6445}
 
 .text-link{color:var(--accent-dark);font-size:13px}
-
-
-
-
-
-
-
-.separator:before,.separator:after{background:#eee4d9}
-
 
 .status{background:#fff0e1;color:#8b430e;border:1px solid #f1d6bd}
 
@@ -252,8 +226,6 @@ body{font-family:var(--sans);background:#f8f4ed}
 @media(prefers-reduced-motion:reduce){
   .primary,.secondary,.text-link{transition:none}
 }
-
-
 
 /* Wordmark and welcome statement refinement */
 .brand-panel{align-items:flex-start;text-align:left}
@@ -292,8 +264,6 @@ body{font-family:var(--sans);background:#f8f4ed}
   .tagline{font-size:19px;max-width:340px}
 }
 
-
-
 /* Brand positioning copy — secondary to the welcome line, beneath it */
 .brand-positioning{
   width:min(100%,560px);
@@ -326,8 +296,6 @@ body{font-family:var(--sans);background:#f8f4ed}
   .brand-positioning p{font-size:13px;line-height:1.55}
 }
 
-
-
 /* Focused welcome-page authentication card */
 .card-heading,.notice,.separator,#signoutButton{display:none!important}
 .auth-card{padding-top:42px}
@@ -350,7 +318,6 @@ body{font-family:var(--sans);background:#f8f4ed}
 .status{margin-top:18px}
 @media(max-width:560px){.auth-card{padding-top:32px}}
 
-
 /* Focused welcome-page authentication card */
 .card-heading,.notice,.separator,#signoutButton{display:none!important}
 .auth-card{padding-top:42px}
@@ -372,8 +339,6 @@ body{font-family:var(--sans);background:#f8f4ed}
 .auth-card.forgot .signup-only{display:none}
 .status{margin-top:18px}
 @media(max-width:560px){.auth-card{padding-top:32px}}
-
-
 
 /* Account gateway theme — preserve the original two-column welcome-page layout
    and original compact authentication-card footprint. */
@@ -557,7 +522,6 @@ body.ja-page-loading {
   .brand-panel,.auth-side{padding-bottom:92px}
 }
 
-
 /* Welcome footer is page-wide, not a third item in the two-column content grid. */
 .page > .ja-site-footer--welcome{
   position:absolute;
@@ -587,7 +551,6 @@ body.ja-page-loading {
   .blogs-cta{top:11px;right:12px;min-height:36px;padding:0 14px;font-size:11px}
   .brand-panel{padding-top:65px}
 }
-
 
 /* Homepage editorial column and expandable Astrologer's Space.
    Scoped to the welcome page; the existing palette and authentication styles remain authoritative. */
@@ -697,7 +660,6 @@ body.ja-page-loading {
  .latest-blog-card:hover,.explore-all-blogs:hover{transform:none}
 }
 
-
 /* Use the available editorial width; retain the existing card composition and palette. */
 .welcome-top-navigation{
  position:absolute;top:clamp(18px,2.8vw,34px);right:clamp(22px,3.2vw,48px);
@@ -748,7 +710,6 @@ body.ja-page-loading {
  .welcome-top-navigation a:hover{transform:none}
 }
 
-
 /* Homepage editorial refinements: card hover, featured readability and metadata hierarchy. */
 .latest-blogs-heading{align-items:center;margin-bottom:18px}
 .latest-blogs-heading h2{line-height:1.16}
@@ -779,7 +740,6 @@ body.ja-page-loading {
  .latest-blog-card,.latest-blog-card:not(.featured) .latest-blog-image{transition:none}
  .latest-blog-card:hover,.latest-blog-card:not(.featured):hover .latest-blog-image{transform:none}
 }
-
 
 /* Latest-article skeletons reserve the final card geometry while the API responds. */
 .latest-blog-grid[aria-busy="true"]{min-height:clamp(980px,112vh,1320px)}
