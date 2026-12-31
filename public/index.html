@@ -630,10 +630,41 @@ body.ja-page-loading {
  background:linear-gradient(to bottom,#f5f1ed 0%,#f5f1ed 78%,rgba(245,241,237,.96) 90%,rgba(245,241,237,0) 100%);
  pointer-events:none;
 }
-.auth-region{display:block;max-height:0;overflow:hidden;visibility:hidden;opacity:0;transform:translateY(-10px);transition:max-height .38s ease,opacity .24s ease,transform .32s ease,visibility 0s linear .38s;margin:0}
-.auth-region.is-open{max-height:900px;visibility:visible;opacity:1;transform:translateY(0);transition:max-height .42s ease,opacity .24s ease,transform .32s ease,visibility 0s;margin:0 0 36px}
-.auth-region>.auth-side{min-height:0;overflow:visible;padding:0;display:flex;align-items:flex-start;justify-content:center;background:transparent}
-.auth-region .auth-card{width:min(100%,450px);margin:0}
+/* The auth panel is a non-shrinking flex item so the editorial section cannot compress it. */
+.auth-region{
+  display:block;
+  flex:0 0 auto;
+  width:100%;
+  min-width:0;
+  max-height:0;
+  overflow:hidden;
+  visibility:hidden;
+  opacity:0;
+  transform:translateY(-10px);
+  margin:0;
+  transition:max-height .38s ease,opacity .24s ease,transform .32s ease,visibility 0s linear .38s;
+}
+.auth-region.is-open{
+  max-height:900px;
+  visibility:visible;
+  opacity:1;
+  transform:translateY(0);
+  margin:0 0 36px;
+  transition:max-height .42s ease,opacity .24s ease,transform .32s ease,visibility 0s;
+}
+.auth-region>.auth-side{
+  min-height:0;
+  overflow:visible;
+  padding:0;
+  display:flex;
+  align-items:flex-start;
+  justify-content:center;
+  background:transparent;
+}
+.auth-region .auth-card{
+  width:min(100%,450px);
+  margin:0;
+}
 .latest-blogs{width:100%;max-width:760px;margin:0 auto}
 .latest-blogs-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 0 17px}
 .latest-eyebrow{margin:0 0 5px;color:#a45a25;font:600 10px/1.2 Inter,sans-serif;letter-spacing:1.6px}
@@ -694,7 +725,7 @@ body.ja-page-loading {
 }
 .welcome-top-navigation a:hover{background:#d95f1d;color:#fff;transform:translateY(-1px)}
 .welcome-top-navigation a:focus-visible{outline:3px solid rgba(217,95,29,.35);outline-offset:3px}
-.auth-region.is-open{max-height:900px;visibility:visible;opacity:1;transform:translateY(0);margin:0 0 36px}
+
 .right-content{align-items:stretch}
 .latest-blogs{display:flex;flex:1 0 auto;flex-direction:column;align-self:stretch;width:100%;max-width:none;min-width:0;margin:0}
 .latest-blogs-heading{width:100%;flex:0 0 auto}
