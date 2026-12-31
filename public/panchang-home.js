@@ -31,22 +31,32 @@
   const buildSchedule = (id,periods,offset,kind) => {
     const host=byId(id); if(!host)return;
     host.replaceChildren();
-    const table=document.createElement("table");
-    table.className="ja-panchang-schedule-table";
-    const head=document.createElement("thead"),hr=document.createElement("tr");
-    ["Period","Name","Time"].forEach(label=>{const th=document.createElement("th");th.scope="col";th.textContent=label;hr.appendChild(th);});
-    head.appendChild(hr);table.appendChild(head);
-    const body=document.createElement("tbody");
-    periods.forEach(p=>{
-      const tr=document.createElement("tr");
-      const values=[p.segment==="day"?"Day "+p.period:"Night "+p.period,kind==="hora"?p.planet:p.name,formatTime(p.start,offset)+" – "+formatTime(p.end,offset)];
-      values.forEach((value,i)=>{const td=document.createElement("td");td.textContent=value;tr.appendChild(td);});
-      body.appendChild(tr);
+    ["day","night"].forEach(segment=>{
+      const items=periods.filter(p=>p.segment===segment);
+      if(!items.length)return;
+      const group=document.createElement("div");
+      group.className="ja-panchang-period-group";
+      const heading=document.createElement("h4");
+      heading.textContent=segment==="day"?"Daytime":"Night-time";
+      group.appendChild(heading);
+      const list=document.createElement("div");
+      list.className="ja-panchang-period-list";
+      items.forEach(p=>{
+        const chip=document.createElement("div");
+        chip.className="ja-panchang-period-chip";
+        const name=document.createElement("strong");
+        name.textContent=kind==="hora"?p.planet:p.name;
+        const time=document.createElement("span");
+        time.textContent=formatTime(p.start,offset)+" – "+formatTime(p.end,offset);
+        chip.append(name,time);
+        list.appendChild(chip);
+      });
+      group.appendChild(list);
+      host.appendChild(group);
     });
-    table.appendChild(body);host.appendChild(table);
   };
   const render = () => {
-    if(!core||typeof core.calculate!=="function") { setText("jaPanchangPhaseNote","Panchang calculation engine is unavailable.");return; }
+    if(!core||typeof core.calculate!=="function") { ["jaPanchangTithi","jaPanchangNakshatra","jaPanchangYoga","jaPanchangKarana"].forEach(id=>setText(id,"Unavailable"));return; }
     try {
       const now=Date.now();
       const base=core.calculate({...selectedLocation,timestampMs:now});
