@@ -837,6 +837,15 @@ body.ja-page-loading {
 
  const toggle=document.getElementById("astrologerSpaceToggle");
  const region=document.getElementById("astrologerAuthRegion");
+ if(toggle){
+  window.setTimeout(()=>{
+   if(toggle.dataset.jaAuthState==="checking"){
+    toggle.dataset.jaAuthState="logged-out";
+    toggle.disabled=false;
+    toggle.removeAttribute("aria-busy");
+   }
+  },5000);
+ }
  if(toggle&&region){
   function setAuthOpen(open){
    toggle.setAttribute("aria-expanded",String(open));
