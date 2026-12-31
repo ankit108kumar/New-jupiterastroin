@@ -2663,3 +2663,28 @@ Revert the corresponding changes in `public/index.html`, `public/panchang-home.c
 
 ### Rollback
 Revert the corresponding changes in `public/index.html`, `public/panchang-home.css`, `public/panchang-home.js` and this record. No data or backend rollback is required.
+
+
+---
+
+## Change record — 31 December 2026: expandable Panchang card UI
+
+### Scope
+- Replaced the placeholder card structure with a compact summary: date, Vaar and selected location in the header, followed by four equal-width summary fields (Tithi, Nakshatra, Yoga and Karana).
+- Added a keyboard-accessible "See more / See less" control at the bottom right. It expands/collapses detailed sections inside the same card and pushes following content naturally.
+- Added detailed UI groups for Sun timings, Muhurta periods, Hora, Chaughadiya and additional lunar/day-length details.
+- The date and weekday are formatted locally in the browser. The selected location label follows the existing location selector.
+- Kept the card width, surface colour and typography aligned with the Featured Blog card.
+
+### Invariants
+- This is a UI implementation only. No Panchang values are fabricated; calculation fields remain em-dash placeholders until connected to verified calculation outputs.
+- Hora and Chaughadiya schedules are presentation placeholders and require calculation logic before live values can be displayed.
+- Existing geolocation permission flow and location event payload are preserved.
+- No auth, Worker, API, D1/R2, blog loading or publishing logic changed.
+
+### Verification status
+- Source-level markup and JavaScript checks verify four summary cells, expandable sections, accessible expanded state, and location/date labels.
+- Browser visual testing, automated CI completion and production deployment are not confirmed.
+
+### Rollback
+Revert changes to `public/index.html`, `public/panchang-home.css`, `public/panchang-home.js` and this change record. No backend or data rollback is required.
