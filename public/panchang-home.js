@@ -33,7 +33,6 @@
   trigger.addEventListener("click", () => setMenuOpen(trigger.getAttribute("aria-expanded") !== "true"));
   useDefault.addEventListener("click", () => {
     setSelection({latitude: 28.6139, longitude: 77.2090, timezoneOffsetHours: 5.5, label: "New Delhi"}, useDefault);
-    feedback.textContent = "New Delhi selected as the default location.";
     setMenuOpen(false);
   });
   useDevice.addEventListener("click", () => {
@@ -51,7 +50,7 @@
       setSelection(location, useDevice);
       useDevice.disabled = false;
       setMenuOpen(false);
-    }, error => {
+    }, () => {
       useDevice.disabled = false;
     }, {enableHighAccuracy: false, timeout: 10000, maximumAge: 300000});
   });
